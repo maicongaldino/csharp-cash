@@ -1,9 +1,12 @@
 # Glossário
 - Local-first: dados financeiros mantidos no dispositivo.
 - Offline-first: operações principais disponíveis após carregamento inicial sem rede.
-- IndexedDB: banco nativo do navegador; Dexie é a biblioteca atual.
+- IndexedDB: banco nativo do navegador; Dexie é a biblioteca legada a substituir.
 - OPFS: sistema de arquivos privado da origem.
 - WASM: WebAssembly.
+- SQLite: banco relacional local aprovado, executado via WASM em Worker.
+- Migration SQL: alteração versionada do schema.
+- Backup .db: snapshot binário do banco para restauração externa.
 - ADR: registro de decisão arquitetural.
 - Spike: investigação técnica delimitada, sem autorização implícita de migração.
 - CASH: prefixo de tarefas; PWA: Progressive Web App.
