@@ -1,5 +1,6 @@
 import { ErroSqlite, SqliteClient } from '../src/app/core/persistence/sqlite/sqlite-client';
 
+import { DadosFinanceirosRepository } from '../src/app/core/repositories/dados-financeiros.repository';
 import { CartaoRepository } from '../src/app/core/repositories/cartao.repository';
 import { GastoFixoRepository } from '../src/app/core/repositories/gasto-fixo.repository';
 import { TransacaoRepository } from '../src/app/core/repositories/transacao.repository';
@@ -53,6 +54,12 @@ async function executar(): Promise<void> {
   const concorrente = criarCliente();
   try {
     await cliente.inicializar();
+    const inicial = await new DadosFinanceirosRepository(cliente).obter();
+    exigir(inicial.config.rendaMensal === 0, 'Configuração inicial divergente.');
+    exigir(
+      inicial.transacoes.length + inicial.fixos.length + inicial.cartoes.length === 0,
+      'O banco inicial deveria estar vazio.',
+    );
     await testarRepositories(cliente);
     let bloqueado = false;
     try {
@@ -98,6 +105,9 @@ async function executar(): Promise<void> {
       (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 12345,
       'Reabertura não preservou os dados.',
     );
+    const dados = await new DadosFinanceirosRepository(concorrente).obter();
+    exigir(dados.config.rendaMensal === 123.45, 'Hidratação da renda divergente.');
+    exigir(dados.config.objetivoFinanceiro === 99.99, 'Hidratação do objetivo divergente.');
   } finally {
     await cliente.encerrar();
     await concorrente.encerrar();

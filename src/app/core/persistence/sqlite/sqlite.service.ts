@@ -4,6 +4,7 @@ import { CartaoRepository } from '../../repositories/cartao.repository';
 import { ConfiguracaoRepository } from '../../repositories/configuracao.repository';
 import { GastoFixoRepository } from '../../repositories/gasto-fixo.repository';
 import { TransacaoRepository } from '../../repositories/transacao.repository';
+import { DadosFinanceirosRepository } from '../../repositories/dados-financeiros.repository';
 
 type EstadoBanco = 'inativo' | 'inicializando' | 'pronto' | 'ocupado' | 'erro';
 
@@ -36,6 +37,7 @@ export class SqliteService implements OnDestroy {
     }
 
     return {
+      dados: new DadosFinanceirosRepository(cliente),
       cartoes: new CartaoRepository(cliente),
       configuracao: new ConfiguracaoRepository(cliente),
       fixos: new GastoFixoRepository(cliente),
@@ -64,7 +66,9 @@ export class SqliteService implements OnDestroy {
       this.cliente = undefined;
       await cliente?.encerrar().catch(() => undefined);
 
-      this._estado.set(erro instanceof ErroSqlite && erro.codigo === 'ocupado' ? 'ocupado' : 'erro');
+      this._estado.set(
+        erro instanceof ErroSqlite && erro.codigo === 'ocupado' ? 'ocupado' : 'erro',
+      );
       this._mensagem.set(
         erro instanceof Error ? erro.message : 'Não foi possível abrir o banco de dados.',
       );
