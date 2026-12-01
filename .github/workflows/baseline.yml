@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22.16.0'
           cache: npm
@@ -28,7 +28,10 @@ jobs:
         run: npm ci
       - name: Versões instaladas
         run: npx --no-install ng version
-      - name: Testes das regras Git
+      - name: Validar Project Brain
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run brain:check
+      - name: Testes das regras Git e Brain
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:rules
       - name: Testes unitários da aplicação
