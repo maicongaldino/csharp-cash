@@ -33,7 +33,7 @@ try {
     if (sqlite && /^\/sqlite\/vendor\/[\w.-]+$/.test(req.url)) {
       try {
         const nome = req.url.split('/').pop();
-        const bytes = await readFile(join('tools/spikes/sqlite/vendor', nome));
+        const bytes = await readFile(join('node_modules/@sqlite.org/sqlite-wasm/dist', nome));
         res.setHeader('Content-Type', nome.endsWith('.wasm') ? 'application/wasm' : 'application/javascript');
         res.end(bytes);
       } catch {
