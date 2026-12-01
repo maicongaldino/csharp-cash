@@ -1,5 +1,5 @@
 # Roadmap de evolução
-Ordem sugerida: dependências prevalecem; execução contínua somente quando autorizada. Spike CASH-0031 foi adicionada sem renumerar tarefas existentes e ocorre antes de CASH-0006. Decisão de migração exige aprovação.
+Ordem sugerida: dependências prevalecem; execução contínua somente quando autorizada. Spike CASH-0031 foi adicionada sem renumerar tarefas existentes e ocorre antes de CASH-0006. SQLite e backup .db aprovados em 2026-12-01; manter IDs e dependências, sem importação legada ou publicação.
 
 ## fundacao
 - [CASH-0001 — Estruturar Project Brain](../tarefas/CASH-0001.md)
@@ -10,9 +10,9 @@ Ordem sugerida: dependências prevalecem; execução contínua somente quando au
 
 ## confiabilidade
 - [CASH-0031 — Investigar SQLite WASM e OPFS](../tarefas/CASH-0031.md)
-- [CASH-0006 — Corrigir inicialização e persistência](../tarefas/CASH-0006.md)
-- [CASH-0007 — Corrigir geração e controle de backups](../tarefas/CASH-0007.md)
-- [CASH-0008 — Corrigir restauração e validar arquivos](../tarefas/CASH-0008.md)
+- [CASH-0006 — Implementar persistência SQLite WASM](../tarefas/CASH-0006.md)
+- [CASH-0007 — Implementar backups SQLite .db](../tarefas/CASH-0007.md)
+- [CASH-0008 — Implementar restauração SQLite .db](../tarefas/CASH-0008.md)
 - [CASH-0009 — Garantir precisão monetária](../tarefas/CASH-0009.md)
 - [CASH-0010 — Revisar erros e operações assíncronas](../tarefas/CASH-0010.md)
 
