@@ -1,5 +1,42 @@
 import { ErroSqlite, SqliteClient } from '../src/app/core/persistence/sqlite/sqlite-client';
 
+import { CartaoRepository } from '../src/app/core/repositories/cartao.repository';
+import { GastoFixoRepository } from '../src/app/core/repositories/gasto-fixo.repository';
+import { TransacaoRepository } from '../src/app/core/repositories/transacao.repository';
+import { ConfiguracaoRepository } from '../src/app/core/repositories/configuracao.repository';
+
+async function testarRepositories(cliente: SqliteClient): Promise<void> {
+  const cartoes = new CartaoRepository(cliente);
+  const fixos = new GastoFixoRepository(cliente);
+  const transacoes = new TransacaoRepository(cliente);
+  const configuracao = new ConfiguracaoRepository(cliente);
+  await cartoes.salvar({ id: 'cartao', nome: "Cartão 'teste'", cor: '#000', limite: 10.23 });
+  exigir((await cartoes.listar())[0]?.limite === 10.23, 'Limite divergente.');
+  await cartoes.salvar({ id: 'cartao', nome: 'Alterado', cor: '#fff' });
+  exigir((await cartoes.listar())[0]?.limite === undefined, 'Limite opcional divergente.');
+  await fixos.salvar({
+    id: 'fixo', descricao: 'Conta', valor: 25.19, diaVencimento: 5,
+    categoria: 'Casa', metodoPagamento: 'cartao',
+  });
+  exigir((await fixos.listar())[0]?.valor === 25.19, 'Gasto fixo divergente.');
+  await transacoes.salvar({
+    id: 'transacao', descricao: "Compra 'teste'", valor: 0.1 + 0.2,
+    data: '2026-01-05', tipo: 'despesa', categoria: 'Casa',
+    metodoPagamento: 'cartao', origemFixoId: 'fixo',
+  });
+  exigir((await transacoes.listar())[0]?.valor === 0.3, 'Centavos divergentes.');
+  await fixos.remover('fixo');
+  await cartoes.remover('cartao');
+  exigir((await fixos.listar()).length === 0, 'Gasto fixo não removido.');
+  exigir((await cartoes.listar()).length === 0, 'Cartão não removido.');
+  exigir((await transacoes.listar())[0]?.origemFixoId === 'fixo', 'Histórico perdido.');
+  await transacoes.remover('transacao');
+  exigir((await transacoes.listar()).length === 0, 'Transação não removida.');
+  const config = await configuracao.obter();
+  await configuracao.salvar({ ...config, objetivoFinanceiro: 99.99 });
+  exigir((await configuracao.obter()).objetivoFinanceiro === 99.99, 'Configuração divergente.');
+}
+
 function exigir(condicao: boolean, mensagem: string): void {
   if (!condicao) throw new Error(mensagem);
 }
@@ -13,6 +50,7 @@ async function executar(): Promise<void> {
   const concorrente = criarCliente();
   try {
     await cliente.inicializar();
+    await testarRepositories(cliente);
     let bloqueado = false;
     try {
       await concorrente.inicializar();
