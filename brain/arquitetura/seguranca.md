@@ -1,0 +1,2 @@
+# Segurança e privacidade
+Nenhum envio de dados financeiros a serviços externos. Não armazenar credenciais, não usar dados reais em logs, screenshots ou testes. Validar arquivos importados em runtime antes de escrita; limites razoáveis e transação atômica. IndexedDB/OPFS não equivalem a criptografia e podem ser apagados pelo usuário/navegador. Backups externos são essenciais. Revisar dependências e conteúdo de terceiros.

@@ -1,0 +1,2 @@
+# Angular
+Standalone, feature-first, Signals para estado e computed para derivação, Reactive Forms tipados. Sem any/as any, ts-ignore, ts-expect-error ou ts-nocheck. Strict e templates estritos; avaliar noUncheckedIndexedAccess e exactOptionalPropertyTypes incrementalmente. ESLint tipado, Prettier singleQuote, semi, tabWidth 2, printWidth 100, LF. JSDoc público quando agrega contexto. Não alterar configuração sem validar baseline.
