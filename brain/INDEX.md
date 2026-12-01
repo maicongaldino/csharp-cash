@@ -1,6 +1,6 @@
 # Project Brain — C#ASH
 
-Estado: aplicação existente Angular 18 com persistência local; fundação documental [CASH-0001](tarefas/CASH-0001.md) integrada. Padrões Git [CASH-0002](tarefas/CASH-0002.md) integrados com ressalvas administrativas. Baseline [CASH-0003](tarefas/CASH-0003.md) integrado; auditoria npm com vulnerabilidades preexistentes a tratar antes de publicação. Testes iniciais [CASH-0004](tarefas/CASH-0004.md) integrados. Validação Brain e CI [CASH-0005](tarefas/CASH-0005.md) integrados. Próxima tarefa: [CASH-0031](tarefas/CASH-0031.md). Execução contínua e squash merge em develop autorizados conforme AGENTS.md. Consulte somente as seções pertinentes.
+Estado: aplicação existente Angular 18 com persistência local; fundação documental [CASH-0001](tarefas/CASH-0001.md) integrada. Padrões Git [CASH-0002](tarefas/CASH-0002.md) integrados com ressalvas administrativas. Baseline [CASH-0003](tarefas/CASH-0003.md) integrado; auditoria npm com vulnerabilidades preexistentes a tratar antes de publicação. Testes iniciais [CASH-0004](tarefas/CASH-0004.md) integrados. Validação Brain e CI [CASH-0005](tarefas/CASH-0005.md) integrados. Investigação SQLite [CASH-0031](tarefas/CASH-0031.md) integrada, recomendação de manter Dexie documentada na ADR-0002, sem migração. Próxima tarefa: [CASH-0006](tarefas/CASH-0006.md). Execução contínua e squash merge em develop autorizados conforme AGENTS.md. Consulte somente as seções pertinentes.
 
 - [produto](produto/INDEX.md)
 - [arquitetura](arquitetura/INDEX.md)
