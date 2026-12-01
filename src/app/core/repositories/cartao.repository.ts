@@ -35,16 +35,17 @@ export class CartaoRepository {
   }
 
   async remover(id: string): Promise<void> {
-    await this.cliente.executar([
-      { sql: 'DELETE FROM cartoes WHERE id = ?', parametros: [id] },
-    ]);
+    await this.cliente.executar([{ sql: 'DELETE FROM cartoes WHERE id = ?', parametros: [id] }]);
   }
 
   private mapear(linha: LinhaSql): Cartao {
     return {
       id: lerTexto(linha, 'id'),
       nome: lerTexto(linha, 'nome'),
-      limite: linha['limite_centavos'] === null ? undefined : paraReais(lerNumero(linha, 'limite_centavos')),
+      limite:
+        linha['limite_centavos'] === null
+          ? undefined
+          : paraReais(lerNumero(linha, 'limite_centavos')),
       cor: lerTexto(linha, 'cor'),
     };
   }

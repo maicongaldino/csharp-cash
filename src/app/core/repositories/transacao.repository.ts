@@ -43,9 +43,7 @@ export class TransacaoRepository {
   }
 
   async remover(id: string): Promise<void> {
-    await this.cliente.executar([
-      { sql: 'DELETE FROM transacoes WHERE id = ?', parametros: [id] },
-    ]);
+    await this.cliente.executar([{ sql: 'DELETE FROM transacoes WHERE id = ?', parametros: [id] }]);
   }
 
   private mapear(linha: LinhaSql): Transacao {
@@ -61,7 +59,8 @@ export class TransacaoRepository {
       tipo: tipo,
       categoria: lerTexto(linha, 'categoria'),
       metodoPagamento: lerTexto(linha, 'metodo_pagamento'),
-      origemFixoId: linha['origem_fixo_id'] === null ? undefined : lerTexto(linha, 'origem_fixo_id'),
+      origemFixoId:
+        linha['origem_fixo_id'] === null ? undefined : lerTexto(linha, 'origem_fixo_id'),
     };
   }
 }
