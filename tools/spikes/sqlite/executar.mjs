@@ -47,7 +47,7 @@ try {
       let id = 0;
       const comando = (method, params = {}) => new Promise((resolve, reject) => {
         const atual = ++id;
-        const timeout = setTimeout(() => { ws.removeEventListener('message', receber); reject(new Error('Timeout CDP: ' + method)); }, 5000);
+        const timeout = setTimeout(() => { ws.removeEventListener('message', receber); reject(new Error('Timeout CDP: ' + method)); }, 30000);
         function receber(evento) {
           const resposta = JSON.parse(evento.data);
           if (resposta.id !== atual) return;
@@ -136,6 +136,9 @@ try {
       if (!resultadoOffline.startsWith('SPIKE_OK ')) throw new Error('Reload offline falhou: ' + resultadoOffline);
       console.log('OFFLINE_RELOAD ' + resultadoOffline);
       bloquearRede = false;
+      const integridade = await comando('Runtime.evaluate', { expression: "window.spikeExecutar('integridade')", awaitPromise: true, returnByValue: true });
+      if (integridade.result.value?.registros !== 10001 || !integridade.result.value?.restauracaoCompleta || !integridade.result.value?.rollbackSimulado) throw new Error('Integridade falhou: ' + JSON.stringify(integridade));
+      console.log('INTEGRIDADE ' + JSON.stringify(integridade.result.value));
       for (const arquivo of ['index.mjs', 'sqlite3.wasm', 'dexie.mjs']) {
         const caminho = join(raiz, 'vendor', arquivo);
         const conteudo = await readFile(caminho);

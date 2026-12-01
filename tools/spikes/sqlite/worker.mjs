@@ -79,6 +79,38 @@ self.onmessage = async ({ data }) => {
       exigir(db.selectValue('SELECT valor FROM transacoes WHERE id=10001') === 99, 'Escrita SQLite offline');
       exigir((await dexie.transacoes.get(10001))?.valor === 99, 'Escrita Dexie offline');
       valor = { sqlite: db.selectValue('SELECT COUNT(*) FROM transacoes'), dexie: await dexie.transacoes.count() };
+    } else if (data === 'integridade') {
+      const origem = await dexie.transacoes.orderBy('id').toArray();
+      const dados = JSON.parse(JSON.stringify(origem));
+      const igual = (a, b) => a.length === b.length && a.every((x, i) =>
+        x.id === b[i].id && x.valor === b[i].valor && x.categoria === b[i].categoria);
+      exigir(igual(lerSql(), dados), 'Origem divergente');
+      const migrado = new pool.OpfsSAHPoolDb('/migrado.db');
+      try {
+        migrado.exec('CREATE TABLE IF NOT EXISTS transacoes (id INTEGER PRIMARY KEY, valor INTEGER NOT NULL, categoria TEXT NOT NULL)');
+        migrado.transaction(() => {
+          migrado.exec('DELETE FROM transacoes');
+          const stmt = migrado.prepare('INSERT INTO transacoes VALUES (?, ?, ?)');
+          try { for (const d of dados) { stmt.bind([d.id, d.valor, d.categoria]).step(); stmt.reset(); } }
+          finally { stmt.finalize(); }
+        });
+        exigir(igual(migrado.selectObjects('SELECT * FROM transacoes ORDER BY id'), dados), 'Migração JSON divergente');
+        exigir(migrado.selectValue('PRAGMA integrity_check') === 'ok', 'Integridade SQLite');
+        const backup = pool.exportFile('/migrado.db');
+        await pool.importDb('/migrado-restaurado.db', backup);
+        const restaurado = new pool.OpfsSAHPoolDb('/migrado-restaurado.db');
+        try { exigir(igual(restaurado.selectObjects('SELECT * FROM transacoes ORDER BY id'), dados), 'Restauração completa divergente'); }
+        finally { restaurado.close(); }
+      } finally { migrado.close(); }
+      let erroSql = false;
+      try { db.transaction(() => { db.exec('DELETE FROM transacoes'); throw new DOMException('Falha simulada', 'QuotaExceededError'); }); }
+      catch (erro) { erroSql = erro.name === 'QuotaExceededError'; }
+      let erroDexie = false;
+      try { await dexie.transaction('rw', dexie.transacoes, async () => { await dexie.transacoes.clear(); throw new DOMException('Falha simulada', 'QuotaExceededError'); }); }
+      catch (erro) { erroDexie = erro.name === 'QuotaExceededError'; }
+      exigir(erroSql && erroDexie, 'Falha simulada não propagada');
+      exigir(igual(lerSql(), dados) && igual(await dexie.transacoes.orderBy('id').toArray(), dados), 'Rollback divergente');
+      valor = { registros: dados.length, migracaoJson: true, restauracaoCompleta: true, rollbackSimulado: true, armazenamento: await navigator.storage.estimate() };
     } else if (data === 'contagem') valor = { sqlite: db.selectValue('SELECT COUNT(*) FROM transacoes'), dexie: await dexie.transacoes.count() };
     else if (data === 'reabrir') {
       db.close(); dexie.close();
