@@ -1,0 +1,2 @@
+# Documentação
+Fonte canônica por assunto, Markdown/YAML, links relativos, IDs CASH/ADR/RNF. Atualizar comportamento, comandos e tarefas no mesmo PR. Definition of Done: aceite, testes/build/lint aplicáveis, segurança, documentação, revisão, integração e homologação separadas. Não declarar validação sem evidência. Validador de links, IDs, estados e dependências será implementado em CASH-0005. UI segue [qualidade](../design-system/qualidade-ux-ui.md).

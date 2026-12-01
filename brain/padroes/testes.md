@@ -1,0 +1,2 @@
+# Testes
+Testes unitários de regras financeiras, datas, cálculos, estado, importação e falhas; integração IndexedDB real/fake conforme objetivo; E2E com navegador para persistência, reload, offline e backup. Nomes Metodo_QuandoCenario_DeveResultado ou equivalente legível. Dados fictícios, isolamento, determinismo. Avaliar runner compatível com Angular atual em CASH-0004. Nenhum teste automatizado identificado na branch original. Não declarar cobertura sem medição.
