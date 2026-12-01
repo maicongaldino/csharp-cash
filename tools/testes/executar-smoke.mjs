@@ -5,18 +5,42 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
+const sqlite = process.argv.includes('--sqlite');
 const perfil = await mkdtemp(join(tmpdir(), 'cash-smoke-'));
 let servidor;
 try {
   const bundle = await build({
-    entryPoints: ['tests/persistencia.smoke.ts'],
+    entryPoints: [sqlite ? 'tests/sqlite.smoke.ts' : 'tests/persistencia.smoke.ts'],
     bundle: true,
     write: false,
     platform: 'browser',
     format: 'esm',
     tsconfig: 'tsconfig.test.json',
   });
-  servidor = createServer((req, res) => {
+  const worker = sqlite ? await build({
+    entryPoints: ['src/app/core/persistence/sqlite/sqlite.worker.ts'],
+    bundle: true,
+    write: false,
+    platform: 'browser',
+    format: 'esm',
+  }) : null;
+  servidor = createServer(async (req, res) => {
+    if (sqlite && req.url === '/sqlite/worker.js') {
+      res.setHeader('Content-Type', 'application/javascript');
+      res.end(worker.outputFiles[0].contents);
+      return;
+    }
+    if (sqlite && /^\/sqlite\/vendor\/[\w.-]+$/.test(req.url)) {
+      try {
+        const nome = req.url.split('/').pop();
+        const bytes = await readFile(join('tools/spikes/sqlite/vendor', nome));
+        res.setHeader('Content-Type', nome.endsWith('.wasm') ? 'application/wasm' : 'application/javascript');
+        res.end(bytes);
+      } catch {
+        res.writeHead(404).end();
+      }
+      return;
+    }
     if (req.url === '/smoke.js') {
       res.setHeader('Content-Type', 'application/javascript');
       res.end(bundle.outputFiles[0].contents);
@@ -35,7 +59,7 @@ try {
     '--user-data-dir=' + perfil, '--remote-debugging-port=0', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'inherit'] });
   try {
-    const limite = Date.now() + 30000;
+    const limite = Date.now() + 90000;
     let porta;
     while (!porta && Date.now() < limite) {
       if (navegador.exitCode !== null) throw new Error('Chrome encerrou antes de iniciar');
@@ -64,7 +88,7 @@ try {
       });
       await comando('Page.navigate', { url });
       let resultado = '';
-      const fim = Date.now() + 30000;
+      const fim = Date.now() + 90000;
       while (Date.now() < fim) {
         const resposta = await comando('Runtime.evaluate', { expression: 'document.body?.textContent ?? ""', returnByValue: true });
         resultado = resposta.result.value ?? '';
@@ -72,7 +96,7 @@ try {
         await new Promise(resolve => setTimeout(resolve, 200));
       }
       if (resultado !== 'SMOKE_OK') throw new Error('Smoke falhou: ' + resultado);
-      console.log('Smoke IndexedDB real: gravação, leitura, JSON e rollback aprovados.');
+      console.log(sqlite ? 'Smoke SQLite WASM/OPFS: gravação, concorrência, rollback e reabertura aprovados.' : 'Smoke IndexedDB real: gravação, leitura, JSON e rollback aprovados.');
     } finally { ws.close(); }
   } finally {
     if (navegador.exitCode === null) {
