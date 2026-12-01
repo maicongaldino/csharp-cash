@@ -1,6 +1,6 @@
 # Project Brain — C#ASH
 
-Estado: aplicação existente Angular 18 com persistência local; fundação documental [CASH-0001](tarefas/CASH-0001.md) integrada. Próxima tarefa: [CASH-0002](tarefas/CASH-0002.md). Consulte somente as seções pertinentes.
+Estado: aplicação existente Angular 18 com persistência local; fundação documental [CASH-0001](tarefas/CASH-0001.md) integrada. Padrões Git [CASH-0002](tarefas/CASH-0002.md) integrados com ressalvas administrativas. Próxima tarefa: [CASH-0003](tarefas/CASH-0003.md). Consulte somente as seções pertinentes.
 
 - [produto](produto/INDEX.md)
 - [arquitetura](arquitetura/INDEX.md)
