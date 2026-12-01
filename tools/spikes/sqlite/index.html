@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Spike CASH-0031</title>
+<body>
+<pre id="resultado">PENDENTE</pre>
+<script type="module">
+const resultado = document.querySelector('#resultado');
+const worker = new Worker('./worker.mjs', { type: 'module' });
+function executar(comando) {
+  return new Promise((resolve, reject) => {
+    worker.onmessage = ({ data }) => data.ok ? resolve(data.valor) : reject(new Error(data.erro));
+    worker.onerror = reject;
+    worker.postMessage(comando);
+  });
+}
+try {
+  const inicializacao = await executar('init');
+  const benchmark = await executar('benchmark');
+  const reabertura = await executar('reabrir');
+  if (reabertura.sqlite !== benchmark.quantidade || reabertura.dexie !== benchmark.quantidade) throw new Error('Persistência divergente');
+  resultado.textContent = 'SPIKE_OK ' + JSON.stringify({ inicializacao, benchmark, reabertura, navegador: navigator.userAgent });
+} catch (erro) {
+  resultado.textContent = 'SPIKE_ERRO ' + String(erro);
+} finally {
+  worker.terminate();
+}
+</script>
+</body>
+</html>
