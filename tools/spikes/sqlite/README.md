@@ -6,7 +6,7 @@ Servir tools/spikes/sqlite por HTTP em localhost, sem COOP/COEP, com MIME applic
 O protótipo compara 10 mil registros fictícios, cinco repetições de escrita em lote e leitura total ordenada, exportação .db, restauração, rollback SQLite e reabertura das conexões.
 As medições incluem overhead dos respectivos mecanismos no mesmo worker; não representam a aplicação Angular inteira. A inicialização medida é conjunta. Reabertura não equivale a reload real.
 Versão experimental SQLite 3.54.1-build1 instalada isoladamente, sem alterar package.json ou lockfile principal. Dexie vem do lockfile existente.
-Ainda faltam execução, reload real, offline, concorrência, quota, matriz de navegadores e integração Angular/Pages. Não migrar banco com base neste incremento.
+Benchmark e nova navegação aprovados na execução 46582495316. Quota, matriz de navegadores e integração Angular/Pages ainda pendentes. Não migrar banco com base neste incremento.
 Fontes: https://sqlite.org/wasm/doc/trunk/persistence.md e https://github.com/sqlite/sqlite-wasm/releases.
 
-Execução automatizada: node tools/spikes/sqlite/executar.mjs após preparar. Job sqlite-spike na PR da CASH-0031. Registra métricas brutas, tamanho bruto/gzip de assets e nova navegação para confirmar persistência. Não é teste offline nem matriz de navegadores.
+Execução automatizada: node tools/spikes/sqlite/executar.mjs após preparar. Job sqlite-spike na PR da CASH-0031. Registra métricas brutas, tamanho bruto/gzip de assets e nova navegação para confirmar persistência. Novo incremento inclui service worker experimental, indisponibilidade do servidor, gravação/reload offline e segunda aba real; aguarda CI. Não é validação offline da PWA Angular nem matriz de navegadores.

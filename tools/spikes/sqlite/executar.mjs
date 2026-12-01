@@ -11,7 +11,9 @@ let servidor;
 try {
   const raiz = resolve('tools/spikes/sqlite');
   const tipos = { '.html': 'text/html; charset=utf-8', '.mjs': 'application/javascript', '.js': 'application/javascript', '.wasm': 'application/wasm' };
+  let bloquearRede = false;
   servidor = createServer(async (req, res) => {
+    if (bloquearRede) { res.destroy(); return; }
     try {
       const caminho = resolve(raiz, '.' + new URL(req.url, 'http://localhost').pathname);
       if (!caminho.startsWith(raiz + sep) || !tipos[extname(caminho)]) { res.writeHead(404); res.end(); return; }
@@ -68,6 +70,7 @@ try {
       }
       if (!resultado.startsWith('SPIKE_OK ')) throw new Error('Spike falhou: ' + resultado);
       console.log(resultado);
+      await comando('Runtime.evaluate', { expression: 'window.spikeEncerrar()' });
       await comando('Page.navigate', { url: url + '/index.html?reabrir' });
       const fimReload = Date.now() + 60000;
       let reabertura = '';
@@ -79,6 +82,60 @@ try {
       }
       if (!reabertura.startsWith('SPIKE_OK ')) throw new Error('Reload falhou: ' + reabertura);
       console.log('RELOAD ' + reabertura);
+      // A segunda página mantém a mesma origem e perfil, mas cria outro worker.
+      const segunda = await comando('Target.createTarget', { url: url + '/index.html?sondar' });
+      try {
+        const alvos = await (await fetch('http://127.0.0.1:' + porta + '/json/list')).json();
+        const alvo2 = alvos.find(x => x.id === segunda.targetId);
+        if (!alvo2) throw new Error('Segunda aba não localizada');
+        const ws2 = new WebSocket(alvo2.webSocketDebuggerUrl);
+        try {
+          await new Promise((resolve, reject) => { ws2.addEventListener('open', resolve, { once: true }); ws2.addEventListener('error', reject, { once: true }); });
+          let sequencia = 0;
+          const avaliar = () => new Promise((resolve, reject) => {
+            const id = ++sequencia;
+            const timeout = setTimeout(() => { ws2.removeEventListener('message', receber); reject(new Error('Timeout segunda aba')); }, 5000);
+            function receber(evento) {
+              const resposta = JSON.parse(evento.data);
+              if (resposta.id !== id) return;
+              clearTimeout(timeout);
+              ws2.removeEventListener('message', receber);
+              if (resposta.error) reject(new Error(JSON.stringify(resposta.error)));
+              else resolve(resposta.result.result.value);
+            }
+            ws2.addEventListener('message', receber);
+            ws2.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: "document.querySelector('#resultado')?.textContent ?? ''", returnByValue: true } }));
+          });
+          let resposta = '';
+          const prazo = Date.now() + 60000;
+          while (Date.now() < prazo) {
+            resposta = await avaliar();
+            if (resposta.startsWith('SPIKE_OK ') || resposta.startsWith('SPIKE_ERRO ')) break;
+            await new Promise(resolve => setTimeout(resolve, 200));
+          }
+          if (!resposta.startsWith('SPIKE_OK ')) throw new Error('Segunda aba: ' + resposta);
+          const dados = JSON.parse(resposta.slice(9));
+          if (dados.dexie !== 10000 || !(dados.sqliteErro || dados.sqlite === 10000)) throw new Error('Sondagem divergente');
+          console.log('ABAS ' + JSON.stringify(dados));
+        } finally { ws2.close(); }
+      } finally { await comando('Target.closeTarget', { targetId: segunda.targetId }); }
+      bloquearRede = true;
+      const offline = await comando('Runtime.evaluate', { expression: "window.spikeExecutar('offline')", awaitPromise: true, returnByValue: true });
+      if (offline.result.value?.sqlite !== 10001 || offline.result.value?.dexie !== 10001) throw new Error('Escrita offline falhou: ' + JSON.stringify(offline));
+      console.log('OFFLINE_ESCRITA ' + JSON.stringify(offline.result.value));
+      await comando('Runtime.evaluate', { expression: 'window.spikeEncerrar()' });
+      await comando('Page.navigate', { url: url + '/index.html?offline' });
+      let resultadoOffline = '';
+      const prazoOffline = Date.now() + 60000;
+      while (Date.now() < prazoOffline) {
+        const resposta = await comando('Runtime.evaluate', { expression: "location.search === '?offline' ? document.querySelector('#resultado')?.textContent ?? '' : ''", returnByValue: true });
+        resultadoOffline = resposta.result.value ?? '';
+        if (resultadoOffline.startsWith('SPIKE_OK ') || resultadoOffline.startsWith('SPIKE_ERRO ')) break;
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+      if (!resultadoOffline.startsWith('SPIKE_OK ')) throw new Error('Reload offline falhou: ' + resultadoOffline);
+      console.log('OFFLINE_RELOAD ' + resultadoOffline);
+      bloquearRede = false;
       for (const arquivo of ['index.mjs', 'sqlite3.wasm', 'dexie.mjs']) {
         const caminho = join(raiz, 'vendor', arquivo);
         const conteudo = await readFile(caminho);

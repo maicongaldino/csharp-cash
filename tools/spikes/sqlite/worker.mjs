@@ -10,14 +10,17 @@ const exigir = (condicao, mensagem) => { if (!condicao) throw new Error(mensagem
 const nome = '/cash-spike.db';
 let sqlite, pool, db, dexie;
 async function inicializar() {
+  const inicioSql = performance.now();
   sqlite = await sqlite3InitModule();
   pool = await sqlite.installOpfsSAHPoolVfs({ name: 'cash-spike', directory: '.cash-spike' });
   db = new pool.OpfsSAHPoolDb(nome);
   db.exec('CREATE TABLE IF NOT EXISTS transacoes (id INTEGER PRIMARY KEY, valor INTEGER NOT NULL, categoria TEXT NOT NULL); CREATE INDEX IF NOT EXISTS idx_categoria ON transacoes(categoria)');
+  const msSql = performance.now() - inicioSql;
+  const inicioDexie = performance.now();
   dexie = new Dexie('cash-spike-dexie');
   dexie.version(1).stores({ transacoes: 'id,categoria' });
   await dexie.open();
-  return { sqlite: sqlite.version.libVersion, dexie: Dexie.version, crossOriginIsolated: self.crossOriginIsolated };
+  return { sqlite: sqlite.version.libVersion, dexie: Dexie.version, crossOriginIsolated: self.crossOriginIsolated, msSql, msDexie: performance.now() - inicioDexie };
 }
 const massa = quantidade => Array.from({ length: quantidade }, (_, i) => ({ id: i + 1, valor: (i % 1000) + 1, categoria: 'cat-' + (i % 10) }));
 function inserirSql(dados) {
@@ -56,8 +59,27 @@ self.onmessage = async ({ data }) => {
   try {
     let valor;
     if (data === 'init') valor = await medir(inicializar);
+    else if (data === 'sondar') {
+      const d = new Dexie('cash-spike-dexie');
+      d.version(1).stores({ transacoes: 'id,categoria' });
+      await d.open();
+      try { valor = { dexie: await d.transacoes.count() }; } finally { d.close(); }
+      try {
+        const s = await sqlite3InitModule();
+        const p = await s.installOpfsSAHPoolVfs({ name: 'cash-spike', directory: '.cash-spike' });
+        const outro = new p.OpfsSAHPoolDb(nome);
+        try { valor.sqlite = outro.selectValue('SELECT COUNT(*) FROM transacoes'); } finally { outro.close(); }
+      } catch (erro) { valor.sqliteErro = String(erro); }
+    }
     else if (data === 'benchmark') valor = await benchmark();
-    else if (data === 'contagem') valor = { sqlite: db.selectValue('SELECT COUNT(*) FROM transacoes'), dexie: await dexie.transacoes.count() };
+    else if (data === 'offline') {
+      const registro = { id: 10001, valor: 99, categoria: 'offline' };
+      db.exec({ sql: 'INSERT INTO transacoes VALUES (?, ?, ?)', bind: [registro.id, registro.valor, registro.categoria] });
+      await dexie.transacoes.add(registro);
+      exigir(db.selectValue('SELECT valor FROM transacoes WHERE id=10001') === 99, 'Escrita SQLite offline');
+      exigir((await dexie.transacoes.get(10001))?.valor === 99, 'Escrita Dexie offline');
+      valor = { sqlite: db.selectValue('SELECT COUNT(*) FROM transacoes'), dexie: await dexie.transacoes.count() };
+    } else if (data === 'contagem') valor = { sqlite: db.selectValue('SELECT COUNT(*) FROM transacoes'), dexie: await dexie.transacoes.count() };
     else if (data === 'reabrir') {
       db.close(); dexie.close();
       db = new pool.OpfsSAHPoolDb(nome); await dexie.open();

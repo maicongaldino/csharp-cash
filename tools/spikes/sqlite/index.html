@@ -14,22 +14,33 @@ function executar(comando) {
     worker.postMessage(comando);
   });
 }
+window.spikeExecutar = executar;
+window.spikeEncerrar = () => worker.terminate();
 try {
-  const inicializacao = await executar('init');
-  if (location.search === '?reabrir') {
-    const contagem = await executar('contagem');
-    if (contagem.sqlite !== 10000 || contagem.dexie !== 10000) throw new Error('Dados não persistiram após reload');
-    resultado.textContent = 'SPIKE_OK ' + JSON.stringify({ contagem });
+  let dados;
+  if (location.search === '?sondar') {
+    dados = await executar('sondar');
   } else {
-  const benchmark = await executar('benchmark');
-  const reabertura = await executar('reabrir');
-  if (reabertura.sqlite !== benchmark.quantidade || reabertura.dexie !== benchmark.quantidade) throw new Error('Persistência divergente');
-  resultado.textContent = 'SPIKE_OK ' + JSON.stringify({ inicializacao, benchmark, reabertura, navegador: navigator.userAgent });
+    const inicializacao = await executar('init');
+    if (location.search === '?reabrir' || location.search === '?offline') {
+      dados = { contagem: await executar('contagem') };
+      const esperado = location.search === '?offline' ? 10001 : 10000;
+      if (dados.contagem.sqlite !== esperado || dados.contagem.dexie !== esperado) throw new Error('Persistência divergente');
+    } else {
+      const benchmark = await executar('benchmark');
+      const reabertura = await executar('reabrir');
+      if (reabertura.sqlite !== benchmark.quantidade || reabertura.dexie !== benchmark.quantidade) throw new Error('Persistência divergente');
+      dados = { inicializacao, benchmark, reabertura, navegador: navigator.userAgent };
+    }
+    if ('serviceWorker' in navigator) {
+      await navigator.serviceWorker.register('./sw.js');
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
+    } else throw new Error('Service worker indisponível');
   }
+  resultado.textContent = 'SPIKE_OK ' + JSON.stringify(dados);
 } catch (erro) {
   resultado.textContent = 'SPIKE_ERRO ' + String(erro);
-} finally {
-  worker.terminate();
 }
 </script>
 </body>
