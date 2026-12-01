@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { FixosService } from '../../../core/services/fixos.service';
@@ -37,6 +38,8 @@ export class FixosPageComponent {
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ServicoDeAvisos);
+  private salvando = false;
 
   readonly fixoForm = criarFormularioFixos(this.fb);
   readonly editandoId = signal<string | null>(null);
@@ -59,58 +62,74 @@ export class FixosPageComponent {
     return this.fixos.comStatus(transacoesMes, this.anoMesAtual());
   });
 
-  adicionarGastoFixo(event: Event) {
+  async adicionarGastoFixo(event: Event): Promise<void> {
     event.preventDefault();
     if (this.fixoForm.invalid) {
       this.fixoForm.markAllAsTouched();
       return;
     }
-    const valor = this.fixoForm.getRawValue();
-    const idAtual = this.editandoId();
-    if (idAtual) {
-      this.fixos.atualizar(idAtual, {
-        descricao: (valor.descricao ?? '').trim(),
-        valor: Number(valor.valor ?? 0),
-        diaVencimento: Number(valor.diaVencimento ?? 1),
-        categoria: (valor.categoria ?? 'Outros').trim(),
-        metodoPagamento: valor.metodoPagamento ?? 'DINHEIRO',
-        vigenteAte: valor.vigenteAte ?? undefined,
+    if (this.salvando) return;
+    this.salvando = true;
+    try {
+      const valor = this.fixoForm.getRawValue();
+      const idAtual = this.editandoId();
+      if (idAtual) {
+        await this.fixos.atualizar(idAtual, {
+          descricao: (valor.descricao ?? '').trim(),
+          valor: Number(valor.valor ?? 0),
+          diaVencimento: Number(valor.diaVencimento ?? 1),
+          categoria: (valor.categoria ?? 'Outros').trim(),
+          metodoPagamento: valor.metodoPagamento ?? 'DINHEIRO',
+          vigenteAte: valor.vigenteAte ?? undefined,
+        });
+        this.editandoId.set(null);
+      } else {
+        await this.fixos.adicionar({
+          descricao: (valor.descricao ?? '').trim(),
+          valor: Number(valor.valor ?? 0),
+          diaVencimento: Number(valor.diaVencimento ?? 1),
+          categoria: (valor.categoria ?? 'Outros').trim(),
+          metodoPagamento: valor.metodoPagamento ?? 'DINHEIRO',
+          vigenteAte: valor.vigenteAte ?? undefined,
+        });
+      }
+      this.fixoForm.reset({
+        descricao: '',
+        valor: null,
+        diaVencimento: 1,
+        categoria: 'Outros',
+        metodoPagamento: 'DINHEIRO',
+        vigenteAte: null,
       });
-      this.editandoId.set(null);
-    } else {
-      this.fixos.adicionar({
-        descricao: (valor.descricao ?? '').trim(),
-        valor: Number(valor.valor ?? 0),
-        diaVencimento: Number(valor.diaVencimento ?? 1),
-        categoria: (valor.categoria ?? 'Outros').trim(),
-        metodoPagamento: valor.metodoPagamento ?? 'DINHEIRO',
-        vigenteAte: valor.vigenteAte ?? undefined,
-      });
+    } catch {
+      this.toast.erro('Não foi possível salvar. Tente novamente.');
+    } finally {
+      this.salvando = false;
     }
-    this.fixoForm.reset({
-      descricao: '',
-      valor: null,
-      diaVencimento: 1,
-      categoria: 'Outros',
-      metodoPagamento: 'DINHEIRO',
-      vigenteAte: null,
-    });
   }
 
-  removerGastoFixo(id: string) {
-    this.fixos.remover(id);
+  async removerGastoFixo(id: string): Promise<void> {
+    try {
+      await this.fixos.remover(id);
+    } catch {
+      this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
+    }
   }
 
-  lancarGastoFixoNoHistorico(fixo: GastoFixo) {
-    const data = `${this.anoMesAtual()}-${String(Math.min(28, fixo.diaVencimento)).padStart(2, '0')}`;
-    this.transacoes.adicionar({
-      descricao: fixo.descricao,
-      valor: fixo.valor,
-      data,
-      categoria: fixo.categoria,
-      metodoPagamento: fixo.metodoPagamento,
-      origemFixoId: fixo.id,
-    });
+  async lancarGastoFixoNoHistorico(fixo: GastoFixo): Promise<void> {
+    try {
+      const data = `${this.anoMesAtual()}-${String(Math.min(28, fixo.diaVencimento)).padStart(2, '0')}`;
+      await this.transacoes.adicionar({
+        descricao: fixo.descricao,
+        valor: fixo.valor,
+        data,
+        categoria: fixo.categoria,
+        metodoPagamento: fixo.metodoPagamento,
+        origemFixoId: fixo.id,
+      });
+    } catch {
+      this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
+    }
   }
 
   cartoes() {

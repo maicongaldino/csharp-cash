@@ -20,5 +20,4 @@ export class ShellComponent {
     { id: 'planejamento', label: 'Planejamento' },
     { id: 'configuracoes', label: 'Configurações' },
   ];
-
 }
