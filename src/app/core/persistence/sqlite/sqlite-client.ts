@@ -1,4 +1,9 @@
-import type { ComandoSql, LinhaSql, RequisicaoSqlite, RespostaSqlite } from './sqlite-protocol.model';
+import type {
+  ComandoSql,
+  LinhaSql,
+  RequisicaoSqlite,
+  RespostaSqlite,
+} from './sqlite-protocol.model';
 
 type Operacao = RequisicaoSqlite extends infer R
   ? R extends RequisicaoSqlite
