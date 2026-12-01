@@ -5,32 +5,31 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
-const sqlite = process.argv.includes('--sqlite');
 const perfil = await mkdtemp(join(tmpdir(), 'cash-smoke-'));
 let servidor;
 try {
   const bundle = await build({
-    entryPoints: [sqlite ? 'tests/sqlite.smoke.ts' : 'tests/persistencia.smoke.ts'],
+    entryPoints: ['tests/sqlite.smoke.ts'],
     bundle: true,
     write: false,
     platform: 'browser',
     format: 'esm',
     tsconfig: 'tsconfig.test.json',
   });
-  const worker = sqlite ? await build({
+  const worker = await build({
     entryPoints: ['src/app/core/persistence/sqlite/sqlite.worker.ts'],
     bundle: true,
     write: false,
     platform: 'browser',
     format: 'esm',
-  }) : null;
+  });
   servidor = createServer(async (req, res) => {
-    if (sqlite && req.url === '/sqlite/worker.js') {
+    if (req.url === '/sqlite/worker.js') {
       res.setHeader('Content-Type', 'application/javascript');
       res.end(worker.outputFiles[0].contents);
       return;
     }
-    if (sqlite && /^\/sqlite\/vendor\/[\w.-]+$/.test(req.url)) {
+    if (/^\/sqlite\/vendor\/[\w.-]+$/.test(req.url)) {
       try {
         const nome = req.url.split('/').pop();
         const bytes = await readFile(join('node_modules/@sqlite.org/sqlite-wasm/dist', nome));
@@ -96,7 +95,7 @@ try {
         await new Promise(resolve => setTimeout(resolve, 200));
       }
       if (resultado !== 'SMOKE_OK') throw new Error('Smoke falhou: ' + resultado);
-      console.log(sqlite ? 'Smoke SQLite WASM/OPFS: gravação, concorrência, rollback e reabertura aprovados.' : 'Smoke IndexedDB real: gravação, leitura, JSON e rollback aprovados.');
+      console.log('Smoke SQLite WASM/OPFS: gravação, concorrência, rollback e reabertura aprovados.');
     } finally { ws.close(); }
   } finally {
     if (navegador.exitCode === null) {

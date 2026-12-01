@@ -43,12 +43,9 @@ jobs:
       - name: Testar schema e migrations SQLite
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --test tests/sqlite-migrations.test.mjs
-      - name: Smoke IndexedDB no Chrome
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:smoke
       - name: Testar SQLite WASM e OPFS no Chrome
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node tools/testes/executar-smoke.mjs --sqlite
+        run: npm run test:smoke
       - name: Verificar tipagem TypeScript
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck

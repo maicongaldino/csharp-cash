@@ -14,3 +14,5 @@ Execução automatizada: node tools/spikes/sqlite/executar.mjs após preparar. J
 Incremento seguinte: migração JSON simplificada, restauração integral e falha de quota injetada, estimativa de armazenamento. CI 46583339872 aprovado. Não simula preenchimento físico do disco.
 
 Build experimental: node tools/spikes/sqlite/build-angular.mjs após preparar; gera dist/sqlite-spike com base /cash-spike/ e restaura angular.json. Executar runner em seguida. O smoke Angular usa os mesmos dados fictícios da origem de teste. Não publicar esse build. CI 46585418677 aprovado: Angular leu 10001 registros de cada banco; build experimental 131,00 kB inicial, assets externos à parte. Build oficial inalterado.
+
+Após a retirada do Dexie da aplicação (CASH-0006), o preparador instala Dexie 4.2.1 apenas no diretório descartável vendor do spike. O benchmark permanece histórico e independente da aplicação e do CI normal.
