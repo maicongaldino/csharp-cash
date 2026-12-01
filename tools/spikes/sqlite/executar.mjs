@@ -10,13 +10,18 @@ const perfil = await mkdtemp(join(tmpdir(), 'cash-sqlite-spike-'));
 let servidor;
 try {
   const raiz = resolve('tools/spikes/sqlite');
+  const raizAngular = resolve('dist/sqlite-spike');
   const tipos = { '.html': 'text/html; charset=utf-8', '.mjs': 'application/javascript', '.js': 'application/javascript', '.wasm': 'application/wasm' };
   let bloquearRede = false;
   servidor = createServer(async (req, res) => {
     if (bloquearRede) { res.destroy(); return; }
     try {
-      const caminho = resolve(raiz, '.' + new URL(req.url, 'http://localhost').pathname);
-      if (!caminho.startsWith(raiz + sep) || !tipos[extname(caminho)]) { res.writeHead(404); res.end(); return; }
+      const pathname = new URL(req.url, 'http://localhost').pathname;
+      const angular = pathname.startsWith('/cash-spike/');
+      const base = angular ? raizAngular : raiz;
+      const relativo = angular ? pathname.slice('/cash-spike/'.length) || 'index.html' : '.' + pathname;
+      const caminho = resolve(base, relativo);
+      if (!caminho.startsWith(base + sep) || !tipos[extname(caminho)]) { res.writeHead(404); res.end(); return; }
       const conteudo = await readFile(caminho);
       res.setHeader('Content-Type', tipos[extname(caminho)]);
       res.end(conteudo);
@@ -139,6 +144,18 @@ try {
       const integridade = await comando('Runtime.evaluate', { expression: "window.spikeExecutar('integridade')", awaitPromise: true, returnByValue: true });
       if (integridade.result.value?.registros !== 10001 || !integridade.result.value?.restauracaoCompleta || !integridade.result.value?.rollbackSimulado) throw new Error('Integridade falhou: ' + JSON.stringify(integridade));
       console.log('INTEGRIDADE ' + JSON.stringify(integridade.result.value));
+      await comando('Runtime.evaluate', { expression: 'window.spikeEncerrar()' });
+      await comando('Page.navigate', { url: url + '/cash-spike/' });
+      let angular = '';
+      const prazoAngular = Date.now() + 60000;
+      while (Date.now() < prazoAngular) {
+        const resposta = await comando('Runtime.evaluate', { expression: "location.pathname === '/cash-spike/' ? document.querySelector('#resultado')?.textContent ?? document.body?.textContent ?? '' : ''", returnByValue: true });
+        angular = resposta.result.value ?? '';
+        if (angular.startsWith('ANGULAR_OK ') || angular.startsWith('ANGULAR_ERRO')) break;
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+      if (!angular.startsWith('ANGULAR_OK ')) throw new Error('Angular WASM falhou: ' + angular);
+      console.log('ANGULAR ' + angular);
       for (const arquivo of ['index.mjs', 'sqlite3.wasm', 'dexie.mjs']) {
         const caminho = join(raiz, 'vendor', arquivo);
         const conteudo = await readFile(caminho);
