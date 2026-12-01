@@ -46,6 +46,10 @@ jobs:
       - name: Smoke IndexedDB no Chrome
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:smoke
+      - name: Obter metadados oficiais da dependência SQLite
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          npm view @sqlite.org/sqlite-wasm@3.54.1-build1 version dist.integrity dist.tarball license engines dependencies optionalDependencies peerDependencies --json
       - name: Preparar SQLite WASM para validação
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node tools/spikes/sqlite/preparar.mjs
