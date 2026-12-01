@@ -18,9 +18,10 @@
     "deploy:ghpages": "npm run build:ghpages && npx angular-cli-ghpages --dir=dist/csharp-cash",
     "deploy:subtree": "npm run build:ghpages && git subtree push --prefix dist/csharp-cash origin gh-pages",
     "git:hooks": "node tools/git/install-hooks.mjs",
-    "test:rules": "node --test tests/git-rules.test.mjs",
+    "test:rules": "node --test tests/git-rules.test.mjs tests/brain.test.mjs",
     "test:unit": "node tools/testes/executar-unitarios.mjs",
-    "test:smoke": "node tools/testes/executar-smoke.mjs"
+    "test:smoke": "node tools/testes/executar-smoke.mjs",
+    "brain:check": "node tools/brain/validate.mjs"
   },
   "dependencies": {
     "@angular/animations": "^18.2.0",

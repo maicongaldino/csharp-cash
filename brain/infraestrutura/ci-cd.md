@@ -1,2 +1,3 @@
 # CI/CD
-Workflow baseline.yml integrado na CASH-0003; execução 46576115937 aprovada. Valida instalação, versões, regras Git, tipagem, lint e build, sem deploy. CI completo e atualização das actions na CASH-0005. Planejar checks de Brain, instalação determinística, typecheck, lint, testes e build. Não configurar publicação automática antes de aprovação. Validar checks e proteção disponíveis no GitHub.
+
+Workflow baseline.yml: instalação determinística, versões, Brain, testes Git e Brain, testes unitários, smoke IndexedDB real, tipagem, lint, build e tamanho. CASH-0005 atualiza checkout/setup-node para v5 e mantém permissões somente leitura. Execução em PR e push para develop; sem deploy. Checks não substituem proteção administrativa de branches. Resultados da CASH-0005 pendentes de CI. Vulnerabilidades existentes devem ser tratadas antes da publicação.
