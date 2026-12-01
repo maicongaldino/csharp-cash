@@ -1,4 +1,4 @@
-name: Baseline Angular
+name: CI — Qualidade e Build
 
 on:
   pull_request:
@@ -10,12 +10,15 @@ permissions:
   contents: read
 
 jobs:
-  baseline:
+  validar-aplicacao:
+    name: Validação da aplicação
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - name: Obter código-fonte
+        uses: actions/checkout@v5
+      - name: Configurar Node.js
+        uses: actions/setup-node@v5
         with:
           node-version: '22.16.0'
           cache: npm
@@ -23,7 +26,7 @@ jobs:
         run: |
           node --version
           npm --version
-      - name: Instalar lockfile
+      - name: Instalar dependências (npm ci)
         id: install
         run: npm ci
       - name: Versões instaladas
@@ -40,33 +43,18 @@ jobs:
       - name: Smoke IndexedDB no Chrome
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:smoke
-      - name: Typecheck
+      - name: Verificar tipagem TypeScript
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
-      - name: Lint
+      - name: Verificar código com ESLint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
       - name: Build de produção
         id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build -- --configuration production
-      - name: Tamanho do build
+      - name: Medir tamanho dos artefatos
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           du -sh dist/csharp-cash
           du -ah dist/csharp-cash | sort -hr | head -30
-
-  sqlite-spike:
-    if: github.event_name == 'pull_request' && github.head_ref == 'feature/CASH-0031'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22.16.0'
-          cache: npm
-      - run: npm ci
-      - run: node tools/spikes/sqlite/preparar.mjs
-      - run: node tools/spikes/sqlite/build-angular.mjs
-      - run: node tools/spikes/sqlite/executar.mjs

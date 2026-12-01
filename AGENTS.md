@@ -13,3 +13,6 @@ Atualize o Markdown da tarefa a cada incremento: mudanças, arquivos, decisões,
 
 ## Interfaces
 Consulte brain/design-system/qualidade-ux-ui.md antes de alterar UI. Use Impeccable quando disponível, registre limitações, valide interface renderizada, acessibilidade e responsividade na própria tarefa. Não deixe defeitos conhecidos para auditoria final.
+
+## Qualidade de código e infraestrutura
+Revisar nomenclatura, responsabilidades, arquitetura, tipagem e formatação dos arquivos alterados antes de integrar. Aplicar o padrão Prettier do projeto e verificar ESLint, sem reformatação global fora do escopo. Workflows e jobs devem indicar finalidade, seguir [CI/CD](brain/infraestrutura/ci-cd.md) e evitar etapas experimentais permanentes. Não declarar formatação ou validação executada sem evidência.
