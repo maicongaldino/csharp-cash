@@ -1,0 +1,166 @@
+import { createServer } from 'node:http';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { resolve, extname, sep } from 'node:path';
+import { spawn } from 'node:child_process';
+import { setTimeout as aguardar } from 'node:timers/promises';
+
+const pasta = resolve('dist/csharp-cash');
+const perfil = await mkdtemp(resolve(tmpdir(), 'cash-app-'));
+const tipos = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript',
+  '.mjs': 'application/javascript',
+  '.wasm': 'application/wasm',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
+};
+let offline = false;
+const servidor = createServer(async (req, res) => {
+  if (offline) {
+    res.destroy();
+    return;
+  }
+  try {
+    const caminho = new URL(req.url, 'http://localhost').pathname;
+    const arquivo = resolve(pasta, '.' + caminho);
+    if (arquivo !== pasta && !arquivo.startsWith(pasta + sep)) {
+      res.writeHead(403).end();
+      return;
+    }
+    const destino = extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
+    const bytes = await readFile(destino);
+    res.writeHead(200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
+    res.end(bytes);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+
+let navegador;
+const sockets = [];
+async function conectar(alvo) {
+  const ws = new WebSocket(alvo.webSocketDebuggerUrl);
+  sockets.push(ws);
+  await new Promise((resolver, rejeitar) => {
+    const timer = setTimeout(() => rejeitar(new Error('Timeout ao conectar CDP')), 10000);
+    ws.addEventListener('open', () => { clearTimeout(timer); resolver(); }, { once: true });
+    ws.addEventListener('error', () => { clearTimeout(timer); rejeitar(new Error('Falha CDP')); }, { once: true });
+  });
+  let id = 0;
+  return (method, params = {}) => new Promise((resolver, rejeitar) => {
+    const atual = ++id;
+    const timer = setTimeout(() => {
+      ws.removeEventListener('message', receber);
+      rejeitar(new Error('Timeout CDP: ' + method));
+    }, 10000);
+    function receber(evento) {
+      const resposta = JSON.parse(evento.data);
+      if (resposta.id !== atual) return;
+      clearTimeout(timer);
+      ws.removeEventListener('message', receber);
+      if (resposta.error) rejeitar(new Error(JSON.stringify(resposta.error)));
+      else resolver(resposta.result);
+    }
+    ws.addEventListener('message', receber);
+    ws.send(JSON.stringify({ id: atual, method, params }));
+  });
+}
+
+async function avaliar(comando, expression) {
+  const resposta = await comando('Runtime.evaluate', { expression, returnByValue: true });
+  if (resposta.exceptionDetails) throw new Error(resposta.exceptionDetails.text);
+  return resposta.result.value;
+}
+
+async function esperar(comando, expressao, descricao) {
+  const limite = Date.now() + 90000;
+  let ultimoErro;
+  while (Date.now() < limite) {
+    try {
+      if (await avaliar(comando, expressao)) return;
+    } catch (erro) {
+      ultimoErro = erro;
+    }
+    await aguardar(250);
+  }
+  let tela = '';
+  try { tela = await avaliar(comando, 'document.body?.innerText?.slice(0, 1200)'); } catch {}
+  throw new Error(descricao + ': ' + tela + (ultimoErro ? ' / ' + ultimoErro.message : ''));
+}
+
+try {
+  await new Promise((resolver, rejeitar) => {
+    servidor.once('error', rejeitar);
+    servidor.listen(0, '127.0.0.1', resolver);
+  });
+  const origem = 'http://127.0.0.1:' + servidor.address().port;
+  const url = origem + '/planejamento';
+  navegador = spawn(process.env.CHROME_BIN || 'google-chrome', [
+    '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    '--user-data-dir=' + perfil, '--remote-debugging-port=0', 'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'inherit'] });
+  let porta;
+  const limite = Date.now() + 90000;
+  while (!porta && Date.now() < limite) {
+    if (navegador.exitCode !== null) throw new Error('Chrome encerrou antes de iniciar.');
+    try { porta = (await readFile(resolve(perfil, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch {}
+    if (!porta) await aguardar(200);
+  }
+  if (!porta) throw new Error('DevTools indisponível.');
+  const endpoint = 'http://127.0.0.1:' + porta;
+  const listar = async () => (await (await fetch(endpoint + '/json/list')).json());
+  const alvo = (await listar()).find((item) => item.type === 'page');
+  const primeiro = await conectar(alvo);
+  await primeiro('Page.navigate', { url });
+  const pronto = "!!document.querySelector('app-planejamento-page input[type=range]')";
+  const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
+  const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
+  await esperar(primeiro, pronto, 'Planejamento não abriu');
+  await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '37'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+  await esperar(primeiro, confirmada, 'Configuração não confirmada pela interface');
+  console.log('Gravação da configuração confirmada pela interface.');
+
+  const nova = await primeiro('Target.createTarget', { url });
+  const alvoSegundo = (await listar()).find((item) => item.id === nova.targetId);
+  if (!alvoSegundo) throw new Error('Segunda aba indisponível.');
+  const segundo = await conectar(alvoSegundo);
+  await esperar(segundo, "document.body?.innerText.includes('outra aba')", 'Segunda aba não foi bloqueada');
+  console.log('Acesso concorrente bloqueado entre abas reais.');
+
+  await primeiro('Page.navigate', { url: 'about:blank' });
+  await esperar(primeiro, "location.href === 'about:blank'", 'Primeira aba não encerrou');
+  await aguardar(1000);
+  await avaliar(segundo, "document.querySelector('app-root button')?.click()");
+  await esperar(segundo, pronto, 'Nova tentativa após liberação não abriu');
+  await esperar(segundo, meta, 'Configuração perdida após troca de aba');
+  await esperar(segundo, confirmada, 'Configuração não hidratada');
+  console.log('Acesso recuperado e configuração preservada.');
+
+  await segundo('Page.reload');
+  await esperar(segundo, pronto, 'Aplicação não abriu após reload');
+  await esperar(segundo, meta, 'Configuração perdida após reload');
+  await esperar(segundo, confirmada, 'Configuração não hidratada após reload');
+  await esperar(segundo, "!!navigator.serviceWorker.controller", 'Service Worker não assumiu controle');
+  console.log('Reload com configuração preservada e PWA controlada.');
+
+  offline = true;
+  await segundo('Page.reload');
+  await esperar(segundo, pronto, 'Aplicação não abriu offline');
+  await esperar(segundo, meta, 'Configuração perdida offline');
+  await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+  await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('42%')", 'Gravação offline não confirmada');
+  await segundo('Page.reload');
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Gravação offline perdida após reload');
+  console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline.');
+} finally {
+  for (const ws of sockets) ws.close();
+  if (navegador && navegador.exitCode === null) {
+    const fim = new Promise((resolver) => navegador.once('exit', resolver));
+    navegador.kill();
+    await fim;
+  }
+  servidor.close();
+  await rm(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}

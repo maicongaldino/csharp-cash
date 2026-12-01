@@ -21,7 +21,8 @@
     "test:rules": "node --test tests/git-rules.test.mjs tests/brain.test.mjs",
     "test:unit": "node tools/testes/executar-unitarios.mjs",
     "test:smoke": "node tools/testes/executar-smoke.mjs",
-    "brain:check": "node tools/brain/validate.mjs"
+    "brain:check": "node tools/brain/validate.mjs",
+    "test:app": "node tools/testes/executar-aplicacao.mjs"
   },
   "dependencies": {
     "@angular/animations": "^18.2.0",
