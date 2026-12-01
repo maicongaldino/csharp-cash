@@ -1,2 +1,2 @@
 # CI/CD
-Nenhum workflow identificado na árvore original. Planejar checks de Brain, instalação determinística, typecheck, lint, testes e build. Não configurar publicação automática antes de aprovação. Validar checks e proteção disponíveis no GitHub.
+Workflow baseline.yml integrado na CASH-0003; execução 46576115937 aprovada. Valida instalação, versões, regras Git, tipagem, lint e build, sem deploy. CI completo e atualização das actions na CASH-0005. Planejar checks de Brain, instalação determinística, typecheck, lint, testes e build. Não configurar publicação automática antes de aprovação. Validar checks e proteção disponíveis no GitHub.

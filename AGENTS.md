@@ -1,6 +1,6 @@
 # AGENTS.md — C#ASH
 
-Leia brain/INDEX.md, a tarefa autorizada e somente documentos e código pertinentes. Planejamento não autoriza implementação. Preserve alterações existentes. Antes de executar, confira branch, dependências, critérios e escopo; implemente, teste, atualize Brain e entregue. Execução contínua somente quando autorizada, respeitando dependências e bloqueios.
+Leia brain/INDEX.md, a tarefa autorizada e somente documentos e código pertinentes. Planejamento não autoriza implementação. Preserve alterações existentes. Antes de executar, confira branch, dependências, critérios e escopo; implemente, teste, atualize Brain e entregue. O proprietário autorizou execução contínua das tarefas elegíveis do roadmap alinhado, com revisão, testes e squash merge em develop sem confirmação individual. Avance conforme dependências e critérios de aceite. Corrija falhas antes da integração; não contorne checks. Pare quando houver bloqueio real ou decisão fora do escopo aprovado. A autorização não abrange migração definitiva do banco, mudanças arquiteturais relevantes, publicação, operações destrutivas ou recursos pagos.
 
 Aplicação exclusivamente frontend, local-first, offline-first, sem backend, autenticação ou infraestrutura paga. GitHub Pages é o destino de hospedagem. Não migrar banco, alterar contratos de backup incompatíveis, publicar ou executar operações destrutivas sem decisão explícita. SQLite WASM é investigação, não decisão.
 
