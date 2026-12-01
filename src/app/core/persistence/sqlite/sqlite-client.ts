@@ -33,7 +33,10 @@ export class SqliteClient {
   private sequencia = 0;
   private encerrado = false;
 
-  constructor(private readonly worker: Worker) {
+  constructor(
+    private readonly worker: Worker,
+    private readonly urlModulo: string,
+  ) {
     worker.onmessage = (evento: MessageEvent<RespostaSqlite>) => {
       const resposta = evento.data;
       const pendente = this.pendentes.get(resposta.id);
@@ -51,7 +54,7 @@ export class SqliteClient {
   }
 
   async inicializar(): Promise<void> {
-    await this.enviar({ tipo: 'inicializar' });
+    await this.enviar({ tipo: 'inicializar', urlModulo: this.urlModulo });
   }
 
   consultar(comando: ComandoSql): Promise<LinhaSql[]> {

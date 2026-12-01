@@ -29,7 +29,7 @@ let liberarLock: (() => void) | undefined;
 let conclusaoLock: Promise<void> | undefined;
 let fila = Promise.resolve();
 
-async function inicializar(): Promise<boolean> {
+async function inicializar(urlModulo: string): Promise<boolean> {
   if (banco) return true;
   if (!contexto.navigator.locks || !contexto.navigator.storage?.getDirectory) {
     throw new Error('Este navegador não oferece os recursos necessários para o banco local.');
@@ -50,8 +50,11 @@ async function inicializar(): Promise<boolean> {
         });
 
         try {
-          const url = new URL('./vendor/index.mjs', contexto.location.href).href;
-          const modulo = (await import(/* webpackIgnore: true */ url)) as {
+          const url = new URL(urlModulo, contexto.location.href);
+          if (url.origin !== contexto.location.origin) {
+            throw new Error('O módulo SQLite deve pertencer à mesma origem da aplicação.');
+          }
+          const modulo = (await import(/* webpackIgnore: true */ url.href)) as {
             default: () => Promise<ModuloSqlite>;
           };
           const sqlite = await modulo.default();
@@ -83,7 +86,7 @@ async function processar(requisicao: RequisicaoSqlite): Promise<RespostaSqlite> 
 
   try {
     if (requisicao.tipo === 'inicializar') {
-      if (!(await inicializar())) {
+      if (!(await inicializar(requisicao.urlModulo))) {
         return {
           id,
           sucesso: false,

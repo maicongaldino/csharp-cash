@@ -6,7 +6,7 @@ export interface ComandoSql {
 }
 
 export type RequisicaoSqlite =
-  | { id: number; tipo: 'inicializar' }
+  | { id: number; tipo: 'inicializar'; urlModulo: string }
   | { id: number; tipo: 'consultar'; comando: ComandoSql }
   | { id: number; tipo: 'executar'; comandos: ComandoSql[] }
   | { id: number; tipo: 'encerrar' };

@@ -42,7 +42,10 @@ function exigir(condicao: boolean, mensagem: string): void {
 }
 
 function criarCliente(): SqliteClient {
-  return new SqliteClient(new Worker('/sqlite/worker.js', { type: 'module' }));
+  return new SqliteClient(
+    new Worker('/sqlite/worker.js', { type: 'module' }),
+    '/sqlite/vendor/index.mjs',
+  );
 }
 
 async function executar(): Promise<void> {
