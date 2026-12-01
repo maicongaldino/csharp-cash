@@ -31,6 +31,12 @@ jobs:
       - name: Testes das regras Git
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:rules
+      - name: Testes unitários da aplicação
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:unit
+      - name: Smoke IndexedDB no Chrome
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:smoke
       - name: Typecheck
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
