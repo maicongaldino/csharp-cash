@@ -13,11 +13,11 @@ async function inicializar() {
   sqlite = await sqlite3InitModule();
   pool = await sqlite.installOpfsSAHPoolVfs({ name: 'cash-spike', directory: '.cash-spike' });
   db = new pool.OpfsSAHPoolDb(nome);
-  db.exec('CREATE TABLE IF NOT EXISTS transacoes (id INTEGER PRIMARY KEY, valor INTEGER NOT NULL, categoria TEXT NOT NULL)');
+  db.exec('CREATE TABLE IF NOT EXISTS transacoes (id INTEGER PRIMARY KEY, valor INTEGER NOT NULL, categoria TEXT NOT NULL); CREATE INDEX IF NOT EXISTS idx_categoria ON transacoes(categoria)');
   dexie = new Dexie('cash-spike-dexie');
   dexie.version(1).stores({ transacoes: 'id,categoria' });
   await dexie.open();
-  return { sqlite: sqlite.version.libVersion, dexie: Dexie.semVer, crossOriginIsolated: self.crossOriginIsolated };
+  return { sqlite: sqlite.version.libVersion, dexie: Dexie.version, crossOriginIsolated: self.crossOriginIsolated };
 }
 const massa = quantidade => Array.from({ length: quantidade }, (_, i) => ({ id: i + 1, valor: (i % 1000) + 1, categoria: 'cat-' + (i % 10) }));
 function inserirSql(dados) {
@@ -37,13 +37,13 @@ async function benchmark() {
     const escritaSql = await medir(() => inserirSql(dados));
     const leituraDexie = await medir(() => dexie.transacoes.orderBy('id').toArray());
     const leituraSql = await medir(lerSql);
-    exigir(JSON.stringify(leituraDexie.valor) === JSON.stringify(dados), 'Dexie divergente');
-    exigir(JSON.stringify(leituraSql.valor) === JSON.stringify(dados), 'SQLite divergente');
+    exigir(leituraDexie.valor.length === dados.length && leituraDexie.valor.every((d, j) => d.id === dados[j].id && d.valor === dados[j].valor && d.categoria === dados[j].categoria), 'Dexie divergente');
+    exigir(leituraSql.valor.length === dados.length && leituraSql.valor.every((d, j) => d.id === dados[j].id && d.valor === dados[j].valor && d.categoria === dados[j].categoria), 'SQLite divergente');
     resultado.push({ escritaDexie: escritaDexie.ms, escritaSql: escritaSql.ms, leituraDexie: leituraDexie.ms, leituraSql: leituraSql.ms });
   }
   const backup = pool.exportFile(nome);
   db.close();
-  pool.importDb('/restaurado.db', backup);
+  await pool.importDb('/restaurado.db', backup);
   const restaurado = new pool.OpfsSAHPoolDb('/restaurado.db');
   exigir(restaurado.selectValue('SELECT COUNT(*) FROM transacoes') === dados.length, 'Backup SQLite divergente');
   restaurado.close();
@@ -57,6 +57,7 @@ self.onmessage = async ({ data }) => {
     let valor;
     if (data === 'init') valor = await medir(inicializar);
     else if (data === 'benchmark') valor = await benchmark();
+    else if (data === 'contagem') valor = { sqlite: db.selectValue('SELECT COUNT(*) FROM transacoes'), dexie: await dexie.transacoes.count() };
     else if (data === 'reabrir') {
       db.close(); dexie.close();
       db = new pool.OpfsSAHPoolDb(nome); await dexie.open();

@@ -16,10 +16,16 @@ function executar(comando) {
 }
 try {
   const inicializacao = await executar('init');
+  if (location.search === '?reabrir') {
+    const contagem = await executar('contagem');
+    if (contagem.sqlite !== 10000 || contagem.dexie !== 10000) throw new Error('Dados não persistiram após reload');
+    resultado.textContent = 'SPIKE_OK ' + JSON.stringify({ contagem });
+  } else {
   const benchmark = await executar('benchmark');
   const reabertura = await executar('reabrir');
   if (reabertura.sqlite !== benchmark.quantidade || reabertura.dexie !== benchmark.quantidade) throw new Error('Persistência divergente');
   resultado.textContent = 'SPIKE_OK ' + JSON.stringify({ inicializacao, benchmark, reabertura, navegador: navigator.userAgent });
+  }
 } catch (erro) {
   resultado.textContent = 'SPIKE_ERRO ' + String(erro);
 } finally {

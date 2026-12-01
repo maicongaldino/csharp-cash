@@ -8,3 +8,5 @@ As medições incluem overhead dos respectivos mecanismos no mesmo worker; não 
 Versão experimental SQLite 3.54.1-build1 instalada isoladamente, sem alterar package.json ou lockfile principal. Dexie vem do lockfile existente.
 Ainda faltam execução, reload real, offline, concorrência, quota, matriz de navegadores e integração Angular/Pages. Não migrar banco com base neste incremento.
 Fontes: https://sqlite.org/wasm/doc/trunk/persistence.md e https://github.com/sqlite/sqlite-wasm/releases.
+
+Execução automatizada: node tools/spikes/sqlite/executar.mjs após preparar. Job sqlite-spike na PR da CASH-0031. Registra métricas brutas, tamanho bruto/gzip de assets e nova navegação para confirmar persistência. Não é teste offline nem matriz de navegadores.
