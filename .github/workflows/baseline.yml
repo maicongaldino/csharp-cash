@@ -55,3 +55,18 @@ jobs:
         run: |
           du -sh dist/csharp-cash
           du -ah dist/csharp-cash | sort -hr | head -30
+
+  sqlite-spike:
+    if: github.event_name == 'pull_request' && github.head_ref == 'feature/CASH-0031'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.16.0'
+          cache: npm
+      - run: npm ci
+      - run: node tools/spikes/sqlite/preparar.mjs
+      - run: node tools/spikes/sqlite/build-angular.mjs
+      - run: node tools/spikes/sqlite/executar.mjs
