@@ -1,60 +1,44 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { AppData } from '../../shared/models/app-data.model';
+import { SqliteService } from '../persistence/sqlite/sqlite.service';
 import { ConfigService } from './config.service';
 import { TransacoesService } from './transacoes.service';
 import { FixosService } from './fixos.service';
 import { CarteiraService } from './carteira.service';
-import { ServicoDexie } from './servico-dexie.service';
-import { PersistenciaService } from './persistencia.service';
 
 @Injectable({ providedIn: 'root' })
 export class AppStateService {
+  private readonly _pronto = signal(false);
+  private readonly _mensagem = signal('');
+  private readonly _carregando = signal(false);
+
+  readonly pronto = this._pronto.asReadonly();
+  readonly mensagem = this._mensagem.asReadonly();
+  readonly carregando = this._carregando.asReadonly();
+
   constructor(
     private readonly config: ConfigService,
     private readonly transacoes: TransacoesService,
     private readonly fixos: FixosService,
     private readonly carteira: CarteiraService,
-    private readonly dexie: ServicoDexie,
-    private readonly persistencia: PersistenciaService,
-  ) {
-    this.inicializar();
-    effect(() => {
-      const dados = this.dados();
-      this.persistencia.salvarLocal(dados);
-      if (!this._inicializado()) return;
-      this.dexie.salvarEstado(dados);
-      const fh = this.persistencia.manipuladorArquivo();
-      if (fh) this.persistencia.salvar(dados);
-    });
-  }
+    private readonly sqlite: SqliteService,
+  ) {}
 
-  private readonly _inicializado = signal(false);
-
-  private async inicializar() {
+  async inicializar(): Promise<void> {
+    if (this._carregando() || this._pronto()) return;
+    this._carregando.set(true);
+    this._mensagem.set('');
     try {
-      const estado = await this.dexie.obterEstado();
-      const temDadosDexie =
-        (estado.transacoes?.length ?? 0) > 0 ||
-        (estado.fixos?.length ?? 0) > 0 ||
-        (estado.cartoes?.length ?? 0) > 0;
-      if (temDadosDexie) {
-        this.aplicarDados({
-          transacoes: estado.transacoes,
-          fixos: estado.fixos,
-          cartoes: estado.cartoes,
-          config: {
-            rendaMensal: estado.config.rendaMensal,
-            metaEconomiaPorcentagem: estado.config.metaEconomiaPorcentagem,
-            dinheiroGuardadoAtual: estado.config.dinheiroGuardadoAtual,
-            objetivoFinanceiro: estado.config.objetivoFinanceiro,
-          },
-        });
-      } else {
-        const dadosLocais = this.persistencia.carregarLocal();
-        if (dadosLocais) this.aplicarDados(dadosLocais);
-      }
+      await this.sqlite.inicializar();
+      const dados = await this.sqlite.obterRepositories().dados.obter();
+      this.aplicarDados(dados);
+      this._pronto.set(true);
+    } catch (erro) {
+      this._mensagem.set(
+        erro instanceof Error ? erro.message : 'Não foi possível carregar seus dados.',
+      );
     } finally {
-      this._inicializado.set(true);
+      this._carregando.set(false);
     }
   }
 
@@ -65,17 +49,10 @@ export class AppStateService {
     config: this.config.config(),
   }));
 
-  aplicarDados(dados: AppData) {
-    this.transacoes.set(dados.transacoes ?? []);
-    this.fixos.set(dados.fixos ?? []);
-    this.carteira.set(dados.cartoes ?? []);
-    this.config.set(
-      dados.config ?? {
-        rendaMensal: 0,
-        metaEconomiaPorcentagem: 10,
-        dinheiroGuardadoAtual: 0,
-        objetivoFinanceiro: 0,
-      },
-    );
+  aplicarDados(dados: AppData): void {
+    this.transacoes.set(dados.transacoes);
+    this.fixos.set(dados.fixos);
+    this.carteira.set(dados.cartoes);
+    this.config.set(dados.config);
   }
 }

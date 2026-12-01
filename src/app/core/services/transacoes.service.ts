@@ -1,29 +1,51 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { Transacao } from '../../shared/models/transacao.model';
 
+import { SqliteService } from '../persistence/sqlite/sqlite.service';
+
 @Injectable({ providedIn: 'root' })
 export class TransacoesService {
+  constructor(private readonly sqlite: SqliteService) {}
+
+  private fila = Promise.resolve();
   private readonly _transacoes = signal<Transacao[]>([]);
 
   readonly transacoes = computed(() => this._transacoes());
 
-  adicionar(transacao: Omit<Transacao, 'id' | 'tipo'>) {
-    const id = crypto.randomUUID();
-    const nova: Transacao = { ...transacao, id, tipo: 'despesa' };
-    this._transacoes.update((arr) => [nova, ...arr]);
+  adicionar(transacao: Omit<Transacao, 'id' | 'tipo'>): Promise<void> {
+    return this.executar(async () => {
+      const registro: Transacao = { ...transacao, id: crypto.randomUUID(), tipo: 'despesa' };
+      await this.sqlite.obterRepositories().transacoes.salvar(registro);
+      this._transacoes.update((lista) => [registro, ...lista]);
+    });
   }
 
-  remover(id: string) {
-    this._transacoes.update((arr) => arr.filter((t) => t.id !== id));
+  remover(id: string): Promise<void> {
+    return this.executar(async () => {
+      await this.sqlite.obterRepositories().transacoes.remover(id);
+      this._transacoes.update((lista) => lista.filter((registro) => registro.id !== id));
+    });
   }
 
   set(lista: Transacao[]) {
     this._transacoes.set(lista);
   }
 
-  atualizar(id: string, parcial: Partial<Omit<Transacao, 'id'>>) {
-    this._transacoes.update((arr) =>
-      arr.map((t) => (t.id === id ? { ...t, ...parcial, id: t.id } : t)),
-    );
+  atualizar(id: string, parcial: Partial<Omit<Transacao, 'id'>>): Promise<void> {
+    return this.executar(async () => {
+      const atual = this._transacoes().find((registro) => registro.id === id);
+      if (!atual) throw new Error('Registro não encontrado.');
+      const atualizado = { ...atual, ...parcial, id };
+      await this.sqlite.obterRepositories().transacoes.salvar(atualizado);
+      this._transacoes.update((lista) =>
+        lista.map((registro) => (registro.id === id ? atualizado : registro)),
+      );
+    });
+  }
+
+  private executar(operacao: () => Promise<void>): Promise<void> {
+    const resultado = this.fila.then(operacao);
+    this.fila = resultado.catch(() => undefined);
+    return resultado;
   }
 }
