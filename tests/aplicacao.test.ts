@@ -1,0 +1,42 @@
+import '@angular/compiler';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/data.util.js';
+import { ServicoDeAnalytics } from '../src/app/core/services/servico-de-analytics.service.js';
+import type { Transacao } from '../src/app/shared/models/transacao.model.js';
+
+const transacao = (id: string, valor: number, data: string, categoria = 'Casa', tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
+  id, valor, data, categoria, tipo, descricao: 'Teste', metodoPagamento: 'PIX',
+});
+
+test('obterDataLocalISO_QuandoAnoBissexto_DeveFormatarDataLocal', () => {
+  assert.equal(obterDataLocalISO(new Date(2024, 1, 29, 23, 59)), '2024-02-29');
+});
+test('obterAnoMesLocal_QuandoJaneiro_DevePreencherZero', () => {
+  assert.equal(obterAnoMesLocal(new Date(2026, 0, 1)), '2026-01');
+});
+test('obterDataLocalISO_QuandoViradaDeAno_DevePreservarDia', () => {
+  assert.equal(obterDataLocalISO(new Date(2025, 11, 31)), '2025-12-31');
+  assert.equal(obterDataLocalISO(new Date(2026, 0, 1)), '2026-01-01');
+});
+test('montarGraficoBarras_QuandoSemTransacoes_DeveRetornarVazio', () => {
+  assert.deepEqual(new ServicoDeAnalytics().montarGraficoBarras([], false, '2024-02'), []);
+});
+test('montarGraficoBarras_QuandoFevereiroBissexto_DeveAgruparDespesas', () => {
+  const dados = [transacao('1', 10, '2024-02-03'), transacao('2', 15, '2024-02-03'), transacao('3', 100, '2024-02-03', 'Casa', 'receita')];
+  const resultado = new ServicoDeAnalytics().montarGraficoBarras(dados, false, '2024-02');
+  assert.equal(resultado.length, 29);
+  assert.deepEqual(resultado[2], { label: '03/02', valor: 25, altura: 100 });
+  assert.equal(resultado[0]?.valor, 0);
+});
+test('montarGraficoBarras_QuandoTodoPeriodo_DeveOrdenarMeses', () => {
+  const dados = [transacao('1', 20, '2024-03-01'), transacao('2', 10, '2024-01-01')];
+  assert.deepEqual(new ServicoDeAnalytics().montarGraficoBarras(dados, true, '').map(x => x.valor), [10, 20]);
+});
+test('gastosPorCategoria_QuandoCategoriasRepetidas_DeveSomarOrdenarELimitar', () => {
+  const dados = [transacao('1', 10, '2024-01-01'), transacao('2', 15, '2024-01-02'), transacao('3', 20, '2024-01-02', 'Lazer')];
+  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria(dados, 1), [{ label: 'Casa', valor: 25 }]);
+});
+test('gastosPorCategoria_QuandoVazio_DeveRetornarVazio', () => {
+  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria([]), []);
+});

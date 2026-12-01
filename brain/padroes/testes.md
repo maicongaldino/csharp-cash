@@ -1,2 +1,4 @@
 # Testes
 Testes unitários de regras financeiras, datas, cálculos, estado, importação e falhas; integração IndexedDB real/fake conforme objetivo; E2E com navegador para persistência, reload, offline e backup. Nomes Metodo_QuandoCenario_DeveResultado ou equivalente legível. Dados fictícios, isolamento, determinismo. Avaliar runner compatível com Angular atual em CASH-0004. Nenhum teste automatizado identificado na branch original. Não declarar cobertura sem medição.
+
+CASH-0004: Node test runner para regras puras e serviços sem DI, TypeScript já instalado para compilar os testes, Chrome headless e esbuild já presente no lockfile Angular para smoke do ServicoDexie em origem e perfil descartáveis. Não adicionar dependência direta sem revisar lockfile. Testes de UI/Angular TestBed e E2E completos ficam para evolução conforme necessidade. Testes usam dados fictícios.
