@@ -1,6 +1,6 @@
 # C#ASH — Amethyst Graphite
 
-Direção aprovada pelo proprietário em 2026-12-02. Interface de operação financeira pessoal, local-first, com prioridade para leitura, confiança e agilidade. Não é uma landing page.
+Proposta documentada em 2026-12-02; implementação adiada a pedido do proprietário até a conclusão do lote CASH-0017–0025. Não é a especificação vigente da interface. Interface de operação financeira pessoal, local-first, com prioridade para leitura, confiança e agilidade. Não é uma landing page.
 
 ## Sistema visual
 - Fundo #101317, navegação #16191f, superfície #191e24, separadores #30343d.
@@ -18,5 +18,5 @@ Busca global local de páginas e ações, normalização de acentos e sinônimos
 Dashboard: período e ação principal juntos; resumo financeiro agrupado, gráficos de tamanhos proporcionais à importância. Transações: leitura de tabela no desktop e lista adaptada no celular. Fixos: vencimento e pagamento claros. Carteira: limites e informações reais, sem números fictícios. Planejamento: metas e gravação explícita. Configurações: organização por finalidade.
 Limitar largura de leitura sem desperdiçar ultrawide. Dados e regras existentes preservados. Sem dependências externas por padrão.
 
-## Aceite
+## Aceite futuro
 Inspeção renderizada em desktop e mobile; matriz 320–3440px, foco, teclado, contraste, estados vazios, erro e carregamento. Testes de comandos, navegação, offline e PWA. Impeccable: referências consultadas, launcher/detector e inspeção visual ainda indisponíveis neste ambiente. Não declarar aprovação visual antes da evidência.

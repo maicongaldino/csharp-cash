@@ -9,7 +9,7 @@ import { ConfigBotao, TipoBotao, TamanhoBotao } from '../../models/config-botao.
   template: `
     <button
       [attr.type]="tipoHtml"
-      class="inline-flex min-h-11 items-center justify-center font-semibold transition rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
+      class="inline-flex min-h-11 items-center justify-center font-semibold transition rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
       [class]="classes()"
       [disabled]="desabilitado || carregando"
       [attr.aria-busy]="carregando"
@@ -17,7 +17,7 @@ import { ConfigBotao, TipoBotao, TamanhoBotao } from '../../models/config-botao.
     >
       @if (carregando) {
         <span
-          class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+          class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent"
           aria-hidden="true"
         ></span>
       }
@@ -45,10 +45,10 @@ export class BotaoComponent implements ConfigBotao {
           : 'px-4 py-2 text-sm';
 
     const tiposMap: Record<string, string> = {
-      primario: 'bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#191226] font-semibold',
-      secundario: 'border border-[#40444f] text-slate-200 hover:bg-[#252932]',
+      primario: 'bg-purple-700 hover:bg-purple-800 text-white font-semibold',
+      secundario: 'border border-purple-500/40 text-purple-300 hover:bg-purple-500/10',
       perigo: 'bg-red-700 hover:bg-red-800 text-white',
-      texto: 'text-[#c4b5fd] hover:text-white bg-transparent',
+      texto: 'text-purple-300 hover:text-purple-200 bg-transparent',
     };
     const tTipo = String(this.tipo);
     const estilos = tiposMap[tTipo] || tiposMap['primario'];

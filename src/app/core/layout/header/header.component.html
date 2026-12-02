@@ -1,58 +1,22 @@
-<header class="cash-header" [class.cash-header--compacto]="compacto()">
-  <div class="cash-navegacao">
-    <div class="flex flex-wrap items-center justify-between gap-1">
-      <a routerLink="/dashboard" class="cash-marca-link" aria-label="C#ASH — Visão geral">
-        <svg
-          class="cash-marca shrink-0"
-          viewBox="0 0 64 64"
-          width="36"
-          height="36"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <rect x="4" y="4" width="56" height="56" rx="12" fill="#a78bfa" />
-          <text
-            x="32"
-            y="40"
-            font-size="26"
-            font-weight="700"
-            text-anchor="middle"
-            fill="#191226"
-            font-family="Segoe UI, Arial, sans-serif"
-          >C#</text>
-        </svg>
-        <span class="cash-marca-texto">C#ASH</span>
-      </a>
-      <button
-        type="button"
-        class="cash-alternar-menu"
-        [attr.aria-label]="compacto() ? 'Expandir menu' : 'Recolher menu'"
-        [attr.aria-expanded]="!compacto()"
-        aria-controls="menu-principal"
-        (click)="alternarMenu()"
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <path d="M9 4v16" />
-        </svg>
-      </button>
-    </div>
-    <nav id="menu-principal" class="cash-nav" aria-label="Navegação principal">
+<header class="cash-header">
+  <div class="cash-container flex flex-col items-start gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
+    <a routerLink="/dashboard" class="flex min-h-11 items-center gap-3" aria-label="C#ASH — Dashboard">
+      <svg class="cash-marca shrink-0" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="gradiente-marca-cash" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6D28D9" />
+            <stop offset="1" stop-color="#9333EA" />
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="56" height="56" rx="12" fill="url(#gradiente-marca-cash)" />
+        <text x="50%" y="54%" font-size="26" font-weight="700" text-anchor="middle" fill="#fff" font-family="Segoe UI, Arial, sans-serif">C#</text>
+      </svg>
+      <span class="text-xl font-bold tracking-tight text-white">C<span class="text-purple-400">#</span>ASH</span>
+    </a>
+    <nav class="cash-nav" aria-label="Navegação principal">
       @for (tab of tabs; track tab.id) {
-        <a
-          [routerLink]="tab.id"
-          routerLinkActive="ativo"
-          ariaCurrentWhenActive="page"
-          [attr.aria-label]="tab.label"
-          [attr.title]="compacto() ? tab.label : null"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path [attr.d]="tab.icone" />
-          </svg>
-          <span class="cash-nav-rotulo">{{ tab.label }}</span>
-        </a>
+        <a [routerLink]="tab.id" routerLinkActive="ativo" ariaCurrentWhenActive="page">{{ tab.label }}</a>
       }
     </nav>
-    <p class="cash-privacidade">Seus dados ficam neste dispositivo.</p>
   </div>
 </header>
