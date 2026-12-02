@@ -14,9 +14,7 @@
     "format:check": "prettier --check \"**/*.{ts,js,cjs,mjs,json,html,css,scss,md}\"",
     "typecheck": "tsc --noEmit",
     "lint": "ng lint",
-    "build:ghpages": "node -e \"const repo=process.env.npm_config_repo||process.env.GH_PAGES_REPO; if(!repo){console.error('Informe --repo=<nome> ou GH_PAGES_REPO'); process.exit(1);} const {spawnSync}=require('child_process'); const args=['build','--configuration','production','--base-href',`/${repo}/`,'--deploy-url',`/${repo}/`]; const r=spawnSync('ng',args,{stdio:'inherit',shell:true}); process.exit(r.status);\"",
-    "deploy:ghpages": "npm run build:ghpages && npx angular-cli-ghpages --dir=dist/csharp-cash",
-    "deploy:subtree": "npm run build:ghpages && git subtree push --prefix dist/csharp-cash origin gh-pages",
+    "build:ghpages": "ng build --configuration production,subdiretorio",
     "git:hooks": "node tools/git/install-hooks.mjs",
     "test:rules": "node --test tests/git-rules.test.mjs tests/brain.test.mjs",
     "test:unit": "node tools/testes/executar-unitarios.mjs",
@@ -24,7 +22,10 @@
     "brain:check": "node tools/brain/validate.mjs",
     "test:app": "node tools/testes/executar-aplicacao.mjs",
     "audit:deps": "node tools/seguranca/auditar-dependencias.mjs",
-    "test:coverage": "node tools/testes/executar-unitarios.mjs --coverage"
+    "test:coverage": "node tools/testes/executar-unitarios.mjs --coverage",
+    "prepare:pages": "npm run build:ghpages && node tools/publicacao/preparar-pages.mjs",
+    "test:pages": "node --test tests/publicacao.test.mjs",
+    "demo:capturas": "node tools/testes/executar-aplicacao.mjs --demonstracao"
   },
   "dependencies": {
     "@angular/cdk": "22.3.0",

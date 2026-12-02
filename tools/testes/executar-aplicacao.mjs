@@ -5,8 +5,10 @@ import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
+import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
 import { setTimeout as aguardar } from 'node:timers/promises';
 
+const demonstracao = process.argv.includes('--demonstracao');
 const subdiretorio = process.argv.includes('--subdiretorio');
 const base = subdiretorio ? '/csharp-cash/' : '/';
 const pasta = resolve(subdiretorio ? 'dist/csharp-cash-subdiretorio' : 'dist/csharp-cash');
@@ -40,11 +42,12 @@ const servidor = createServer(async (req, res) => {
       res.writeHead(403).end();
       return;
     }
-    const destino = extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
+    const fallbackPages = subdiretorio && caminho !== base && !extname(arquivo);
+    const destino = fallbackPages ? resolve(pasta, '404.html') : extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
     const bytes = destino === resolve(pasta, 'ngsw.json') && manifestoAtualizado
       ? manifestoAtualizado
       : await readFile(destino);
-    res.writeHead(200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
+    res.writeHead(fallbackPages ? 404 : 200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
     res.end(bytes);
   } catch {
     res.writeHead(404).end();
@@ -171,6 +174,48 @@ try {
   const alvo = (await listar()).find((item) => item.type === 'page');
   const primeiro = await conectar(alvo);
   await primeiro('Page.navigate', { url });
+  if (demonstracao) {
+    const arquivo = await criarBancoDemonstracao(perfil);
+    const navegar = async (rotulo) => {
+      await esperar(primeiro, "!!document.querySelector('nav a')", 'Menu indisponível');
+      await avaliar(primeiro, `Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === ${JSON.stringify(rotulo)}).click()`);
+    };
+    await navegar('Configurações');
+    await esperar(primeiro, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
+    const documento = await primeiro('DOM.getDocument', { depth: 0 });
+    const campo = await primeiro('DOM.querySelector', { nodeId: documento.root.nodeId, selector: '#arquivo-restauracao' });
+    assert.ok(campo.nodeId);
+    await primeiro('DOM.setFileInputFiles', { nodeId: campo.nodeId, files: [arquivo] });
+    await esperar(primeiro, "!!document.querySelector('app-configuracoes-page input[type=checkbox]')", 'Confirmação ausente');
+    await avaliar(primeiro, "document.querySelector('app-configuracoes-page input[type=checkbox]').click()");
+    await esperar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)", 'Botão restaurar indisponível');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()");
+    await esperar(primeiro, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Demonstração não restaurada');
+    await mkdir(resolve('.test-build'), { recursive: true });
+    const capturas = await mkdtemp(resolve('.test-build', 'demo-'));
+    for (const [rotulo, rota, evidencia] of [
+      ['Dashboard', 'dashboard', null],
+      ['Transações', 'transacoes', 'Mercado exemplo'],
+      ['Fixos', 'fixos', 'Moradia exemplo'],
+      ['Carteira', 'carteira', 'Cartão exemplo'],
+      ['Planejamento', 'planejamento', '20%'],
+      ['Configurações', 'configuracoes', null],
+    ]) {
+      await navegar(rotulo);
+      await esperar(primeiro, 'location.pathname === ' + JSON.stringify(base + rota), 'Rota incorreta: ' + rota);
+      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify('app-' + rota + '-page') + ')', 'Rota indisponível');
+      if (evidencia) await esperar(primeiro, 'document.querySelector("main")?.innerText.includes(' + JSON.stringify(evidencia) + ')', 'Dados fictícios ausentes: ' + rota);
+      for (const largura of [390, 1440, 3440]) {
+        await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+        await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport não aplicado');
+        await aguardar(700);
+        assert.ok(await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'), 'Overflow na demonstração: ' + rota + '/' + largura);
+        const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+        await writeFile(resolve(capturas, rota + '-' + largura + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+      }
+    }
+    console.log('DEMONSTRACAO_OK: capturas fictícias em ' + capturas);
+  } else {
   const pronto = "!!document.querySelector('app-planejamento-page input[type=range]')";
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
   const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
@@ -669,6 +714,7 @@ try {
 
 
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
+  }
 } catch (erro) {
   console.error('Diagnóstico do Chrome:\\n' + diagnosticos.join('\\n'));
   throw erro;
