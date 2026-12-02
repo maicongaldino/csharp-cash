@@ -26,6 +26,19 @@ import type { OpcoesGrafico } from '../../../../core/utils/graficos.util';
       [attr.aria-label]="titulo"
       role="img"
     ></div>
+    @if (linhas().length) {
+      <details class="cash-grafico-dados">
+        <summary>Consultar dados do gráfico</summary>
+        <table>
+          <thead><tr><th scope="col">Período ou categoria</th><th scope="col">Valor</th></tr></thead>
+          <tbody>
+            @for (linha of linhas(); track $index) {
+              <tr><td>{{ linha.rotulo }}</td><td>{{ linha.valor }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    }
     @if (erro()) {
       <p role="alert" class="text-sm text-red-300">Não foi possível exibir o gráfico.</p>
     }
@@ -38,6 +51,29 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   @ViewChild('grafico', { static: true }) private elemento?: ElementRef<HTMLDivElement>;
 
   readonly erro = signal(false);
+  readonly linhas = signal<{ rotulo: string; valor: string }[]>([]);
+
+  private prepararLinhas(): void {
+    const series = this.opcoes.series;
+    const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const rotulos = this.opcoes.labels ?? this.opcoes.xaxis?.categories ?? [];
+    if (!Array.isArray(series) || !Array.isArray(rotulos)) {
+      this.linhas.set([]);
+      return;
+    }
+    const dados: { rotulo: string; valor: string }[] = [];
+    for (const [i, item] of series.entries()) {
+      if (typeof item === 'number') {
+        dados.push({ rotulo: String(rotulos[i] ?? i + 1), valor: moeda.format(item) });
+      } else if (item && Array.isArray(item.data)) {
+        for (const [j, valor] of item.data.entries()) {
+          if (typeof valor !== 'number') continue;
+          dados.push({ rotulo: String(rotulos[j] ?? j + 1), valor: moeda.format(valor) });
+        }
+      }
+    }
+    this.linhas.set(dados);
+  }
   private grafico?: ApexCharts;
   private fila = Promise.resolve();
   private pronto = false;
@@ -50,6 +86,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   }
 
   ngOnChanges(): void {
+    this.prepararLinhas();
     if (this.pronto) this.atualizar();
   }
 
@@ -64,7 +101,22 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   /** Serializa renderização e atualização, descartando configurações obsoletas. */
   private atualizar(): void {
     const revisao = ++this.revisao;
-    const opcoes = this.opcoes;
+    const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const opcoes: OpcoesGrafico = {
+      ...this.opcoes,
+      chart: {
+        ...this.opcoes.chart,
+        background: 'transparent',
+        foreColor: '#9ba7b4',
+        animations: {
+          enabled: !reduzir,
+          speed: 220,
+          animateGradually: { enabled: false },
+          dynamicAnimation: { enabled: !reduzir, speed: 180 },
+        },
+      },
+      noData: { text: 'Sem dados para este gráfico' },
+    };
     this.zona.runOutsideAngular(() => {
       this.fila = this.fila
         .then(async () => {
@@ -75,7 +127,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
             this.grafico = new Construtor(this.elemento.nativeElement, opcoes);
             await this.grafico.render();
           } else {
-            await this.grafico.updateOptions(opcoes, false, false, false);
+            await this.grafico.updateOptions(opcoes, false, !reduzir, false);
           }
           if (!this.destruido) this.zona.run(() => this.erro.set(false));
         })

@@ -154,7 +154,10 @@
         </div>
       }
       @if (transacoesFiltradas().length === 0) {
-        <div class="cash-panel py-10 text-center text-slate-400">Nenhuma transação encontrada.</div>
+        <section class="cash-panel cash-estado-vazio">
+      <h3 class="font-semibold">Nenhuma transação encontrada.</h3>
+      <p>Confira os filtros do histórico ou registre uma movimentação no formulário acima.</p>
+    </section>
       }
     </div>
   </div>

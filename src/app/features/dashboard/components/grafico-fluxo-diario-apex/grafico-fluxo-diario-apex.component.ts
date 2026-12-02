@@ -17,7 +17,6 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   template: `
     <div class="cash-panel h-full min-h-[320px] min-w-0">
       <h3 class="text-lg font-bold mb-6 flex items-center gap-2">
-        <span class="w-2 h-6 bg-pink-500 rounded-full"></span>
         {{ titulo }}
       </h3>
       <app-grafico-apex [opcoes]="opcoes" [titulo]="titulo" />
@@ -29,7 +28,7 @@ export class GraficoFluxoDiarioApexComponent implements OnChanges {
   @Input() transacoes: Transacao[] = [];
   @Input() filtroTodoPeriodo = false;
   @Input() anoMes = '';
-  titulo = 'Fluxo Diário';
+  titulo = 'Despesas por dia';
   opcoes: OpcoesGrafico = {};
 
   ngOnChanges(): void {
@@ -39,12 +38,12 @@ export class GraficoFluxoDiarioApexComponent implements OnChanges {
       this.anoMes,
     );
     if (this.filtroTodoPeriodo) {
-      this.titulo = 'Evolução Mensal (Total Gasto)';
+      this.titulo = 'Despesas por mês';
     } else {
       const [ano, mes] = this.anoMes.split('-');
       const data = new Date(Number(ano), Number(mes) - 1, 1);
       const formatado = data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-      this.titulo = `Fluxo Diário (${formatado})`;
+      this.titulo = `Despesas por dia (${formatado})`;
     }
     this.opcoes = {
       chart: { type: 'bar', height: 250, toolbar: { show: false }, redrawOnParentResize: true },
@@ -55,7 +54,7 @@ export class GraficoFluxoDiarioApexComponent implements OnChanges {
         labels: { rotate: -45 },
       },
       yaxis: { labels: { formatter: (valor) => Math.round(valor).toString() } },
-      plotOptions: { bar: { borderRadius: 6, columnWidth: '70%' } },
+      plotOptions: { bar: { borderRadius: 6, columnWidth: '55%' } },
       dataLabels: { enabled: false },
       tooltip: TOOLTIP_APEX,
       grid: GRID_APEX,

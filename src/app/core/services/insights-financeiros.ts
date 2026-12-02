@@ -43,7 +43,9 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
       titulo: quantidade === 1 ? 'Uma conta merece sua atenção' : 'Contas para acompanhar',
       descricao:
         quantidade === 1
-          ? 'Um pagamento previsto até ' + limite.toLocaleDateString('pt-BR') + ' ainda não foi registrado.'
+          ? 'Um pagamento previsto até ' +
+            limite.toLocaleDateString('pt-BR') +
+            ' ainda não foi registrado.'
           : quantidade +
             ' pagamentos previstos até ' +
             limite.toLocaleDateString('pt-BR') +

@@ -33,8 +33,7 @@ export const DESTINOS_BUSCA: readonly DestinoBusca[] = [
   {
     rota: 'planejamento',
     titulo: 'Planejamento',
-    descricao: 'Renda,
-    economia e objetivos',
+    descricao: 'Renda, economia e objetivos',
     termos: 'meta guardar dinheiro orçamento',
   },
   {

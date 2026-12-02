@@ -86,7 +86,7 @@ export class DashboardPageComponent {
     this.salvandoGasto.set(true);
     try {
       await this.transacoes.adicionar(payload);
-      this.toast.sucesso('Gasto adicionado');
+      this.toast.sucesso('Gasto registrado! Seu resumo financeiro foi atualizado.');
       this.novoGastoAberto.set(false);
     } catch {
       this.toast.erro('Não foi possível salvar o gasto. Tente novamente.');

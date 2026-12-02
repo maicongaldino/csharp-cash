@@ -43,7 +43,7 @@ export class GraficoSaldoAcumuladoApexComponent implements OnChanges {
         labels: { rotate: -45 },
       },
       yaxis: { labels: { formatter: (valor) => Math.round(valor).toString() } },
-      stroke: { curve: 'smooth', width: 3 },
+      stroke: { curve: 'straight', width: 3 },
       tooltip: TOOLTIP_APEX,
       grid: GRID_APEX,
       theme: TEMA_APEX,

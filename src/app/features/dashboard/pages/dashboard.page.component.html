@@ -1,7 +1,6 @@
-<section class="space-y-6 animate-fade-in">
+<section class="cash-dashboard space-y-6">
   <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
     <div>
-      <p class="text-sm font-medium text-purple-300">Visão geral</p>
       <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">Resumo financeiro</h1>
       <p class="mt-1 text-sm text-slate-400">Acompanhe seus gastos e suas metas em um só lugar.</p>
     </div>
@@ -46,29 +45,29 @@
     </div>
   </div>
 
-  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores financeiros">
-    <article class="cash-panel min-w-0">
+  <div class="cash-resumo" aria-label="Indicadores financeiros">
+    <article class="cash-resumo-item">
       <h2 class="text-sm font-medium text-slate-400">Despesas do período</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white" data-indicador="despesas">
         {{ totalGastosDisplay() | currency: 'BRL' }}
       </p>
       <p class="mt-2 text-xs text-slate-400">Total de despesas registradas</p>
     </article>
-    <article class="cash-panel min-w-0">
+    <article class="cash-resumo-item">
       <h2 class="text-sm font-medium text-slate-400">Renda mensal</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
         {{ config.config().rendaMensal | currency: 'BRL' }}
       </p>
       <a routerLink="/planejamento" class="mt-2 inline-block text-sm text-purple-300">Ajustar renda</a>
     </article>
-    <article class="cash-panel min-w-0">
+    <article class="cash-resumo-item">
       <h2 class="text-sm font-medium text-slate-400">Gastos fixos do mês</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
         {{ totalFixos() | currency: 'BRL' }}
       </p>
       <p class="mt-2 text-xs text-slate-400">{{ mesFormatado() }}</p>
     </article>
-    <article class="cash-panel min-w-0">
+    <article class="cash-resumo-item">
       <h2 class="text-sm font-medium text-slate-400">Meta mensal de economia</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
         {{ valorParaGuardar() | currency: 'BRL' }}
@@ -94,13 +93,15 @@
   }
 
   @if (!transacoesFiltradas().length) {
-    <div class="cash-panel">
-      <h2 class="font-semibold text-white">Nenhuma transação neste período</h2>
-      <p class="mt-1 text-sm text-slate-400">Registre um gasto ou selecione outro período para acompanhar sua evolução.</p>
-    </div>
+    <section class="cash-panel cash-estado-vazio">
+      <h2 class="font-semibold">{{ estadoVazio() ? "Sua organização financeira começa aqui" : "Nenhuma transação neste período" }}</h2>
+      <p>{{ estadoVazio() ? "Registre seu primeiro gasto para acompanhar a movimentação do seu dinheiro." : "Escolha outro período ou registre um gasto para acompanhar sua evolução." }}</p>
+      <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">Registrar gasto</app-botao>
+    </section>
   }
 
-  <div class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+  @if (transacoesFiltradas().length) {
+  <div class="cash-dashboard-graficos">
   @defer (on viewport) {
     <app-grafico-fluxo-diario-apex
       class="block min-w-0"
@@ -110,7 +111,7 @@
     ></app-grafico-fluxo-diario-apex>
   } @placeholder {
     <div
-      class="cash-panel min-h-[320px] animate-pulse"
+      class="cash-panel min-h-[320px]"
     ></div>
   }
 
@@ -122,7 +123,7 @@
     ></app-top-categorias-apex>
   } @placeholder {
     <div
-      class="cash-panel min-h-[320px] animate-pulse"
+      class="cash-panel min-h-[320px]"
     ></div>
   }
 
@@ -134,7 +135,7 @@
     ></app-grafico-donut-apex>
   } @placeholder {
     <div
-      class="cash-panel min-h-[320px] animate-pulse"
+      class="cash-panel min-h-[320px]"
     ></div>
   }
 
@@ -147,11 +148,12 @@
     ></app-grafico-saldo-acumulado-apex>
   } @placeholder {
     <div
-      class="cash-panel min-h-[320px] animate-pulse"
+      class="cash-panel min-h-[320px]"
     ></div>
   }
 
   </div>
+  }
 
   <app-objetivo-economia-card
     class="block min-w-0"
