@@ -1,4 +1,4 @@
-<section class="space-y-6 animate-fade-in">
+<section class="cash-cadastro space-y-6">
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Carteira</h1>
@@ -21,23 +21,24 @@
   </div>
 
   @if (mostrarFormCartao()) {
-    <div class="cash-panel animate-slide-down">
+    <div class="cash-panel cash-formulario" id="formulario-cartao">
       <h2 class="mb-4 text-lg font-semibold text-white">
         {{ editandoId() ? 'Editar cartão' : 'Novo cartão' }}
       </h2>
-      <form [formGroup]="cartaoForm" class="grid grid-cols-1 gap-4 sm:grid-cols-2" (ngSubmit)="salvarCartao()">
-        <app-campo-formulario rotulo="Nome" [nomeControle]="'nome'" [idInput]="'nome-cartao'" [obrigatorio]="true">
+      <p class="cash-formulario-intro">Informe um nome, o limite cadastrado e uma cor para identificar o cartão. Não precisamos do número do cartão.</p>
+      <form [formGroup]="cartaoForm" class="cash-formulario-grade" (ngSubmit)="salvarCartao()">
+        <app-campo-formulario rotulo="Nome do cartão" [nomeControle]="'nome'" [idInput]="'nome-cartao'" [obrigatorio]="true">
           <input id="nome-cartao" type="text" formControlName="nome" placeholder="Ex.: Nubank"
             class="w-full rounded-xl border border-slate-600 bg-slate-950 px-4 py-3 text-white" />
         </app-campo-formulario>
-        <app-campo-formulario rotulo="Limite (R$)" [nomeControle]="'limite'" [idInput]="'limite-cartao'" [obrigatorio]="true">
+        <app-campo-formulario rotulo="Limite cadastrado (R$)" dica="Informe o limite total, não o saldo disponível." [nomeControle]="'limite'" [idInput]="'limite-cartao'" [obrigatorio]="true">
           <app-input-moeda id="limite-cartao" formControlName="limite"></app-input-moeda>
         </app-campo-formulario>
         <app-campo-formulario rotulo="Cor do cartão" [nomeControle]="'cor'" [idInput]="'cor-cartao'" [obrigatorio]="true">
           <input id="cor-cartao" type="color" formControlName="cor"
             class="h-12 w-20 cursor-pointer rounded-lg border border-slate-600 bg-slate-950 p-1" />
         </app-campo-formulario>
-        <div class="flex flex-wrap items-end gap-2">
+        <div class="cash-formulario-acoes">
           <app-botao tipoHtml="submit" [carregando]="salvando()" [desabilitado]="removendo()">
             {{ editandoId() ? 'Salvar edição' : 'Salvar cartão' }}
           </app-botao>
@@ -76,9 +77,10 @@
         </div>
       </article>
     } @empty {
-      <div class="cash-panel text-slate-400 sm:col-span-2 xl:col-span-3">
+      <div class="cash-panel cash-estado-vazio sm:col-span-2 xl:col-span-3">
         <h3 class="font-semibold text-white">Nenhum cartão cadastrado</h3>
         <p class="mt-1 text-sm">Adicione um cartão para utilizá-lo nas suas transações.</p>
+        <app-botao (aoClicar)="abrirNovoCartao()">Cadastrar primeiro cartão</app-botao>
       </div>
     }
   </div>

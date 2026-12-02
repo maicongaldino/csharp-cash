@@ -1,4 +1,4 @@
-<section class="animate-fade-in space-y-6">
+<section class="cash-cadastro space-y-6">
   <div>
     <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Gastos fixos</h1>
     <p class="mt-1 text-sm text-slate-400">Organize suas contas recorrentes e acompanhe os pagamentos do mês.</p>
@@ -9,23 +9,25 @@
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ totalFixos() | currency: 'BRL' }}</p>
     </article>
     <article class="cash-panel">
-      <h2 class="text-sm text-slate-400">Contas pagas</h2>
+      <h2 class="text-sm text-slate-400">Pagamentos registrados</h2>
       <p class="mt-2 text-2xl font-semibold tabular-nums text-green-400">{{ resumoMensal().pagos }}</p>
     </article>
     <article class="cash-panel">
-      <h2 class="text-sm text-slate-400">Contas pendentes</h2>
+      <h2 class="text-sm text-slate-400">Sem pagamento registrado</h2>
       <p class="mt-2 text-2xl font-semibold tabular-nums">{{ resumoMensal().pendentes }}</p>
     </article>
   </div>
-  <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+  <div class="cash-fluxo-cadastro">
     <div
-      class="cash-panel h-fit min-w-0"
+      class="cash-panel cash-formulario" id="formulario-fixo"
     >
-      <h2 class="text-xl font-bold mb-4 text-purple-400">
+      <h2 class="text-xl font-semibold mb-2">
         {{ editandoId() ? 'Editar gasto fixo' : 'Novo gasto fixo' }}
       </h2>
-      <form (ngSubmit)="adicionarGastoFixo($event)" [formGroup]="fixoForm" class="space-y-4">
+      <p class="cash-formulario-intro">Cadastre despesas que se repetem. O pagamento só entra no histórico quando você o registra.</p>
+      <form (ngSubmit)="adicionarGastoFixo($event)" [formGroup]="fixoForm" class="cash-formulario-grade">
         <app-campo-formulario
+          class="cash-campo-largo"
           rotulo="Descrição"
           [nomeControle]="'descricao'"
           [obrigatorio]="true"
@@ -33,6 +35,7 @@
         >
           <input
             id="descFix"
+            placeholder="Ex.: internet residencial"
             type="text"
             formControlName="descricao"
             class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-purple-500 outline-none transition shadow-inner"
@@ -48,6 +51,7 @@
         </app-campo-formulario>
         <app-campo-formulario
           rotulo="Dia de vencimento"
+          dica="Dia do mês, de 1 a 31."
           [nomeControle]="'diaVencimento'"
           [obrigatorio]="true"
           [idInput]="'diaFix'"
@@ -63,7 +67,9 @@
           />
         </app-campo-formulario>
         <app-campo-formulario
+          class="cash-campo-largo"
           rotulo="Vigente até (mês)"
+          dica="Deixe em branco se a conta não tiver data de término."
           [nomeControle]="'vigenteAte'"
           [obrigatorio]="false"
         >
@@ -93,7 +99,7 @@
             [tocado]="fixoForm.get('metodoPagamento')?.touched ?? false"
           ></app-pagamento-select>
         </app-campo-formulario>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="cash-formulario-acoes">
           <app-botao
             [tipo]="TipoBotaoEnum.Primario"
             [tamanho]="TamanhoBotaoEnum.Grande"
@@ -135,29 +141,17 @@
           class="cash-panel flex flex-col items-start justify-between gap-4 2xl:flex-row 2xl:items-center"
         >
           <div class="flex w-full min-w-0 items-center gap-3">
-            <div
-              class="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl bg-slate-800 text-slate-300 shadow-md group-hover:scale-110 transition"
-            >
-              {{
-                fixo.categoria === 'Streaming'
-                  ? '📺'
-                  : fixo.categoria === 'Casa'
-                    ? '🏠'
-                    : fixo.categoria === 'Educacao'
-                      ? '🎓'
-                      : '📄'
-              }}
-            </div>
+            <div class="cash-lista-icone" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg></div>
             <div>
-              <p class="break-all text-lg font-semibold text-white">{{ fixo.descricao }}</p>
+              <p class="break-words text-lg font-semibold text-white">{{ fixo.descricao }}</p>
               <p class="text-xs text-slate-400">
-                Dia {{ fixo.diaVencimento }} • {{ getNomeMetodo(fixo.metodoPagamento) }}
+                Vence dia {{ fixo.diaVencimento }} · {{ fixo.categoria }} · {{ getNomeMetodo(fixo.metodoPagamento) }}
               </p>
             </div>
           </div>
           <div class="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 2xl:w-auto">
             <span class="font-bold text-white text-xl">{{ fixo.valor | currency: 'BRL' }}</span>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               @if (!fixo.pagoEsteMes) {
                 <app-botao
                   [tamanho]="TamanhoBotaoEnum.Pequeno"
@@ -176,14 +170,14 @@
                 <div
                   class="bg-green-500/10 text-green-500 px-4 py-2 rounded-xl text-xs font-bold border border-green-500/20 flex items-center gap-1"
                 >
-                  <span>✔ Pago</span>
+                  <span>Pagamento registrado</span>
                 </div>
               }
               <app-botao
                 [tamanho]="TamanhoBotaoEnum.Pequeno"
                 [tipo]="TipoBotaoEnum.Texto"
                 [classeExtra]="
-                  'text-slate-600 hover:text-red-500 px-3 py-2 rounded-xl hover:bg-red-500/10'
+                  'text-[var(--texto-secundario)] hover:text-red-500 px-3 py-2 rounded-xl hover:bg-red-500/10'
                 "
                 [desabilitado]="salvando() || removendo() || lancando()"
                 (aoClicar)="removerGastoFixo(fixo.id)"
@@ -194,7 +188,7 @@
                 [tamanho]="TamanhoBotaoEnum.Pequeno"
                 [tipo]="TipoBotaoEnum.Texto"
                 [classeExtra]="
-                  'text-slate-600 hover:text-yellow-500 px-3 py-2 rounded-xl hover:bg-yellow-500/10'
+                  'text-[var(--texto-secundario)] hover:text-yellow-500 px-3 py-2 rounded-xl hover:bg-yellow-500/10'
                 "
                 [desabilitado]="salvando() || removendo() || lancando()"
                 (aoClicar)="iniciarEdicaoFixo(fixo)"

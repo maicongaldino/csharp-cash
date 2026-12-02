@@ -94,6 +94,7 @@ export class TransacoesPageComponent {
           metodoPagamento: valoresFormulario.metodoPagamento ?? 'DINHEIRO',
         });
       }
+      this.toast.sucesso(idAtual ? 'Transação atualizada!' : 'Gasto registrado!');
       this.transacaoForm.reset({
         descricao: '',
         valor: null,
@@ -102,7 +103,7 @@ export class TransacoesPageComponent {
         metodoPagamento: 'DINHEIRO',
       });
     } catch {
-      this.toast.erro('Não foi possível salvar. Tente novamente.');
+      this.toast.erro('Não foi possível salvar. Tente novamente. Seus dados continuam no formulário.');
     } finally {
       this.transacaoForm.enable({ emitEvent: false });
       this.salvando.set(false);

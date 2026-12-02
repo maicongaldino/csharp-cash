@@ -461,3 +461,33 @@ body {
   .cash-resumo-item + .cash-resumo-item { border-inline-start: 1px solid var(--borda-superficie); }
   .cash-dashboard-graficos { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
 }
+
+.cash-fluxo-cadastro { display: grid; gap: 24px; align-items: start; min-width: 0; }
+.cash-fluxo-cadastro > * { min-width: 0; }
+.cash-formulario { min-width: 0; }
+.cash-formulario-intro { color: var(--texto-secundario); font-size: 0.875rem; max-width: 65ch; margin-bottom: 20px; }
+.cash-formulario-grade { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.cash-formulario-grade app-campo-formulario { min-width: 0; }
+.cash-formulario-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; grid-column: 1 / -1; }
+.cash-cadastro input:not([type='range']):not([type='checkbox']):not([type='radio']) { background: var(--fundo-aplicacao); border-color: var(--borda-controle); border-radius: var(--raio-controle); min-height: 44px; box-shadow: none; }
+.cash-cadastro input:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.cash-lista { border: 1px solid var(--borda-superficie); border-radius: var(--raio-painel); background: var(--superficie); }
+.cash-lista-item { display: flex; flex-direction: column; gap: 12px; padding: 16px; min-width: 0; }
+.cash-lista-item + .cash-lista-item { border-top: 1px solid var(--borda-superficie); }
+.cash-lista-icone { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--raio-controle); color: var(--foco); background: var(--fundo-selecao); }
+.cash-botao-primario { background: var(--acao-primaria); color: var(--texto-acao-primaria); }
+.cash-botao-primario:hover:not(:disabled) { background: var(--foco); }
+.cash-botao-secundario { border: 1px solid var(--borda-controle); color: var(--foco); }
+.cash-botao-texto { color: var(--foco); }
+.cash-botao-secundario:hover:not(:disabled), .cash-botao-texto:hover:not(:disabled) { background: var(--fundo-selecao); }
+@media (min-width: 640px) {
+  .cash-formulario-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cash-campo-largo { grid-column: 1 / -1; }
+  .cash-lista-item { flex-direction: row; justify-content: space-between; align-items: center; }
+}
+@media (min-width: 1440px) {
+  .cash-fluxo-cadastro { grid-template-columns: minmax(20rem, 0.8fr) minmax(0, 1.3fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  app-botao button .animate-spin { animation: none; }
+}

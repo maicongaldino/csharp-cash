@@ -104,6 +104,7 @@ export class FixosPageComponent {
           vigenteAte: valor.vigenteAte ?? undefined,
         });
       }
+      this.toast.sucesso(idAtual ? 'Gasto fixo atualizado!' : 'Gasto fixo cadastrado!');
       this.fixoForm.reset({
         descricao: '',
         valor: null,
@@ -113,7 +114,7 @@ export class FixosPageComponent {
         vigenteAte: null,
       });
     } catch {
-      this.toast.erro('Não foi possível salvar. Tente novamente.');
+      this.toast.erro('Não foi possível salvar. Seus dados continuam no formulário.');
     } finally {
       this.fixoForm.enable({ emitEvent: false });
       this.salvando.set(false);
@@ -164,7 +165,7 @@ export class FixosPageComponent {
         metodoPagamento: fixo.metodoPagamento,
         origemFixoId: fixo.id,
       });
-      this.toast.sucesso('Pagamento registrado no histórico.');
+      this.toast.sucesso('Pagamento registrado! O histórico foi atualizado.');
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
     } finally {

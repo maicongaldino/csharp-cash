@@ -77,9 +77,9 @@ export class CarteiraPageComponent {
       }
       this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
       this.mostrarFormCartao.set(false);
-      this.toast.sucesso('Cartão salvo.');
+      this.toast.sucesso(idAtual ? 'Cartão atualizado!' : 'Cartão cadastrado!');
     } catch {
-      this.toast.erro('Não foi possível salvar. Tente novamente.');
+      this.toast.erro('Não foi possível salvar. Seus dados continuam no formulário.');
     } finally {
       this.cartaoForm.enable({ emitEvent: false });
       this.salvando.set(false);
