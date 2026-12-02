@@ -16,3 +16,7 @@
 - PR #20 integrada em develop, eaa8937. CI pós-merge não confirmada; manter gate nas próximas PRs.
 - Validar instalação nativa, atualização entre builds distintos, revisão visual renderizada, leitores de tela, zoom e cenários específicos de CRUD/pagamento/exclusão. Redesign futuro em [DESIGN.md](../DESIGN.md).
 - Preparar pipeline controlado, sem publicar; aprovação de publicação continua necessária.
+
+## Lote portfólio e redesign
+- PR #21 integrada em develop (d4c4d00), CI pré e pós-merge aprovadas. Pipeline sem deploy, demonstração e README integrados.
+- Redesign CASH-0032 a CASH-0047 planejado; feedback inteligente local, acessibilidade e revisão renderizada em cada tarefa. Homologação humana, matriz real de navegadores e publicação permanecem pendentes.

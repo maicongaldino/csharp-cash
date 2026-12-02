@@ -6,3 +6,4 @@
 - [responsividade](responsividade.md)
 - [acessibilidade](acessibilidade.md)
 - [qualidade-ux-ui](qualidade-ux-ui.md)
+- [comunicação inteligente](comunicacao-inteligente.md)

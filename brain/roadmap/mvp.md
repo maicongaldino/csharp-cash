@@ -41,3 +41,22 @@ Ordem sugerida: dependências prevalecem; execução contínua somente quando au
 - [CASH-0028 — Reformular README profissional](../tarefas/CASH-0028.md)
 - [CASH-0029 — Preparar demonstração com dados fictícios](../tarefas/CASH-0029.md)
 - [CASH-0030 — Publicar versão estável e integrar ao LinkedIn](../tarefas/CASH-0030.md)
+
+## Amethyst Graphite — experiência
+Dependências prevalecem. Fundação e feedback antes das telas; insights antes das superfícies que os consomem; central após navegação; auditoria consolidada por último. Publicação CASH-0030 permanece bloqueada até aprovação específica e conclusão do redesign.
+- [CASH-0032 — Fundação visual Amethyst Graphite](../tarefas/CASH-0032.md)
+- [CASH-0033 — Navegação e layout responsivo](../tarefas/CASH-0033.md)
+- [CASH-0034 — Busca global e atalhos](../tarefas/CASH-0034.md)
+- [CASH-0035 — Dashboard e gráficos modernos](../tarefas/CASH-0035.md)
+- [CASH-0036 — Transações e fluxo de cadastro](../tarefas/CASH-0036.md)
+- [CASH-0037 — Gastos fixos e pagamentos](../tarefas/CASH-0037.md)
+- [CASH-0038 — Carteira e cartões](../tarefas/CASH-0038.md)
+- [CASH-0039 — Planejamento e objetivos](../tarefas/CASH-0039.md)
+- [CASH-0040 — Configurações, backup e experiência PWA](../tarefas/CASH-0040.md)
+- [CASH-0041 — Componentes acessíveis e microinterações](../tarefas/CASH-0041.md)
+- [CASH-0042 — Auditoria consolidada do redesign](../tarefas/CASH-0042.md)
+- [CASH-0043 — Sistema de feedback e linguagem](../tarefas/CASH-0043.md)
+- [CASH-0044 — Motor de insights financeiros locais](../tarefas/CASH-0044.md)
+- [CASH-0045 — Central de notificações e preferências](../tarefas/CASH-0045.md)
+- [CASH-0046 — Estados vazios e primeiro uso](../tarefas/CASH-0046.md)
+- [CASH-0047 — Validação dos fluxos inteligentes](../tarefas/CASH-0047.md)
