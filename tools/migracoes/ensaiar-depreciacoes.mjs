@@ -27,11 +27,23 @@ delete manifesto.dependencies['@angular/animations'];
 delete manifesto.dependencies['@angular/platform-browser-dynamic'];
 writeFileSync('package.json', JSON.stringify(manifesto, null, 2) + '\n');
 const npm = (...args) => execFileSync('npm', args, { stdio: 'inherit', timeout: 300000 });
+// O npm pode preservar um peer opcional do lock anterior mesmo sem consumidor direto.
+const lockAnterior = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+const depreciados = ['@angular/animations', '@angular/platform-browser-dynamic'];
+for (const pacote of depreciados) {
+  delete lockAnterior.packages[''].dependencies[pacote];
+  for (const caminho of Object.keys(lockAnterior.packages)) {
+    if (caminho.endsWith('node_modules/' + pacote)) delete lockAnterior.packages[caminho];
+  }
+}
+writeFileSync('package-lock.json', JSON.stringify(lockAnterior, null, 2) + '\n');
+// O npm reconcilia e valida o lock; não omitir dependências opcionais globalmente.
 npm('install', '--package-lock-only', '--strict-peer-deps', '--no-audit', '--no-fund');
 npm('ci', '--strict-peer-deps');
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
 for (const pacote of ['@angular/animations', '@angular/platform-browser-dynamic']) {
   if (Object.keys(lock.packages).some(caminho => caminho.endsWith('node_modules/' + pacote))) {
+    npm('explain', pacote);
     throw new Error('Pacote depreciado permanece: ' + pacote);
   }
 }
