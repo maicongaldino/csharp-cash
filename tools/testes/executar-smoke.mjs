@@ -116,7 +116,7 @@ try {
       } finally {
         copia.close();
       }
-      console.log('Smoke SQLite WASM/OPFS: gravação, concorrência, rollback, reabertura e snapshot .db íntegro aprovados.');
+      console.log('Smoke SQLite WASM/OPFS: gravação, concorrência, rollback, reabertura e snapshot .db íntegro e persistência de referência do destino aprovados.');
     } finally { ws.close(); }
   } finally {
     if (navegador.exitCode === null) {
