@@ -1,12 +1,13 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, FormBuilder } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { CarteiraService } from '../../../core/services/carteira.service';
 import { CampoFormularioComponent } from '../../../shared/components/campo-formulario/campo-formulario.component';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
-import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/enums.model';
+import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
+import { Cartao } from '../../../shared/models/cartao.model';
 import { somarValores } from '../../../core/repositories/conversao-monetaria';
 import { criarFormularioCartao } from '../forms/carteira.form';
 
@@ -14,7 +15,6 @@ import { criarFormularioCartao } from '../forms/carteira.form';
   selector: 'app-carteira-page',
   imports: [
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
     CampoFormularioComponent,
     InputMoedaComponent,
@@ -33,7 +33,6 @@ export class CarteiraPageComponent {
   readonly mostrarFormCartao = signal(false);
   readonly cartaoForm = criarFormularioCartao(this.fb);
   readonly TipoBotaoEnum = TipoBotaoEnum;
-  readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
   readonly editandoId = signal<string | null>(null);
 
   readonly limiteTotal = computed(() =>
@@ -108,7 +107,7 @@ export class CarteiraPageComponent {
     }
   }
 
-  iniciarEdicaoCartao(cartao: { id: string; nome: string; limite?: number; cor: string }) {
+  iniciarEdicaoCartao(cartao: Cartao): void {
     if (this.salvando() || this.removendo()) return;
     this.editandoId.set(cartao.id);
     this.mostrarFormCartao.set(true);
@@ -119,7 +118,7 @@ export class CarteiraPageComponent {
     });
   }
 
-  cancelarEdicaoCartao() {
+  cancelarEdicaoCartao(): void {
     if (this.salvando() || this.removendo()) return;
     this.editandoId.set(null);
     this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });

@@ -535,6 +535,13 @@ try {
   await segundo('Emulation.clearDeviceMetricsOverride');
   console.log('Modal de novo gasto: viewport pequeno, foco inicial, Escape e restauração de foco.');
 
+  // O salto de acessibilidade deve preservar a rota e mover o foco ao conteúdo.
+  await avaliar(segundo, "document.querySelector('.cash-pular').focus()");
+  const rotaAntesDoSalto = await avaliar(segundo, 'location.href');
+  await avaliar(segundo, "document.querySelector('.cash-pular').click()");
+  await esperar(segundo, "document.activeElement?.id === 'conteudo-principal'", 'Salto para conteúdo não moveu o foco');
+  assert.equal(await avaliar(segundo, 'location.href'), rotaAntesDoSalto, 'Salto alterou a rota');
+
   // Matriz de todas as rotas no navegador real, ainda offline.
   const rotas = [
     ['Dashboard', 'app-dashboard-page'],

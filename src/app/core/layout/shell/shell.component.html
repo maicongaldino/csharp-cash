@@ -1,9 +1,9 @@
 <div
   class="cash-shell font-sans selection:bg-pink-500 selection:text-white pb-6"
 >
-  <a href="#conteudo-principal" class="cash-pular">Pular para o conteúdo</a>
+  <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
   <app-header [tabs]="tabs"></app-header>
-  <main id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
+  <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
     <router-outlet></router-outlet>
   </main>
 
