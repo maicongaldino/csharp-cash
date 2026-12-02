@@ -23,6 +23,7 @@ const tipos = {
   '.png': 'image/png',
 };
 let offline = false;
+let manifestoAtualizado;
 const servidor = createServer(async (req, res) => {
   if (offline) {
     res.destroy();
@@ -40,7 +41,9 @@ const servidor = createServer(async (req, res) => {
       return;
     }
     const destino = extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
-    const bytes = await readFile(destino);
+    const bytes = destino === resolve(pasta, 'ngsw.json') && manifestoAtualizado
+      ? manifestoAtualizado
+      : await readFile(destino);
     res.writeHead(200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
     res.end(bytes);
   } catch {
@@ -625,6 +628,44 @@ try {
   }
   await segundo('Emulation.clearDeviceMetricsOverride');
   console.log('Matriz responsiva: 36 combinações de rota e largura aprovadas.');
+
+  // Publica uma segunda versão do manifesto apenas no servidor descartável.
+  // Os recursos são os mesmos, mas o hash da versão muda com appData.
+  // Não modifica dist, não limpa caches e não usa dados reais.
+  const manifestoOriginal = JSON.parse(await readFile(resolve(pasta, 'ngsw.json'), 'utf8'));
+  manifestoAtualizado = Buffer.from(JSON.stringify({
+    ...manifestoOriginal,
+    timestamp: manifestoOriginal.timestamp + 1,
+    appData: { ...manifestoOriginal.appData, testeAtualizacao: 'segunda-versao' },
+  }));
+  offline = false;
+  await navegar('Transações');
+  await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[placeholder]')", 'Formulário indisponível antes da atualização');
+  const campoDescricao = "document.querySelector('app-transacoes-page form input[placeholder]')";
+  await avaliar(segundo, `(() => {
+    const campo = ${campoDescricao};
+    campo.value = 'Rascunho não enviado';
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  const documentoAntes = await avaliar(segundo, 'performance.timeOrigin');
+  // Protocolo do Angular SW: inicia verificação real sem expor APIs de teste na aplicação.
+  await avaliar(segundo, "navigator.serviceWorker.controller.postMessage({ action: 'CHECK_FOR_UPDATES', nonce: 987654321 })");
+  await esperar(segundo, "document.body.innerText.includes('Nova versão disponível')", 'Nova versão não anunciada');
+  assert.equal(await avaliar(segundo, 'performance.timeOrigin'), documentoAntes, 'Atualização recarregou a página');
+  assert.equal(await avaliar(segundo, campoDescricao + '.value'), 'Rascunho não enviado', 'Atualização perdeu o rascunho');
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Atualização perdeu transação persistida');
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Atualização alterou valor persistido');
+  await esperar(segundo, "!document.body.innerText.includes('Nova versão disponível')", 'Aviso não desapareceu após reload');
+  await verificarCache(segundo);
+  offline = true;
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Nova versão indisponível offline');
+  await navegar('Planejamento');
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Atualização perdeu configuração persistida');
+  console.log('PWA_ATUALIZACAO_OK: versão anunciada sem reload, rascunho intacto, recarga voluntária e dados preservados offline.');
+
 
 
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
