@@ -238,10 +238,20 @@ try {
   // Confirma o download real em perfil descartável, sem depender de toast de sucesso.
   const downloads = resolve(perfil, 'downloads-smoke');
   await mkdir(downloads);
-  await segundo('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  await segundo('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true });
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === 'Configurações').click()");
   await esperar(segundo, "!!document.querySelector('app-configuracoes-page button')", 'Configurações não abriu offline');
   await avaliar(segundo, "document.querySelector('app-configuracoes-page button').click()");
+  const seletorDownload = 'app-configuracoes-page a[download]';
+  await esperar(segundo, `!!document.querySelector('${seletorDownload}')`, 'Backup não preparado');
+  const posicao = await avaliar(segundo, `(() => {
+    const link = document.querySelector('${seletorDownload}');
+    link.scrollIntoView({ block: 'center' });
+    const r = link.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  })()`);
+  await segundo('Input.dispatchMouseEvent', { type: 'mousePressed', ...posicao, button: 'left', clickCount: 1 });
+  await segundo('Input.dispatchMouseEvent', { type: 'mouseReleased', ...posicao, button: 'left', clickCount: 1 });
   await esperar(segundo, "document.querySelector('app-configuracoes-page').innerText.includes('Download solicitado:')", 'Download não solicitado pela interface');
   let nome;
   const limiteDownload = Date.now() + 30000;
@@ -249,7 +259,7 @@ try {
     nome = (await readdir(downloads)).find((arquivo) => /^csharp-cash-.*\\.db$/.test(arquivo));
     if (!nome) await aguardar(200);
   }
-  assert.ok(nome, 'Arquivo .db não baixado pelo Chrome.');
+  assert.ok(nome, 'Arquivo .db não baixado pelo Chrome. Encontrados: ' + (await readdir(downloads)).join(', '));
   const copia = new DatabaseSync(resolve(downloads, nome), { readOnly: true });
   try {
     assert.equal(copia.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');

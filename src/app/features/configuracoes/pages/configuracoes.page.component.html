@@ -17,13 +17,24 @@
     </div>
 
     <app-botao
-      [carregando]="baixando()"
+      [carregando]="preparando()"
       [cheio]="true"
       classeExtra="sm:w-auto min-h-11 focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-      (aoClicar)="baixarBackup()"
+      (aoClicar)="prepararBackup()"
     >
-      {{ baixando() ? 'Gerando backup...' : 'Baixar backup (.db)' }}
+      {{ preparando() ? 'Gerando backup...' : 'Gerar backup (.db)' }}
     </app-botao>
+
+    @if (arquivo(); as copia) {
+      <a
+        [href]="copia.url"
+        [attr.download]="copia.nome"
+        (click)="informarDownloadSolicitado()"
+        class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-purple-400 px-4 py-2 text-sm font-semibold text-purple-200 hover:bg-purple-900/40 focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
+      >
+        Baixar arquivo (.db)
+      </a>
+    }
 
     <div role="status" aria-live="polite" class="break-words text-sm text-slate-200">
       {{ mensagem() }}
