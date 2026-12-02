@@ -64,3 +64,10 @@ jobs:
         run: |
           du -sh dist/csharp-cash
           du -ah dist/csharp-cash | sort -hr | head -30
+      - name: Build para hospedagem em subdiretório
+        id: build-subdiretorio
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run build -- --configuration production --base-href /csharp-cash/ --deploy-url /csharp-cash/ --output-path dist/csharp-cash-subdiretorio
+      - name: Testar aplicação em subdiretório
+        if: ${{ !cancelled() && steps.build-subdiretorio.outcome == 'success' }}
+        run: npm run test:app -- --subdiretorio

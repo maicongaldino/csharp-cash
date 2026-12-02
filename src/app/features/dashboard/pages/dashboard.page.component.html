@@ -95,6 +95,7 @@
 
   <app-novo-gasto-modal
     [open]="novoGastoAberto()"
+    [salvando]="salvandoGasto()"
     [categorias]="categoriasDisponiveis()"
     (closed)="fecharNovoGasto()"
     (saved)="onSubmitNovoGasto($event)"

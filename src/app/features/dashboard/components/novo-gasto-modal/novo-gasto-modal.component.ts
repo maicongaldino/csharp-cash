@@ -41,6 +41,7 @@ export class NovoGastoModalComponent implements OnChanges {
   private readonly carteira = inject(CarteiraService);
 
   @Input() open = false;
+  @Input() salvando = false;
   @Input() categorias: string[] = [];
   @Input() initialValues: Partial<NovoGastoPayload> | null = null;
   @Output() closed = new EventEmitter<void>();
@@ -60,6 +61,7 @@ export class NovoGastoModalComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
+    if (changes['open'] && !this.open) this.resetar();
     if (changes['initialValues'] && this.initialValues) {
       this.form.patchValue({
         descricao: this.initialValues.descricao ?? '',
@@ -83,10 +85,12 @@ export class NovoGastoModalComponent implements OnChanges {
   }
 
   fechar() {
+    if (this.salvando) return;
     this.closed.emit();
   }
 
   salvar() {
+    if (this.salvando || this.form.pending) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -99,7 +103,6 @@ export class NovoGastoModalComponent implements OnChanges {
       categoria: (categoria ?? 'Geral').trim(),
       metodoPagamento: metodoPagamento ?? 'DINHEIRO',
     });
-    this.resetar();
   }
 
   resetar() {

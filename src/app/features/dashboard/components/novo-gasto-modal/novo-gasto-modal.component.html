@@ -75,12 +75,14 @@
       <app-botao
         [tamanho]="TamanhoBotaoEnum.Pequeno"
         [tipo]="TipoBotaoEnum.Secundario"
+        [desabilitado]="salvando"
         (aoClicar)="fechar()"
         >Cancelar</app-botao
       >
       <app-botao
         [tamanho]="TamanhoBotaoEnum.Pequeno"
         [tipo]="TipoBotaoEnum.Primario"
+        [carregando]="salvando"
         (aoClicar)="salvar()"
         >Salvar</app-botao
       >

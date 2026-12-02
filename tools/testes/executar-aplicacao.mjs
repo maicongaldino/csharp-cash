@@ -5,7 +5,9 @@ import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { setTimeout as aguardar } from 'node:timers/promises';
 
-const pasta = resolve('dist/csharp-cash');
+const subdiretorio = process.argv.includes('--subdiretorio');
+const base = subdiretorio ? '/csharp-cash/' : '/';
+const pasta = resolve(subdiretorio ? 'dist/csharp-cash-subdiretorio' : 'dist/csharp-cash');
 const perfil = await mkdtemp(resolve(tmpdir(), 'cash-app-'));
 const tipos = {
   '.html': 'text/html; charset=utf-8',
@@ -24,7 +26,11 @@ const servidor = createServer(async (req, res) => {
   }
   try {
     const caminho = new URL(req.url, 'http://localhost').pathname;
-    const arquivo = resolve(pasta, '.' + caminho);
+    if (!caminho.startsWith(base)) {
+      res.writeHead(404).end();
+      return;
+    }
+    const arquivo = resolve(pasta, caminho.slice(base.length));
     if (arquivo !== pasta && !arquivo.startsWith(pasta + sep)) {
       res.writeHead(403).end();
       return;
@@ -96,7 +102,7 @@ try {
     servidor.listen(0, '127.0.0.1', resolver);
   });
   const origem = 'http://127.0.0.1:' + servidor.address().port;
-  const url = origem + '/planejamento';
+  const url = origem + base + 'planejamento';
   navegador = spawn(process.env.CHROME_BIN || 'google-chrome', [
     '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--user-data-dir=' + perfil, '--remote-debugging-port=0', 'about:blank',
@@ -153,7 +159,7 @@ try {
   await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('42%')", 'Gravação offline não confirmada');
   await segundo('Page.reload');
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Gravação offline perdida após reload');
-  console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline.');
+  console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
 } finally {
   for (const ws of sockets) ws.close();
   if (navegador && navegador.exitCode === null) {
