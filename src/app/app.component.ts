@@ -1,6 +1,7 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CopiasSegurancaComponent } from './shared/components/copias-seguranca/copias-seguranca.component';
+import { InstalacaoPwaService } from './core/services/instalacao-pwa.service';
 import { AtualizacaoPwaService } from './core/services/atualizacao-pwa.service';
 import { AppStateService } from './core/services/app-state.service';
 
@@ -51,6 +52,7 @@ export class AppComponent {
   readonly atualizacao = inject(AtualizacaoPwaService);
 
   constructor() {
+    inject(InstalacaoPwaService);
     void this.estado.inicializar();
   }
 }

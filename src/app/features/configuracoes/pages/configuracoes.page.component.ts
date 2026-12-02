@@ -2,6 +2,7 @@ import { Component, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { AppStateService } from '../../../core/services/app-state.service';
+import { InstalacaoPwaService } from '../../../core/services/instalacao-pwa.service';
 import { BackupService } from '../../../core/services/backup.service';
 import { CopiasSegurancaComponent } from '../../../shared/components/copias-seguranca/copias-seguranca.component';
 import { DestinoBackupComponent } from '../components/destino-backup/destino-backup.component';
@@ -20,6 +21,7 @@ interface BackupPreparado {
 export class ConfiguracoesPageComponent implements OnDestroy {
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
+  readonly instalacao = inject(InstalacaoPwaService);
   readonly backupOcupado = this.backup.ocupado;
   readonly restaurando = signal(false);
   readonly arquivoRestauracao = signal<File | null>(null);

@@ -102,4 +102,19 @@
   @if (!restaurando()) {
     <app-copias-seguranca />
   }
+
+  <section class="cash-panel space-y-3">
+    <h2 class="text-lg font-semibold text-white">Instalar o C#ASH</h2>
+    <p class="text-sm text-slate-300">Abra a aplicação como um aplicativo, sem precisar procurar a aba do navegador.</p>
+    @if (instalacao.instalado()) {
+      <p class="text-sm text-emerald-300">Aplicação instalada ou aberta em modo aplicativo.</p>
+    } @else if (instalacao.disponivel() || instalacao.ocupado()) {
+      <app-botao [carregando]="instalacao.ocupado()" (aoClicar)="instalacao.instalar()">
+        Instalar aplicativo
+      </app-botao>
+    } @else {
+      <p class="text-sm text-slate-300">Se a instalação estiver disponível, use a opção de instalar aplicativo ou adicionar à tela inicial no menu do navegador. No Safari do iPhone, procure essa opção no menu Compartilhar.</p>
+    }
+    <p role="status" class="text-sm text-slate-300">{{ instalacao.mensagem() }}</p>
+  </section>
 </section>
