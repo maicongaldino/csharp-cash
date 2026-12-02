@@ -24,7 +24,8 @@
     "audit:deps": "node tools/seguranca/auditar-dependencias.mjs",
     "test:coverage": "node tools/testes/executar-unitarios.mjs --coverage",
     "prepare:pages": "npm run build:ghpages && node tools/publicacao/preparar-pages.mjs",
-    "test:pages": "node --test tests/publicacao.test.mjs"
+    "test:pages": "node --test tests/publicacao.test.mjs",
+    "demo:capturas": "node tools/testes/executar-aplicacao.mjs --demonstracao"
   },
   "dependencies": {
     "@angular/cdk": "22.3.0",
