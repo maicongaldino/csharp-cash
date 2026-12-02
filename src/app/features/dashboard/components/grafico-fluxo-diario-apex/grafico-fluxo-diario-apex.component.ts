@@ -16,7 +16,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="bg-slate-900/80 border border-white/5 p-6 rounded-3xl min-h-[320px] sm:min-h-[360px]"
+      class="cash-panel h-full min-h-[320px] min-w-0"
     >
       <h3 class="text-lg font-bold mb-6 flex items-center gap-2">
         <span class="w-2 h-6 bg-pink-500 rounded-full"></span>

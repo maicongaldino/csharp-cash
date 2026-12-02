@@ -1,6 +1,7 @@
 import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CurrencyPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
@@ -29,6 +30,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    CurrencyPipe,
     ReactiveFormsModule,
     RouterModule,
     NovoGastoModalComponent,
@@ -152,7 +154,11 @@ export class DashboardPageComponent {
 
   @HostListener('document:keydown', ['$event'])
   handleAtalho(e: KeyboardEvent) {
-    if (e.shiftKey && e.key.toLowerCase() === 'n') {
+    const alvo = e.target;
+    if (alvo instanceof HTMLElement && alvo.closest('input, textarea, select, [contenteditable]')) {
+      return;
+    }
+    if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'n') {
       e.preventDefault();
       if (!this.novoGastoAberto()) this.abrirNovoGasto();
     }

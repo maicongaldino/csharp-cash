@@ -17,7 +17,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="bg-slate-900/80 border border-white/5 p-6 rounded-3xl min-h-[320px] sm:min-h-[360px]"
+      class="cash-panel h-full min-h-[320px] min-w-0"
     >
       <h3 class="text-lg font-bold mb-4">{{ titulo }}</h3>
       <app-grafico-apex [opcoes]="opcoes" [titulo]="titulo" />
@@ -28,7 +28,7 @@ export class TopCategoriasApexComponent implements OnChanges {
   private readonly analytics = inject(ServicoDeAnalytics);
   @Input() transacoes: Transacao[] = [];
   @Input() topN = 5;
-  readonly titulo = 'Top Categorias (Mês)';
+  readonly titulo = 'Maiores despesas por categoria';
   opcoes: OpcoesGrafico = {};
 
   ngOnChanges(): void {

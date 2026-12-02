@@ -204,3 +204,11 @@ body {
     transition: none;
   }
 }
+
+.cash-panel {
+  min-width: 0;
+  padding: clamp(0.875rem, 2vw, 1.5rem);
+  border: 1px solid var(--borda-superficie);
+  border-radius: var(--raio-painel);
+  background: var(--superficie);
+}

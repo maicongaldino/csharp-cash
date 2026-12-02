@@ -1,94 +1,144 @@
-<section class="space-y-8 sm:space-y-12 animate-fade-in">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <h2 class="text-2xl font-bold text-white">Resumo Financeiro</h2>
-    <div class="flex items-center gap-3 w-full sm:w-auto flex-wrap">
+<section class="space-y-6 animate-fade-in">
+  <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+    <div>
+      <p class="text-sm font-medium text-purple-300">Visão geral</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">Resumo financeiro</h1>
+      <p class="mt-1 text-sm text-slate-400">Acompanhe seus gastos e suas metas em um só lugar.</p>
+    </div>
+    <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">
+      Novo gasto
+    </app-botao>
+  </div>
+
+  <div class="cash-panel flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <div class="min-w-0">
+      <p class="text-sm font-semibold text-white">Período de análise</p>
+      <p class="text-xs text-slate-400">
+        {{ filtroTodoPeriodo() ? 'Todo o histórico' : mesFormatado() }}
+      </p>
+    </div>
+    <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
       @if (!filtroTodoPeriodo()) {
-        <div [formGroup]="filtroForm" class="w-full sm:w-auto">
+        <div [formGroup]="filtroForm" class="min-w-0">
           <app-input-data [modo]="'mes'" formControlName="mes"></app-input-data>
         </div>
       }
-      <div class="flex p-1.5 bg-slate-900/80 rounded-full border border-white/5 flex-wrap">
-        <app-botao
-          [tamanho]="TamanhoBotaoEnum.Pequeno"
-          [tipo]="TipoBotaoEnum.Texto"
-          (aoClicar)="filtroTodoPeriodo.set(false)"
-          [classeExtra]="
-            (!filtroTodoPeriodo() ? 'bg-slate-700 text-white' : 'text-slate-400') + ' rounded-full'
-          "
+      <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-950 p-1" role="group" aria-label="Período">
+        <button
+          type="button"
+          class="min-h-11 rounded-lg px-3 text-sm font-medium"
+          [class.bg-purple-700]="!filtroTodoPeriodo()"
+          [attr.aria-pressed]="!filtroTodoPeriodo()"
+          (click)="filtroTodoPeriodo.set(false)"
         >
-          Por Mês
-        </app-botao>
-        <app-botao
-          [tamanho]="TamanhoBotaoEnum.Pequeno"
-          [tipo]="TipoBotaoEnum.Texto"
-          (aoClicar)="filtroTodoPeriodo.set(true)"
-          [classeExtra]="
-            (filtroTodoPeriodo() ? 'bg-purple-600 text-white' : 'text-slate-400') + ' rounded-full'
-          "
+          Por mês
+        </button>
+        <button
+          type="button"
+          class="min-h-11 rounded-lg px-3 text-sm font-medium"
+          [class.bg-purple-700]="filtroTodoPeriodo()"
+          [attr.aria-pressed]="filtroTodoPeriodo()"
+          (click)="filtroTodoPeriodo.set(true)"
         >
-          Média Geral
-        </app-botao>
+          Histórico
+        </button>
       </div>
-      <app-botao
-        [tamanho]="TamanhoBotaoEnum.Pequeno"
-        [tipo]="TipoBotaoEnum.Primario"
-        (aoClicar)="abrirNovoGasto()"
-        >Novo Gasto</app-botao
-      >
     </div>
   </div>
 
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores financeiros">
+    <article class="cash-panel min-w-0">
+      <h2 class="text-sm font-medium text-slate-400">Despesas do período</h2>
+      <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white" data-indicador="despesas">
+        {{ totalGastosDisplay() | currency: 'BRL' }}
+      </p>
+      <p class="mt-2 text-xs text-slate-400">Total de despesas registradas</p>
+    </article>
+    <article class="cash-panel min-w-0">
+      <h2 class="text-sm font-medium text-slate-400">Renda mensal</h2>
+      <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
+        {{ config.config().rendaMensal | currency: 'BRL' }}
+      </p>
+      <a routerLink="/planejamento" class="mt-2 inline-block text-sm text-purple-300">Ajustar renda</a>
+    </article>
+    <article class="cash-panel min-w-0">
+      <h2 class="text-sm font-medium text-slate-400">Gastos fixos do mês</h2>
+      <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
+        {{ totalFixos() | currency: 'BRL' }}
+      </p>
+      <p class="mt-2 text-xs text-slate-400">{{ mesFormatado() }}</p>
+    </article>
+    <article class="cash-panel min-w-0">
+      <h2 class="text-sm font-medium text-slate-400">Meta mensal de economia</h2>
+      <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
+        {{ valorParaGuardar() | currency: 'BRL' }}
+      </p>
+      <p class="mt-2 text-xs text-slate-400">{{ config.config().metaEconomiaPorcentagem }}% da renda</p>
+    </article>
+  </div>
+
+  @if (!transacoesFiltradas().length) {
+    <div class="cash-panel">
+      <h2 class="font-semibold text-white">Nenhuma transação neste período</h2>
+      <p class="mt-1 text-sm text-slate-400">Registre um gasto ou selecione outro período para acompanhar sua evolução.</p>
+    </div>
+  }
+
+  <div class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
   @defer (on viewport) {
     <app-grafico-fluxo-diario-apex
-      class="block"
+      class="block min-w-0"
       [transacoes]="transacoesFiltradas()"
       [filtroTodoPeriodo]="filtroTodoPeriodo()"
       [anoMes]="filtroMes()"
     ></app-grafico-fluxo-diario-apex>
   } @placeholder {
     <div
-      class="bg-slate-900/80 border border-white/5 p-6 rounded-3xl min-h-[320px] sm:min-h-[360px] animate-pulse"
+      class="cash-panel min-h-[320px] animate-pulse"
     ></div>
   }
 
   @defer (on viewport) {
     <app-top-categorias-apex
-      class="block"
+      class="block min-w-0"
       [transacoes]="transacoesFiltradas()"
       [topN]="5"
     ></app-top-categorias-apex>
   } @placeholder {
     <div
-      class="bg-slate-900/80 border border-white/5 p-6 rounded-3xl min-h-[320px] sm:min-h-[360px] animate-pulse"
+      class="cash-panel min-h-[320px] animate-pulse"
     ></div>
   }
 
   @defer (on viewport) {
     <app-grafico-donut-apex
-      class="block"
+      class="block min-w-0"
       [transacoes]="transacoesFiltradas()"
       [topN]="8"
     ></app-grafico-donut-apex>
   } @placeholder {
     <div
-      class="bg-slate-900/80 border border-white/5 p-6 rounded-3xl min-h-[320px] sm:min-h-[360px] animate-pulse"
+      class="cash-panel min-h-[320px] animate-pulse"
     ></div>
   }
 
   @defer (on viewport) {
     <app-grafico-saldo-acumulado-apex
-      [valorReferencia]="config.config().rendaMensal"
-      class="block"
+      [valorReferencia]="filtroTodoPeriodo() ? 0 : config.config().rendaMensal"
+      [titulo]="filtroTodoPeriodo() ? 'Saldo acumulado no histórico' : 'Saldo acumulado no mês'"
+      class="block min-w-0"
       [transacoes]="transacoesFiltradas()"
     ></app-grafico-saldo-acumulado-apex>
   } @placeholder {
     <div
-      class="bg-slate-900/80 border border-white/5 p-6 rounded-3xl min-h-[320px] sm:min-h-[360px] animate-pulse"
+      class="cash-panel min-h-[320px] animate-pulse"
     ></div>
   }
 
+  </div>
+
   <app-objetivo-economia-card
-    class="block"
+    class="block min-w-0"
     [metaEconomiaPorcentagem]="config.config().metaEconomiaPorcentagem"
     [valorParaGuardar]="valorParaGuardar()"
     [dinheiroGuardadoAtual]="config.config().dinheiroGuardadoAtual"
