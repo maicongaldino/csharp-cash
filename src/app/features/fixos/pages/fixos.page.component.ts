@@ -44,6 +44,12 @@ export class FixosPageComponent {
   readonly removendo = signal(false);
   readonly lancando = signal(false);
 
+  readonly resumoMensal = computed(() => {
+    const fixos = this.fixosComStatus();
+    const pagos = fixos.filter((fixo) => fixo.pagoEsteMes).length;
+    return { pagos, pendentes: fixos.length - pagos };
+  });
+
   readonly fixoForm = criarFormularioFixos(this.fb);
   readonly editandoId = signal<string | null>(null);
 
@@ -72,7 +78,7 @@ export class FixosPageComponent {
       this.fixoForm.markAllAsTouched();
       return;
     }
-    if (this.salvando() || this.removendo()) return;
+    if (this.salvando() || this.removendo() || this.lancando()) return;
     this.salvando.set(true);
     this.fixoForm.disable({ emitEvent: false });
     try {
@@ -115,10 +121,25 @@ export class FixosPageComponent {
   }
 
   async removerGastoFixo(id: string): Promise<void> {
-    if (this.removendo() || this.salvando()) return;
+    if (this.removendo() || this.salvando() || this.lancando()) return;
+    if (!window.confirm('Excluir este gasto fixo? Os lançamentos já registrados serão mantidos.')) {
+      return;
+    }
     this.removendo.set(true);
     try {
       await this.fixos.remover(id);
+      if (this.editandoId() === id) {
+        this.editandoId.set(null);
+        this.fixoForm.reset({
+          descricao: '',
+          valor: null,
+          diaVencimento: 1,
+          categoria: 'Outros',
+          metodoPagamento: 'DINHEIRO',
+          vigenteAte: null,
+        });
+      }
+      this.toast.sucesso('Gasto fixo excluído.');
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
     } finally {
@@ -128,6 +149,7 @@ export class FixosPageComponent {
 
   async lancarGastoFixoNoHistorico(fixo: GastoFixo): Promise<void> {
     if (this.lancando() || this.salvando() || this.removendo()) return;
+    if (!this.fixosComStatus().some((item) => item.id === fixo.id && !item.pagoEsteMes)) return;
     this.lancando.set(true);
     try {
       const [ano, mes] = this.anoMesAtual().split('-').map(Number);
@@ -142,6 +164,7 @@ export class FixosPageComponent {
         metodoPagamento: fixo.metodoPagamento,
         origemFixoId: fixo.id,
       });
+      this.toast.sucesso('Pagamento registrado no histórico.');
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
     } finally {
@@ -162,7 +185,7 @@ export class FixosPageComponent {
   }
 
   iniciarEdicaoFixo(fixo: GastoFixo) {
-    if (this.salvando() || this.removendo()) return;
+    if (this.salvando() || this.removendo() || this.lancando()) return;
     this.editandoId.set(fixo.id);
     this.fixoForm.patchValue({
       descricao: fixo.descricao,
@@ -175,7 +198,7 @@ export class FixosPageComponent {
   }
 
   cancelarEdicaoFixo() {
-    if (this.salvando() || this.removendo()) return;
+    if (this.salvando() || this.removendo() || this.lancando()) return;
     this.editandoId.set(null);
     this.fixoForm.reset({
       descricao: '',
