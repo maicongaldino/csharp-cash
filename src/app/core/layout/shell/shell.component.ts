@@ -10,7 +10,7 @@ import { Router, RouterModule } from '@angular/router';
 import { HeaderComponent } from '../header/header.component';
 import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
 
-import { ServicoDeInsights } from '../../services/servico-de-insights.service';
+import { ServicoDeNotificacoes } from '../../services/servico-de-notificacoes.service';
 import type { InsightFinanceiro } from '../../services/insights-financeiros';
 import { buscarDestinos, type DestinoBusca } from '../busca-navegacao';
 
@@ -24,8 +24,10 @@ const CHAVE_SIDEBAR = 'csharp-cash-ui-sidebar-compacta';
 })
 export class ShellComponent {
   readonly toast = inject(ServicoDeAvisos);
-  readonly insights = inject(ServicoDeInsights).insights;
-  readonly lidos = signal<ReadonlySet<string>>(new Set());
+  readonly central = inject(ServicoDeNotificacoes);
+  readonly insights = this.central.ativos;
+  readonly lidos = this.central.lidos;
+  readonly mostrarHistorico = signal(false);
   readonly apenasNaoLidos = signal(false);
   readonly naoLidos = computed(() => this.insights().filter((i) => !this.lidos().has(i.id)));
   readonly notificacoes = computed(() =>
@@ -33,16 +35,19 @@ export class ShellComponent {
   );
 
   marcarLido(id: string): void {
-    this.lidos.update((atuais) => new Set([...atuais, id]));
+    this.central.marcarLido(id);
   }
 
   marcarTodosLidos(): void {
-    this.lidos.set(new Set(this.insights().map((i) => i.id)));
+    this.central.marcarTodosLidos();
   }
 
   abrirNotificacoes(dialogo: HTMLDialogElement): void {
     if (dialogo.open) return;
     this.apenasNaoLidos.set(false);
+    this.mostrarHistorico.set(false);
+    this.retornoFoco =
+      document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     dialogo.showModal();
   }
 
@@ -100,6 +105,9 @@ export class ShellComponent {
       evento.preventDefault();
       const passo = evento.key === 'ArrowDown' ? 1 : -1;
       this.selecionado.update((i) => (i + passo + destinos.length) % destinos.length);
+      dialogo.querySelectorAll('button[data-destino]')[this.selecionado()]?.scrollIntoView({
+        block: 'nearest',
+      });
     } else if (evento.key === 'Enter') {
       const destino = destinos[this.selecionado()];
       if (destino) {

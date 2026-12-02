@@ -1,0 +1,35 @@
+/** Metadados locais: não armazena descrições, valores ou identificadores financeiros em claro. */
+export interface RegistroNotificacao {
+  chave: string;
+  lida: boolean;
+  ativa: boolean;
+  categoria: string;
+  ultimaOcorrencia: number;
+}
+
+const RETENCAO = 30 * 24 * 60 * 60 * 1000;
+
+export function reconciliarNotificacoes(
+  anteriores: readonly RegistroNotificacao[],
+  atuais: readonly Pick<RegistroNotificacao, 'chave' | 'categoria'>[],
+  agora: number,
+): RegistroNotificacao[] {
+  const mapa = new Map(anteriores.map((item) => [item.chave, item]));
+  const ativos = atuais.map((item) => {
+    const anterior = mapa.get(item.chave);
+    mapa.delete(item.chave);
+    return {
+      ...item,
+      ativa: true,
+      lida: anterior?.ativa ? anterior.lida : false,
+      ultimaOcorrencia: anterior?.ativa ? anterior.ultimaOcorrencia : agora,
+    };
+  });
+  const historico = [...mapa.values()]
+    .filter((item) => agora - item.ultimaOcorrencia <= RETENCAO)
+    .map((item) => ({ ...item, ativa: false }));
+  return [...ativos, ...historico.sort((a, b) => b.ultimaOcorrencia - a.ultimaOcorrencia)].slice(
+    0,
+    100,
+  );
+}

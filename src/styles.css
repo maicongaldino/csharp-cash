@@ -540,3 +540,12 @@ body {
   .cash-planejamento-corpo { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
   .cash-configuracoes-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+.cash-central-preferencias { margin-block: 16px; font-size: 0.875rem; }
+.cash-central-preferencias summary { color: var(--foco); cursor: pointer; padding-block: 12px; }
+.cash-central-preferencias label { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.cash-central-preferencias input[type='checkbox'] { width: 18px; min-height: 18px; flex: none; }
+.cash-central-preferencias p { color: var(--texto-secundario); }
+@media (prefers-reduced-motion: reduce) {
+  .cash-shell button, .cash-shell a, .cash-shell input { transition: none; }
+}

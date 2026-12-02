@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { calcularInsights } from '../src/app/core/services/insights-financeiros.js';
+import { reconciliarNotificacoes } from '../src/app/core/services/estado-notificacoes.js';
 import { buscarDestinos } from '../src/app/core/layout/busca-navegacao.js';
 import type { AppData } from '../src/app/shared/models/app-data.model.js';
 
@@ -65,4 +66,25 @@ test('Insights_QuandoViradaDeAno_DeveConsiderarProximoMes', () => {
     origemFixoId: 'f',
   });
   assert.equal(calcularInsights(entrada, new Date(2026, 11, 30))[0]?.rota, 'fixos');
+});
+
+test('Notificacoes_QuandoLida_DeveManterSituacaoAtiva', () => {
+  const atual = [{ chave: 'a', categoria: 'fixos' }];
+  const inicial = reconciliarNotificacoes([], atual, 1000);
+  const lida = inicial.map((i) => ({ ...i, lida: true }));
+  assert.equal(reconciliarNotificacoes(lida, atual, 2000)[0]?.lida, true);
+  assert.equal(reconciliarNotificacoes(lida, atual, 2000)[0]?.ativa, true);
+});
+
+test('Notificacoes_QuandoCondicaoDesaparece_DeveEncerrarEExpirar', () => {
+  const inicial = reconciliarNotificacoes([], [{ chave: 'a', categoria: 'fixos' }], 1000);
+  assert.equal(reconciliarNotificacoes(inicial, [], 2000)[0]?.ativa, false);
+  assert.deepEqual(reconciliarNotificacoes(inicial, [], 32 * 86400000), []);
+});
+
+test('Notificacoes_QuandoCondicaoRetorna_DeveVoltarComoNaoLida', () => {
+  const atual = [{ chave: 'a', categoria: 'fixos' }];
+  const inicial = reconciliarNotificacoes([], atual, 1000).map((i) => ({ ...i, lida: true }));
+  const encerradas = reconciliarNotificacoes(inicial, [], 2000);
+  assert.equal(reconciliarNotificacoes(encerradas, atual, 3000)[0]?.lida, false);
 });

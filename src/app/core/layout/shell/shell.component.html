@@ -1,6 +1,6 @@
 <div class="cash-shell font-sans" [class.cash-shell-compacto]="compacto()">
   <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
-  <app-header [tabs]="tabs" [compacto]="compacto()" (alternarSidebar)="alternarSidebar()" (buscar)="abrirBusca(busca)" [totalNaoLidos]="naoLidos().length" (notificar)="abrirNotificacoes(central)"></app-header>
+  <app-header [tabs]="tabs" [compacto]="compacto()" (alternarSidebar)="alternarSidebar()" (buscar)="abrirBusca(busca)" [totalNaoLidos]="naoLidos().length" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
     <router-outlet></router-outlet>
   </main>
@@ -13,7 +13,7 @@
     <input #campo id="cash-busca-campo" type="search" placeholder="Ex.: contas, cartões, backup" [value]="consulta()" (input)="pesquisar(campo.value)" (keydown)="navegarBusca($event, busca)" />
     <div class="cash-busca-resultados">
       @for (destino of destinos(); track destino.rota; let i = $index) {
-        <button type="button" [class.cash-busca-selecionado]="i === selecionado()" (click)="abrirDestino(destino, busca)">
+        <button type="button" data-destino [class.cash-busca-selecionado]="i === selecionado()" (click)="abrirDestino(destino, busca)">
           <strong>{{ destino.titulo }}</strong><span>{{ destino.descricao }}</span>
         </button>
       } @empty {
@@ -22,10 +22,10 @@
     </div>
     <p class="cash-busca-dica">Use as setas para escolher, Enter para abrir ou Esc para fechar.</p>
   </dialog>
-  <dialog #central class="cash-busca cash-central" aria-labelledby="cash-central-titulo">
+  <dialog #centralDialogo class="cash-busca cash-central" aria-labelledby="cash-central-titulo" (close)="fecharBusca()">
     <div class="cash-busca-cabecalho">
       <h2 id="cash-central-titulo">Notificações</h2>
-      <button type="button" (click)="central.close()">Fechar</button>
+      <button type="button" (click)="centralDialogo.close()">Fechar</button>
     </div>
     <p class="cash-busca-dica">Acompanhe as situações identificadas nos seus registros. Marcar como lida não resolve a situação.</p>
     <div class="cash-central-filtros">
@@ -33,6 +33,13 @@
       <button type="button" [attr.aria-pressed]="apenasNaoLidos()" (click)="apenasNaoLidos.set(true)">Não lidas ({{ naoLidos().length }})</button>
       <button type="button" [disabled]="!naoLidos().length" (click)="marcarTodosLidos()">Marcar todas como lidas</button>
     </div>
+    <details class="cash-central-preferencias">
+      <summary>Preferências de notificações</summary>
+      @for (categoria of [{id: 'fixos', nome: 'Contas recorrentes'}, {id: 'planejamento', nome: 'Objetivos'}, {id: 'transacoes', nome: 'Comparação de gastos'}]; track categoria.id) {
+        <label><input type="checkbox" [checked]="!central.preferencias().includes(categoria.id)" (change)="central.alternarCategoria(categoria.id)" /> {{ categoria.nome }}</label>
+      }
+      <p>As preferências alteram a central, não os dados financeiros ou os insights do Dashboard.</p>
+    </details>
     @for (insight of notificacoes(); track insight.id) {
       <article class="cash-central-item" [attr.data-tipo]="insight.tipo">
         <div>
@@ -41,7 +48,7 @@
           <p>{{ insight.descricao }}</p>
         </div>
         <div class="cash-central-acoes">
-          <button type="button" (click)="abrirInsight(insight, central)">{{ insight.acao }}</button>
+          <button type="button" (click)="abrirInsight(insight, centralDialogo)">{{ insight.acao }}</button>
           @if (!lidos().has(insight.id)) {
             <button type="button" (click)="marcarLido(insight.id)">Marcar como lida</button>
           }
@@ -53,6 +60,14 @@
         <p>{{ apenasNaoLidos() ? 'Você não tem notificações não lidas.' : 'Novas informações aparecem conforme seus registros mudam.' }}</p>
       </div>
     }
+    <details class="cash-central-preferencias">
+      <summary>Histórico de situações encerradas ({{ central.historico().length }})</summary>
+      @for (registro of central.historico(); track registro.chave) {
+        <p class="cash-central-item">Situação de {{ registro.categoria === 'fixos' ? 'contas recorrentes' : registro.categoria === 'planejamento' ? 'objetivos' : 'gastos' }} não está mais ativa na central.</p>
+      } @empty {
+        <p>Nenhuma situação anterior armazenada.</p>
+      }
+    </details>
   </dialog>
   <div class="cash-avisos" aria-label="Avisos da aplicação">
     @for (aviso of toast.mensagens(); track aviso.id) {

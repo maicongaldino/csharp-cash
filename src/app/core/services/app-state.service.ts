@@ -18,6 +18,8 @@ export class AppStateService {
     () => this._pronto() && ['pronto', 'restaurando'].includes(this.sqlite.estado()),
   );
   readonly mensagem = computed(() => this.sqlite.mensagem() || this._mensagem());
+  private readonly _geracaoDados = signal(0);
+  readonly geracaoDados = this._geracaoDados.asReadonly();
   readonly carregando = this._carregando.asReadonly();
 
   constructor(
@@ -66,7 +68,10 @@ export class AppStateService {
             this.fixos.aguardarPendencias(),
             this.carteira.aguardarPendencias(),
           ]),
-        (dados) => this.aplicarDados(dados),
+        (dados) => {
+          this._geracaoDados.update((valor) => valor + 1);
+          this.aplicarDados(dados);
+        },
       ),
     );
   }
