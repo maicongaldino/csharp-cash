@@ -68,6 +68,17 @@ jobs:
       - name: Testar aplicação compilada no Chrome
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run test:app
+      - name: Validar demonstração fictícia e gerar capturas
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run demo:capturas
+      - name: Arquivar capturas fictícias para revisão
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: cash-demo-${{ github.sha }}
+          path: .test-build/demo-*/*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Medir tamanho dos artefatos
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
