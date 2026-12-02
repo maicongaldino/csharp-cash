@@ -1,8 +1,10 @@
 import { createServer } from 'node:http';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, mkdir, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
+import assert from 'node:assert/strict';
 import { setTimeout as aguardar } from 'node:timers/promises';
 
 const subdiretorio = process.argv.includes('--subdiretorio');
@@ -233,6 +235,33 @@ try {
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Transação perdida após reload');
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Valor persistido divergente');
   console.log('Falha de valor monetário, formulário preservado, nova tentativa e reload aprovados.');
+  // Confirma o download real em perfil descartável, sem depender de toast de sucesso.
+  const downloads = resolve(perfil, 'downloads-smoke');
+  await mkdir(downloads);
+  await segundo('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === 'Configurações').click()");
+  await esperar(segundo, "!!document.querySelector('app-configuracoes-page button')", 'Configurações não abriu offline');
+  await avaliar(segundo, "document.querySelector('app-configuracoes-page button').click()");
+  await esperar(segundo, "document.querySelector('app-configuracoes-page').innerText.includes('Download solicitado:')", 'Download não solicitado pela interface');
+  let nome;
+  const limiteDownload = Date.now() + 30000;
+  while (!nome && Date.now() < limiteDownload) {
+    nome = (await readdir(downloads)).find((arquivo) => /^csharp-cash-.*\\.db$/.test(arquivo));
+    if (!nome) await aguardar(200);
+  }
+  assert.ok(nome, 'Arquivo .db não baixado pelo Chrome.');
+  const copia = new DatabaseSync(resolve(downloads, nome), { readOnly: true });
+  try {
+    assert.equal(copia.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+    assert.equal(copia.prepare('PRAGMA application_id').get().application_id, 0x43415348);
+    assert.equal(copia.prepare('SELECT meta_economia_porcentagem FROM configuracoes').get().meta_economia_porcentagem, 42);
+    const transacao = copia.prepare('SELECT descricao, valor_centavos FROM transacoes').get();
+    assert.equal(transacao.descricao, 'Compra fictícia smoke');
+    assert.equal(transacao.valor_centavos, 1234);
+  } finally {
+    copia.close();
+  }
+  console.log('Download .db offline confirmado e arquivo aberto com SQLite nativo.');
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
 } catch (erro) {
   console.error('Diagnóstico do Chrome:\\n' + diagnosticos.join('\\n'));

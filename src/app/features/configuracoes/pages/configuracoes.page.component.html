@@ -1,6 +1,40 @@
-<section class="space-y-4">
-  <h1 class="text-xl font-bold">Configurações</h1>
-  <p class="text-slate-300">
-    O backup e a restauração do banco SQLite ainda não estão disponíveis nesta versão.
-  </p>
+<section class="mx-auto max-w-3xl space-y-6">
+  <header>
+    <h1 class="text-2xl font-bold text-white">Configurações</h1>
+    <p class="mt-1 text-sm text-slate-300">Gerencie a segurança dos seus dados financeiros.</p>
+  </header>
+
+  <section class="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
+    <div class="space-y-2">
+      <h2 class="text-lg font-semibold text-white">Backup dos seus dados</h2>
+      <p class="text-sm leading-relaxed text-slate-300">
+        Baixe uma cópia completa do banco SQLite (.db). Guarde o arquivo em um local seguro, fora
+        do navegador.
+      </p>
+      <p class="text-sm leading-relaxed text-slate-300">
+        O arquivo contém seus dados financeiros e não é criptografado. Evite compartilhá-lo.
+      </p>
+    </div>
+
+    <app-botao
+      [carregando]="baixando()"
+      [cheio]="true"
+      classeExtra="sm:w-auto min-h-11 focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+      (aoClicar)="baixarBackup()"
+    >
+      {{ baixando() ? 'Gerando backup...' : 'Baixar backup (.db)' }}
+    </app-botao>
+
+    <div role="status" aria-live="polite" class="break-words text-sm text-slate-200">
+      {{ mensagem() }}
+    </div>
+    @if (erro()) {
+      <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
+    }
+  </section>
+
+  <section class="space-y-2 border-t border-slate-700 pt-5">
+    <h2 class="font-semibold text-white">Restauração e backup automático</h2>
+    <p class="text-sm text-slate-300">Essas funções ainda estão em desenvolvimento.</p>
+  </section>
 </section>
