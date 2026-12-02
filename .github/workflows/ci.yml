@@ -16,11 +16,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Obter código-fonte
-        uses: actions/checkout@v5
-      - name: Configurar Node.js
-        uses: actions/setup-node@v5
+        uses: actions/checkout@v7
         with:
-          node-version: '22.22.3'
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.2'
           cache: npm
       - name: Versões do ambiente
         run: |
