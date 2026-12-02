@@ -21,7 +21,8 @@
     "test:rules": "node --test tests/git-rules.test.mjs tests/brain.test.mjs",
     "test:unit": "node tools/testes/executar-unitarios.mjs",
     "test:smoke": "node tools/testes/executar-smoke.mjs",
-    "brain:check": "node tools/brain/validate.mjs"
+    "brain:check": "node tools/brain/validate.mjs",
+    "test:app": "node tools/testes/executar-aplicacao.mjs"
   },
   "dependencies": {
     "@angular/animations": "^18.2.0",
@@ -35,8 +36,8 @@
     "@angular/platform-browser-dynamic": "^18.2.0",
     "@angular/router": "^18.2.0",
     "@angular/service-worker": "^18.2.0",
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "apexcharts": "^3.54.1",
-    "dexie": "^4.2.1",
     "ng-apexcharts": "^1.11.0",
     "rxjs": "^7.8.1",
     "zone.js": "^0.14.4"

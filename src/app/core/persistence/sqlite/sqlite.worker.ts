@@ -1,0 +1,131 @@
+import { aplicarMigrations } from './migrations/migrations';
+import type { LinhaSql, RequisicaoSqlite, RespostaSqlite, ValorSql } from './sqlite-protocol.model';
+
+interface BancoSqlite {
+  exec(comando: string | { sql: string; bind: ValorSql[] }): unknown;
+  selectValue(sql: string): unknown;
+  selectObjects(sql: string, parametros: ValorSql[]): LinhaSql[];
+  transaction<T>(operacao: () => T): T;
+  close(): void;
+}
+
+interface ModuloSqlite {
+  installOpfsSAHPoolVfs(opcoes: {
+    name: string;
+    directory: string;
+  }): Promise<{ OpfsSAHPoolDb: new (nome: string) => BancoSqlite }>;
+}
+
+interface ContextoWorker {
+  location: Location;
+  navigator: Navigator;
+  onmessage: ((evento: MessageEvent<RequisicaoSqlite>) => void) | null;
+  postMessage(resposta: RespostaSqlite): void;
+}
+
+const contexto = self as unknown as ContextoWorker;
+let banco: BancoSqlite | undefined;
+let liberarLock: (() => void) | undefined;
+let conclusaoLock: Promise<void> | undefined;
+let fila = Promise.resolve();
+
+async function inicializar(urlModulo: string): Promise<boolean> {
+  if (banco) return true;
+  if (!contexto.navigator.locks || !contexto.navigator.storage?.getDirectory) {
+    throw new Error('Este navegador não oferece os recursos necessários para o banco local.');
+  }
+
+  const adquirido = await new Promise<boolean>((resolver, rejeitar) => {
+    conclusaoLock = contexto.navigator.locks.request(
+      'csharp-cash-sqlite',
+      { ifAvailable: true },
+      async (lock) => {
+        if (!lock) {
+          resolver(false);
+          return;
+        }
+
+        const manterLock = new Promise<void>((liberar) => {
+          liberarLock = liberar;
+        });
+
+        try {
+          const url = new URL(urlModulo, contexto.location.href);
+          if (url.origin !== contexto.location.origin) {
+            throw new Error('O módulo SQLite deve pertencer à mesma origem da aplicação.');
+          }
+          const modulo = (await import(/* webpackIgnore: true */ url.href)) as {
+            default: () => Promise<ModuloSqlite>;
+          };
+          const sqlite = await modulo.default();
+          const pool = await sqlite.installOpfsSAHPoolVfs({
+            name: 'cash-sqlite',
+            directory: '.cash-sqlite',
+          });
+          banco = new pool.OpfsSAHPoolDb('/csharp-cash.db');
+          aplicarMigrations(banco);
+          resolver(true);
+          await manterLock;
+        } catch (erro) {
+          rejeitar(erro);
+        } finally {
+          banco?.close();
+          banco = undefined;
+          liberarLock = undefined;
+        }
+      },
+    );
+    void conclusaoLock.catch(rejeitar);
+  });
+
+  return adquirido;
+}
+
+async function processar(requisicao: RequisicaoSqlite): Promise<RespostaSqlite> {
+  const { id } = requisicao;
+
+  try {
+    if (requisicao.tipo === 'inicializar') {
+      if (!(await inicializar(requisicao.urlModulo))) {
+        return {
+          id,
+          sucesso: false,
+          codigo: 'ocupado',
+          mensagem: 'O C#ASH está aberto em outra aba. Feche-a e tente novamente.',
+        };
+      }
+    } else if (requisicao.tipo === 'encerrar') {
+      liberarLock?.();
+      await conclusaoLock;
+    } else {
+      const conexao = banco;
+      if (!conexao) throw new Error('O banco de dados ainda não foi inicializado.');
+
+      if (requisicao.tipo === 'consultar') {
+        const { sql, parametros } = requisicao.comando;
+        return { id, sucesso: true, linhas: conexao.selectObjects(sql, parametros) };
+      }
+
+      conexao.transaction(() => {
+        for (const { sql, parametros } of requisicao.comandos) {
+          conexao.exec({ sql, bind: parametros });
+        }
+      });
+    }
+
+    return { id, sucesso: true, linhas: [] };
+  } catch (erro) {
+    return {
+      id,
+      sucesso: false,
+      codigo: 'falha',
+      mensagem: erro instanceof Error ? erro.message : 'Não foi possível acessar o banco de dados.',
+    };
+  }
+}
+
+contexto.onmessage = ({ data }) => {
+  fila = fila.then(async () => {
+    contexto.postMessage(await processar(data));
+  });
+};

@@ -7,20 +7,20 @@ Aplicativo web simples e direto para organizar finanças pessoais: registra tran
 - Angular 18 (standalone components, Angular Signals)
 - TypeScript 5
 - Tailwind CSS + PostCSS
-- IndexedDB (Dexie) + localStorage
-- File System Access API (salvar em arquivo local opcional)
+- SQLite WASM + OPFS (banco local, sem backend)
+- PWA com Service Worker
 
 ## Como rodar
 
 1. Instalar dependências:
    ```bash
-   npm install
+   npm ci
    ```
 2. Ambiente de desenvolvimento:
    ```bash
    npm start
    ```
-   Acessar em `http://localhost:4200/`.
+   Acessar em `http://localhost:4300/`.
 3. Build de produção:
    ```bash
    npm run build
@@ -124,13 +124,7 @@ src/
 ## Conceitos principais
 
 - Estado global com Signals em `AppStateService` (`src/app/core/services/app-state.service.ts`) consolidando `transacoes`, `fixos`, `cartoes` e `config`.
-- Persistência híbrida em `PersistenciaService`:
-  - Salva/recupera automaticamente em IndexedDB (Dexie) e também em `localStorage`.
-  - Com arquivo vinculado, grava JSON via File System Access API.
-  - `conectarArquivo()` abre write handle para `csharp-cash-dados.json`.
-  - `salvar(dados)` grava JSON no arquivo vinculado.
-  - `exportarDados(dados)` baixa backup (`backup-csharp-cash.json`).
-  - `importarDadosDeInput(evento)` lê JSON de `<input type="file">`.
+- Persistência local via Repositories, Worker e SQLite WASM/OPFS; Signals atualizados após confirmação da gravação.
 - Layout com `ShellComponent` e navegação por abas.
 - Tailwind configurado via `postcss.config.cjs` e `tailwind.config.cjs`.
 
@@ -144,13 +138,13 @@ src/
 
 ## Persistência e backup
 
-- Sem arquivo vinculado: dados são salvos em IndexedDB (Dexie) e também em `localStorage`.
-- Com arquivo vinculado: auto-salva ao mudar estado (Signals + efeito) no arquivo e mantém IndexedDB/localStorage sincronizados.
-- Sempre é possível exportar/importar JSON.
+- Dados financeiros armazenados no SQLite local do navegador. Uma aba por vez.
+- Backup e restauração .db em implementação; JSON legado não é compatível.
+- Dados antigos não são importados nem excluídos automaticamente.
 
 ## Requisitos
 
-- Node.js LTS (>= 18)
+- Node.js 22 ou superior
 - Angular CLI instalado localmente via `devDependencies`
 
 ## Formatação com Prettier
@@ -178,8 +172,7 @@ ESLint também valida a formatação via regra `prettier/prettier` (arquivos Typ
 - Adicionar testes unitários (Jasmine/Karma padrão do Angular ou Jest):
   - Services (`FixosService`, `TransacoesService`, `CarteiraService`, `ConfigService`).
   - Utils (`getIconeCategoria`).
-- Persistência híbrida: fallback para `localStorage` quando File System Access não estiver disponível.
-- Botões de Importar/Exportar no Header (UI): adicionar `<input type="file">` e botão “Exportar”.
+- Backup e restauração do arquivo SQLite .db.
 - Melhorar acessibilidade (ARIA, foco, contraste) e responsividade.
 - Internacionalização simples (i18n) ou ajuste fino para pt-BR.
 - Formatação de moeda consistente e tolerância a timezone.
@@ -226,6 +219,6 @@ GitHub Pages hospeda arquivos estáticos. Para publicar o app diretamente com o 
 - GitHub Pages não faz rewrite para SPA. Caso use rotas sem hash, inclua um `404.html` copiando o `index.html` no diretório publicado.
 - Alternativamente, use hash (`HashLocationStrategy`), resultando em URLs como `/#/transacoes`.
 
-### Notas de API de Arquivos
+### Notas de persistência
 
-- File System Access API requer HTTPS (Pages é HTTPS). Suporte é melhor em Chrome/Edge; Safari/Firefox podem limitar. O app mantém IndexedDB/localStorage como fallback.
+SQLite OPFS exige contexto seguro (HTTPS ou localhost) e suporte aos recursos do navegador. O funcionamento foi validado no Chrome; outros navegadores ainda precisam de homologação.

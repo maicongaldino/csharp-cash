@@ -1,0 +1,249 @@
+import { createServer } from 'node:http';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { resolve, extname, sep } from 'node:path';
+import { spawn } from 'node:child_process';
+import { setTimeout as aguardar } from 'node:timers/promises';
+
+const subdiretorio = process.argv.includes('--subdiretorio');
+const base = subdiretorio ? '/csharp-cash/' : '/';
+const pasta = resolve(subdiretorio ? 'dist/csharp-cash-subdiretorio' : 'dist/csharp-cash');
+const perfil = await mkdtemp(resolve(tmpdir(), 'cash-app-'));
+const tipos = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript',
+  '.mjs': 'application/javascript',
+  '.wasm': 'application/wasm',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
+};
+let offline = false;
+const servidor = createServer(async (req, res) => {
+  if (offline) {
+    res.destroy();
+    return;
+  }
+  try {
+    const caminho = new URL(req.url, 'http://localhost').pathname;
+    if (!caminho.startsWith(base)) {
+      res.writeHead(404).end();
+      return;
+    }
+    const arquivo = resolve(pasta, caminho.slice(base.length));
+    if (arquivo !== pasta && !arquivo.startsWith(pasta + sep)) {
+      res.writeHead(403).end();
+      return;
+    }
+    const destino = extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
+    const bytes = await readFile(destino);
+    res.writeHead(200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
+    res.end(bytes);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+
+let navegador;
+const sockets = [];
+const diagnosticos = [];
+function registrar(mensagem) {
+  diagnosticos.push(mensagem);
+  if (diagnosticos.length > 80) diagnosticos.shift();
+}
+async function conectar(alvo) {
+  const ws = new WebSocket(alvo.webSocketDebuggerUrl);
+  sockets.push(ws);
+  await new Promise((resolver, rejeitar) => {
+    const timer = setTimeout(() => rejeitar(new Error('Timeout ao conectar CDP')), 10000);
+    ws.addEventListener('open', () => { clearTimeout(timer); resolver(); }, { once: true });
+    ws.addEventListener('error', () => { clearTimeout(timer); rejeitar(new Error('Falha CDP')); }, { once: true });
+  });
+  ws.addEventListener('message', (evento) => {
+    const { method, params } = JSON.parse(evento.data);
+    if (method === 'Runtime.exceptionThrown') {
+      const detalhes = params.exceptionDetails;
+      registrar('JavaScript: ' + (detalhes.exception?.description ?? detalhes.text));
+    }
+    if (method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(params.type)) {
+      registrar('Console: ' + params.args.map((arg) => arg.description ?? arg.value ?? arg.type).join(' '));
+    }
+    if (method === 'Network.loadingFailed') {
+      registrar('Rede: ' + params.requestId + ' ' + params.errorText);
+    }
+    if (method === 'Network.responseReceived' && params.response.status >= 400) {
+      registrar('HTTP ' + params.response.status + ': ' + params.response.url);
+    }
+  });
+  let id = 0;
+  const comando = (method, params = {}) => new Promise((resolver, rejeitar) => {
+    const atual = ++id;
+    const timer = setTimeout(() => {
+      ws.removeEventListener('message', receber);
+      rejeitar(new Error('Timeout CDP: ' + method));
+    }, 10000);
+    function receber(evento) {
+      const resposta = JSON.parse(evento.data);
+      if (resposta.id !== atual) return;
+      clearTimeout(timer);
+      ws.removeEventListener('message', receber);
+      if (resposta.error) rejeitar(new Error(JSON.stringify(resposta.error)));
+      else resolver(resposta.result);
+    }
+    ws.addEventListener('message', receber);
+    ws.send(JSON.stringify({ id: atual, method, params }));
+  });
+  await comando('Runtime.enable');
+  await comando('Network.enable');
+  return comando;
+}
+
+async function avaliar(comando, expression) {
+  const resposta = await comando('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (resposta.exceptionDetails) throw new Error(resposta.exceptionDetails.text);
+  return resposta.result.value;
+}
+
+async function esperar(comando, expressao, descricao) {
+  const limite = Date.now() + 90000;
+  let ultimoErro;
+  while (Date.now() < limite) {
+    try {
+      if (await avaliar(comando, expressao)) return;
+    } catch (erro) {
+      ultimoErro = erro;
+    }
+    await aguardar(250);
+  }
+  let tela = '';
+  try {
+    tela = await avaliar(comando, "JSON.stringify({ url: location.href, estado: document.readyState, controlador: navigator.serviceWorker?.controller?.scriptURL, tela: document.body?.innerText?.slice(0, 1200) })");
+  } catch {}
+  throw new Error(descricao + ': ' + tela + (ultimoErro ? ' / ' + ultimoErro.message : ''));
+}
+
+async function recarregar(comando) {
+  const anterior = await avaliar(comando, 'performance.timeOrigin');
+  await comando('Page.reload');
+  await esperar(comando, 'performance.timeOrigin !== ' + anterior, 'Documento não foi recarregado');
+}
+
+async function verificarCache(comando) {
+  const manifesto = JSON.parse(await readFile(resolve(pasta, 'ngsw.json'), 'utf8'));
+  const urls = [...new Set(manifesto.assetGroups
+    .filter((grupo) => grupo.installMode === 'prefetch')
+    .flatMap((grupo) => grupo.urls))];
+  if (!urls.some((url) => url.endsWith('.wasm'))) throw new Error('WASM ausente do prefetch.');
+  const faltantes = 'Promise.all(' + JSON.stringify(urls) + '.map(async url => (await caches.match(new URL(url, location.origin))) ? null : url)).then(itens => itens.filter(Boolean))';
+  await esperar(comando, faltantes + '.then(itens => itens.length === 0)', 'Prefetch da PWA incompleto');
+  console.log('Cache da PWA confirmado: ' + urls.length + ' arquivos.');
+
+}
+
+try {
+  await new Promise((resolver, rejeitar) => {
+    servidor.once('error', rejeitar);
+    servidor.listen(0, '127.0.0.1', resolver);
+  });
+  const origem = 'http://127.0.0.1:' + servidor.address().port;
+  const url = origem + base + 'planejamento';
+  navegador = spawn(process.env.CHROME_BIN || 'google-chrome', [
+    '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+    '--user-data-dir=' + perfil, '--remote-debugging-port=0', 'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'inherit'] });
+  let porta;
+  const limite = Date.now() + 90000;
+  while (!porta && Date.now() < limite) {
+    if (navegador.exitCode !== null) throw new Error('Chrome encerrou antes de iniciar.');
+    try { porta = (await readFile(resolve(perfil, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch {}
+    if (!porta) await aguardar(200);
+  }
+  if (!porta) throw new Error('DevTools indisponível.');
+  const endpoint = 'http://127.0.0.1:' + porta;
+  const listar = async () => (await (await fetch(endpoint + '/json/list')).json());
+  const alvo = (await listar()).find((item) => item.type === 'page');
+  const primeiro = await conectar(alvo);
+  await primeiro('Page.navigate', { url });
+  const pronto = "!!document.querySelector('app-planejamento-page input[type=range]')";
+  const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
+  const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
+  await esperar(primeiro, pronto, 'Planejamento não abriu');
+  await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '37'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+  await esperar(primeiro, confirmada, 'Configuração não confirmada pela interface');
+  console.log('Gravação da configuração confirmada pela interface.');
+
+  const nova = await primeiro('Target.createTarget', { url });
+  const alvoSegundo = (await listar()).find((item) => item.id === nova.targetId);
+  if (!alvoSegundo) throw new Error('Segunda aba indisponível.');
+  const segundo = await conectar(alvoSegundo);
+  await esperar(segundo, "document.body?.innerText.includes('outra aba')", 'Segunda aba não foi bloqueada');
+  console.log('Acesso concorrente bloqueado entre abas reais.');
+
+  await primeiro('Page.navigate', { url: 'about:blank' });
+  await esperar(primeiro, "location.href === 'about:blank'", 'Primeira aba não encerrou');
+  await aguardar(1000);
+  await avaliar(segundo, "document.querySelector('app-root button')?.click()");
+  await esperar(segundo, pronto, 'Nova tentativa após liberação não abriu');
+  await esperar(segundo, meta, 'Configuração perdida após troca de aba');
+  await esperar(segundo, confirmada, 'Configuração não hidratada');
+  console.log('Acesso recuperado e configuração preservada.');
+
+  await recarregar(segundo);
+  await esperar(segundo, pronto, 'Aplicação não abriu após reload');
+  await esperar(segundo, meta, 'Configuração perdida após reload');
+  await esperar(segundo, confirmada, 'Configuração não hidratada após reload');
+  await esperar(segundo, "!!navigator.serviceWorker.controller", 'Service Worker não assumiu controle');
+  console.log('Reload com configuração preservada e PWA controlada.');
+
+  await verificarCache(segundo);
+  offline = true;
+  await recarregar(segundo);
+  await esperar(segundo, pronto, 'Aplicação não abriu offline');
+  await esperar(segundo, meta, 'Configuração perdida offline');
+  await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+  await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('42%')", 'Gravação offline não confirmada');
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Gravação offline perdida após reload');
+  // Usa o formulário real: valor acima do limite seguro deve ser rejeitado
+  // pelo Repository, sem limpar os campos nem inserir uma transação.
+  await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === 'Transações').click()");
+  await esperar(segundo, "location.pathname === " + JSON.stringify(base + 'transacoes'), 'Menu não navegou para Transações offline');
+  await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[placeholder]')", 'Transações não abriu offline');
+  const preencher = (valor) => `(() => {
+    const form = document.querySelector('app-transacoes-page form');
+    const descricao = form.querySelector('input[placeholder]');
+    const moeda = form.querySelector('app-input-moeda input');
+    descricao.value = 'Compra fictícia smoke';
+    descricao.dispatchEvent(new Event('input', { bubbles: true }));
+    moeda.value = '${valor}';
+    moeda.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`;
+  const enviar = "document.querySelector('app-transacoes-page form button[type=submit]').click()";
+  await avaliar(segundo, preencher('999999999999999999'));
+  await avaliar(segundo, enviar);
+  await esperar(segundo, "document.body.innerText.includes('Não foi possível salvar. Tente novamente.')", 'Falha de gravação não comunicada');
+  await esperar(segundo, "document.querySelector('app-transacoes-page input[placeholder]').value === 'Compra fictícia smoke'", 'Formulário perdido após falha');
+  await esperar(segundo, "document.body.innerText.includes('Nenhuma transação encontrada.')", 'Transação inválida apareceu no histórico');
+  await avaliar(segundo, preencher('1234'));
+  await avaliar(segundo, enviar);
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Nova tentativa não gravou');
+  await esperar(segundo, "document.querySelector('app-transacoes-page input[placeholder]').value === ''", 'Formulário não limpou após confirmação');
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Transação perdida após reload');
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Valor persistido divergente');
+  console.log('Falha de valor monetário, formulário preservado, nova tentativa e reload aprovados.');
+  console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
+} catch (erro) {
+  console.error('Diagnóstico do Chrome:\\n' + diagnosticos.join('\\n'));
+  throw erro;
+} finally {
+  for (const ws of sockets) ws.close();
+  if (navegador && navegador.exitCode === null) {
+    const fim = new Promise((resolver) => navegador.once('exit', resolver));
+    navegador.kill();
+    await fim;
+  }
+  servidor.close();
+  await rm(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}

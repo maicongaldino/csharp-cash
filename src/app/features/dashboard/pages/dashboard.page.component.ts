@@ -68,12 +68,23 @@ export class DashboardPageComponent {
     this.novoGastoAberto.set(true);
   }
   fecharNovoGasto() {
+    if (this.salvandoGasto()) return;
     this.novoGastoAberto.set(false);
   }
-  onSubmitNovoGasto(payload: NovoGastoPayload) {
-    this.transacoes.adicionar(payload);
-    this.toast.sucesso('Gasto adicionado');
-    this.novoGastoAberto.set(false);
+  readonly salvandoGasto = signal(false);
+
+  async onSubmitNovoGasto(payload: NovoGastoPayload): Promise<void> {
+    if (this.salvandoGasto()) return;
+    this.salvandoGasto.set(true);
+    try {
+      await this.transacoes.adicionar(payload);
+      this.toast.sucesso('Gasto adicionado');
+      this.novoGastoAberto.set(false);
+    } catch {
+      this.toast.erro('Não foi possível salvar o gasto. Tente novamente.');
+    } finally {
+      this.salvandoGasto.set(false);
+    }
   }
 
   readonly mesFormatado = computed(() => {

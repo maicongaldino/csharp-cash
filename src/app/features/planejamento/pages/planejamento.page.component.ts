@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
@@ -14,9 +15,15 @@ import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 export class PlanejamentoPageComponent {
   readonly config = inject(ConfigService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ServicoDeAvisos);
   readonly planejamentoForm = criarFormularioPlanejamento(this.fb, this.config.config());
 
   constructor() {
-    this.planejamentoForm.valueChanges.subscribe((v) => this.config.atualizar(v));
+    this.planejamentoForm.valueChanges.subscribe((v) => {
+      if (this.planejamentoForm.invalid) return;
+      void this.config.atualizar(v).catch(() => {
+        this.toast.erro('Não foi possível salvar o planejamento.');
+      });
+    });
   }
 }

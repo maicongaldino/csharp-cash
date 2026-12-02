@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { CarteiraService } from '../../../core/services/carteira.service';
@@ -24,6 +25,8 @@ import { criarFormularioCartao } from '../forms/carteira.form';
 export class CarteiraPageComponent {
   private readonly carteira = inject(CarteiraService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ServicoDeAvisos);
+  private salvando = false;
 
   readonly mostrarFormCartao = signal(false);
   readonly cartaoForm = criarFormularioCartao(this.fb);
@@ -35,33 +38,45 @@ export class CarteiraPageComponent {
     return this.carteira.cartoes();
   }
 
-  salvarCartao() {
+  async salvarCartao(): Promise<void> {
     if (this.cartaoForm.invalid) {
       this.cartaoForm.markAllAsTouched();
       return;
     }
-    const valor = this.cartaoForm.getRawValue();
-    const idAtual = this.editandoId();
-    if (idAtual) {
-      this.carteira.atualizar(idAtual, {
-        nome: (valor.nome ?? '').trim(),
-        limite: Number(valor.limite ?? 0),
-        cor: valor.cor ?? '#a855f7',
-      });
-      this.editandoId.set(null);
-    } else {
-      this.carteira.adicionar({
-        nome: (valor.nome ?? '').trim(),
-        limite: Number(valor.limite ?? 0),
-        cor: valor.cor ?? '#a855f7',
-      });
+    if (this.salvando) return;
+    this.salvando = true;
+    try {
+      const valor = this.cartaoForm.getRawValue();
+      const idAtual = this.editandoId();
+      if (idAtual) {
+        await this.carteira.atualizar(idAtual, {
+          nome: (valor.nome ?? '').trim(),
+          limite: Number(valor.limite ?? 0),
+          cor: valor.cor ?? '#a855f7',
+        });
+        this.editandoId.set(null);
+      } else {
+        await this.carteira.adicionar({
+          nome: (valor.nome ?? '').trim(),
+          limite: Number(valor.limite ?? 0),
+          cor: valor.cor ?? '#a855f7',
+        });
+      }
+      this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
+      this.mostrarFormCartao.set(false);
+    } catch {
+      this.toast.erro('Não foi possível salvar. Tente novamente.');
+    } finally {
+      this.salvando = false;
     }
-    this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
-    this.mostrarFormCartao.set(false);
   }
 
-  removerCartao(id: string) {
-    this.carteira.remover(id);
+  async removerCartao(id: string): Promise<void> {
+    try {
+      await this.carteira.remover(id);
+    } catch {
+      this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
+    }
   }
 
   iniciarEdicaoCartao(cartao: { id: string; nome: string; limite?: number; cor: string }) {

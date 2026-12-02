@@ -1,0 +1,119 @@
+import { ErroSqlite, SqliteClient } from '../src/app/core/persistence/sqlite/sqlite-client';
+
+import { DadosFinanceirosRepository } from '../src/app/core/repositories/dados-financeiros.repository';
+import { CartaoRepository } from '../src/app/core/repositories/cartao.repository';
+import { GastoFixoRepository } from '../src/app/core/repositories/gasto-fixo.repository';
+import { TransacaoRepository } from '../src/app/core/repositories/transacao.repository';
+import { ConfiguracaoRepository } from '../src/app/core/repositories/configuracao.repository';
+
+async function testarRepositories(cliente: SqliteClient): Promise<void> {
+  const cartoes = new CartaoRepository(cliente);
+  const fixos = new GastoFixoRepository(cliente);
+  const transacoes = new TransacaoRepository(cliente);
+  const configuracao = new ConfiguracaoRepository(cliente);
+  await cartoes.salvar({ id: 'cartao', nome: "Cartão 'teste'", cor: '#000', limite: 10.23 });
+  exigir((await cartoes.listar())[0]?.limite === 10.23, 'Limite divergente.');
+  await cartoes.salvar({ id: 'cartao', nome: 'Alterado', cor: '#fff' });
+  exigir((await cartoes.listar())[0]?.limite === undefined, 'Limite opcional divergente.');
+  await fixos.salvar({
+    id: 'fixo', descricao: 'Conta', valor: 25.19, diaVencimento: 5,
+    categoria: 'Casa', metodoPagamento: 'cartao',
+  });
+  exigir((await fixos.listar())[0]?.valor === 25.19, 'Gasto fixo divergente.');
+  await transacoes.salvar({
+    id: 'transacao', descricao: "Compra 'teste'", valor: 0.1 + 0.2,
+    data: '2026-01-05', tipo: 'despesa', categoria: 'Casa',
+    metodoPagamento: 'cartao', origemFixoId: 'fixo',
+  });
+  exigir((await transacoes.listar())[0]?.valor === 0.3, 'Centavos divergentes.');
+  await fixos.remover('fixo');
+  await cartoes.remover('cartao');
+  exigir((await fixos.listar()).length === 0, 'Gasto fixo não removido.');
+  exigir((await cartoes.listar()).length === 0, 'Cartão não removido.');
+  exigir((await transacoes.listar())[0]?.origemFixoId === 'fixo', 'Histórico perdido.');
+  await transacoes.remover('transacao');
+  exigir((await transacoes.listar()).length === 0, 'Transação não removida.');
+  const config = await configuracao.obter();
+  await configuracao.salvar({ ...config, objetivoFinanceiro: 99.99 });
+  exigir((await configuracao.obter()).objetivoFinanceiro === 99.99, 'Configuração divergente.');
+}
+
+function exigir(condicao: boolean, mensagem: string): void {
+  if (!condicao) throw new Error(mensagem);
+}
+
+function criarCliente(): SqliteClient {
+  return new SqliteClient(
+    new Worker('/sqlite/worker.js', { type: 'module' }),
+    '/sqlite/vendor/index.mjs',
+  );
+}
+
+async function executar(): Promise<void> {
+  const cliente = criarCliente();
+  const concorrente = criarCliente();
+  try {
+    await cliente.inicializar();
+    const inicial = await new DadosFinanceirosRepository(cliente).obter();
+    exigir(inicial.config.rendaMensal === 0, 'Configuração inicial divergente.');
+    exigir(
+      inicial.transacoes.length + inicial.fixos.length + inicial.cartoes.length === 0,
+      'O banco inicial deveria estar vazio.',
+    );
+    await testarRepositories(cliente);
+    let bloqueado = false;
+    try {
+      await concorrente.inicializar();
+    } catch (erro) {
+      bloqueado = erro instanceof ErroSqlite && erro.codigo === 'ocupado';
+    }
+    exigir(bloqueado, 'O segundo Worker deveria ser bloqueado.');
+
+    await cliente.executar([
+      {
+        sql: 'UPDATE configuracoes SET renda_mensal_centavos = ?',
+        parametros: [12345],
+      },
+    ]);
+    const consulta = {
+      sql: 'SELECT renda_mensal_centavos FROM configuracoes',
+      parametros: [],
+    };
+    exigir(
+      (await cliente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 12345,
+      'Configuração não gravada.',
+    );
+
+    let rejeitou = false;
+    try {
+      await cliente.executar([
+        { sql: 'UPDATE configuracoes SET renda_mensal_centavos = ?', parametros: [56789] },
+        { sql: 'UPDATE configuracoes SET renda_mensal_centavos = ?', parametros: [-1] },
+      ]);
+    } catch {
+      rejeitou = true;
+    }
+    exigir(rejeitou, 'Escrita inválida deveria falhar.');
+    exigir(
+      (await cliente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 12345,
+      'Rollback não preservou configuração.',
+    );
+
+    await cliente.encerrar();
+    await concorrente.inicializar();
+    exigir(
+      (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 12345,
+      'Reabertura não preservou os dados.',
+    );
+    const dados = await new DadosFinanceirosRepository(concorrente).obter();
+    exigir(dados.config.rendaMensal === 123.45, 'Hidratação da renda divergente.');
+    exigir(dados.config.objetivoFinanceiro === 99.99, 'Hidratação do objetivo divergente.');
+  } finally {
+    await cliente.encerrar();
+    await concorrente.encerrar();
+  }
+}
+
+executar()
+  .then(() => { document.body.textContent = 'SMOKE_OK'; })
+  .catch((erro: unknown) => { document.body.textContent = 'SMOKE_ERRO: ' + String(erro); });

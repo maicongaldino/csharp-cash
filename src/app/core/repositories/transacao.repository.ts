@@ -1,0 +1,66 @@
+import type { Transacao } from '../../shared/models/transacao.model';
+import type { SqliteClient } from '../persistence/sqlite/sqlite-client';
+import type { LinhaSql } from '../persistence/sqlite/sqlite-protocol.model';
+import { paraCentavos, paraReais } from './conversao-monetaria';
+import { lerNumero, lerTexto } from './leitura-sql';
+
+export class TransacaoRepository {
+  constructor(private readonly cliente: SqliteClient) {}
+
+  async listar(): Promise<Transacao[]> {
+    const linhas = await this.cliente.consultar({
+      sql: 'SELECT * FROM transacoes ORDER BY data DESC, rowid DESC',
+      parametros: [],
+    });
+    return linhas.map((linha) => this.mapear(linha));
+  }
+
+  async salvar(registro: Transacao): Promise<void> {
+    await this.cliente.executar([
+      {
+        sql: `INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            descricao = excluded.descricao,
+            valor_centavos = excluded.valor_centavos,
+            data = excluded.data,
+            tipo = excluded.tipo,
+            categoria = excluded.categoria,
+            metodo_pagamento = excluded.metodo_pagamento,
+            origem_fixo_id = excluded.origem_fixo_id`,
+        parametros: [
+          registro.id,
+          registro.descricao,
+          paraCentavos(registro.valor),
+          registro.data,
+          registro.tipo,
+          registro.categoria,
+          registro.metodoPagamento,
+          registro.origemFixoId ?? null,
+        ],
+      },
+    ]);
+  }
+
+  async remover(id: string): Promise<void> {
+    await this.cliente.executar([{ sql: 'DELETE FROM transacoes WHERE id = ?', parametros: [id] }]);
+  }
+
+  private mapear(linha: LinhaSql): Transacao {
+    const tipo = lerTexto(linha, 'tipo');
+    if (tipo !== 'receita' && tipo !== 'despesa') {
+      throw new Error('Tipo de transação inválido no banco.');
+    }
+    return {
+      id: lerTexto(linha, 'id'),
+      descricao: lerTexto(linha, 'descricao'),
+      valor: paraReais(lerNumero(linha, 'valor_centavos')),
+      data: lerTexto(linha, 'data'),
+      tipo: tipo,
+      categoria: lerTexto(linha, 'categoria'),
+      metodoPagamento: lerTexto(linha, 'metodo_pagamento'),
+      origemFixoId:
+        linha['origem_fixo_id'] === null ? undefined : lerTexto(linha, 'origem_fixo_id'),
+    };
+  }
+}

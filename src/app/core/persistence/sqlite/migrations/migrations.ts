@@ -1,0 +1,44 @@
+import { MIGRATION_0001 } from './migration-0001';
+
+export const IDENTIFICADOR_BANCO = 0x43415348;
+
+interface BancoSqlite {
+  exec(sql: string): unknown;
+  selectValue(sql: string): unknown;
+  transaction<T>(operacao: () => T): T;
+}
+
+const MIGRATIONS = [MIGRATION_0001] as const;
+
+/** Aplica migrations em transação e rejeita bancos desconhecidos ou mais recentes. */
+export function aplicarMigrations(banco: BancoSqlite): void {
+  banco.exec('PRAGMA foreign_keys = ON');
+  banco.transaction(() => {
+    const identificador = banco.selectValue('PRAGMA application_id');
+    const versao = banco.selectValue('PRAGMA user_version');
+
+    if (typeof versao !== 'number' || !Number.isInteger(versao) || versao < 0) {
+      throw new Error('Versão do banco inválida.');
+    }
+
+    if (identificador !== IDENTIFICADOR_BANCO) {
+      const tabelas = banco.selectValue(
+        "SELECT COUNT(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'",
+      );
+      if (identificador !== 0 || versao !== 0 || tabelas !== 0) {
+        throw new Error('O banco de dados não pertence ao C#ASH.');
+      }
+    }
+
+    if (versao > MIGRATIONS.length) {
+      throw new Error('O banco foi criado por uma versão mais recente do C#ASH.');
+    }
+
+    for (let indice = versao; indice < MIGRATIONS.length; indice++) {
+      banco.exec(MIGRATIONS[indice]);
+      banco.exec(`PRAGMA user_version = ${indice + 1}`);
+    }
+
+    banco.exec(`PRAGMA application_id = ${IDENTIFICADOR_BANCO}`);
+  });
+}

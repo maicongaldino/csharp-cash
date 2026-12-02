@@ -40,7 +40,10 @@ jobs:
       - name: Testes unitários da aplicação
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:unit
-      - name: Smoke IndexedDB no Chrome
+      - name: Testar schema e migrations SQLite
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --test tests/sqlite-migrations.test.mjs
+      - name: Testar SQLite WASM e OPFS no Chrome
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:smoke
       - name: Verificar tipagem TypeScript
@@ -53,8 +56,18 @@ jobs:
         id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build -- --configuration production
+      - name: Testar aplicação compilada no Chrome
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run test:app
       - name: Medir tamanho dos artefatos
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           du -sh dist/csharp-cash
           du -ah dist/csharp-cash | sort -hr | head -30
+      - name: Build para hospedagem em subdiretório
+        id: build-subdiretorio
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run build -- --configuration production --base-href /csharp-cash/ --deploy-url /csharp-cash/ --output-path dist/csharp-cash-subdiretorio
+      - name: Testar aplicação em subdiretório
+        if: ${{ !cancelled() && steps.build-subdiretorio.outcome == 'success' }}
+        run: npm run test:app -- --subdiretorio

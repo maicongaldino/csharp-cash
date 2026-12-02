@@ -3,19 +3,30 @@ import { GastoFixo } from '../../shared/models/gasto-fixo.model';
 import { Transacao } from '../../shared/models/transacao.model';
 import { GastoFixoStatus } from '../models/gasto-fixo-status.model';
 
+import { SqliteService } from '../persistence/sqlite/sqlite.service';
+
 @Injectable({ providedIn: 'root' })
 export class FixosService {
+  constructor(private readonly sqlite: SqliteService) {}
+
+  private fila = Promise.resolve();
   private readonly _fixos = signal<GastoFixo[]>([]);
 
   readonly fixos = computed(() => this._fixos());
 
-  adicionar(fixo: Omit<GastoFixo, 'id'>) {
-    const id = crypto.randomUUID();
-    this._fixos.update((arr) => [{ ...fixo, id }, ...arr]);
+  adicionar(fixo: Omit<GastoFixo, 'id'>): Promise<void> {
+    return this.executar(async () => {
+      const registro: GastoFixo = { ...fixo, id: crypto.randomUUID() };
+      await this.sqlite.obterRepositories().fixos.salvar(registro);
+      this._fixos.update((lista) => [registro, ...lista]);
+    });
   }
 
-  remover(id: string) {
-    this._fixos.update((arr) => arr.filter((f) => f.id !== id));
+  remover(id: string): Promise<void> {
+    return this.executar(async () => {
+      await this.sqlite.obterRepositories().fixos.remover(id);
+      this._fixos.update((lista) => lista.filter((registro) => registro.id !== id));
+    });
   }
 
   total(): number {
@@ -46,7 +57,21 @@ export class FixosService {
     return anoMes <= f.vigenteAte;
   }
 
-  atualizar(id: string, parcial: Partial<Omit<GastoFixo, 'id'>>) {
-    this._fixos.update((arr) => arr.map((f) => (f.id === id ? { ...f, ...parcial, id: f.id } : f)));
+  atualizar(id: string, parcial: Partial<Omit<GastoFixo, 'id'>>): Promise<void> {
+    return this.executar(async () => {
+      const atual = this._fixos().find((registro) => registro.id === id);
+      if (!atual) throw new Error('Registro não encontrado.');
+      const atualizado = { ...atual, ...parcial, id };
+      await this.sqlite.obterRepositories().fixos.salvar(atualizado);
+      this._fixos.update((lista) =>
+        lista.map((registro) => (registro.id === id ? atualizado : registro)),
+      );
+    });
+  }
+
+  private executar(operacao: () => Promise<void>): Promise<void> {
+    const resultado = this.fila.then(operacao);
+    this.fila = resultado.catch(() => undefined);
+    return resultado;
   }
 }

@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -34,6 +35,8 @@ export class TransacoesPageComponent {
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ServicoDeAvisos);
+  private salvando = false;
 
   readonly filtroTodoPeriodo = signal(false);
   readonly filtroMes = signal<string>(obterAnoMesLocal());
@@ -57,43 +60,55 @@ export class TransacoesPageComponent {
     return todas.filter((t) => t.data.startsWith(anoMes));
   });
 
-  adicionarTransacao(event: Event) {
+  async adicionarTransacao(event: Event): Promise<void> {
     event.preventDefault();
     if (this.transacaoForm.invalid) {
       this.transacaoForm.markAllAsTouched();
       return;
     }
-    const valoresFormulario = this.transacaoForm.getRawValue();
-    const idAtual = this.editandoId();
-    if (idAtual) {
-      this.transacoes.atualizar(idAtual, {
-        descricao: (valoresFormulario.descricao ?? '').trim(),
-        valor: Number(valoresFormulario.valor ?? 0),
-        data: valoresFormulario.data ?? obterDataLocalISO(),
-        categoria: (valoresFormulario.categoria ?? 'Outros').trim(),
-        metodoPagamento: valoresFormulario.metodoPagamento ?? 'DINHEIRO',
+    if (this.salvando) return;
+    this.salvando = true;
+    try {
+      const valoresFormulario = this.transacaoForm.getRawValue();
+      const idAtual = this.editandoId();
+      if (idAtual) {
+        await this.transacoes.atualizar(idAtual, {
+          descricao: (valoresFormulario.descricao ?? '').trim(),
+          valor: Number(valoresFormulario.valor ?? 0),
+          data: valoresFormulario.data ?? obterDataLocalISO(),
+          categoria: (valoresFormulario.categoria ?? 'Outros').trim(),
+          metodoPagamento: valoresFormulario.metodoPagamento ?? 'DINHEIRO',
+        });
+        this.editandoId.set(null);
+      } else {
+        await this.transacoes.adicionar({
+          descricao: (valoresFormulario.descricao ?? '').trim(),
+          valor: Number(valoresFormulario.valor ?? 0),
+          data: valoresFormulario.data ?? obterDataLocalISO(),
+          categoria: (valoresFormulario.categoria ?? 'Outros').trim(),
+          metodoPagamento: valoresFormulario.metodoPagamento ?? 'DINHEIRO',
+        });
+      }
+      this.transacaoForm.reset({
+        descricao: '',
+        valor: null,
+        data: obterDataLocalISO(),
+        categoria: 'Outros',
+        metodoPagamento: 'DINHEIRO',
       });
-      this.editandoId.set(null);
-    } else {
-      this.transacoes.adicionar({
-        descricao: (valoresFormulario.descricao ?? '').trim(),
-        valor: Number(valoresFormulario.valor ?? 0),
-        data: valoresFormulario.data ?? obterDataLocalISO(),
-        categoria: (valoresFormulario.categoria ?? 'Outros').trim(),
-        metodoPagamento: valoresFormulario.metodoPagamento ?? 'DINHEIRO',
-      });
+    } catch {
+      this.toast.erro('Não foi possível salvar. Tente novamente.');
+    } finally {
+      this.salvando = false;
     }
-    this.transacaoForm.reset({
-      descricao: '',
-      valor: null,
-      data: obterDataLocalISO(),
-      categoria: 'Outros',
-      metodoPagamento: 'DINHEIRO',
-    });
   }
 
-  removerTransacao(id: string) {
-    this.transacoes.remover(id);
+  async removerTransacao(id: string): Promise<void> {
+    try {
+      await this.transacoes.remover(id);
+    } catch {
+      this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
+    }
   }
 
   cartoes() {

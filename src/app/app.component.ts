@@ -6,11 +6,34 @@ import { AppStateService } from './core/services/app-state.service';
   selector: 'app-root',
   standalone: true,
   imports: [RouterModule],
-  template: `<router-outlet />`,
+  template: `
+    @if (estado.pronto()) {
+      <router-outlet />
+    } @else {
+      <main class="min-h-screen bg-slate-950 text-gray-100 flex items-center justify-center p-6">
+        <section class="w-full max-w-md space-y-4 text-center">
+          <h1 class="text-2xl font-bold">C#ASH</h1>
+          @if (estado.carregando()) {
+            <p role="status">Carregando seus dados financeiros...</p>
+          } @else {
+            <p role="alert">{{ estado.mensagem() }}</p>
+            <button
+              type="button"
+              class="rounded-lg bg-pink-700 px-4 py-2 focus-visible:outline focus-visible:outline-2"
+              (click)="estado.inicializar()"
+            >
+              Tentar novamente
+            </button>
+          }
+        </section>
+      </main>
+    }
+  `,
 })
 export class AppComponent {
-  private readonly _estado = inject(AppStateService);
+  readonly estado = inject(AppStateService);
+
   constructor() {
-    void this._estado.dados();
+    void this.estado.inicializar();
   }
 }

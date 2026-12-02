@@ -1,0 +1,18 @@
+export type ValorSql = string | number | null;
+
+export interface ComandoSql {
+  sql: string;
+  parametros: ValorSql[];
+}
+
+export type RequisicaoSqlite =
+  | { id: number; tipo: 'inicializar'; urlModulo: string }
+  | { id: number; tipo: 'consultar'; comando: ComandoSql }
+  | { id: number; tipo: 'executar'; comandos: ComandoSql[] }
+  | { id: number; tipo: 'encerrar' };
+
+export type LinhaSql = Record<string, ValorSql>;
+
+export type RespostaSqlite =
+  | { id: number; sucesso: true; linhas: LinhaSql[] }
+  | { id: number; sucesso: false; codigo: 'ocupado' | 'falha'; mensagem: string };
