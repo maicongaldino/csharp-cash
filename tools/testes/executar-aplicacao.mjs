@@ -554,15 +554,15 @@ try {
   for (const [rotulo, seletor] of rotas) {
     await navegar(rotulo);
     await esperar(segundo, '!!document.querySelector(' + JSON.stringify(seletor) + ')', 'Rota indisponível: ' + rotulo);
-    await esperar(segundo, "(() => { const marca = document.querySelector('app-header img'); return !!marca && marca.complete && marca.naturalWidth > 0; })()", 'Marca não carregada offline: ' + rotulo);
+    await esperar(segundo, "(() => { const marca = document.querySelector('app-header svg.cash-marca'); return !!marca && marca.querySelector('text')?.textContent.trim() === 'C#' && !!marca.querySelector('rect') && marca.getBoundingClientRect().width > 0; })()", 'Marca não renderizada offline: ' + rotulo);
     for (const largura of [320, 390, 768, 1440, 2560, 3440]) {
       await segundo('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
       await esperar(segundo, 'innerWidth === ' + largura, 'Viewport não aplicado');
       await avaliar(segundo, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
-      const medida = await avaliar(segundo, "(() => ({ viewport: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, ativo: document.querySelector('nav a[aria-current=page]')?.textContent.trim(), titulo: document.querySelector('main h1')?.textContent.trim(), logo: document.querySelector('app-header img')?.naturalWidth }))()");
+      const medida = await avaliar(segundo, "(() => ({ viewport: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, ativo: document.querySelector('nav a[aria-current=page]')?.textContent.trim(), titulo: document.querySelector('main h1')?.textContent.trim(), logo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().width, alturaLogo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().height }))()");
       assert.equal(medida.ativo, rotulo, 'Rota ativa incorreta');
       assert.ok(medida.titulo, 'Título principal ausente: ' + rotulo);
-      assert.ok(medida.logo > 0, 'Marca não carregada');
+      assert.ok(medida.logo >= 36 && medida.alturaLogo >= 36, 'Marca não renderizada nas dimensões esperadas: ' + JSON.stringify(medida));
       assert.ok(medida.documento <= medida.viewport + 1, 'Overflow em ' + rotulo + ' / ' + largura + 'px: ' + JSON.stringify(medida));
       console.log('UI_RESPONSIVA_OK: ' + rotulo + ' / ' + largura + 'px');
     }

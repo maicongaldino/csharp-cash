@@ -1,7 +1,16 @@
 <header class="cash-header">
   <div class="cash-container flex flex-col items-start gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
     <a routerLink="/dashboard" class="flex min-h-11 items-center gap-3" aria-label="C#ASH — Dashboard">
-      <img src="assets/favicon.svg" alt="" width="36" height="36" />
+      <svg class="cash-marca shrink-0" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="gradiente-marca-cash" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6D28D9" />
+            <stop offset="1" stop-color="#9333EA" />
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="56" height="56" rx="12" fill="url(#gradiente-marca-cash)" />
+        <text x="50%" y="54%" font-size="26" font-weight="700" text-anchor="middle" fill="#fff" font-family="Segoe UI, Arial, sans-serif">C#</text>
+      </svg>
       <span class="text-xl font-bold tracking-tight text-white">C<span class="text-purple-400">#</span>ASH</span>
     </a>
     <nav class="cash-nav" aria-label="Navegação principal">
