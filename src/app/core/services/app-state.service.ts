@@ -6,6 +6,7 @@ import { TransacoesService } from './transacoes.service';
 import { FixosService } from './fixos.service';
 import { CarteiraService } from './carteira.service';
 import { BackupService } from './backup.service';
+import { LIMITE_ARQUIVO_RESTAURACAO } from '../persistence/sqlite/restauracao';
 
 @Injectable({ providedIn: 'root' })
 export class AppStateService {
@@ -13,8 +14,10 @@ export class AppStateService {
   private readonly _mensagem = signal('');
   private readonly _carregando = signal(false);
 
-  readonly pronto = this._pronto.asReadonly();
-  readonly mensagem = this._mensagem.asReadonly();
+  readonly pronto = computed(
+    () => this._pronto() && ['pronto', 'restaurando'].includes(this.sqlite.estado()),
+  );
+  readonly mensagem = computed(() => this.sqlite.mensagem() || this._mensagem());
   readonly carregando = this._carregando.asReadonly();
 
   constructor(
@@ -27,7 +30,8 @@ export class AppStateService {
   ) {}
 
   async inicializar(): Promise<void> {
-    if (this._carregando() || this._pronto()) return;
+    if (this._carregando() || this.pronto()) return;
+    this._pronto.set(false);
     this._carregando.set(true);
     this._mensagem.set('');
     try {
@@ -43,6 +47,28 @@ export class AppStateService {
     } finally {
       this._carregando.set(false);
     }
+  }
+
+  async restaurar(arquivo: File): Promise<string> {
+    if (!this.pronto() || this.backup.ocupado()) {
+      throw new Error('Aguarde a operação atual antes de restaurar.');
+    }
+    if (arquivo.size > LIMITE_ARQUIVO_RESTAURACAO || arquivo.size < 100) {
+      throw new Error('Selecione um banco SQLite válido de até 32 MiB.');
+    }
+    return this.backup.protegerRestauracao(() =>
+      this.sqlite.restaurar(
+        arquivo,
+        () =>
+          Promise.all([
+            this.config.aguardarPendencias(),
+            this.transacoes.aguardarPendencias(),
+            this.fixos.aguardarPendencias(),
+            this.carteira.aguardarPendencias(),
+          ]),
+        (dados) => this.aplicarDados(dados),
+      ),
+    );
   }
 
   readonly dados = computed<AppData>(() => ({

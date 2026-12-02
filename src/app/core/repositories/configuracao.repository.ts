@@ -21,7 +21,11 @@ export class ConfiguracaoRepository {
   }
 
   async salvar(configuracao: ConfigUsuario): Promise<void> {
-    if (!Number.isFinite(configuracao.metaEconomiaPorcentagem)) {
+    if (
+      !Number.isFinite(configuracao.metaEconomiaPorcentagem) ||
+      configuracao.metaEconomiaPorcentagem < 0 ||
+      configuracao.metaEconomiaPorcentagem > 100
+    ) {
       throw new Error('Meta de economia inválida.');
     }
     await this.cliente.executar([

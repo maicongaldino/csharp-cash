@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { somarValores } from '../../../../core/repositories/conversao-monetaria';
 
 @Component({
   selector: 'app-objetivo-economia-card',
@@ -41,7 +42,7 @@ import { CommonModule } from '@angular/common';
         <p class="text-xs text-center mt-3 text-slate-400">
           Falta
           <span class="text-white">
-            {{ objetivoFinanceiro - dinheiroGuardadoAtual | currency: 'BRL' }}
+            {{ valorRestante() | currency: 'BRL' }}
           </span>
           para seu sonho!
         </p>
@@ -55,4 +56,8 @@ export class ObjetivoEconomiaCardComponent {
   @Input() dinheiroGuardadoAtual = 0;
   @Input() objetivoFinanceiro = 0;
   @Input() porcentagemConquista = 0;
+
+  valorRestante(): number {
+    return Math.max(0, somarValores([this.objetivoFinanceiro, -this.dinheiroGuardadoAtual]));
+  }
 }

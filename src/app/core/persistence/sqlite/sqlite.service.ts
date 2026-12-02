@@ -1,4 +1,5 @@
-import { Injectable, OnDestroy, signal } from '@angular/core';
+import { Injectable, NgZone, OnDestroy, inject, signal } from '@angular/core';
+import type { AppData } from '../../../shared/models/app-data.model';
 import { ErroSqlite, SqliteClient } from './sqlite-client';
 import { CartaoRepository } from '../../repositories/cartao.repository';
 import { ConfiguracaoRepository } from '../../repositories/configuracao.repository';
@@ -6,10 +7,11 @@ import { GastoFixoRepository } from '../../repositories/gasto-fixo.repository';
 import { TransacaoRepository } from '../../repositories/transacao.repository';
 import { DadosFinanceirosRepository } from '../../repositories/dados-financeiros.repository';
 
-type EstadoBanco = 'inativo' | 'inicializando' | 'pronto' | 'ocupado' | 'erro';
+type EstadoBanco = 'inativo' | 'inicializando' | 'pronto' | 'ocupado' | 'restaurando' | 'erro';
 
 @Injectable({ providedIn: 'root' })
 export class SqliteService implements OnDestroy {
+  private readonly zona = inject(NgZone);
   private readonly _estado = signal<EstadoBanco>('inativo');
   private readonly _mensagem = signal('');
   private cliente?: SqliteClient;
@@ -21,6 +23,9 @@ export class SqliteService implements OnDestroy {
   inicializar(): Promise<void> {
     if (this._estado() === 'pronto') return Promise.resolve();
     if (this.inicializacao) return this.inicializacao;
+    if (this.estado() === 'restaurando') {
+      return Promise.reject(new Error('Aguarde a restauração do banco.'));
+    }
 
     this._estado.set('inicializando');
     this._mensagem.set('');
@@ -60,6 +65,37 @@ export class SqliteService implements OnDestroy {
     return this.cliente.criarBackupSeguranca();
   }
 
+  async restaurar(
+    arquivo: File,
+    aguardarPendencias: () => Promise<unknown>,
+    aplicarDados: (dados: AppData) => void,
+  ): Promise<string> {
+    const cliente = this.cliente;
+    if (!cliente || this.estado() !== 'pronto') {
+      throw new Error('O banco de dados ainda não está pronto.');
+    }
+
+    this._estado.set('restaurando');
+    let confirmada = false;
+    try {
+      await aguardarPendencias();
+      const seguranca = await cliente.restaurar(await arquivo.arrayBuffer());
+      confirmada = true;
+      aplicarDados(await new DadosFinanceirosRepository(cliente).obter());
+      return seguranca;
+    } catch (erro) {
+      if (confirmada) {
+        this._mensagem.set('Banco restaurado. Reabra a aplicação para consultar os dados.');
+        this._estado.set('erro');
+        this.cliente = undefined;
+        await cliente.encerrar().catch(() => undefined);
+      }
+      throw erro;
+    } finally {
+      if (this.estado() === 'restaurando') this._estado.set('pronto');
+    }
+  }
+
   ngOnDestroy(): void {
     const cliente = this.cliente;
     this.cliente = undefined;
@@ -73,6 +109,13 @@ export class SqliteService implements OnDestroy {
       this.cliente = new SqliteClient(
         new Worker(new URL('./sqlite.worker', import.meta.url), { type: 'module' }),
         urlModulo,
+        (mensagem) => {
+          this.zona.run(() => {
+            this._mensagem.set(mensagem);
+            this._estado.set('erro');
+            this.cliente = undefined;
+          });
+        },
       );
       await this.cliente.inicializar();
       this._estado.set('pronto');

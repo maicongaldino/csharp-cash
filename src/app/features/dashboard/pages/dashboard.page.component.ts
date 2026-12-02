@@ -1,5 +1,6 @@
 import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
@@ -8,6 +9,10 @@ import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { HostListener } from '@angular/core';
+import {
+  calcularPercentualMonetario,
+  somarValores,
+} from '../../../core/repositories/conversao-monetaria';
 import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -61,7 +66,8 @@ export class DashboardPageComponent {
   constructor() {
     this.filtroForm
       .get('mes')!
-      .valueChanges.subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
+      .valueChanges.pipe(takeUntilDestroyed())
+      .subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
   }
 
   abrirNovoGasto() {
@@ -101,8 +107,8 @@ export class DashboardPageComponent {
 
   readonly totalFixos = computed(() => this.fixos.totalNoMes(this.filtroMes()));
   readonly porcentagemRendaComprometida = computed(() => {
-    const renda = this.config.config().rendaMensal || 1;
-    return (this.totalFixos() / renda) * 100;
+    const renda = this.config.config().rendaMensal;
+    return renda > 0 ? (this.totalFixos() / renda) * 100 : 0;
   });
 
   readonly transacoesFiltradas = computed(() => {
@@ -113,23 +119,30 @@ export class DashboardPageComponent {
   });
 
   readonly totalGastosDisplay = computed(() => {
-    return this.transacoesFiltradas().reduce((acc, t) => acc + t.valor, 0);
+    return somarValores(
+      this.transacoesFiltradas()
+        .filter((t) => t.tipo === 'despesa')
+        .map((t) => t.valor),
+    );
   });
 
   readonly porcentagemGastoRenda = computed(() => {
-    const renda = this.config.config().rendaMensal || 1;
-    return Math.min(100, (this.totalGastosDisplay() / renda) * 100);
+    const renda = this.config.config().rendaMensal;
+    return renda > 0 ? Math.min(100, (this.totalGastosDisplay() / renda) * 100) : 0;
   });
 
   readonly valorParaGuardar = computed(() => {
     const configuracaoAtual = this.config.config();
-    return (configuracaoAtual.rendaMensal * configuracaoAtual.metaEconomiaPorcentagem) / 100;
+    return calcularPercentualMonetario(
+      configuracaoAtual.rendaMensal,
+      configuracaoAtual.metaEconomiaPorcentagem,
+    );
   });
 
   readonly porcentagemConquista = computed(() => {
     const configuracaoAtual = this.config.config();
-    const alvo = configuracaoAtual.objetivoFinanceiro || 1;
-    return Math.min(100, (configuracaoAtual.dinheiroGuardadoAtual / alvo) * 100);
+    const alvo = configuracaoAtual.objetivoFinanceiro;
+    return alvo > 0 ? Math.min(100, (configuracaoAtual.dinheiroGuardadoAtual / alvo) * 100) : 0;
   });
 
   readonly categoriasDisponiveis = computed(() => {

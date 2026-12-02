@@ -2,6 +2,7 @@ import { Injectable, signal, computed } from '@angular/core';
 import { Cartao } from '../../shared/models/cartao.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
+import { normalizarValor } from '../repositories/conversao-monetaria';
 
 @Injectable({ providedIn: 'root' })
 export class CarteiraService {
@@ -14,7 +15,11 @@ export class CarteiraService {
 
   adicionar(cartao: Omit<Cartao, 'id'>): Promise<void> {
     return this.executar(async () => {
-      const registro: Cartao = { ...cartao, id: crypto.randomUUID() };
+      const registro: Cartao = {
+        ...cartao,
+        id: crypto.randomUUID(),
+        limite: cartao.limite === undefined ? undefined : normalizarValor(cartao.limite),
+      };
       await this.sqlite.obterRepositories().cartoes.salvar(registro);
       this._cartoes.update((lista) => [registro, ...lista]);
     });
@@ -43,11 +48,16 @@ export class CarteiraService {
       const atual = this._cartoes().find((registro) => registro.id === id);
       if (!atual) throw new Error('Registro não encontrado.');
       const atualizado = { ...atual, ...parcial, id };
+      if (atualizado.limite !== undefined) atualizado.limite = normalizarValor(atualizado.limite);
       await this.sqlite.obterRepositories().cartoes.salvar(atualizado);
       this._cartoes.update((lista) =>
         lista.map((registro) => (registro.id === id ? atualizado : registro)),
       );
     });
+  }
+
+  aguardarPendencias(): Promise<void> {
+    return this.fila;
   }
 
   private executar(operacao: () => Promise<void>): Promise<void> {

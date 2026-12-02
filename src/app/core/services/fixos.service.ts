@@ -4,6 +4,7 @@ import { Transacao } from '../../shared/models/transacao.model';
 import { GastoFixoStatus } from '../models/gasto-fixo-status.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
+import { normalizarValor, somarValores } from '../repositories/conversao-monetaria';
 
 @Injectable({ providedIn: 'root' })
 export class FixosService {
@@ -16,7 +17,11 @@ export class FixosService {
 
   adicionar(fixo: Omit<GastoFixo, 'id'>): Promise<void> {
     return this.executar(async () => {
-      const registro: GastoFixo = { ...fixo, id: crypto.randomUUID() };
+      const registro: GastoFixo = {
+        ...fixo,
+        id: crypto.randomUUID(),
+        valor: normalizarValor(fixo.valor),
+      };
       await this.sqlite.obterRepositories().fixos.salvar(registro);
       this._fixos.update((lista) => [registro, ...lista]);
     });
@@ -30,13 +35,15 @@ export class FixosService {
   }
 
   total(): number {
-    return this._fixos().reduce((acc, f) => acc + f.valor, 0);
+    return somarValores(this._fixos().map((f) => f.valor));
   }
 
   totalNoMes(anoMes: string): number {
-    return this._fixos()
-      .filter((f) => this.isAtivoNoMes(f, anoMes))
-      .reduce((acc, f) => acc + f.valor, 0);
+    return somarValores(
+      this._fixos()
+        .filter((f) => this.isAtivoNoMes(f, anoMes))
+        .map((f) => f.valor),
+    );
   }
 
   comStatus(transacoesMes: Transacao[], anoMes: string): GastoFixoStatus[] {
@@ -62,11 +69,16 @@ export class FixosService {
       const atual = this._fixos().find((registro) => registro.id === id);
       if (!atual) throw new Error('Registro não encontrado.');
       const atualizado = { ...atual, ...parcial, id };
+      atualizado.valor = normalizarValor(atualizado.valor);
       await this.sqlite.obterRepositories().fixos.salvar(atualizado);
       this._fixos.update((lista) =>
         lista.map((registro) => (registro.id === id ? atualizado : registro)),
       );
     });
+  }
+
+  aguardarPendencias(): Promise<void> {
+    return this.fila;
   }
 
   private executar(operacao: () => Promise<void>): Promise<void> {

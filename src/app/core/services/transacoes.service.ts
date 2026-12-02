@@ -2,6 +2,7 @@ import { Injectable, signal, computed } from '@angular/core';
 import { Transacao } from '../../shared/models/transacao.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
+import { normalizarValor } from '../repositories/conversao-monetaria';
 
 @Injectable({ providedIn: 'root' })
 export class TransacoesService {
@@ -14,7 +15,13 @@ export class TransacoesService {
 
   adicionar(transacao: Omit<Transacao, 'id' | 'tipo'>): Promise<void> {
     return this.executar(async () => {
-      const registro: Transacao = { ...transacao, id: crypto.randomUUID(), tipo: 'despesa' };
+      const registro: Transacao = {
+        ...transacao,
+        id: crypto.randomUUID(),
+        tipo: 'despesa',
+        valor: normalizarValor(transacao.valor),
+      };
+      this.validarOrigemFixa(registro);
       await this.sqlite.obterRepositories().transacoes.salvar(registro);
       this._transacoes.update((lista) => [registro, ...lista]);
     });
@@ -36,11 +43,31 @@ export class TransacoesService {
       const atual = this._transacoes().find((registro) => registro.id === id);
       if (!atual) throw new Error('Registro não encontrado.');
       const atualizado = { ...atual, ...parcial, id };
+      atualizado.valor = normalizarValor(atualizado.valor);
+      this.validarOrigemFixa(atualizado);
       await this.sqlite.obterRepositories().transacoes.salvar(atualizado);
       this._transacoes.update((lista) =>
         lista.map((registro) => (registro.id === id ? atualizado : registro)),
       );
     });
+  }
+
+  private validarOrigemFixa(registro: Transacao): void {
+    if (
+      registro.origemFixoId &&
+      this._transacoes().some(
+        (t) =>
+          t.id !== registro.id &&
+          t.origemFixoId === registro.origemFixoId &&
+          t.data.slice(0, 7) === registro.data.slice(0, 7),
+      )
+    ) {
+      throw new Error('Este gasto fixo já foi lançado neste mês.');
+    }
+  }
+
+  aguardarPendencias(): Promise<void> {
+    return this.fila;
   }
 
   private executar(operacao: () => Promise<void>): Promise<void> {

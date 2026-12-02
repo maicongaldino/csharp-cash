@@ -1,6 +1,19 @@
 import { aplicarMigrations, precisaBackupAntesDeMigrar } from './migrations/migrations';
+import { validarLimitesFinanceiros } from './limites-financeiros';
 import { criarCopiaDeSeguranca } from './backup-seguranca';
-import type { LinhaSql, RequisicaoSqlite, RespostaSqlite, ValorSql } from './sqlite-protocol.model';
+import {
+  prepararRestauracao,
+  restaurarRegistros,
+  validarArquivoSqlite,
+  validarBancoRestauracao,
+} from './restauracao';
+import type {
+  ComandoSql,
+  LinhaSql,
+  RequisicaoSqlite,
+  RespostaSqlite,
+  ValorSql,
+} from './sqlite-protocol.model';
 
 interface BancoSqlite {
   exec(comando: string | { sql: string; bind: ValorSql[] }): unknown;
@@ -13,6 +26,10 @@ interface BancoSqlite {
 interface PoolSqlite {
   OpfsSAHPoolDb: new (nome: string) => BancoSqlite;
   exportFile(nome: string): Uint8Array;
+  importDb(nome: string, arquivo: ArrayBuffer): number;
+  unlink(nome: string): boolean;
+  reserveMinimumCapacity(minimo: number): Promise<number>;
+  pauseVfs(): unknown;
 }
 
 interface ModuloSqlite {
@@ -72,6 +89,8 @@ async function inicializar(urlModulo: string): Promise<boolean> {
             directory: '.cash-sqlite',
             preserveOnInitFailure: true,
           });
+          await pool.reserveMinimumCapacity(8);
+          pool.unlink('/restauracao-temporaria.db');
           banco = new pool.OpfsSAHPoolDb(NOME_BANCO);
           const identificador = banco.selectValue('PRAGMA application_id');
           const versao = banco.selectValue('PRAGMA user_version');
@@ -84,6 +103,7 @@ async function inicializar(urlModulo: string): Promise<boolean> {
             versaoProtegida = versao;
           }
           aplicarMigrations(banco, versaoProtegida);
+          validarLimitesFinanceiros(banco);
           resolver(true);
           await manterLock;
         } catch (erro) {
@@ -91,6 +111,7 @@ async function inicializar(urlModulo: string): Promise<boolean> {
         } finally {
           try {
             banco?.close();
+            pool?.pauseVfs();
           } finally {
             banco = undefined;
             pool = undefined;
@@ -130,6 +151,32 @@ function exportarBackup(conexao: BancoSqlite): ArrayBuffer {
   return arquivo;
 }
 
+/** Mantém validação, cópia de segurança e transação na mesma fila exclusiva. */
+async function restaurarBanco(conexao: BancoSqlite, arquivo: ArrayBuffer): Promise<string> {
+  if (!pool) throw new Error('O armazenamento do banco não está disponível.');
+  validarArquivoSqlite(arquivo);
+
+  const nomeTemporario = '/restauracao-temporaria.db';
+  let temporario: BancoSqlite | undefined;
+  let comandos: ComandoSql[];
+  try {
+    pool.importDb(nomeTemporario, arquivo);
+    temporario = new pool.OpfsSAHPoolDb(nomeTemporario);
+    validarBancoRestauracao(temporario, conexao);
+    comandos = prepararRestauracao(temporario);
+  } finally {
+    temporario?.close();
+    pool.unlink(nomeTemporario);
+  }
+
+  const seguranca = await criarCopiaDeSeguranca(
+    await contexto.navigator.storage.getDirectory(),
+    exportarBackup(conexao),
+  );
+  restaurarRegistros(comandos, conexao);
+  return seguranca;
+}
+
 async function processar(requisicao: RequisicaoSqlite): Promise<RespostaSqlite> {
   const { id } = requisicao;
 
@@ -162,6 +209,11 @@ async function processar(requisicao: RequisicaoSqlite): Promise<RespostaSqlite> 
         return { id, sucesso: true, linhas: [], copiaSeguranca };
       }
 
+      if (requisicao.tipo === 'restaurar') {
+        const copiaSeguranca = await restaurarBanco(conexao, requisicao.arquivo);
+        return { id, sucesso: true, linhas: [], copiaSeguranca };
+      }
+
       if (requisicao.tipo === 'consultar') {
         const { sql, parametros } = requisicao.comando;
         return { id, sucesso: true, linhas: conexao.selectObjects(sql, parametros) };
@@ -171,6 +223,7 @@ async function processar(requisicao: RequisicaoSqlite): Promise<RespostaSqlite> 
         for (const { sql, parametros } of requisicao.comandos) {
           conexao.exec({ sql, bind: parametros });
         }
+        validarLimitesFinanceiros(conexao);
       });
     }
 

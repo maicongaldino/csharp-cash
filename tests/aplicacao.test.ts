@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/data.util.js';
 import { ServicoDeAnalytics } from '../src/app/core/services/servico-de-analytics.service.js';
+import { paraCentavos, paraReais, somarValores, normalizarValor, LIMITE_CENTAVOS, calcularPercentualMonetario } from '../src/app/core/repositories/conversao-monetaria.js';
 import type { Transacao } from '../src/app/shared/models/transacao.model.js';
 
 const transacao = (id: string, valor: number, data: string, categoria = 'Casa', tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
@@ -39,4 +40,43 @@ test('gastosPorCategoria_QuandoCategoriasRepetidas_DeveSomarOrdenarELimitar', ()
 });
 test('gastosPorCategoria_QuandoVazio_DeveRetornarVazio', () => {
   assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria([]), []);
+});
+
+test('paraCentavos_QuandoMeioCentavo_DeveArredondarDecimalmente', () => {
+  assert.equal(paraCentavos(1.005), 101);
+  assert.equal(paraCentavos(2.675), 268);
+  assert.equal(paraCentavos(0.1 + 0.2), 30);
+  assert.equal(paraCentavos(1e-7), 0);
+  assert.equal(normalizarValor(42.999), 43);
+});
+test('paraCentavos_QuandoValorInvalido_DeveRejeitar', () => {
+  for (const valor of [-1, NaN, Infinity, 1e100]) assert.throws(() => paraCentavos(valor));
+  for (const centavos of [0, 1, 101, 1234567890123]) assert.equal(paraCentavos(paraReais(centavos)), centavos);
+});
+test('somarValores_QuandoDecimais_DeveSomarEmCentavos', () => {
+  assert.equal(somarValores([0.1, 0.2]), 0.3);
+  assert.equal(paraCentavos(paraReais(LIMITE_CENTAVOS)), LIMITE_CENTAVOS);
+  assert.throws(() => paraReais(LIMITE_CENTAVOS + 1));
+  assert.equal(somarValores([0.1, 0.2, -0.5]), -0.2);
+  assert.throws(() => somarValores([Number.MAX_SAFE_INTEGER / 100, Number.MAX_SAFE_INTEGER / 100]));
+});
+test('saldoAcumuladoMensal_QuandoVariosDias_DeveAcumularPorDataCompleta', () => {
+  const dados = [transacao('1', 0.1, '2024-01-03'), transacao('2', 0.2, '2024-02-03'), transacao('3', 0.5, '2024-02-04', 'Casa', 'receita')];
+  assert.deepEqual(new ServicoDeAnalytics().saldoAcumuladoMensal(dados), [{ label: '03/01', valor: -0.1 }, { label: '03/02', valor: -0.3 }, { label: '04/02', valor: 0.2 }]);
+});
+test('gastosPorCategoria_QuandoReceita_DeveConsiderarSomenteDespesas', () => {
+  const dados = [transacao('1', 0.1, '2024-01-01'), transacao('2', 0.2, '2024-01-02'), transacao('3', 50, '2024-01-02', 'Casa', 'receita')];
+  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria(dados), [{ label: 'Casa', valor: 0.3 }]);
+});
+
+test('calcularPercentualMonetario_QuandoMeioCentavo_DeveArredondarSemErroBinario', () => {
+  assert.equal(calcularPercentualMonetario(0.35, 90), 0.32);
+  assert.equal(calcularPercentualMonetario(0.82, 75), 0.62);
+  assert.equal(calcularPercentualMonetario(0.20, 2.5), 0.01);
+  assert.equal(calcularPercentualMonetario(2.05, 90), 1.85);
+  assert.equal(calcularPercentualMonetario(100, 0), 0);
+  assert.equal(calcularPercentualMonetario(123.45, 100), 123.45);
+  assert.throws(() => calcularPercentualMonetario(100, 101));
+  assert.throws(() => calcularPercentualMonetario(100, -1));
+  assert.throws(() => calcularPercentualMonetario(100, NaN));
 });

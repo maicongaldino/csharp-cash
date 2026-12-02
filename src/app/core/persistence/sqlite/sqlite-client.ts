@@ -38,6 +38,7 @@ export class SqliteClient {
   constructor(
     private readonly worker: Worker,
     private readonly urlModulo: string,
+    private readonly aoInterromper?: (mensagem: string) => void,
   ) {
     worker.onmessage = (evento: MessageEvent<RespostaSqlite>) => {
       const resposta = evento.data;
@@ -80,6 +81,14 @@ export class SqliteClient {
     return resposta.copiaSeguranca;
   }
 
+  async restaurar(arquivo: ArrayBuffer): Promise<string> {
+    const resposta = await this.enviar({ tipo: 'restaurar', arquivo });
+    if (!resposta.copiaSeguranca) {
+      throw new Error('A restauração não retornou a confirmação esperada.');
+    }
+    return resposta.copiaSeguranca;
+  }
+
   async executar(comandos: ComandoSql[]): Promise<void> {
     await this.enviar({ tipo: 'executar', comandos });
   }
@@ -89,7 +98,7 @@ export class SqliteClient {
     try {
       await this.enviar({ tipo: 'encerrar' });
     } finally {
-      this.interromper('Conexão com o banco encerrada.');
+      this.interromper('Conexão com o banco encerrada.', false);
     }
   }
 
@@ -100,21 +109,26 @@ export class SqliteClient {
 
     const id = ++this.sequencia;
     return new Promise((resolver, rejeitar) => {
-      const timeout = setTimeout(() => {
-        this.interromper('O banco não respondeu. Reabra a aplicação antes de tentar novamente.');
-      }, 30000);
+      const timeout = setTimeout(
+        () => {
+          this.interromper('O banco não respondeu. Reabra a aplicação antes de tentar novamente.');
+        },
+        operacao.tipo === 'restaurar' ? 120_000 : 30_000,
+      );
 
       this.pendentes.set(id, { resolver, rejeitar, timeout });
 
       try {
-        this.worker.postMessage({ ...operacao, id });
+        const transferiveis = operacao.tipo === 'restaurar' ? [operacao.arquivo] : [];
+        this.worker.postMessage({ ...operacao, id }, transferiveis);
       } catch {
         this.interromper('Não foi possível enviar a operação ao banco.');
       }
     });
   }
 
-  private interromper(mensagem: string): void {
+  private interromper(mensagem: string, notificar = true): void {
+    if (this.encerrado) return;
     this.encerrado = true;
     this.worker.terminate();
     for (const pendente of this.pendentes.values()) {
@@ -122,5 +136,6 @@ export class SqliteClient {
       pendente.rejeitar(new ErroSqlite('falha', mensagem));
     }
     this.pendentes.clear();
+    if (notificar) this.aoInterromper?.(mensagem);
   }
 }

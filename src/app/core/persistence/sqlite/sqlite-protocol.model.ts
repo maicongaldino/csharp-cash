@@ -11,6 +11,7 @@ export type RequisicaoSqlite =
   | { id: number; tipo: 'executar'; comandos: ComandoSql[] }
   | { id: number; tipo: 'exportarBackup' }
   | { id: number; tipo: 'criarBackupSeguranca' }
+  | { id: number; tipo: 'restaurar'; arquivo: ArrayBuffer }
   | { id: number; tipo: 'encerrar' };
 
 export type LinhaSql = Record<string, ValorSql>;

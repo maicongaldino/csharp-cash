@@ -18,6 +18,7 @@
 
     <app-botao
       [carregando]="preparando()"
+      [desabilitado]="restaurando()"
       [cheio]="true"
       classeExtra="sm:w-auto min-h-11 focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
       (aoClicar)="prepararBackup()"
@@ -44,10 +45,55 @@
     }
   </section>
 
-  <app-destino-backup />
+  @if (!restaurando()) {
+    <app-destino-backup />
+  }
 
-  <section class="space-y-2 border-t border-slate-700 pt-5">
-    <h2 class="font-semibold text-white">Restauração</h2>
-    <p class="text-sm text-slate-300">A restauração do banco SQLite ainda está em desenvolvimento.</p>
+  <section class="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
+    <h2 class="text-lg font-semibold text-white">Restauração</h2>
+    <p class="text-sm text-slate-300">
+      Restaure uma cópia .db de até 32 MiB. Os registros financeiros atuais serão substituídos.
+      Uma cópia de segurança local será criada antes da alteração.
+    </p>
+    <label for="arquivo-restauracao" class="block text-sm font-medium text-white">
+      Arquivo de backup
+    </label>
+    <input
+      id="arquivo-restauracao"
+      type="file"
+      accept=".db,application/octet-stream"
+      class="block w-full text-sm text-slate-200"
+      [disabled]="restaurando()"
+      (change)="selecionarRestauracao($event)"
+    />
+    @if (arquivoRestauracao(); as arquivo) {
+      <p class="break-all text-sm text-slate-300">{{ arquivo.name }}</p>
+      <label class="flex items-start gap-3 text-sm text-white">
+        <input
+          type="checkbox"
+          #confirmacao
+          [checked]="confirmaRestauracao()"
+          [disabled]="restaurando()"
+          (change)="confirmaRestauracao.set(confirmacao.checked)"
+        />
+        Confirmo a substituição dos dados financeiros atuais.
+      </label>
+    }
+    <app-botao
+      tipo="perigo"
+      [carregando]="restaurando()"
+      [desabilitado]="!confirmaRestauracao() || backupOcupado() || preparando()"
+      (aoClicar)="restaurar()"
+    >
+      Restaurar backup
+    </app-botao>
+    <p role="status" class="break-all text-sm text-slate-200">{{ mensagemRestauracao() }}</p>
+    @if (erroRestauracao()) {
+      <p role="alert" class="text-sm text-red-300">{{ erroRestauracao() }}</p>
+    }
   </section>
+
+  @if (!restaurando()) {
+    <app-copias-seguranca />
+  }
 </section>
