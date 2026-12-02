@@ -481,6 +481,30 @@ try {
   await recarregar(segundo);
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Restauração não persistiu após reload');
   console.log('Restauração inválida preservou dados; arquivo válido recuperou estado e cópia anterior, inclusive após reload.');
+  // Verifica renderização dos gráficos deferidos, ainda sem acesso à rede.
+  await navegar('Dashboard');
+  await esperar(segundo, "!!document.querySelector('app-dashboard-page')", 'Dashboard não abriu');
+  const graficos = [
+    'app-grafico-fluxo-diario-apex',
+    'app-top-categorias-apex',
+    'app-grafico-donut-apex',
+    'app-grafico-saldo-acumulado-apex',
+  ];
+  for (const seletor of graficos) {
+    await esperar(segundo, `(() => {
+      const elemento = document.querySelector('${seletor}');
+      if (elemento) {
+        elemento.scrollIntoView({ block: 'center' });
+        return !!elemento.querySelector('.apexcharts-svg');
+      }
+      document.querySelector('app-dashboard-page .animate-pulse')?.scrollIntoView({ block: 'center' });
+      return false;
+    })()`, 'Gráfico não renderizou: ' + seletor);
+  }
+  assert.equal(await avaliar(segundo, "document.querySelectorAll('app-dashboard-page .apexcharts-svg').length"), 4);
+  assert.equal(await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"), 0);
+  console.log('Quatro gráficos reais renderizados offline.');
+
 
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
 } catch (erro) {

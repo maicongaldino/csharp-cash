@@ -39,8 +39,7 @@
     "@angular/router": "^18.2.0",
     "@angular/service-worker": "^18.2.0",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
-    "apexcharts": "^3.54.1",
-    "ng-apexcharts": "^1.11.0",
+    "apexcharts": "3.54.1",
     "rxjs": "^7.8.1",
     "zone.js": "^0.14.4"
   },

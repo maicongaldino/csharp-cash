@@ -75,6 +75,7 @@
 
   @defer (on viewport) {
     <app-grafico-saldo-acumulado-apex
+      [valorReferencia]="config.config().rendaMensal"
       class="block"
       [transacoes]="transacoesFiltradas()"
     ></app-grafico-saldo-acumulado-apex>
