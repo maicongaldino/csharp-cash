@@ -1,4 +1,5 @@
 import { aplicarMigrations, precisaBackupAntesDeMigrar } from './migrations/migrations';
+import { validarLimitesFinanceiros } from './limites-financeiros';
 import { criarCopiaDeSeguranca } from './backup-seguranca';
 import {
   prepararRestauracao,
@@ -96,6 +97,7 @@ async function inicializar(urlModulo: string): Promise<boolean> {
             versaoProtegida = versao;
           }
           aplicarMigrations(banco, versaoProtegida);
+          validarLimitesFinanceiros(banco);
           resolver(true);
           await manterLock;
         } catch (erro) {
@@ -215,6 +217,7 @@ async function processar(requisicao: RequisicaoSqlite): Promise<RespostaSqlite> 
         for (const { sql, parametros } of requisicao.comandos) {
           conexao.exec({ sql, bind: parametros });
         }
+        validarLimitesFinanceiros(conexao);
       });
     }
 

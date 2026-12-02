@@ -3,6 +3,7 @@ import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { AppStateService } from '../../../core/services/app-state.service';
 import { BackupService } from '../../../core/services/backup.service';
+import { CopiasSegurancaComponent } from '../../../shared/components/copias-seguranca/copias-seguranca.component';
 import { DestinoBackupComponent } from '../components/destino-backup/destino-backup.component';
 
 interface BackupPreparado {
@@ -13,7 +14,7 @@ interface BackupPreparado {
 @Component({
   selector: 'app-configuracoes-page',
   standalone: true,
-  imports: [BotaoComponent, DestinoBackupComponent],
+  imports: [BotaoComponent, DestinoBackupComponent, CopiasSegurancaComponent],
   templateUrl: './configuracoes.page.component.html',
 })
 export class ConfiguracoesPageComponent implements OnDestroy {

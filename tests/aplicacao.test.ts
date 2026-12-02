@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/data.util.js';
 import { ServicoDeAnalytics } from '../src/app/core/services/servico-de-analytics.service.js';
-import { paraCentavos, paraReais, somarValores, normalizarValor } from '../src/app/core/repositories/conversao-monetaria.js';
+import { paraCentavos, paraReais, somarValores, normalizarValor, LIMITE_CENTAVOS } from '../src/app/core/repositories/conversao-monetaria.js';
 import type { Transacao } from '../src/app/shared/models/transacao.model.js';
 
 const transacao = (id: string, valor: number, data: string, categoria = 'Casa', tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
@@ -55,6 +55,8 @@ test('paraCentavos_QuandoValorInvalido_DeveRejeitar', () => {
 });
 test('somarValores_QuandoDecimais_DeveSomarEmCentavos', () => {
   assert.equal(somarValores([0.1, 0.2]), 0.3);
+  assert.equal(paraCentavos(paraReais(LIMITE_CENTAVOS)), LIMITE_CENTAVOS);
+  assert.throws(() => paraReais(LIMITE_CENTAVOS + 1));
   assert.equal(somarValores([0.1, 0.2, -0.5]), -0.2);
   assert.throws(() => somarValores([Number.MAX_SAFE_INTEGER / 100, Number.MAX_SAFE_INTEGER / 100]));
 });

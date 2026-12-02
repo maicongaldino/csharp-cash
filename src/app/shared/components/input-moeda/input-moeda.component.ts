@@ -1,6 +1,7 @@
 import { Component, forwardRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
+import { paraReais } from '../../../core/repositories/conversao-monetaria';
 import { SomenteNumerosDirective } from '../../directives/somente-numeros.directive';
 
 @Component({
@@ -47,12 +48,24 @@ export class InputMoedaComponent implements ControlValueAccessor {
   handleInput(event: Event) {
     const input = event.target as HTMLInputElement;
     const digitos = (input.value || '').replace(/\D+/g, '');
-    const valor = digitos ? Number(digitos) / 100 : null;
-    this.exibicao =
-      valor != null
-        ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor)
-        : '';
-    this.onChange?.(valor);
+    if (!digitos) {
+      this.exibicao = '';
+      this.onChange?.(null);
+      return;
+    }
+
+    try {
+      const valor = paraReais(Number(digitos));
+      this.exibicao = new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+      }).format(valor);
+      this.onChange?.(valor);
+    } catch {
+      // Preserva os dígitos para correção; o serviço rejeita o valor fora do limite.
+      this.exibicao = digitos;
+      this.onChange?.(Number.POSITIVE_INFINITY);
+    }
   }
 
   handleBlur() {

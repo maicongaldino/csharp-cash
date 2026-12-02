@@ -1,4 +1,5 @@
 import { IDENTIFICADOR_BANCO, VERSAO_BANCO } from './migrations/migrations';
+import { validarLimitesFinanceiros } from './limites-financeiros';
 import { paraReais } from '../../repositories/conversao-monetaria';
 import type { ComandoSql, LinhaSql, ValorSql } from './sqlite-protocol.model';
 
@@ -99,6 +100,7 @@ export function validarBancoRestauracao(origem: BancoRestauravel, ativo: BancoRe
   ) {
     throw new Error('O banco contém configurações financeiras inválidas.');
   }
+  validarLimitesFinanceiros(origem);
 }
 
 /** Lê apenas colunas conhecidas e prepara comandos parametrizados. */
@@ -133,6 +135,7 @@ export function restaurarRegistros(comandos: ComandoSql[], ativo: BancoRestaurav
     for (const comando of comandos) {
       ativo.exec({ sql: comando.sql, bind: comando.parametros });
     }
+    validarLimitesFinanceiros(ativo);
     if (
       ativo.selectValue('PRAGMA integrity_check') !== 'ok' ||
       ativo.selectObjects('PRAGMA foreign_key_check', []).length !== 0

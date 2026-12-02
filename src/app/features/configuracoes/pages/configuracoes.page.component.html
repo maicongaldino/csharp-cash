@@ -92,4 +92,8 @@
       <p role="alert" class="text-sm text-red-300">{{ erroRestauracao() }}</p>
     }
   </section>
+
+  @if (!restaurando()) {
+    <app-copias-seguranca />
+  }
 </section>

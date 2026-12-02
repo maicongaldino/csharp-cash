@@ -1,0 +1,43 @@
+<section class="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-4 text-left">
+  <h2 class="text-lg font-semibold text-white">Cópias de segurança locais</h2>
+  <p class="text-sm text-slate-300">
+    Cópias anteriores a restaurações e atualizações do banco. Baixe uma cópia para guardá-la fora
+    do navegador. Limpar os dados do site também elimina estas cópias.
+  </p>
+  <app-botao tipo="secundario" [carregando]="ocupado()" (aoClicar)="consultar()">
+    Consultar cópias
+  </app-botao>
+  @if (consultado()) {
+    @if (copias().length === 0) {
+      <p role="status" class="text-sm text-slate-300">Nenhuma cópia encontrada.</p>
+    } @else {
+      <ul class="divide-y divide-slate-700">
+        @for (copia of copias(); track copia.nome) {
+          <li class="flex flex-col gap-2 py-3">
+            <span class="break-all text-sm text-white">{{ copia.nome }}</span>
+            <span class="text-xs text-slate-300">{{ copia.data | date: 'dd/MM/yyyy HH:mm' }}</span>
+            <app-botao
+              tipo="texto"
+              [desabilitado]="ocupado()"
+              (aoClicar)="preparar(copia.nome)"
+            >
+              Preparar download
+            </app-botao>
+          </li>
+        }
+      </ul>
+    }
+  }
+  @if (download(); as copia) {
+    <a
+      [href]="copia.url"
+      [attr.download]="copia.nome"
+      class="block break-all text-sm font-semibold text-purple-200 underline focus-visible:ring-2"
+    >
+      Baixar cópia: {{ copia.nome }}
+    </a>
+  }
+  @if (erro()) {
+    <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
+  }
+</section>

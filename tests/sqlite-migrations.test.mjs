@@ -175,3 +175,30 @@ test('restauracao_QuandoValida_DeveRestaurarDadosEQuandoFalharDeveReverter', () 
     origem.db.close(); ativo.db.close();
   }
 });
+
+const moduloLimites = await build({
+  entryPoints: ['src/app/core/persistence/sqlite/limites-financeiros.ts'],
+  bundle: true,
+  write: false,
+  platform: 'node',
+  format: 'esm',
+});
+const { validarLimitesFinanceiros } = await import(
+  'data:text/javascript;base64,' + Buffer.from(moduloLimites.outputFiles[0].contents).toString('base64')
+);
+
+test('limites_QuandoSomaExcederPrecisao_DeveReverterTransacao', () => {
+  const banco = criarBanco();
+  try {
+    aplicarMigrations(banco);
+    banco.exec("INSERT INTO transacoes VALUES ('1', 'Teste', 4503599627370495, '2026-01-01', 'despesa', 'Casa', 'PIX', NULL)");
+    validarLimitesFinanceiros(banco);
+    assert.throws(() => banco.transaction(() => {
+      banco.exec("INSERT INTO transacoes VALUES ('2', 'Teste', 1, '2026-01-01', 'despesa', 'Casa', 'PIX', NULL)");
+      validarLimitesFinanceiros(banco);
+    }), /limite de precisão/);
+    assert.equal(banco.selectValue('SELECT COUNT(*) FROM transacoes'), 1);
+  } finally {
+    banco.db.close();
+  }
+});

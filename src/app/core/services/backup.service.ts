@@ -181,7 +181,9 @@ export class BackupService implements OnDestroy {
 
     this.zona.run(() => {
       void this.executarExclusivo(() => this.gravarERegistrar('automatico')).catch(() => {
-        this._aviso.set('Backup automático interrompido. Verifique o histórico e o destino.');
+        if (!this.aviso()) {
+          this._aviso.set('Backup automático interrompido. Verifique o histórico e o destino.');
+        }
       });
     });
   }
@@ -222,6 +224,11 @@ export class BackupService implements OnDestroy {
       return resultado;
     } catch (erro) {
       this._agendamento.set(AGENDAMENTO_DESATIVADO);
+      try {
+        await salvarAgendamento(AGENDAMENTO_DESATIVADO);
+      } catch {
+        this._aviso.set('Não foi possível salvar a desativação. Revise a frequência ao reabrir.');
+      }
       await this.registrarEvento({
         nome,
         origem,

@@ -444,6 +444,44 @@ try {
   await recarregar(segundo);
   await esperarDestino('Nenhum arquivo vinculado.');
   console.log('Destino vinculado, gravação conferida, reload e desvinculação sem exclusão aprovados (seletor simulado/handle OPFS real).');
+  // Restauração real de arquivo baixado, sem modificar os dados da origem fora da UI.
+  const navegar = (rotulo) => avaliar(segundo, `Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === ${JSON.stringify(rotulo)}).click()`);
+  await navegar('Planejamento');
+  await esperar(segundo, pronto, 'Planejamento não abriu antes de restaurar');
+  await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '58'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+  await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('58%')", 'Mudança anterior à restauração não gravada');
+  await navegar('Configurações');
+  await esperar(segundo, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
+  const selecionarArquivo = async (caminho) => {
+    const documento = await segundo('DOM.getDocument', { depth: 0 });
+    const campo = await segundo('DOM.querySelector', { nodeId: documento.root.nodeId, selector: '#arquivo-restauracao' });
+    assert.ok(campo.nodeId, 'Campo de restauração ausente');
+    await segundo('DOM.setFileInputFiles', { nodeId: campo.nodeId, files: [caminho] });
+    await esperar(segundo, "!!document.querySelector('app-configuracoes-page input[type=checkbox]')", 'Confirmação ausente');
+    await avaliar(segundo, "document.querySelector('app-configuracoes-page input[type=checkbox]').click()");
+    await esperar(segundo, "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)", 'Botão restaurar indisponível');
+    await avaliar(segundo, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()");
+  };
+  const invalido = resolve(downloads, 'invalido.db');
+  await writeFile(invalido, Buffer.alloc(128));
+  await selecionarArquivo(invalido);
+  await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('não é um banco SQLite')", 'Arquivo inválido não rejeitado');
+  await navegar('Planejamento');
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '58'", 'Restauração inválida alterou dados');
+  await navegar('Configurações');
+  await esperar(segundo, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
+  await selecionarArquivo(resolve(downloads, nomeEsperado));
+  await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Restauração não confirmada');
+  await avaliar(segundo, "Array.from(document.querySelectorAll('app-copias-seguranca button')).find(b => b.textContent.trim() === 'Consultar cópias').click()");
+  await esperar(segundo, "document.querySelector('app-copias-seguranca')?.innerText.includes('seguranca-')", 'Cópia anterior indisponível');
+  await avaliar(segundo, "Array.from(document.querySelectorAll('app-copias-seguranca button')).find(b => b.textContent.trim() === 'Preparar download').click()");
+  await esperar(segundo, "!!document.querySelector('app-copias-seguranca a[download]')", 'Download da cópia indisponível');
+  await navegar('Planejamento');
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Signals não reidratados');
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Restauração não persistiu após reload');
+  console.log('Restauração inválida preservou dados; arquivo válido recuperou estado e cópia anterior, inclusive após reload.');
+
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
 } catch (erro) {
   console.error('Diagnóstico do Chrome:\\n' + diagnosticos.join('\\n'));
