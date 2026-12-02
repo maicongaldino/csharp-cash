@@ -60,3 +60,9 @@ test('rejeita escopo incorreto da PWA', async (t) => {
   await writeFile(resolve(pasta, 'manifest.webmanifest'), JSON.stringify({ scope: '/', start_url: './' }));
   await assert.rejects(prepararPages(pasta), /Escopo ou início/);
 });
+
+test('rejeita escopo externo mesmo com o caminho correto', async (t) => {
+  const pasta = await fixture(t);
+  await writeFile(resolve(pasta, 'manifest.webmanifest'), JSON.stringify({ scope: 'https://externo.invalid/csharp-cash/', start_url: './' }));
+  await assert.rejects(prepararPages(pasta), /Escopo ou início/);
+});

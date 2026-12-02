@@ -77,16 +77,17 @@ jobs:
         id: build-subdiretorio
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run build -- --configuration production,subdiretorio
-      - name: Testar aplicação em subdiretório
+      - name: Preparar artefato de hospedagem estática
+        id: preparar-pages
         if: ${{ !cancelled() && steps.build-subdiretorio.outcome == 'success' }}
+        run: node tools/publicacao/preparar-pages.mjs
+      - name: Testar aplicação em subdiretório com fallback 404
+        if: ${{ !cancelled() && steps.preparar-pages.outcome == 'success' }}
         run: npm run test:app -- --subdiretorio
 
       - name: Testar preparação de artefatos Pages
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:pages
-      - name: Preparar candidato de publicação sem deploy
-        if: ${{ success() }}
-        run: node tools/publicacao/preparar-pages.mjs
       - name: Arquivar candidato validado
         if: ${{ success() }}
         uses: actions/upload-artifact@v7

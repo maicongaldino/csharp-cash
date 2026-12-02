@@ -40,11 +40,12 @@ const servidor = createServer(async (req, res) => {
       res.writeHead(403).end();
       return;
     }
-    const destino = extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
+    const fallbackPages = subdiretorio && caminho !== base && !extname(arquivo);
+    const destino = fallbackPages ? resolve(pasta, '404.html') : extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
     const bytes = destino === resolve(pasta, 'ngsw.json') && manifestoAtualizado
       ? manifestoAtualizado
       : await readFile(destino);
-    res.writeHead(200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
+    res.writeHead(fallbackPages ? 404 : 200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
     res.end(bytes);
   } catch {
     res.writeHead(404).end();

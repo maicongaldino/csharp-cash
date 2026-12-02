@@ -7,6 +7,15 @@ const BASE = '/csharp-cash/';
 
 export async function prepararPages(pasta) {
   const raiz = resolve(pasta);
+  async function verificarLinks(diretorio) {
+    for (const item of await readdir(diretorio, { withFileTypes: true })) {
+      const caminho = resolve(diretorio, item.name);
+      if (item.isSymbolicLink()) throw new Error('Link simbólico não permitido no artefato.');
+      if (item.isDirectory()) await verificarLinks(caminho);
+    }
+  }
+
+  await verificarLinks(raiz);
   const index = await readFile(resolve(raiz, 'index.html'));
   if (!index.toString('utf8').includes('<base href="' + BASE + '">')) {
     throw new Error('Base href incompatível com GitHub Pages.');
@@ -19,7 +28,8 @@ export async function prepararPages(pasta) {
 
   const pwa = JSON.parse(await readFile(resolve(raiz, 'manifest.webmanifest'), 'utf8'));
   for (const chave of ['scope', 'start_url']) {
-    if (new URL(pwa[chave], 'https://exemplo.invalid' + BASE).pathname !== BASE) {
+    const url = new URL(pwa[chave], 'https://exemplo.invalid' + BASE);
+    if (url.origin !== 'https://exemplo.invalid' || url.pathname !== BASE || url.search || url.hash) {
       throw new Error('Escopo ou início da PWA incompatível.');
     }
   }
