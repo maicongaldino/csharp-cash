@@ -2,6 +2,7 @@ import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { BackupService } from '../../../core/services/backup.service';
+import { DestinoBackupComponent } from '../components/destino-backup/destino-backup.component';
 
 interface BackupPreparado {
   nome: string;
@@ -11,7 +12,7 @@ interface BackupPreparado {
 @Component({
   selector: 'app-configuracoes-page',
   standalone: true,
-  imports: [BotaoComponent],
+  imports: [BotaoComponent, DestinoBackupComponent],
   templateUrl: './configuracoes.page.component.html',
 })
 export class ConfiguracoesPageComponent implements OnDestroy {

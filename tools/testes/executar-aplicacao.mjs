@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { mkdtemp, readFile, rm, mkdir, readdir } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -274,6 +274,60 @@ try {
     copia.close();
   }
   console.log('Download .db offline confirmado e arquivo aberto com SQLite nativo.');
+  // O seletor do sistema é simulado; o handle, IndexedDB, escrita e leitura são reais.
+  const clicarDestino = async (rotulo) => avaliar(segundo, `(() => {
+    const botao = [...document.querySelectorAll('app-destino-backup button')]
+      .find(b => b.textContent.trim() === ${JSON.stringify(rotulo)});
+    if (!botao || botao.disabled) throw new Error('Ação indisponível');
+    botao.click();
+    return true;
+  })()`);
+  const textoDestino = (texto) => `document.querySelector('app-destino-backup')?.innerText.includes(${JSON.stringify(texto)})`;
+  const esperarDestino = (texto) => esperar(segundo, textoDestino(texto), texto);
+  await esperarDestino('Nenhum arquivo vinculado.');
+  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Escolher arquivo (.db)' && !b.disabled)", 'Seletor indisponível');
+  await avaliar(segundo, "window.showSaveFilePicker = async () => { throw new DOMException('Cancelado', 'AbortError'); }");
+  await clicarDestino('Escolher arquivo (.db)');
+  await esperarDestino('Seleção cancelada.');
+  await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const arquivo = await raiz.getFileHandle('destino-ui-smoke.db', { create: true });
+    window.showSaveFilePicker = async () => arquivo;
+    return true;
+  })()`);
+  await clicarDestino('Escolher arquivo (.db)');
+  await esperarDestino('Arquivo vinculado.');
+  await esperarDestino('Acesso autorizado');
+  await clicarDestino('Gravar backup agora');
+  await esperarDestino('Backup gravado e conferido: destino-ui-smoke.db.');
+  await recarregar(segundo);
+  await esperarDestino('destino-ui-smoke.db');
+  await esperarDestino('Acesso autorizado');
+  const conteudo = await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const handle = await raiz.getFileHandle('destino-ui-smoke.db');
+    const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
+    return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+  })()`);
+  const caminhoExterno = resolve(downloads, 'destino-verificado.db');
+  await writeFile(caminhoExterno, Buffer.from(conteudo, 'base64'));
+  const externo = new DatabaseSync(caminhoExterno, { readOnly: true });
+  try {
+    assert.equal(externo.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+    assert.equal(externo.prepare('SELECT valor_centavos FROM transacoes').get().valor_centavos, 1234);
+  } finally {
+    externo.close();
+  }
+  await clicarDestino('Desvincular arquivo');
+  await esperarDestino('Destino desvinculado.');
+  assert.ok(await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const arquivo = await (await raiz.getFileHandle('destino-ui-smoke.db')).getFile();
+    return arquivo.size > 100;
+  })()`), 'Desvinculação apagou o arquivo.');
+  await recarregar(segundo);
+  await esperarDestino('Nenhum arquivo vinculado.');
+  console.log('Destino vinculado, gravação conferida, reload e desvinculação sem exclusão aprovados (seletor simulado/handle OPFS real).');
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
 } catch (erro) {
   console.error('Diagnóstico do Chrome:\\n' + diagnosticos.join('\\n'));

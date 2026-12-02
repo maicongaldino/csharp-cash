@@ -1,0 +1,72 @@
+<section class="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
+  <div class="space-y-2">
+    <h2 class="text-lg font-semibold text-white">Arquivo de backup vinculado</h2>
+    <p class="text-sm leading-relaxed text-slate-300">
+      Escolha um arquivo exclusivo para o C#ASH. Ao gravar um novo backup, o conteúdo desse arquivo
+      será substituído pela cópia atual do banco.
+    </p>
+  </div>
+
+  @if (disponivel) {
+    <div class="rounded-xl bg-slate-950 p-4">
+      @if (destino(); as arquivo) {
+        <p class="break-all text-sm font-semibold text-white">{{ arquivo.name }}</p>
+        <p class="mt-1 text-sm text-slate-300">
+          {{ autorizado() ? 'Acesso autorizado' : 'Precisa de autorização' }}
+        </p>
+      } @else {
+        <p class="text-sm text-slate-300">Nenhum arquivo vinculado.</p>
+      }
+    </div>
+
+    <div class="flex flex-col flex-wrap gap-2 sm:flex-row">
+      <app-botao
+        tipo="secundario"
+        [desabilitado]="ocupado()"
+        classeExtra="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
+        (aoClicar)="selecionar()"
+      >
+        {{ destino() ? 'Trocar arquivo' : 'Escolher arquivo (.db)' }}
+      </app-botao>
+      @if (destino()) {
+        @if (!autorizado()) {
+          <app-botao
+            [desabilitado]="ocupado()"
+            classeExtra="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
+            (aoClicar)="autorizar()"
+          >
+            Autorizar acesso
+          </app-botao>
+        } @else {
+          <app-botao
+            [desabilitado]="ocupado()"
+            classeExtra="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
+            (aoClicar)="gravar()"
+          >
+            Gravar backup agora
+          </app-botao>
+        }
+
+        <app-botao
+          tipo="texto"
+          [desabilitado]="ocupado()"
+          classeExtra="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
+          (aoClicar)="desvincular()"
+        >
+          Desvincular arquivo
+        </app-botao>
+      }
+    </div>
+  } @else {
+    <p class="text-sm text-slate-300">
+      Seu navegador não oferece acesso direto a arquivos. Continue usando o download manual.
+    </p>
+  }
+
+  <div role="status" aria-live="polite" class="break-words text-sm text-slate-200">
+    {{ ocupado() ? 'Aguarde, operação em andamento...' : mensagem() }}
+  </div>
+  @if (erro()) {
+    <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
+  }
+</section>

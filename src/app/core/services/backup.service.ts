@@ -19,6 +19,7 @@ export interface ArquivoDeBackup {
 @Injectable({ providedIn: 'root' })
 export class BackupService {
   private readonly sqlite = inject(SqliteService);
+  private gravando = false;
 
   readonly destinoDisponivel =
     typeof (window as Window & { showSaveFilePicker?: SeletorDeBackup }).showSaveFilePicker ===
@@ -45,8 +46,14 @@ export class BackupService {
     return destino.requestPermission({ mode: 'readwrite' });
   }
 
-  gravarNoDestino(destino: DestinoAutorizado | null): Promise<ResultadoGravacao> {
-    return gravarBackupExterno(destino, () => this.preparar());
+  async gravarNoDestino(destino: DestinoAutorizado | null): Promise<ResultadoGravacao> {
+    if (this.gravando) throw new Error('Já existe uma gravação de backup em andamento.');
+    this.gravando = true;
+    try {
+      return await gravarBackupExterno(destino, () => this.preparar());
+    } finally {
+      this.gravando = false;
+    }
   }
 
   /** Prepara uma cópia íntegra do banco para download ou gravação externa. */
