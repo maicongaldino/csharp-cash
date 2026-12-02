@@ -50,6 +50,7 @@ export class InputDataComponent implements ControlValueAccessor {
     'DEZ',
   ];
   @ViewChild('painel') painel?: ElementRef<HTMLElement>;
+  @ViewChild('gatilho') private gatilho?: ElementRef<HTMLButtonElement>;
   private aoMudar?: (valor: string) => void;
   private aoTocar?: () => void;
 
@@ -110,14 +111,14 @@ export class InputDataComponent implements ControlValueAccessor {
     const valorFormatado = `${this.ano}-${String(this.mes + 1).padStart(2, '0')}-${String(diaDoMes).padStart(2, '0')}`;
     this.valor = valorFormatado;
     this.aoMudar?.(valorFormatado);
-    this.aberto = false;
+    this.fecharComFoco();
     this.aoTocar?.();
   }
   selecionarMes(mesNumero: number) {
     if (this.disabled || this.modo !== 'mes') return;
     this.mes = mesNumero - 1;
     this.atualizarValorMes();
-    this.aberto = false;
+    this.fecharComFoco();
     this.aoTocar?.();
   }
   decrementarAno() {
@@ -142,7 +143,7 @@ export class InputDataComponent implements ControlValueAccessor {
       this.valor = valorFormatado;
       this.aoMudar?.(valorFormatado);
     }
-    this.aberto = false;
+    this.fecharComFoco();
     this.aoTocar?.();
   }
 
@@ -156,7 +157,12 @@ export class InputDataComponent implements ControlValueAccessor {
   }
   @HostListener('document:keydown.escape')
   onEscape() {
-    if (this.aberto) this.aberto = false;
+    if (this.aberto) this.fecharComFoco();
+  }
+
+  private fecharComFoco(): void {
+    this.aberto = false;
+    this.gatilho?.nativeElement.focus();
   }
 
   diasDoMes(): (number | null)[] {

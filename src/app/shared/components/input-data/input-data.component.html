@@ -6,24 +6,29 @@
       <button
         type="button"
         (click)="prevMes()"
-        class="px-2 py-1 text-[10px] rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
+        aria-label="Mês anterior"
+        class="min-h-11 min-w-8 shrink-0 px-2 py-1 text-xs rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
         [disabled]="disabled"
       >
         ◀
       </button>
       <button
         type="button"
+        #gatilho
         (click)="toggle($event)"
-        class="min-w-0 px-1 py-1 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 flex items-center justify-center gap-1 flex-1 text-center"
+        [attr.aria-expanded]="aberto"
+        [attr.aria-label]="(modo === 'mes' ? 'Selecionar mês: ' : 'Selecionar data: ') + formatado()"
+        class="min-h-11 min-w-0 px-1 py-1 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 flex items-center justify-center gap-1 flex-1 text-center"
         [disabled]="disabled"
       >
         <span class="min-w-0 break-words text-white font-medium">{{ formatado() }}</span>
-        <span class="text-slate-400">📅</span>
+        <span class="text-slate-400" aria-hidden="true">📅</span>
       </button>
       <button
         type="button"
         (click)="nextMes()"
-        class="px-2 py-1 text-[10px] rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
+        aria-label="Próximo mês"
+        class="min-h-11 min-w-8 shrink-0 px-2 py-1 text-xs rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
         [disabled]="disabled"
       >
         ▶
@@ -34,7 +39,7 @@
         type="button"
         (click)="definirValorAtual()"
         [disabled]="disabled"
-        class="px-2 py-1 text-[10px] rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
+        class="min-h-11 min-w-8 shrink-0 px-2 py-1 text-xs rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
       >
         Hoje
       </button>
@@ -42,24 +47,27 @@
   </div>
 
   @if (aberto) {
-    <div
-      class="fixed inset-0 z-10"
-      role="button"
-      tabindex="0"
-      (click)="aberto = false"
-      (keyup.enter)="aberto = false"
-    ></div>
+    <button
+      type="button"
+      class="fixed inset-0 z-10 cursor-default"
+      tabindex="-1"
+      aria-label="Fechar calendário"
+      (click)="onEscape()"
+    ></button>
   }
   @if (aberto) {
     <div
       #painel
+      role="group"
+      [attr.aria-label]="modo === 'mes' ? 'Escolher mês' : 'Escolher data'"
       class="absolute z-20 mt-2 w-full max-w-80 bg-slate-900 border border-white/10 rounded-2xl shadow-xl p-2"
     >
       <div class="flex items-center justify-between mb-2">
         <button
           type="button"
           (click)="prevMes()"
-          class="px-2 py-1 text-[10px] rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
+        aria-label="Mês anterior"
+          class="min-h-11 min-w-8 shrink-0 px-2 py-1 text-xs rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
         >
           ◀
         </button>
@@ -67,7 +75,8 @@
         <button
           type="button"
           (click)="nextMes()"
-          class="px-2 py-1 text-[10px] rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
+        aria-label="Próximo mês"
+          class="min-h-11 min-w-8 shrink-0 px-2 py-1 text-xs rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
         >
           ▶
         </button>
@@ -81,7 +90,8 @@
           @for (dia of diasDoMes(); track $index) {
             <button
               type="button"
-              class="min-w-0 px-0 py-1 rounded-xl text-sm"
+              class="min-h-8 min-w-0 px-0 py-1 rounded-xl text-sm"
+              [attr.aria-label]="dia === null ? null : dia + ' de ' + titulo()"
               [class.bg-purple-600]="dia === diaSelecionado"
               [class.text-white]="dia === diaSelecionado"
               [class.bg-slate-800]="dia !== diaSelecionado"
@@ -99,7 +109,7 @@
             <button
               type="button"
               (click)="selecionarMes(indice + 1)"
-              class="min-w-0 px-1 py-2 rounded-xl text-sm"
+              class="min-h-11 min-w-0 px-1 py-2 rounded-xl text-sm"
               [class.bg-purple-600]="indice === mes"
               [class.text-white]="indice === mes"
               [class.bg-slate-800]="indice !== mes"
