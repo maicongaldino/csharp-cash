@@ -1,4 +1,4 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder } from '@angular/forms';
@@ -7,6 +7,7 @@ import { CampoFormularioComponent } from '../../../shared/components/campo-formu
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/enums.model';
+import { somarValores } from '../../../core/repositories/conversao-monetaria';
 import { criarFormularioCartao } from '../forms/carteira.form';
 
 @Component({
@@ -34,6 +35,17 @@ export class CarteiraPageComponent {
   readonly TipoBotaoEnum = TipoBotaoEnum;
   readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
   readonly editandoId = signal<string | null>(null);
+
+  readonly limiteTotal = computed(() =>
+    somarValores(this.carteira.cartoes().map((cartao) => cartao.limite ?? 0)),
+  );
+
+  abrirNovoCartao(): void {
+    if (this.salvando() || this.removendo()) return;
+    this.editandoId.set(null);
+    this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
+    this.mostrarFormCartao.set(true);
+  }
 
   cartoes() {
     return this.carteira.cartoes();
@@ -66,6 +78,7 @@ export class CarteiraPageComponent {
       }
       this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
       this.mostrarFormCartao.set(false);
+      this.toast.sucesso('Cartão salvo.');
     } catch {
       this.toast.erro('Não foi possível salvar. Tente novamente.');
     } finally {
@@ -76,9 +89,18 @@ export class CarteiraPageComponent {
 
   async removerCartao(id: string): Promise<void> {
     if (this.removendo() || this.salvando()) return;
+    if (!window.confirm('Excluir este cartão? Confirme somente se não precisar mais dele.')) {
+      return;
+    }
     this.removendo.set(true);
     try {
       await this.carteira.remover(id);
+      if (this.editandoId() === id) {
+        this.editandoId.set(null);
+        this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
+        this.mostrarFormCartao.set(false);
+      }
+      this.toast.sucesso('Cartão excluído.');
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
     } finally {
