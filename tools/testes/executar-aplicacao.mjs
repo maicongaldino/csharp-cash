@@ -355,31 +355,83 @@ try {
   await esperarDestino('Automático — Gravado e conferido');
   assert.equal(await avaliar(segundo, "Array.from(document.querySelectorAll('app-destino-backup li')).filter(li => li.innerText.includes('Automático — Gravado e conferido')).length"), 1, 'Backup automático duplicado.');
   console.log('Agendamento vencido após reload, gravação automática única e histórico persistente aprovados.');
-  // Revogação simulada na API do handle, sem modificar a aplicação.
-  const scriptPermissao = await segundo('Page.addScriptToEvaluateOnNewDocument', {
-    source: `(() => {
-      const original = FileSystemFileHandle.prototype.queryPermission;
-      Object.defineProperty(FileSystemFileHandle.prototype, 'queryPermission', {
+  // Simula revogação no documento ativo. Confirma o efeito no handle recuperado do
+  // IndexedDB antes de disparar o evento que verifica o agendamento.
+  const simulacao = await avaliar(segundo, `(async () => {
+    const banco = await new Promise((resolver, rejeitar) => {
+      const pedido = indexedDB.open('csharp-cash-preferencias-backup', 1);
+      pedido.onsuccess = () => resolver(pedido.result);
+      pedido.onerror = () => rejeitar(pedido.error);
+    });
+    const lerDestino = () => new Promise((resolver, rejeitar) => {
+      const pedido = banco.transaction('preferencias', 'readonly').objectStore('preferencias').get('destino');
+      pedido.onsuccess = () => resolver(pedido.result);
+      pedido.onerror = () => rejeitar(pedido.error);
+    });
+    try {
+      const handle = await lerDestino();
+      const prototipo = Object.getPrototypeOf(handle);
+      const original = handle.queryPermission;
+      const escritaOriginal = handle.createWritable;
+      const estado = { consultas: 0, escritas: 0 };
+      Object.defineProperty(prototipo, 'queryPermission', {
         configurable: true,
         value: function (opcoes) {
-          return this.name === 'destino-ui-smoke.db'
-            ? Promise.resolve('denied')
-            : original.call(this, opcoes);
-        }
+          if (this.name === 'destino-ui-smoke.db') {
+            estado.consultas++;
+            return Promise.resolve('denied');
+          }
+          return original.call(this, opcoes);
+        },
       });
-    })()`,
-  });
-  await vencerAgendamento();
-  await recarregar(segundo);
+      Object.defineProperty(prototipo, 'createWritable', {
+        configurable: true,
+        value: function (...args) {
+          if (this.name === 'destino-ui-smoke.db') estado.escritas++;
+          return escritaOriginal.apply(this, args);
+        },
+      });
+      window.__cashSmokeRevogacao = estado;
+      const recuperado = await lerDestino();
+      const permissao = await recuperado.queryPermission({ mode: 'readwrite' });
+      estado.consultas = 0;
+      return { permissao, visibilidade: document.visibilityState };
+    } finally {
+      banco.close();
+    }
+  })()`);
+  assert.equal(simulacao.permissao, 'denied', 'Simulação não atingiu o handle recuperado.');
+  assert.equal(simulacao.visibilidade, 'visible', 'Documento deveria estar visível.');
+  const antesRevogacao = await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const arquivo = await (await raiz.getFileHandle('destino-ui-smoke.db')).getFile();
+    return btoa(Array.from(new Uint8Array(await arquivo.arrayBuffer()), byte => String.fromCharCode(byte)).join(''));
+  })()`);
+  // Avança apenas o relógio deste documento de teste, sem alterar o intervalo real.
+  await avaliar(segundo, `(() => {
+    const agora = Date.now();
+    Date.now = () => agora + 2 * 86400000;
+    document.dispatchEvent(new Event('visibilitychange'));
+    return true;
+  })()`);
   await esperarDestino('Automático — Sem permissão');
   await esperarDestino('Backup automático interrompido.');
   assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '0');
-  await segundo('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptPermissao.identifier });
+  const chamadas = await avaliar(segundo, 'window.__cashSmokeRevogacao');
+  assert.ok(chamadas.consultas > 0, 'A automação não consultou a permissão simulada.');
+  assert.equal(chamadas.escritas, 0, 'A automação tentou escrever sem permissão.');
+  const depoisRevogacao = await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const arquivo = await (await raiz.getFileHandle('destino-ui-smoke.db')).getFile();
+    return btoa(Array.from(new Uint8Array(await arquivo.arrayBuffer()), byte => String.fromCharCode(byte)).join(''));
+  })()`);
+  assert.equal(depoisRevogacao, antesRevogacao, 'Arquivo alterado após revogação.');
+  // Recarregar remove as alterações do ambiente de teste e confirma persistência.
   await recarregar(segundo);
   await esperarDestino('Automático — Sem permissão');
   await esperarDestino('Acesso autorizado');
   assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '0');
-  console.log('Permissão revogada interrompeu automação; desativação e histórico persistiram.');
+  console.log('Permissão revogada interrompeu automação sem escrever; desativação e histórico persistiram.');
 
   await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular arquivo' && !b.disabled)", 'Destino indisponível');
   await clicarDestino('Desvincular arquivo');

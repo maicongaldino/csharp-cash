@@ -25,6 +25,10 @@ export async function gravarBackupExterno(
   }
 
   const { blob } = await preparar();
+  if ((await destino.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+    return { estado: 'sem_permissao' };
+  }
+
   const salvo = await gravarArquivoVerificado(destino, blob);
 
   return {

@@ -130,3 +130,22 @@ test('eventoValido_QuandoDownloadSolicitado_DeveAceitarSemConfirmarGravacao', ()
   assert.equal(eventoValido(evento), true);
   assert.equal(eventoValido({ ...evento, dataIso: 'inválida' }), false);
 });
+
+test('gravarBackupExterno_QuandoPermissaoRevogadaDuranteSnapshot_NaoDeveEscrever', async () => {
+  const controle = criarDestino();
+  const anterior = await controle.salvo().arrayBuffer();
+  let permissao: PermissionState = 'granted';
+  const destino: DestinoDeBackup = {
+    ...controle.destino,
+    queryPermission: async () => permissao,
+    async createWritable() {
+      assert.fail('Não deveria iniciar escrita após revogação');
+    },
+  };
+  const resultado = await gravarBackupExterno(destino, async () => {
+    permissao = 'denied';
+    return { blob };
+  });
+  assert.equal(resultado.estado, 'sem_permissao');
+  assert.deepEqual(await controle.salvo().arrayBuffer(), anterior);
+});

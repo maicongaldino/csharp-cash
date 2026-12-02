@@ -45,6 +45,7 @@ export class BackupService implements OnDestroy {
   private filaHistorico = Promise.resolve();
   private preferenciasCarregadas = false;
   private encerrado = false;
+  private readonly aoAlterarVisibilidade = () => this.verificarSePendente();
 
   readonly ocupado = this._ocupado.asReadonly();
   readonly agendamento = this._agendamento.asReadonly();
@@ -72,6 +73,7 @@ export class BackupService implements OnDestroy {
       if (this.destinoDisponivel) {
         this.zona.runOutsideAngular(() => {
           this.intervalo = setInterval(() => this.verificarSePendente(), 60_000);
+          document.addEventListener('visibilitychange', this.aoAlterarVisibilidade);
         });
         this.verificarSePendente();
       }
@@ -85,6 +87,7 @@ export class BackupService implements OnDestroy {
   ngOnDestroy(): void {
     this.encerrado = true;
     if (this.intervalo !== undefined) clearInterval(this.intervalo);
+    document.removeEventListener('visibilitychange', this.aoAlterarVisibilidade);
   }
 
   obterDestino(): Promise<DestinoAutorizado | null> {
