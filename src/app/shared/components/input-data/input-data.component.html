@@ -1,7 +1,7 @@
-<div class="relative w-full">
-  <div class="flex items-center gap-2 w-full">
+<div class="relative w-full min-w-0">
+  <div class="flex items-center gap-1 w-full min-w-0 flex-wrap sm:flex-nowrap">
     <div
-      class="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-2xl px-4 py-2 text-sm text-white shadow-sm w-full"
+      class="flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-2xl px-2 py-2 text-sm text-white shadow-sm w-full min-w-0"
     >
       <button
         type="button"
@@ -14,10 +14,10 @@
       <button
         type="button"
         (click)="toggle($event)"
-        class="px-3 py-1 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 flex items-center justify-center gap-2 flex-1 text-center"
+        class="min-w-0 px-1 py-1 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 flex items-center justify-center gap-1 flex-1 text-center"
         [disabled]="disabled"
       >
-        <span class="text-white font-medium whitespace-nowrap">{{ formatado() }}</span>
+        <span class="min-w-0 break-words text-white font-medium">{{ formatado() }}</span>
         <span class="text-slate-400">📅</span>
       </button>
       <button
@@ -53,7 +53,7 @@
   @if (aberto) {
     <div
       #painel
-      class="absolute z-20 mt-2 w-80 bg-slate-900 border border-white/10 rounded-2xl shadow-xl p-3"
+      class="absolute z-20 mt-2 w-full max-w-80 bg-slate-900 border border-white/10 rounded-2xl shadow-xl p-2"
     >
       <div class="flex items-center justify-between mb-2">
         <button
@@ -77,11 +77,11 @@
           <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span
           ><span>Sex</span><span>Sab</span>
         </div>
-        <div class="grid grid-cols-7 gap-2">
+        <div class="grid grid-cols-7 gap-1">
           @for (dia of diasDoMes(); track $index) {
             <button
               type="button"
-              class="px-2 py-1 rounded-xl text-sm"
+              class="min-w-0 px-0 py-1 rounded-xl text-sm"
               [class.bg-purple-600]="dia === diaSelecionado"
               [class.text-white]="dia === diaSelecionado"
               [class.bg-slate-800]="dia !== diaSelecionado"
@@ -99,7 +99,7 @@
             <button
               type="button"
               (click)="selecionarMes(indice + 1)"
-              class="px-3 py-2 rounded-xl text-sm"
+              class="min-w-0 px-1 py-2 rounded-xl text-sm"
               [class.bg-purple-600]="indice === mes"
               [class.text-white]="indice === mes"
               [class.bg-slate-800]="indice !== mes"

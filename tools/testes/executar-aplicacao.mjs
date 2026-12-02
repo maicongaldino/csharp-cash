@@ -559,10 +559,15 @@ try {
       await segundo('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
       await esperar(segundo, 'innerWidth === ' + largura, 'Viewport não aplicado');
       await avaliar(segundo, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
+      await esperar(segundo, `(() => { const graficos = document.querySelectorAll('app-grafico-apex .apexcharts-canvas'); return Array.from(graficos).every(g => g.getBoundingClientRect().width <= g.parentElement.clientWidth + 2); })()`, 'Gráficos não ajustaram à largura: ' + rotulo + ' / ' + largura);
       const medida = await avaliar(segundo, "(() => ({ viewport: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, ativo: document.querySelector('nav a[aria-current=page]')?.textContent.trim(), titulo: document.querySelector('main h1')?.textContent.trim(), logo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().width, alturaLogo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().height }))()");
       assert.equal(medida.ativo, rotulo, 'Rota ativa incorreta');
       assert.ok(medida.titulo, 'Título principal ausente: ' + rotulo);
       assert.ok(medida.logo >= 36 && medida.alturaLogo >= 36, 'Marca não renderizada nas dimensões esperadas: ' + JSON.stringify(medida));
+      if (medida.documento > medida.viewport + 1) {
+        const excedentes = await avaliar(segundo, "Array.from(document.querySelectorAll('main *')).map(e => ({ tag: e.tagName, classe: String(e.getAttribute('class') || '').slice(0, 150), direita: Math.round(e.getBoundingClientRect().right), largura: Math.round(e.getBoundingClientRect().width) })).filter(e => e.direita > document.documentElement.clientWidth + 1).sort((a,b) => b.direita-a.direita).slice(0,15)");
+        console.error('Elementos excedentes: ' + JSON.stringify(excedentes));
+      }
       assert.ok(medida.documento <= medida.viewport + 1, 'Overflow em ' + rotulo + ' / ' + largura + 'px: ' + JSON.stringify(medida));
       console.log('UI_RESPONSIVA_OK: ' + rotulo + ' / ' + largura + 'px');
     }
