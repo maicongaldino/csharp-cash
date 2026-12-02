@@ -55,7 +55,8 @@ export class FixosPageComponent {
   constructor() {
     this.filtroForm
       .get('mes')!
-      .valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => this.anoMesAtual.set(v ?? obterAnoMesLocal()));
+      .valueChanges.pipe(takeUntilDestroyed())
+      .subscribe((v) => this.anoMesAtual.set(v ?? obterAnoMesLocal()));
   }
 
   readonly fixosComStatus = computed(() => {

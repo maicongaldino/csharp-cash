@@ -8,7 +8,10 @@ export function criarFormularioPlanejamento(fb: FormBuilder, defaults: ConfigUsu
       defaults.metaEconomiaPorcentagem,
       [Validators.min(0), Validators.max(100)],
     ],
-    dinheiroGuardadoAtual: [defaults.dinheiroGuardadoAtual, [Validators.required, Validators.min(0)]],
+    dinheiroGuardadoAtual: [
+      defaults.dinheiroGuardadoAtual,
+      [Validators.required, Validators.min(0)],
+    ],
     objetivoFinanceiro: [defaults.objetivoFinanceiro, [Validators.required, Validators.min(0)]],
   });
 }

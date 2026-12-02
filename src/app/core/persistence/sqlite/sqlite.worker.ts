@@ -7,7 +7,13 @@ import {
   validarArquivoSqlite,
   validarBancoRestauracao,
 } from './restauracao';
-import type { ComandoSql, LinhaSql, RequisicaoSqlite, RespostaSqlite, ValorSql } from './sqlite-protocol.model';
+import type {
+  ComandoSql,
+  LinhaSql,
+  RequisicaoSqlite,
+  RespostaSqlite,
+  ValorSql,
+} from './sqlite-protocol.model';
 
 interface BancoSqlite {
   exec(comando: string | { sql: string; bind: ValorSql[] }): unknown;

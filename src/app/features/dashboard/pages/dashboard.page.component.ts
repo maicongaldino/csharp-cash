@@ -63,7 +63,8 @@ export class DashboardPageComponent {
   constructor() {
     this.filtroForm
       .get('mes')!
-      .valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
+      .valueChanges.pipe(takeUntilDestroyed())
+      .subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
   }
 
   abrirNovoGasto() {

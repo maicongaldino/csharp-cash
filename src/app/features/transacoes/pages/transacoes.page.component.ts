@@ -47,7 +47,8 @@ export class TransacoesPageComponent {
   constructor() {
     this.filtroForm
       .get('mes')!
-      .valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
+      .valueChanges.pipe(takeUntilDestroyed())
+      .subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
   }
 
   readonly transacaoForm = criarFormularioTransacao(this.fb);
