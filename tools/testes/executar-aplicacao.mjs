@@ -161,7 +161,7 @@ try {
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Gravação offline perdida após reload');
   // Usa o formulário real: valor acima do limite seguro deve ser rejeitado
   // pelo Repository, sem limpar os campos nem inserir uma transação.
-  await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === 'Transações').click()");
+  await segundo('Page.navigate', { url: origem + base + 'transacoes' });
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[formcontrolname=descricao]')", 'Transações não abriu offline');
   const preencher = (valor) => `(() => {
     const form = document.querySelector('app-transacoes-page form');
