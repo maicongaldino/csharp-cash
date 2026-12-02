@@ -14,8 +14,10 @@ export class AppStateService {
   private readonly _mensagem = signal('');
   private readonly _carregando = signal(false);
 
-  readonly pronto = this._pronto.asReadonly();
-  readonly mensagem = this._mensagem.asReadonly();
+  readonly pronto = computed(
+    () => this._pronto() && ['pronto', 'restaurando'].includes(this.sqlite.estado()),
+  );
+  readonly mensagem = computed(() => this.sqlite.mensagem() || this._mensagem());
   readonly carregando = this._carregando.asReadonly();
 
   constructor(
@@ -28,7 +30,8 @@ export class AppStateService {
   ) {}
 
   async inicializar(): Promise<void> {
-    if (this._carregando() || this._pronto()) return;
+    if (this._carregando() || this.pronto()) return;
+    this._pronto.set(false);
     this._carregando.set(true);
     this._mensagem.set('');
     try {
@@ -53,17 +56,19 @@ export class AppStateService {
     if (arquivo.size > LIMITE_ARQUIVO_RESTAURACAO || arquivo.size < 100) {
       throw new Error('Selecione um banco SQLite válido de até 32 MiB.');
     }
-    const bytes = await arquivo.arrayBuffer();
-    const seguranca = await this.sqlite.restaurar(bytes);
-    try {
-      const dados = await this.sqlite.obterRepositories().dados.obter();
-      this.aplicarDados(dados);
-      return seguranca;
-    } catch {
-      this._pronto.set(false);
-      this._mensagem.set('Banco restaurado. Recarregue a aplicação para consultar os dados.');
-      throw new Error(this._mensagem());
-    }
+    return this.backup.protegerRestauracao(() =>
+      this.sqlite.restaurar(
+        arquivo,
+        () =>
+          Promise.all([
+            this.config.aguardarPendencias(),
+            this.transacoes.aguardarPendencias(),
+            this.fixos.aguardarPendencias(),
+            this.carteira.aguardarPendencias(),
+          ]),
+        (dados) => this.aplicarDados(dados),
+      ),
+    );
   }
 
   readonly dados = computed<AppData>(() => ({

@@ -1,7 +1,12 @@
 import { aplicarMigrations, precisaBackupAntesDeMigrar } from './migrations/migrations';
 import { criarCopiaDeSeguranca } from './backup-seguranca';
-import { restaurarRegistros, validarArquivoSqlite, validarBancoRestauracao } from './restauracao';
-import type { LinhaSql, RequisicaoSqlite, RespostaSqlite, ValorSql } from './sqlite-protocol.model';
+import {
+  prepararRestauracao,
+  restaurarRegistros,
+  validarArquivoSqlite,
+  validarBancoRestauracao,
+} from './restauracao';
+import type { ComandoSql, LinhaSql, RequisicaoSqlite, RespostaSqlite, ValorSql } from './sqlite-protocol.model';
 
 interface BancoSqlite {
   exec(comando: string | { sql: string; bind: ValorSql[] }): unknown;
@@ -17,6 +22,7 @@ interface PoolSqlite {
   importDb(nome: string, arquivo: ArrayBuffer): number;
   unlink(nome: string): boolean;
   reserveMinimumCapacity(minimo: number): Promise<number>;
+  pauseVfs(): unknown;
 }
 
 interface ModuloSqlite {
@@ -97,6 +103,7 @@ async function inicializar(urlModulo: string): Promise<boolean> {
         } finally {
           try {
             banco?.close();
+            pool?.pauseVfs();
           } finally {
             banco = undefined;
             pool = undefined;
@@ -143,20 +150,23 @@ async function restaurarBanco(conexao: BancoSqlite, arquivo: ArrayBuffer): Promi
 
   const nomeTemporario = '/restauracao-temporaria.db';
   let temporario: BancoSqlite | undefined;
+  let comandos: ComandoSql[];
   try {
     pool.importDb(nomeTemporario, arquivo);
     temporario = new pool.OpfsSAHPoolDb(nomeTemporario);
     validarBancoRestauracao(temporario, conexao);
-    const seguranca = await criarCopiaDeSeguranca(
-      await contexto.navigator.storage.getDirectory(),
-      exportarBackup(conexao),
-    );
-    restaurarRegistros(temporario, conexao);
-    return seguranca;
+    comandos = prepararRestauracao(temporario);
   } finally {
     temporario?.close();
     pool.unlink(nomeTemporario);
   }
+
+  const seguranca = await criarCopiaDeSeguranca(
+    await contexto.navigator.storage.getDirectory(),
+    exportarBackup(conexao),
+  );
+  restaurarRegistros(comandos, conexao);
+  return seguranca;
 }
 
 async function processar(requisicao: RequisicaoSqlite): Promise<RespostaSqlite> {

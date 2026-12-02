@@ -18,7 +18,8 @@ function criarBanco() {
   const db = new DatabaseSync(':memory:');
   return {
     db,
-    exec: (sql) => db.exec(sql),
+    exec: (comando) => typeof comando === 'string' ? db.exec(comando) : db.prepare(comando.sql).run(...comando.bind),
+    selectObjects: (sql, parametros) => db.prepare(sql).all(...parametros),
     selectValue: (sql) => Object.values(db.prepare(sql).get())[0],
     transaction(operacao) {
       db.exec('BEGIN');
@@ -110,5 +111,67 @@ test('schema_QuandoFalhaEmTransacao_DeveReverterEscritas', () => {
     assert.equal(banco.selectValue('SELECT COUNT(*) FROM cartoes'), 0);
   } finally {
     banco.db.close();
+  }
+});
+
+const moduloRestauracao = await build({
+  entryPoints: ['src/app/core/persistence/sqlite/restauracao.ts'],
+  bundle: true,
+  write: false,
+  platform: 'node',
+  format: 'esm',
+});
+const { validarBancoRestauracao, prepararRestauracao, restaurarRegistros, validarArquivoSqlite } = await import(
+  'data:text/javascript;base64,' + Buffer.from(moduloRestauracao.outputFiles[0].contents).toString('base64')
+);
+
+test('restauracao_QuandoArquivoInvalido_DeveRejeitar', () => {
+  assert.throws(() => validarArquivoSqlite(new ArrayBuffer(0)), /32 MiB/);
+  assert.throws(() => validarArquivoSqlite(new ArrayBuffer(128)), /não é um banco/);
+  const bytes = new Uint8Array(128);
+  bytes.set(new TextEncoder().encode('SQLite format 3\0'));
+  bytes[18] = 2; bytes[19] = 2;
+  assert.throws(() => validarArquivoSqlite(bytes.buffer), /WAL/);
+});
+
+test('restauracao_QuandoIdentidadeVersaoOuSchemaInvalido_DeveRejeitar', () => {
+  for (const [alteracao, erro] of [
+    ['PRAGMA application_id = 0', /não pertence/],
+    ['PRAGMA user_version = 99', /versão/],
+    ['CREATE TABLE indevida (id INTEGER)', /schema/],
+    ["DELETE FROM configuracoes", /configurações/],
+    ["UPDATE configuracoes SET meta_economia_porcentagem = 101", /configurações/],
+  ]) {
+    const origem = criarBanco();
+    const ativo = criarBanco();
+    try {
+      aplicarMigrations(origem); aplicarMigrations(ativo);
+      origem.exec(alteracao);
+      assert.throws(() => validarBancoRestauracao(origem, ativo), erro);
+      assert.equal(ativo.selectValue('SELECT COUNT(*) FROM configuracoes'), 1);
+    } finally {
+      origem.db.close(); ativo.db.close();
+    }
+  }
+});
+
+test('restauracao_QuandoValida_DeveRestaurarDadosEQuandoFalharDeveReverter', () => {
+  const origem = criarBanco();
+  const ativo = criarBanco();
+  try {
+    aplicarMigrations(origem); aplicarMigrations(ativo);
+    origem.exec("INSERT INTO cartoes VALUES ('novo', 'Fictício', 101, '#000')");
+    origem.exec('UPDATE configuracoes SET renda_mensal_centavos = 12345');
+    ativo.exec("INSERT INTO cartoes VALUES ('anterior', 'Fictício', 202, '#000')");
+    validarBancoRestauracao(origem, ativo);
+    const comandos = prepararRestauracao(origem);
+    assert.throws(() => restaurarRegistros([...comandos, { sql: "INSERT INTO cartoes VALUES ('novo', 'Duplicado', 100, '#000')", parametros: [] }], ativo));
+    assert.equal(ativo.selectValue('SELECT id FROM cartoes'), 'anterior');
+    assert.equal(ativo.selectValue('SELECT renda_mensal_centavos FROM configuracoes'), 0);
+    restaurarRegistros(comandos, ativo);
+    assert.equal(ativo.selectValue('SELECT id FROM cartoes'), 'novo');
+    assert.equal(ativo.selectValue('SELECT renda_mensal_centavos FROM configuracoes'), 12345);
+  } finally {
+    origem.db.close(); ativo.db.close();
   }
 });

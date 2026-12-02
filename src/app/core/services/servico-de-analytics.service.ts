@@ -52,7 +52,7 @@ export class ServicoDeAnalytics {
       const valor = porDia.get(key) ?? 0;
       resultado.push({
         label: `${key}/${String(mes).padStart(2, '0')}`,
-        valor,
+        valor: reaisComSinal(valor),
         altura: (valor / valorMaximo) * 100,
       });
     }

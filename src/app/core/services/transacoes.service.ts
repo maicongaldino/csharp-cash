@@ -17,7 +17,7 @@ export class TransacoesService {
     return this.executar(async () => {
       const registro: Transacao = {
         ...transacao,
-        id: crypto.randomUUID(),,
+        id: crypto.randomUUID(),
         tipo: 'despesa',
         valor: normalizarValor(transacao.valor),
       };

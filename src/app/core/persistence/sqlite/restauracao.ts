@@ -1,5 +1,6 @@
 import { IDENTIFICADOR_BANCO, VERSAO_BANCO } from './migrations/migrations';
-import type { LinhaSql, ValorSql } from './sqlite-protocol.model';
+import { paraReais } from '../../repositories/conversao-monetaria';
+import type { ComandoSql, LinhaSql, ValorSql } from './sqlite-protocol.model';
 
 export const LIMITE_ARQUIVO_RESTAURACAO = 32 * 1024 * 1024;
 
@@ -50,8 +51,7 @@ const TABELAS = [
   },
 ] as const;
 
-const CONSULTA_SCHEMA =
-  "SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name";
+const CONSULTA_SCHEMA = 'SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name';
 
 export function validarArquivoSqlite(arquivo: ArrayBuffer): void {
   if (arquivo.byteLength < 100 || arquivo.byteLength > LIMITE_ARQUIVO_RESTAURACAO) {
@@ -67,10 +67,7 @@ export function validarArquivoSqlite(arquivo: ArrayBuffer): void {
 }
 
 /** Aceita somente o schema atual conhecido; não executa SQL do arquivo importado. */
-export function validarBancoRestauracao(
-  origem: BancoRestauravel,
-  ativo: BancoRestauravel,
-): void {
+export function validarBancoRestauracao(origem: BancoRestauravel, ativo: BancoRestauravel): void {
   origem.exec('PRAGMA trusted_schema = OFF');
   origem.exec('PRAGMA query_only = ON');
   origem.exec('PRAGMA foreign_keys = ON');
@@ -104,34 +101,37 @@ export function validarBancoRestauracao(
   }
 }
 
+/** Lê apenas colunas conhecidas e prepara comandos parametrizados. */
+export function prepararRestauracao(origem: BancoRestauravel): ComandoSql[] {
+  const comandos: ComandoSql[] = [];
+  for (const tabela of TABELAS) {
+    const colunas = tabela.colunas.join(', ');
+    const linhas = origem.selectObjects(`SELECT ${colunas} FROM ${tabela.nome} ORDER BY rowid`, []);
+    comandos.push({ sql: `DELETE FROM ${tabela.nome}`, parametros: [] });
+    const sql = `INSERT INTO ${tabela.nome} (${colunas}) VALUES (${tabela.colunas.map(() => '?').join(', ')})`;
+    for (const linha of linhas) {
+      const parametros = tabela.colunas.map((coluna) => {
+        const valor = linha[coluna];
+        if (valor === undefined || (typeof valor === 'number' && !Number.isFinite(valor))) {
+          throw new Error('O banco contém valores inválidos.');
+        }
+        if (coluna.endsWith('_centavos') && valor !== null) {
+          if (typeof valor !== 'number') throw new Error('Valor monetário inválido.');
+          paraReais(valor);
+        }
+        return valor;
+      });
+      comandos.push({ sql, parametros });
+    }
+  }
+  return comandos;
+}
+
 /** Substitui registros em uma única transação; qualquer falha provoca rollback. */
-export function restaurarRegistros(origem: BancoRestauravel, ativo: BancoRestauravel): void {
+export function restaurarRegistros(comandos: ComandoSql[], ativo: BancoRestauravel): void {
   ativo.transaction(() => {
-    for (const tabela of TABELAS) {
-      const colunas = tabela.colunas.join(', ');
-      const linhas = origem.selectObjects(
-        `SELECT ${colunas} FROM ${tabela.nome} ORDER BY rowid`,
-        [],
-      );
-      ativo.exec(`DELETE FROM ${tabela.nome}`);
-      const sql = `INSERT INTO ${tabela.nome} (${colunas}) VALUES (${tabela.colunas.map(() => '?').join(', ')})`;
-      for (const linha of linhas) {
-        const bind = tabela.colunas.map((coluna) => {
-          const valor = linha[coluna];
-          if (valor === undefined || (typeof valor === 'number' && !Number.isFinite(valor))) {
-            throw new Error('O banco contém valores inválidos.');
-          }
-          if (
-            coluna.endsWith('_centavos') &&
-            valor !== null &&
-            (typeof valor !== 'number' || !Number.isSafeInteger(valor) || valor < 0)
-          ) {
-            throw new Error('O banco contém valores monetários inválidos.');
-          }
-          return valor;
-        });
-        ativo.exec({ sql, bind });
-      }
+    for (const comando of comandos) {
+      ativo.exec({ sql: comando.sql, bind: comando.parametros });
     }
     if (
       ativo.selectValue('PRAGMA integrity_check') !== 'ok' ||

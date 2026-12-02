@@ -136,6 +136,15 @@ export class BackupService implements OnDestroy {
     });
   }
 
+  /** Impede que a automação sobrescreva o arquivo externo durante ou após restauração. */
+  protegerRestauracao<T>(operacao: () => Promise<T>): Promise<T> {
+    return this.executarExclusivo(async () => {
+      await this.inicializar();
+      await this.atualizarAgendamento(AGENDAMENTO_DESATIVADO);
+      return operacao();
+    });
+  }
+
   gravarNoDestino(): Promise<ResultadoGravacao> {
     return this.executarExclusivo(() => this.gravarERegistrar('manual'));
   }

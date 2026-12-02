@@ -34,7 +34,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   readonly erro = signal('');
 
   async prepararBackup(): Promise<void> {
-    if (this.preparando()) return;
+    if (this.preparando() || this.restaurando()) return;
     this.preparando.set(true);
     this.mensagem.set('');
     this.erro.set('');
@@ -75,7 +75,13 @@ export class ConfiguracoesPageComponent implements OnDestroy {
 
   async restaurar(): Promise<void> {
     const arquivo = this.arquivoRestauracao();
-    if (!arquivo || !this.confirmaRestauracao() || this.restaurando() || this.backupOcupado()) {
+    if (
+      !arquivo ||
+      !this.confirmaRestauracao() ||
+      this.restaurando() ||
+      this.backupOcupado() ||
+      this.preparando()
+    ) {
       return;
     }
 

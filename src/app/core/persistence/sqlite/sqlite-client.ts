@@ -38,6 +38,7 @@ export class SqliteClient {
   constructor(
     private readonly worker: Worker,
     private readonly urlModulo: string,
+    private readonly aoInterromper?: (mensagem: string) => void,
   ) {
     worker.onmessage = (evento: MessageEvent<RespostaSqlite>) => {
       const resposta = evento.data;
@@ -97,7 +98,7 @@ export class SqliteClient {
     try {
       await this.enviar({ tipo: 'encerrar' });
     } finally {
-      this.interromper('Conexão com o banco encerrada.');
+      this.interromper('Conexão com o banco encerrada.', false);
     }
   }
 
@@ -110,7 +111,7 @@ export class SqliteClient {
     return new Promise((resolver, rejeitar) => {
       const timeout = setTimeout(() => {
         this.interromper('O banco não respondeu. Reabra a aplicação antes de tentar novamente.');
-      }, 30000);
+      }, operacao.tipo === 'restaurar' ? 120_000 : 30_000);
 
       this.pendentes.set(id, { resolver, rejeitar, timeout });
 
@@ -123,7 +124,8 @@ export class SqliteClient {
     });
   }
 
-  private interromper(mensagem: string): void {
+  private interromper(mensagem: string, notificar = true): void {
+    if (this.encerrado) return;
     this.encerrado = true;
     this.worker.terminate();
     for (const pendente of this.pendentes.values()) {
@@ -131,5 +133,6 @@ export class SqliteClient {
       pendente.rejeitar(new ErroSqlite('falha', mensagem));
     }
     this.pendentes.clear();
+    if (notificar) this.aoInterromper?.(mensagem);
   }
 }
