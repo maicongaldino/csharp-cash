@@ -55,16 +55,18 @@ export class ServicoDeNotificacoes {
     const registros = ler<unknown>(CHAVE, []);
     if (Array.isArray(registros)) {
       this.registros.set(
-        registros.filter(
-          (r): r is RegistroNotificacao =>
-            !!r &&
-            typeof r.chave === 'string' &&
-            /^[0-9a-f]{64}$/.test(r.chave) &&
-            typeof r.lida === 'boolean' &&
-            typeof r.ativa === 'boolean' &&
-            CATEGORIAS.includes(r.categoria) &&
-            Number.isFinite(r.ultimaOcorrencia),
-        ).slice(0, 100),
+        registros
+          .filter(
+            (r): r is RegistroNotificacao =>
+              !!r &&
+              typeof r.chave === 'string' &&
+              /^[0-9a-f]{64}$/.test(r.chave) &&
+              typeof r.lida === 'boolean' &&
+              typeof r.ativa === 'boolean' &&
+              CATEGORIAS.includes(r.categoria) &&
+              Number.isFinite(r.ultimaOcorrencia),
+          )
+          .slice(0, 100),
       );
     }
     let geracao = this.estado.geracaoDados();
