@@ -10,7 +10,7 @@
   <option value="PIX">💠 PIX</option>
   @if (cartoes?.length) {
     <optgroup label="Cartões de Crédito">
-      @for (c of cartoes; track c) {
+      @for (c of cartoes; track c.id) {
         <option [value]="c.id">💳 {{ c.nome }}</option>
       }
     </optgroup>

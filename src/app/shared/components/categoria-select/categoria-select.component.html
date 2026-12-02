@@ -6,7 +6,7 @@
   (blur)="marcarTocado()"
   class="w-full bg-slate-800 border border-slate-700 rounded-2xl px-4 py-2 text-sm text-white outline-none"
 >
-  @for (c of categorias; track c) {
+  @for (c of categorias; track c.value) {
     <option [value]="c.value">{{ c.label }}</option>
   }
   <option value="Outros">Outros</option>

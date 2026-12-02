@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-  computed,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
 import { ConfigBotao, TipoBotao, TamanhoBotao } from '../../models/config-botao.model';
 
@@ -40,7 +33,7 @@ export class BotaoComponent implements ConfigBotao {
   @Input() tipoHtml: 'button' | 'submit' = 'button';
   @Output() aoClicar = new EventEmitter<void>();
 
-  readonly classes = computed(() => {
+  classes(): string {
     const tTam = String(this.tamanho);
     const baseTamanho =
       tTam === 'pequeno'
@@ -60,5 +53,5 @@ export class BotaoComponent implements ConfigBotao {
     const estilos = tiposMap[tTipo] || tiposMap['primario'];
     const largura = this.cheio ? ' w-full' : '';
     return baseTamanho + ' ' + estilos + largura + (this.classeExtra ? ' ' + this.classeExtra : '');
-  });
+  }
 }
