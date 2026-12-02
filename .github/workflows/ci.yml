@@ -76,3 +76,24 @@ jobs:
       - name: Testar aplicação em subdiretório
         if: ${{ !cancelled() && steps.build-subdiretorio.outcome == 'success' }}
         run: npm run test:app -- --subdiretorio
+
+  ensaiar-eslint:
+    name: Ensaio de atualização do ESLint
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22.22.3'
+          cache: npm
+      - name: Validar ESLint 10 e dependências
+        env:
+          CASH_ENSAIO_ESLINT: 'true'
+        run: node tools/migracoes/ensaiar-eslint.mjs
