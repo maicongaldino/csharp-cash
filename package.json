@@ -22,7 +22,9 @@
     "test:unit": "node tools/testes/executar-unitarios.mjs",
     "test:smoke": "node tools/testes/executar-smoke.mjs",
     "brain:check": "node tools/brain/validate.mjs",
-    "test:app": "node tools/testes/executar-aplicacao.mjs"
+    "test:app": "node tools/testes/executar-aplicacao.mjs",
+    "audit:deps": "node tools/seguranca/auditar-dependencias.mjs",
+    "test:coverage": "node tools/testes/executar-unitarios.mjs --coverage"
   },
   "dependencies": {
     "@angular/animations": "^18.2.0",

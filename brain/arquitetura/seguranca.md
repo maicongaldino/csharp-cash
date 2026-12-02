@@ -1,2 +1,4 @@
 # Segurança e privacidade
 Nenhum envio de dados financeiros a serviços externos. Não armazenar credenciais, não usar dados reais em logs, screenshots ou testes. Validar arquivos importados em runtime antes de escrita; limites razoáveis e transação atômica. IndexedDB/OPFS não equivalem a criptografia e podem ser apagados pelo usuário/navegador. Backups externos são essenciais. Revisar dependências e conteúdo de terceiros.
+
+A auditoria de dependências deve distinguir instalação completa de `npm audit --omit=dev`; nenhuma das duas prova alcance em runtime. Investigar caminhos, versões e código efetivamente entregue. Não aplicar atualização forçada ou ignorar peer dependencies para reduzir contagem. ADR-0003 propõe migração Angular 22; aprovação pendente. Publicação bloqueada até mitigação dos riscos relevantes.

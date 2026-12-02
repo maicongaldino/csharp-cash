@@ -31,6 +31,9 @@ jobs:
         run: npm ci
       - name: Versões instaladas
         run: npx --no-install ng version
+      - name: Diagnosticar vulnerabilidades das dependências
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run audit:deps
       - name: Validar Project Brain
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run brain:check
@@ -39,7 +42,7 @@ jobs:
         run: npm run test:rules
       - name: Testes unitários da aplicação
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:unit
+        run: npm run test:coverage
       - name: Testar schema e migrations SQLite
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --test tests/sqlite-migrations.test.mjs
