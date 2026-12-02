@@ -159,6 +159,34 @@ try {
   await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('42%')", 'Gravação offline não confirmada');
   await segundo('Page.reload');
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Gravação offline perdida após reload');
+  // Usa o formulário real: valor acima do limite seguro deve ser rejeitado
+  // pelo Repository, sem limpar os campos nem inserir uma transação.
+  await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === 'Transações').click()");
+  await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[formcontrolname=descricao]')", 'Transações não abriu offline');
+  const preencher = (valor) => `(() => {
+    const form = document.querySelector('app-transacoes-page form');
+    const descricao = form.querySelector('input[formcontrolname=descricao]');
+    const moeda = form.querySelector('app-input-moeda input');
+    descricao.value = 'Compra fictícia smoke';
+    descricao.dispatchEvent(new Event('input', { bubbles: true }));
+    moeda.value = '${valor}';
+    moeda.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`;
+  const enviar = "document.querySelector('app-transacoes-page form button[type=submit]').click()";
+  await avaliar(segundo, preencher('999999999999999999'));
+  await avaliar(segundo, enviar);
+  await esperar(segundo, "document.body.innerText.includes('Não foi possível salvar. Tente novamente.')", 'Falha de gravação não comunicada');
+  await esperar(segundo, "document.querySelector('app-transacoes-page input[formcontrolname=descricao]').value === 'Compra fictícia smoke'", 'Formulário perdido após falha');
+  await esperar(segundo, "document.body.innerText.includes('Nenhuma transação encontrada.')", 'Transação inválida apareceu no histórico');
+  await avaliar(segundo, preencher('1234'));
+  await avaliar(segundo, enviar);
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Nova tentativa não gravou');
+  await esperar(segundo, "document.querySelector('app-transacoes-page input[formcontrolname=descricao]').value === ''", 'Formulário não limpou após confirmação');
+  await segundo('Page.reload');
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Transação perdida após reload');
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Valor persistido divergente');
+  console.log('Falha de valor monetário, formulário preservado, nova tentativa e reload aprovados.');
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
 } finally {
   for (const ws of sockets) ws.close();
