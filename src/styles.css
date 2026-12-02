@@ -1,8 +1,9 @@
+@import '@angular/material/prebuilt-themes/deeppurple-amber.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import '@angular/material/prebuilt-themes/deeppurple-amber.css';
 /* Tema escuro personalizado: preto + roxo/rosa */
 :root {
   --cor-preto: #0b1220;
