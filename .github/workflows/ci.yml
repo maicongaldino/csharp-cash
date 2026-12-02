@@ -30,7 +30,7 @@ jobs:
           npm --version
       - name: Instalar dependências (npm ci)
         id: install
-        run: npm ci --strict-peer-deps
+        run: npm ci --strict-peer-deps --strict-allow-scripts
       - name: Versões instaladas
         run: npx --no-install ng version
       - name: Diagnosticar vulnerabilidades das dependências
