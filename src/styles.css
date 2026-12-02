@@ -520,3 +520,23 @@ body {
   .cash-nav a { padding-inline: 1px; }
   .cash-nav-curto { white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* Planejamento e proteção de dados: composição sem alterar a persistência. */
+.cash-planejamento-resumo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.cash-planejamento-corpo, .cash-configuracoes-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.cash-planejamento-corpo > *, .cash-configuracoes-coluna { min-width: 0; }
+.cash-configuracoes-coluna { display: grid; gap: 20px; }
+.cash-gravacao { color: var(--texto-secundario); font-size: 0.875rem; margin-bottom: 16px; overflow-wrap: anywhere; }
+.cash-gravacao[data-estado='salvo'] { color: var(--cor-sucesso); }
+.cash-gravacao[data-estado='erro'], .cash-gravacao[data-estado='invalido'] { color: var(--cor-erro); }
+.cash-campo-dica { color: var(--texto-secundario); margin-top: 6px; font-size: 0.8125rem; }
+.cash-orientacao { border: 1px solid var(--borda-controle); border-radius: var(--raio-controle); padding: 12px; font-size: 0.875rem; line-height: 1.6; overflow-wrap: anywhere; }
+.cash-orientacao-atencao { color: var(--cor-atencao); }
+.cash-orientacao-perigo { color: var(--cor-erro); }
+@media (min-width: 768px) {
+  .cash-planejamento-resumo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1440px) {
+  .cash-planejamento-corpo { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .cash-configuracoes-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

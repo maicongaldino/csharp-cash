@@ -1,4 +1,4 @@
-<section class="mx-auto max-w-4xl space-y-6 animate-fade-in">
+<section class="cash-configuracoes space-y-6">
   <header>
     <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Configurações</h1>
     <p class="mt-1 text-sm text-slate-300">Gerencie seus backups, permissões e recuperação de dados financeiros.</p>
@@ -9,14 +9,16 @@
     <p class="text-sm leading-relaxed text-slate-300">O C#ASH usa armazenamento local do navegador. Limpar os dados do site ou trocar de dispositivo pode exigir a restauração de um backup. Mantenha uma cópia fora do navegador.</p>
   </aside>
 
-  <section class="cash-panel space-y-4">
+  <div class="cash-configuracoes-grade">
+  <div class="cash-configuracoes-coluna">
+  <section class="cash-panel space-y-4" id="backup-dados">
     <div class="space-y-2">
       <h2 class="text-lg font-semibold text-white">Backup dos seus dados</h2>
       <p class="text-sm leading-relaxed text-slate-300">
         Baixe uma cópia completa do banco SQLite (.db). Guarde o arquivo em um local seguro, fora
         do navegador.
       </p>
-      <p class="rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-sm leading-relaxed text-amber-200">
+      <p class="cash-orientacao cash-orientacao-atencao">
         O arquivo contém seus dados financeiros e não é criptografado. Evite compartilhá-lo.
       </p>
     </div>
@@ -54,9 +56,11 @@
     <app-destino-backup />
   }
 
-  <section class="cash-panel space-y-4">
+  </div>
+  <div class="cash-configuracoes-coluna">
+  <section class="cash-panel space-y-4" id="restaurar-dados">
     <h2 class="text-lg font-semibold text-white">Restaurar dados</h2>
-    <p class="rounded-xl border border-red-800 bg-red-950/30 p-3 text-sm leading-relaxed text-red-200">
+    <p class="cash-orientacao cash-orientacao-perigo">
       Restaure uma cópia .db de até 32 MiB. Os registros financeiros atuais serão substituídos.
       Uma cópia de segurança local será criada antes da alteração.
     </p>
@@ -67,12 +71,12 @@
       id="arquivo-restauracao"
       type="file"
       accept=".db,application/octet-stream"
-      class="block min-w-0 w-full max-w-full text-sm text-slate-200 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:text-slate-100"
+      class="block min-w-0 w-full max-w-full overflow-hidden text-sm text-slate-200 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:text-slate-100"
       [disabled]="restaurando()"
       (change)="selecionarRestauracao($event)"
     />
     @if (arquivoRestauracao(); as arquivo) {
-      <p class="break-all text-sm text-slate-300">{{ arquivo.name }}</p>
+      <p class="break-words text-sm text-slate-300">{{ arquivo.name }}</p>
       <label class="flex items-start gap-3 text-sm text-white">
         <input
           class="mt-1 h-5 w-5 shrink-0 accent-purple-500"
@@ -93,7 +97,7 @@
     >
       Restaurar backup
     </app-botao>
-    <p role="status" class="break-all text-sm text-slate-200">{{ mensagemRestauracao() }}</p>
+    <p role="status" class="break-words text-sm text-slate-200">{{ mensagemRestauracao() }}</p>
     @if (erroRestauracao()) {
       <p role="alert" class="text-sm text-red-300">{{ erroRestauracao() }}</p>
     }
@@ -103,7 +107,7 @@
     <app-copias-seguranca />
   }
 
-  <section class="cash-panel space-y-3">
+  <section class="cash-panel space-y-3" id="instalar-aplicativo">
     <h2 class="text-lg font-semibold text-white">Instalar o C#ASH</h2>
     <p class="text-sm text-slate-300">Abra a aplicação como um aplicativo, sem precisar procurar a aba do navegador.</p>
     @if (instalacao.instalado()) {
@@ -117,4 +121,6 @@
     }
     <p role="status" class="text-sm text-slate-300">{{ instalacao.mensagem() }}</p>
   </section>
+  </div>
+  </div>
 </section>

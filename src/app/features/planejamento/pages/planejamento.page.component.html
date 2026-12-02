@@ -1,9 +1,9 @@
-<section class="animate-fade-in space-y-6">
+<section class="cash-cadastro cash-planejamento space-y-6">
   <div>
     <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Planejamento financeiro</h1>
     <p class="mt-1 text-sm text-slate-400">Defina sua renda, organize sua economia e acompanhe seu objetivo.</p>
   </div>
-  <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+  <div class="cash-planejamento-resumo">
     <article class="cash-panel">
       <h2 class="text-sm text-slate-400">Meta de economia mensal</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ metaMensal() | currency: 'BRL' }}</p>
@@ -17,37 +17,40 @@
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ valorRestante() | currency: 'BRL' }}</p>
     </article>
   </div>
+  <div class="cash-planejamento-corpo">
   <div class="cash-panel">
     <h2
       class="mb-3 text-xl font-semibold text-white"
     >
       Renda e metas
     </h2>
-    <p class="mb-5 text-sm text-slate-400" role="status">
+    <p class="cash-formulario-intro">Ajuste os valores conforme sua realidade. As alterações válidas são salvas automaticamente neste dispositivo.</p>
+    <p class="cash-gravacao" role="status" [attr.data-estado]="estadoGravacao()">
       @switch (estadoGravacao()) {
         @case ('salvo') { Alterações salvas neste dispositivo. }
         @case ('salvando') { Salvando alterações... }
-        @case ('invalido') { Confira os valores informados. Alterações inválidas não serão salvas. }
-        @case ('erro') { Não foi possível salvar. Altere o valor para tentar novamente. }
+        @case ('invalido') { Confira os valores informados. Os últimos valores salvos continuam válidos. }
+        @case ('erro') { Não foi possível salvar. Altere um campo para tentar novamente. }
       }
     </p>
-    <form [formGroup]="planejamentoForm" class="grid grid-cols-1 gap-6 md:grid-cols-2">
+    <form [formGroup]="planejamentoForm" class="cash-formulario-grade">
       <div>
-        <label for="rendaMensal" class="block text-xs font-bold text-slate-400 mb-2 uppercase ml-2"
-          >Renda mensal (salário e extras)</label
+        <label for="rendaMensal" class="block text-sm font-medium mb-2 text-[var(--texto)]"
+          >Renda mensal</label
         >
         <div class="relative group">
           <app-input-moeda id="rendaMensal" formControlName="rendaMensal"></app-input-moeda>
+          <p class="cash-campo-dica">Inclua salário e outras rendas mensais previstas.</p>
         </div>
       </div>
       <div>
         <label
           for="metaEconomiaPorcentagem"
-          class="block text-xs font-bold text-slate-400 mb-2 uppercase ml-2"
+          class="block text-sm font-medium mb-2 text-[var(--texto)]"
           >Percentual da renda para guardar</label
         >
         <div
-          class="flex items-center gap-4 bg-slate-950 border border-slate-800 rounded-2xl p-3 shadow-inner"
+          class="flex items-center gap-3 bg-[var(--fundo-aplicacao)] border border-[var(--borda-controle)] rounded-lg p-3"
         >
           <input
             id="metaEconomiaPorcentagem"
@@ -57,18 +60,18 @@
             max="100"
             class="h-11 min-w-0 flex-1 cursor-pointer accent-purple-500"
           />
-          <span class="w-14 text-right font-bold text-pink-400 text-lg"
-            >{{ config.config().metaEconomiaPorcentagem }}%</span
+          <span class="w-14 shrink-0 text-right font-semibold text-[var(--foco)] text-lg tabular-nums"
+            >{{ planejamentoForm.controls.metaEconomiaPorcentagem.value }}%</span
           >
         </div>
         <p class="mt-2 text-sm text-slate-400">
-          Meta de {{ metaMensal() | currency: 'BRL' }} por mês.
+          Meta salva: {{ metaMensal() | currency: 'BRL' }} por mês.
         </p>
       </div>
       <div>
         <label
           for="dinheiroGuardadoAtual"
-          class="block text-xs font-bold text-slate-400 mb-2 uppercase ml-2"
+          class="block text-sm font-medium mb-2 text-[var(--texto)]"
           >Total já guardado</label
         >
         <div class="relative group">
@@ -81,7 +84,7 @@
       <div>
         <label
           for="objetivoFinanceiro"
-          class="block text-xs font-bold text-slate-400 mb-2 uppercase ml-2"
+          class="block text-sm font-medium mb-2 text-[var(--texto)]"
           >Objetivo financeiro</label
         >
         <div class="relative group">
@@ -89,6 +92,7 @@
             id="objetivoFinanceiro"
             formControlName="objetivoFinanceiro"
           ></app-input-moeda>
+          <p class="cash-campo-dica">Informe o valor total que deseja alcançar.</p>
         </div>
       </div>
     </form>
@@ -96,10 +100,18 @@
   <div class="cash-panel">
     <h2 class="text-lg font-semibold text-white">Progresso do objetivo</h2>
     @if (config.config().objetivoFinanceiro > 0) {
+      <p class="mt-4 text-3xl font-semibold tabular-nums text-[var(--foco)]">{{ config.config().dinheiroGuardadoAtual | currency: 'BRL' }}</p>
+      <p class="text-sm text-slate-400">de {{ config.config().objetivoFinanceiro | currency: 'BRL' }} planejados</p>
       <p class="mt-2 text-sm text-slate-400">{{ progresso() | number: '1.0-1' }}% do objetivo alcançado</p>
       <progress class="mt-3 h-3 w-full accent-purple-500" [value]="progresso()" max="100" aria-label="Progresso do objetivo financeiro"></progress>
+      @if (valorRestante() === 0) {
+        <p class="mt-3 text-sm text-[var(--cor-sucesso)]">Objetivo alcançado! O valor registrado atingiu a meta.</p>
+      } @else {
+        <p class="mt-3 text-sm text-slate-400">Faltam {{ valorRestante() | currency: 'BRL' }} para alcançar o objetivo.</p>
+      }
     } @else {
-      <p class="mt-2 text-sm text-slate-400">Defina um objetivo financeiro para acompanhar seu progresso.</p>
+      <p class="mt-2 text-sm text-slate-400">Defina um objetivo financeiro no formulário para acompanhar seu progresso.</p>
     }
+  </div>
   </div>
 </section>
