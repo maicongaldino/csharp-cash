@@ -5,7 +5,10 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { ConfigService } from '../../../core/services/config.service';
-import { calcularPercentualMonetario, somarValores } from '../../../core/repositories/conversao-monetaria';
+import {
+  calcularPercentualMonetario,
+  somarValores,
+} from '../../../core/repositories/conversao-monetaria';
 import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 
 @Component({

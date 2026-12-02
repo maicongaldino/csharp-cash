@@ -35,7 +35,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   readonly erro = signal('');
 
   async prepararBackup(): Promise<void> {
-    if (this.preparando() || this.restaurando()) return;
+    if (this.preparando() || this.restaurando() || this.backupOcupado()) return;
     this.preparando.set(true);
     this.mensagem.set('');
     this.erro.set('');
