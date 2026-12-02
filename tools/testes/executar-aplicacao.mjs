@@ -211,6 +211,11 @@ try {
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === 'Transações').click()");
   await esperar(segundo, "location.pathname === " + JSON.stringify(base + 'transacoes'), 'Menu não navegou para Transações offline');
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[placeholder]')", 'Transações não abriu offline');
+  // Abrir o calendário real e verificar células vazias sem chaves duplicadas.
+  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button:nth-of-type(2)').click()");
+  await esperar(segundo, "!!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não abriu');
+  await avaliar(segundo, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await esperar(segundo, "!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não fechou com Escape');
   const preencher = (valor) => `(() => {
     const form = document.querySelector('app-transacoes-page form');
     const descricao = form.querySelector('input[placeholder]');

@@ -14,3 +14,5 @@ Lote de modernização: auditoria npm separa dependências completas e omitindo 
 Ensaio temporário de atualização Angular (CASH-0011) na PR do lote: job isolado, checkout do head, acesso somente leitura, sem deploy/push. Gerar alterações das migrations e lockfile no runner e revisar antes de aplicar à branch; remover job temporário após migração, manter script reproduzível. Node atual do CI de produto permanece até aplicar lockfile atualizado.
 
 Atualização: ensaio 46813919811 aprovado; alterações aplicadas em 0a1866e. Node do job principal atualizado para 22.22.3 e job temporário removido. A CI definitiva deve validar npm ci, lint, cobertura, builds e smokes diretamente com Angular 22; preservar os scripts históricos do ensaio.
+
+CI 46893623163 e 46894233099 aprovadas com esbuild/Vite, npm ci --strict-peer-deps e npm audit --audit-level=low obrigatórios. Perfil production,subdiretorio preserva saída plana. Auditoria passou de diagnóstico para gate; investigar achados futuros, sem downgrade/force automático.

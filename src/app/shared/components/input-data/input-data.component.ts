@@ -79,6 +79,7 @@ export class InputDataComponent implements ControlValueAccessor {
   }
   setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
+    if (isDisabled) this.aberto = false;
     this.detector.markForCheck();
   }
 
@@ -88,6 +89,7 @@ export class InputDataComponent implements ControlValueAccessor {
     this.aberto = !this.aberto;
   }
   prevMes() {
+    if (this.disabled) return;
     const dataReferencia = new Date(this.ano, this.mes, 1);
     dataReferencia.setMonth(dataReferencia.getMonth() - 1);
     this.ano = dataReferencia.getFullYear();
@@ -95,6 +97,7 @@ export class InputDataComponent implements ControlValueAccessor {
     if (this.modo === 'mes') this.atualizarValorMes();
   }
   nextMes() {
+    if (this.disabled) return;
     const dataReferencia = new Date(this.ano, this.mes, 1);
     dataReferencia.setMonth(dataReferencia.getMonth() + 1);
     this.ano = dataReferencia.getFullYear();
@@ -102,7 +105,7 @@ export class InputDataComponent implements ControlValueAccessor {
     if (this.modo === 'mes') this.atualizarValorMes();
   }
   selecionarDia(diaDoMes: number) {
-    if (this.modo !== 'data') return;
+    if (this.disabled || this.modo !== 'data') return;
     this.diaSelecionado = diaDoMes;
     const valorFormatado = `${this.ano}-${String(this.mes + 1).padStart(2, '0')}-${String(diaDoMes).padStart(2, '0')}`;
     this.valor = valorFormatado;
@@ -111,7 +114,7 @@ export class InputDataComponent implements ControlValueAccessor {
     this.aoTocar?.();
   }
   selecionarMes(mesNumero: number) {
-    if (this.modo !== 'mes') return;
+    if (this.disabled || this.modo !== 'mes') return;
     this.mes = mesNumero - 1;
     this.atualizarValorMes();
     this.aberto = false;
@@ -124,6 +127,7 @@ export class InputDataComponent implements ControlValueAccessor {
     this.ano += 1;
   }
   definirValorAtual() {
+    if (this.disabled) return;
     if (this.modo === 'mes') {
       const agora = new Date();
       this.ano = agora.getFullYear();
@@ -131,10 +135,15 @@ export class InputDataComponent implements ControlValueAccessor {
       this.atualizarValorMes();
     } else {
       const hoje = new Date();
+      this.ano = hoje.getFullYear();
+      this.mes = hoje.getMonth();
+      this.diaSelecionado = hoje.getDate();
       const valorFormatado = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
       this.valor = valorFormatado;
       this.aoMudar?.(valorFormatado);
     }
+    this.aberto = false;
+    this.aoTocar?.();
   }
 
   @HostListener('document:click', ['$event'])
