@@ -14,7 +14,7 @@
         <span class="text-4xl mb-2 group-hover:scale-110 transition font-light">+</span>
         <span class="text-sm font-bold">Adicionar Cartão</span>
       </app-botao>
-      @for (cartao of cartoes(); track cartao) {
+      @for (cartao of cartoes(); track cartao.id) {
         <div
           class="min-w-[280px] h-[170px] rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden shadow-2xl select-none transition hover:-translate-y-1"
           [ngStyle]="{ background: 'linear-gradient(135deg, ' + cartao.cor + ', #0f172a)' }"
