@@ -9,14 +9,16 @@ import { ConfigBotao, TipoBotao, TamanhoBotao } from '../../models/config-botao.
   template: `
     <button
       [attr.type]="tipoHtml"
-      class="inline-flex items-center justify-center font-semibold transition rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
+      class="inline-flex min-h-11 items-center justify-center font-semibold transition rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
       [class]="classes()"
       [disabled]="desabilitado || carregando"
+      [attr.aria-busy]="carregando"
       (click)="aoClicar.emit()"
     >
       @if (carregando) {
         <span
           class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent"
+          aria-hidden="true"
         ></span>
       }
       <ng-content />
@@ -44,9 +46,9 @@ export class BotaoComponent implements ConfigBotao {
 
     const tiposMap: Record<string, string> = {
       primario:
-        'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold rounded-2xl shadow-lg shadow-purple-900/20 transition transform active:scale-95',
+        'bg-purple-700 hover:bg-purple-800 text-white font-semibold',
       secundario: 'border border-purple-500/40 text-purple-300 hover:bg-purple-500/10',
-      perigo: 'bg-pink-600 hover:bg-pink-500 text-white shadow-lg',
+      perigo: 'bg-red-700 hover:bg-red-800 text-white',
       texto: 'text-purple-300 hover:text-purple-200 bg-transparent',
     };
     const tTipo = String(this.tipo);

@@ -1,2 +1,3 @@
 # Temas
-Inventariar tema atual e tokens; definir escopo de temas em CASH-0017. Não introduzir tema adicional sem necessidade. Testar contraste e estados em todos os temas suportados.
+
+Manter tema escuro existente, sem preto puro e sem criar novo tema neste lote. Tokens semânticos compartilhados em src/styles.css, mantendo aliases legados durante migração incremental. Não depender de cor isoladamente; validar estados de foco, seleção, erro e sucesso. Contraste final precisa de revisão renderizada.

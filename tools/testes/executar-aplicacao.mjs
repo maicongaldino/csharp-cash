@@ -170,6 +170,16 @@ try {
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
   const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
+  for (const largura of [320, 390, 768, 1440, 2560]) {
+    await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+    await esperar(primeiro, "innerWidth === " + largura, 'Viewport não aplicado');
+    const medidas = await avaliar(primeiro, "(() => ({ largura: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, links: [...document.querySelectorAll('nav a')].map(a => ({ altura: a.getBoundingClientRect().height, esquerda: a.getBoundingClientRect().left, direita: a.getBoundingClientRect().right })), ativo: document.querySelector('nav a[aria-current=page]')?.textContent.trim() }))()");
+    assert.equal(medidas.links.length, 6);
+    assert.equal(medidas.ativo, 'Planejamento');
+    assert.ok(medidas.links.every(link => link.altura >= 44 && link.esquerda >= 0 && link.direita <= medidas.largura + 1), 'Navegação fora do viewport: ' + largura);
+    console.log('Navegação responsiva validada em ' + largura + ' px; largura do documento: ' + medidas.documento);
+  }
+  await primeiro('Emulation.clearDeviceMetricsOverride');
   await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '37'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
   await esperar(primeiro, confirmada, 'Configuração não confirmada pela interface');
   console.log('Gravação da configuração confirmada pela interface.');
