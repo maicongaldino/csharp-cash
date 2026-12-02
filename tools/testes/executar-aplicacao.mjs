@@ -253,10 +253,12 @@ try {
   await segundo('Input.dispatchMouseEvent', { type: 'mousePressed', ...posicao, button: 'left', clickCount: 1 });
   await segundo('Input.dispatchMouseEvent', { type: 'mouseReleased', ...posicao, button: 'left', clickCount: 1 });
   await esperar(segundo, "document.querySelector('app-configuracoes-page').innerText.includes('Download solicitado:')", 'Download não solicitado pela interface');
+  const nomeEsperado = await avaliar(segundo, `document.querySelector('${seletorDownload}').download`);
+  assert.ok(nomeEsperado.startsWith('csharp-cash-') && nomeEsperado.endsWith('.db'));
   let nome;
   const limiteDownload = Date.now() + 30000;
   while (!nome && Date.now() < limiteDownload) {
-    nome = (await readdir(downloads)).find((arquivo) => /^csharp-cash-.*\\.db$/.test(arquivo));
+    nome = (await readdir(downloads)).find((arquivo) => arquivo === nomeEsperado);
     if (!nome) await aguardar(200);
   }
   assert.ok(nome, 'Arquivo .db não baixado pelo Chrome. Encontrados: ' + (await readdir(downloads)).join(', '));
