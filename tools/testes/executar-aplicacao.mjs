@@ -671,7 +671,7 @@ try {
       assert.ok(medida.titulo, 'Título principal ausente: ' + rotulo);
       assert.ok(medida.logo >= 36 && medida.alturaLogo >= 36, 'Marca não renderizada nas dimensões esperadas: ' + JSON.stringify(medida));
       if (medida.documento > medida.viewport + 1) {
-        const excedentes = await avaliar(segundo, "Array.from(document.querySelectorAll('main *')).map(e => ({ tag: e.tagName, classe: String(e.getAttribute('class') || '').slice(0, 150), direita: Math.round(e.getBoundingClientRect().right), largura: Math.round(e.getBoundingClientRect().width) })).filter(e => e.direita > document.documentElement.clientWidth + 1).sort((a,b) => b.direita-a.direita).slice(0,15)");
+        const excedentes = await avaliar(segundo, "Array.from(document.querySelectorAll('body *')).map(e => ({ tag: e.tagName, classe: String(e.getAttribute('class') || '').slice(0, 150), direita: Math.round(e.getBoundingClientRect().right), largura: Math.round(e.getBoundingClientRect().width), larguraInterna: e.clientWidth, larguraConteudo: e.scrollWidth })).filter(e => e.largura > 0 && (e.direita > document.documentElement.clientWidth + 1 || e.larguraConteudo > e.larguraInterna + 1)).sort((a,b) => b.direita-a.direita).slice(0,15)");
         console.error('Elementos excedentes: ' + JSON.stringify(excedentes));
       }
       assert.ok(medida.documento <= medida.viewport + 1, 'Overflow em ' + rotulo + ' / ' + largura + 'px: ' + JSON.stringify(medida));

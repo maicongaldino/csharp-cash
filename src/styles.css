@@ -491,3 +491,32 @@ body {
 @media (prefers-reduced-motion: reduce) {
   app-botao button .animate-spin { animation: none; }
 }
+
+/* O cabeçalho deve caber também na largura útil após a barra de rolagem. */
+@media (max-width: 767px) {
+  .cash-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .cash-header-conteudo {
+    min-width: 0;
+    padding: 8px 0;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .cash-marca-link { min-width: 0; gap: 6px; }
+  .cash-marca-nome { overflow-wrap: anywhere; }
+  .cash-busca-abrir {
+    justify-content: center;
+    min-width: 44px;
+    padding: 8px;
+    margin: 0;
+  }
+}
+@media (max-width: 359px) {
+  .cash-busca-abrir span { display: none; }
+  .cash-nav a { padding-inline: 1px; }
+  .cash-nav-curto { white-space: normal; overflow-wrap: anywhere; }
+}
