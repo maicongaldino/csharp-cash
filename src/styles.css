@@ -42,13 +42,13 @@ body {
 
 /* Angular Material — ajustes visuais para tema escuro personalizado */
 .mat-mdc-raised-button {
-  --mat-button-filled-container-color: var(--cor-roxo);
+  --mat-button-filled-container-color: var(--acao-primaria);
   --mat-button-filled-label-text-color: #fff;
 }
 
 .mat-mdc-stroked-button {
   --mat-button-outlined-outline-color: rgba(139, 92, 246, 0.6);
-  --mat-button-outlined-label-text-color: var(--cor-roxo);
+  --mat-button-outlined-label-text-color: var(--foco);
   border-color: rgba(139, 92, 246, 0.3);
 }
 

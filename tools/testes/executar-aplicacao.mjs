@@ -572,6 +572,27 @@ try {
   await navegar('Dashboard');
   await esperar(segundo, "document.querySelector('app-objetivo-economia-card')?.innerText.includes('Defina um objetivo financeiro')", 'Estado sem objetivo incorreto');
 
+  // Simula somente o evento do navegador; não instala aplicativo no sistema.
+  await navegar('Configurações');
+  await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Instalar o C#ASH')", 'Orientação de instalação ausente');
+  await avaliar(segundo, `(() => {
+    const evento = new Event('beforeinstallprompt', { cancelable: true });
+    Object.defineProperties(evento, {
+      prompt: { value: async () => {} },
+      userChoice: { value: Promise.resolve({ outcome: 'dismissed' }) },
+    });
+    window.dispatchEvent(evento);
+    return evento.defaultPrevented;
+  })()`);
+  const botaoInstalar = "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Instalar aplicativo')";
+  await esperar(segundo, '!!(' + botaoInstalar + ')', 'Instalação disponível não exibida');
+  await avaliar(segundo, '(' + botaoInstalar + ').click()');
+  await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Instalação cancelada')", 'Cancelamento de instalação não comunicado');
+  assert.equal(await avaliar(segundo, '!!(' + botaoInstalar + ')'), false, 'Evento de instalação reutilizado');
+  await avaliar(segundo, "window.dispatchEvent(new Event('appinstalled'))");
+  await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Aplicação instalada ou aberta em modo aplicativo')", 'Estado de instalação não comunicado');
+  console.log('PWA: eventos simulados de oferta, cancelamento e confirmação.');
+
   // Matriz de todas as rotas no navegador real, ainda offline.
   const rotas = [
     ['Dashboard', 'app-dashboard-page'],
