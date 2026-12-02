@@ -9,7 +9,10 @@ import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { HostListener } from '@angular/core';
-import { normalizarValor, somarValores } from '../../../core/repositories/conversao-monetaria';
+import {
+  calcularPercentualMonetario,
+  somarValores,
+} from '../../../core/repositories/conversao-monetaria';
 import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -130,8 +133,9 @@ export class DashboardPageComponent {
 
   readonly valorParaGuardar = computed(() => {
     const configuracaoAtual = this.config.config();
-    return normalizarValor(
-      (configuracaoAtual.rendaMensal * configuracaoAtual.metaEconomiaPorcentagem) / 100,
+    return calcularPercentualMonetario(
+      configuracaoAtual.rendaMensal,
+      configuracaoAtual.metaEconomiaPorcentagem,
     );
   });
 

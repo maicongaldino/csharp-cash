@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/data.util.js';
 import { ServicoDeAnalytics } from '../src/app/core/services/servico-de-analytics.service.js';
-import { paraCentavos, paraReais, somarValores, normalizarValor, LIMITE_CENTAVOS } from '../src/app/core/repositories/conversao-monetaria.js';
+import { paraCentavos, paraReais, somarValores, normalizarValor, LIMITE_CENTAVOS, calcularPercentualMonetario } from '../src/app/core/repositories/conversao-monetaria.js';
 import type { Transacao } from '../src/app/shared/models/transacao.model.js';
 
 const transacao = (id: string, valor: number, data: string, categoria = 'Casa', tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
@@ -67,4 +67,16 @@ test('saldoAcumuladoMensal_QuandoVariosDias_DeveAcumularPorDataCompleta', () => 
 test('gastosPorCategoria_QuandoReceita_DeveConsiderarSomenteDespesas', () => {
   const dados = [transacao('1', 0.1, '2024-01-01'), transacao('2', 0.2, '2024-01-02'), transacao('3', 50, '2024-01-02', 'Casa', 'receita')];
   assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria(dados), [{ label: 'Casa', valor: 0.3 }]);
+});
+
+test('calcularPercentualMonetario_QuandoMeioCentavo_DeveArredondarSemErroBinario', () => {
+  assert.equal(calcularPercentualMonetario(0.35, 90), 0.32);
+  assert.equal(calcularPercentualMonetario(0.82, 75), 0.62);
+  assert.equal(calcularPercentualMonetario(0.20, 2.5), 0.01);
+  assert.equal(calcularPercentualMonetario(2.05, 90), 1.85);
+  assert.equal(calcularPercentualMonetario(100, 0), 0);
+  assert.equal(calcularPercentualMonetario(123.45, 100), 123.45);
+  assert.throws(() => calcularPercentualMonetario(100, 101));
+  assert.throws(() => calcularPercentualMonetario(100, -1));
+  assert.throws(() => calcularPercentualMonetario(100, NaN));
 });

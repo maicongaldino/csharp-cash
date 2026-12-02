@@ -2,13 +2,21 @@
 // a um centavo inclusive após dividir por 100, permitindo ida e volta sem perda.
 export const LIMITE_CENTAVOS = 4_503_599_627_370_495;
 
+/** Representa o decimal sem realizar multiplicações de ponto flutuante. */
+function decomporDecimal(valor: number): { coeficiente: bigint; expoente: number } {
+  const [mantissa, expoente = '0'] = valor.toString().split('e');
+  const [inteira, fracao = ''] = mantissa.split('.');
+  return {
+    coeficiente: BigInt(inteira + fracao),
+    expoente: Number(expoente) - fracao.length,
+  };
+}
+
 /** Arredondamento decimal explícito: meio centavo arredonda para cima. */
 export function paraCentavos(valor: number): number {
   if (!Number.isFinite(valor) || valor < 0) throw new Error('Valor monetário inválido.');
-  const [mantissa, expoente = '0'] = valor.toString().split('e');
-  const [inteira, fracao = ''] = mantissa.split('.');
-  const coeficiente = BigInt(inteira + fracao);
-  const deslocamento = Number(expoente) + 2 - fracao.length;
+  const { coeficiente, expoente } = decomporDecimal(valor);
+  const deslocamento = expoente + 2;
   let centavos: bigint;
 
   if (deslocamento >= 0) {
@@ -69,4 +77,22 @@ export function somarValores(valores: Iterable<number>): number {
     centavos = somarCentavos(centavos, centavosComSinal(valor));
   }
   return reaisComSinal(centavos);
+}
+
+/** Calcula a parcela percentual em centavos e arredonda somente o resultado final. */
+export function calcularPercentualMonetario(valor: number, percentual: number): number {
+  if (!Number.isFinite(percentual) || percentual < 0 || percentual > 100) {
+    throw new Error('Percentual inválido.');
+  }
+
+  const centavos = BigInt(paraCentavos(valor));
+  const { coeficiente, expoente } = decomporDecimal(percentual);
+  const deslocamento = expoente - 2;
+  const numerador = centavos * coeficiente;
+  if (deslocamento >= 0) {
+    return paraReais(Number(numerador * 10n ** BigInt(deslocamento)));
+  }
+
+  const divisor = 10n ** BigInt(-deslocamento);
+  return paraReais(Number((numerador + divisor / 2n) / divisor));
 }
