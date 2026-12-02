@@ -196,14 +196,14 @@ try {
     for (const [rotulo, rota, evidencia] of [
       ['Dashboard', 'dashboard', null],
       ['Transações', 'transacoes', 'Mercado exemplo'],
-      ['Gastos Fixos', 'fixos', 'Moradia exemplo'],
+      ['Fixos', 'fixos', 'Moradia exemplo'],
       ['Carteira', 'carteira', 'Cartão exemplo'],
       ['Planejamento', 'planejamento', '20%'],
       ['Configurações', 'configuracoes', null],
     ]) {
       await navegar(rotulo);
       await esperar(primeiro, 'location.pathname === ' + JSON.stringify(base + rota), 'Rota incorreta: ' + rota);
-      await esperar(primeiro, "!!document.querySelector('main h1') || !!document.querySelector('main h2')", 'Título indisponível');
+      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify('app-' + rota + '-page') + ')', 'Rota indisponível');
       if (evidencia) await esperar(primeiro, 'document.querySelector("main")?.innerText.includes(' + JSON.stringify(evidencia) + ')', 'Dados fictícios ausentes: ' + rota);
       for (const largura of [390, 1440, 3440]) {
         await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
