@@ -63,7 +63,7 @@
         <div>
           <p class="text-sm text-slate-400">Limite cadastrado</p>
           <p class="break-words text-xl font-semibold tabular-nums">
-            {{ cartao.limite != null ? (cartao.limite | currency: 'BRL') : 'Não informado' }}
+            {{ cartao.limite !== undefined && cartao.limite !== null ? (cartao.limite | currency: 'BRL') : 'Não informado' }}
           </p>
         </div>
         <div class="flex flex-wrap gap-2 border-t border-slate-700 pt-3">
