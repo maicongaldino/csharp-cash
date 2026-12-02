@@ -1,4 +1,4 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { Cartao } from '../../shared/models/cartao.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
@@ -11,7 +11,7 @@ export class CarteiraService {
   private fila = Promise.resolve();
   private readonly _cartoes = signal<Cartao[]>([]);
 
-  readonly cartoes = computed(() => this._cartoes());
+  readonly cartoes = this._cartoes.asReadonly();
 
   adicionar(cartao: Omit<Cartao, 'id'>): Promise<void> {
     return this.executar(async () => {

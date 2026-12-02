@@ -1,4 +1,4 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { GastoFixo } from '../../shared/models/gasto-fixo.model';
 import { Transacao } from '../../shared/models/transacao.model';
 import { GastoFixoStatus } from '../models/gasto-fixo-status.model';
@@ -13,7 +13,7 @@ export class FixosService {
   private fila = Promise.resolve();
   private readonly _fixos = signal<GastoFixo[]>([]);
 
-  readonly fixos = computed(() => this._fixos());
+  readonly fixos = this._fixos.asReadonly();
 
   adicionar(fixo: Omit<GastoFixo, 'id'>): Promise<void> {
     return this.executar(async () => {
