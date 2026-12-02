@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { BackupService } from '../../../../core/services/backup.service';
 import { intervaloValido, type EventoBackup } from '../../../../core/backup/agendamento-backup';
@@ -7,8 +7,8 @@ import { BotaoComponent } from '../../../../design-system/components/botao/botao
 
 @Component({
   selector: 'app-destino-backup',
-  standalone: true,
   imports: [BotaoComponent, DatePipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './destino-backup.component.html',
 })
 export class DestinoBackupComponent {

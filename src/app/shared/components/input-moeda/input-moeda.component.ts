@@ -1,13 +1,12 @@
-import { Component, forwardRef, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, forwardRef, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { paraReais } from '../../../core/repositories/conversao-monetaria';
 import { SomenteNumerosDirective } from '../../directives/somente-numeros.directive';
 
 @Component({
   selector: 'app-input-moeda',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, SomenteNumerosDirective],
+  imports: [ReactiveFormsModule, SomenteNumerosDirective],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -15,6 +14,7 @@ import { SomenteNumerosDirective } from '../../directives/somente-numeros.direct
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './input-moeda.component.html',
 })
 export class InputMoedaComponent implements ControlValueAccessor {

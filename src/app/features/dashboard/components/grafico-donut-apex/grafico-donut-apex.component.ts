@@ -11,7 +11,6 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
 @Component({
   selector: 'app-grafico-donut-apex',
-  standalone: true,
   imports: [GraficoApexComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
@@ -19,7 +19,6 @@ import { Transacao } from '../../../shared/models/transacao.model';
 
 @Component({
   selector: 'app-transacoes-page',
-  standalone: true,
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -30,6 +29,7 @@ import { Transacao } from '../../../shared/models/transacao.model';
     InputDataComponent,
     BotaoComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './transacoes.page.component.html',
 })
 export class TransacoesPageComponent {

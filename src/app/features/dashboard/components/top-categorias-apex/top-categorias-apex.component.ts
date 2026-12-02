@@ -13,7 +13,6 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
 @Component({
   selector: 'app-top-categorias-apex',
-  standalone: true,
   imports: [GraficoApexComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

@@ -1,11 +1,11 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { AbstractControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-mensagem-erro',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './mensagem-erro.component.html',
 })
 export class MensagemErroComponent {

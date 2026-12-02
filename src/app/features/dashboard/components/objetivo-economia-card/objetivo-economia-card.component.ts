@@ -4,7 +4,6 @@ import { somarValores } from '../../../../core/repositories/conversao-monetaria'
 
 @Component({
   selector: 'app-objetivo-economia-card',
-  standalone: true,
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

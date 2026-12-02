@@ -20,7 +20,7 @@ jobs:
       - name: Configurar Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '22.16.0'
+          node-version: '22.22.3'
           cache: npm
       - name: Versões do ambiente
         run: |
@@ -74,38 +74,3 @@ jobs:
       - name: Testar aplicação em subdiretório
         if: ${{ !cancelled() && steps.build-subdiretorio.outcome == 'success' }}
         run: npm run test:app -- --subdiretorio
-
-  ensaiar-migracao-angular:
-    name: Ensaio temporário — Angular 18 a 22
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/lote-modernizacao' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    steps:
-      - name: Obter código-fonte isolado
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - name: Configurar Node.js compatível com Angular 22
-        uses: actions/setup-node@v5
-        with:
-          node-version: '22.22.3'
-          cache: npm
-      - name: Instalar baseline sem alterar lockfile
-        run: npm ci
-      - name: Executar atualizações e migrations incrementais
-        id: migrar
-        env:
-          CASH_MIGRACAO_DESCARTAVEL: 'true'
-        run: node tools/migracoes/atualizar-angular.mjs
-      - name: Exportar alterações para revisão
-        if: ${{ !cancelled() && (steps.migrar.outcome == 'success' || steps.migrar.outcome == 'failure') }}
-        run: node tools/migracoes/exportar-migracao.mjs "$RUNNER_TEMP/migracao-angular.json"
-      - name: Guardar relatório das alterações
-        if: ${{ !cancelled() && (steps.migrar.outcome == 'success' || steps.migrar.outcome == 'failure') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: migracao-angular-candidata
-          path: ${{ runner.temp }}/migracao-angular.json
-          retention-days: 7
-          if-no-files-found: error

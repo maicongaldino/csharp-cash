@@ -6,8 +6,9 @@ import {
   inject,
   OnChanges,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { CategoriaSelectComponent } from '../../../../shared/components/categoria-select/categoria-select.component';
 import { PagamentoSelectComponent } from '../../../../shared/components/pagamento-select/pagamento-select.component';
@@ -23,9 +24,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../../design-system/model
 
 @Component({
   selector: 'app-novo-gasto-modal',
-  standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     CategoriaSelectComponent,
     PagamentoSelectComponent,
@@ -34,6 +33,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../../design-system/model
     InputDataComponent,
     BotaoComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './novo-gasto-modal.component.html',
 })
 export class NovoGastoModalComponent implements OnChanges {

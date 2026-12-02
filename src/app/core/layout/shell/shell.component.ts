@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HeaderComponent } from '../header/header.component';
@@ -6,8 +6,8 @@ import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
 
 @Component({
   selector: 'app-shell',
-  standalone: true,
   imports: [CommonModule, RouterModule, HeaderComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {

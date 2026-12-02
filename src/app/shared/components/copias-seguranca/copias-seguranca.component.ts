@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
@@ -10,8 +10,8 @@ import {
 
 @Component({
   selector: 'app-copias-seguranca',
-  standalone: true,
   imports: [BotaoComponent, DatePipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './copias-seguranca.component.html',
 })
 export class CopiasSegurancaComponent implements OnDestroy {

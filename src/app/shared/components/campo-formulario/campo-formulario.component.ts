@@ -1,12 +1,12 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+
 import { ControlContainer, ReactiveFormsModule } from '@angular/forms';
 import { MensagemErroComponent } from '../mensagem-erro/mensagem-erro.component';
 
 @Component({
   selector: 'app-campo-formulario',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MensagemErroComponent],
+  imports: [ReactiveFormsModule, MensagemErroComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './campo-formulario.component.html',
 })
 export class CampoFormularioComponent {

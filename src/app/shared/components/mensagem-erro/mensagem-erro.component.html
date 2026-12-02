@@ -1,1 +1,3 @@
-<p *ngIf="obterMensagemErro()" class="mt-1 text-[10px] text-red-400">{{ obterMensagemErro() }}</p>
+@if (obterMensagemErro()) {
+  <p class="mt-1 text-[10px] text-red-400">{{ obterMensagemErro() }}</p>
+}

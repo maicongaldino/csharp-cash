@@ -6,13 +6,12 @@ import {
   Output,
   computed,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ConfigBotao, TipoBotao, TamanhoBotao } from '../../models/config-botao.model';
 
 @Component({
   selector: 'app-botao',
-  standalone: true,
-  imports: [CommonModule],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
@@ -22,10 +21,11 @@ import { ConfigBotao, TipoBotao, TamanhoBotao } from '../../models/config-botao.
       [disabled]="desabilitado || carregando"
       (click)="aoClicar.emit()"
     >
-      <span
-        *ngIf="carregando"
-        class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent"
-      ></span>
+      @if (carregando) {
+        <span
+          class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent"
+        ></span>
+      }
       <ng-content />
     </button>
   `,

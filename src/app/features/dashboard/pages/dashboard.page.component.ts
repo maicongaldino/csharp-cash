@@ -1,5 +1,5 @@
 import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -28,9 +28,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 
 @Component({
   selector: 'app-dashboard-page',
-  standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     RouterModule,
     NovoGastoModalComponent,

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { AppStateService } from '../../../core/services/app-state.service';
@@ -13,8 +13,8 @@ interface BackupPreparado {
 
 @Component({
   selector: 'app-configuracoes-page',
-  standalone: true,
   imports: [BotaoComponent, DestinoBackupComponent, CopiasSegurancaComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './configuracoes.page.component.html',
 })
 export class ConfiguracoesPageComponent implements OnDestroy {
