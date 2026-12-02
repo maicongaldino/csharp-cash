@@ -10,6 +10,7 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 
+import { A11yModule } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { CategoriaSelectComponent } from '../../../../shared/components/categoria-select/categoria-select.component';
@@ -27,6 +28,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../../design-system/model
 @Component({
   selector: 'app-novo-gasto-modal',
   imports: [
+    A11yModule,
     ReactiveFormsModule,
     CategoriaSelectComponent,
     PagamentoSelectComponent,

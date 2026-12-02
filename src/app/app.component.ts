@@ -1,6 +1,8 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CopiasSegurancaComponent } from './shared/components/copias-seguranca/copias-seguranca.component';
+import { InstalacaoPwaService } from './core/services/instalacao-pwa.service';
+import { AtualizacaoPwaService } from './core/services/atualizacao-pwa.service';
 import { AppStateService } from './core/services/app-state.service';
 
 @Component({
@@ -9,6 +11,19 @@ import { AppStateService } from './core/services/app-state.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (estado.pronto()) {
+      @if (atualizacao.disponivel() || atualizacao.aviso()) {
+        <aside class="border-b border-slate-700 bg-slate-800 px-4 py-3" role="status">
+          <div class="cash-container space-y-1 text-sm text-slate-100">
+            @if (atualizacao.disponivel()) {
+              <p class="font-semibold">Nova versão disponível</p>
+              <p>Conclua suas alterações e reabra o C#ASH para usar a nova versão.</p>
+            }
+            @if (atualizacao.aviso()) {
+              <p>{{ atualizacao.aviso() }}</p>
+            }
+          </div>
+        </aside>
+      }
       <router-outlet />
     } @else {
       <main class="min-h-screen bg-slate-950 text-gray-100 flex items-center justify-center p-6">
@@ -34,8 +49,10 @@ import { AppStateService } from './core/services/app-state.service';
 })
 export class AppComponent {
   readonly estado = inject(AppStateService);
+  readonly atualizacao = inject(AtualizacaoPwaService);
 
   constructor() {
+    inject(InstalacaoPwaService);
     void this.estado.inicializar();
   }
 }

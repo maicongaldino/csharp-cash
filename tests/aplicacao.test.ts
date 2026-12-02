@@ -5,6 +5,7 @@ import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/dat
 import { ServicoDeAnalytics } from '../src/app/core/services/servico-de-analytics.service.js';
 import { paraCentavos, paraReais, somarValores, normalizarValor, LIMITE_CENTAVOS, calcularPercentualMonetario } from '../src/app/core/repositories/conversao-monetaria.js';
 import { prepararAlteracaoConfiguracao } from '../src/app/core/services/preparar-alteracao-configuracao.js';
+import { gerarCsvTransacoes } from '../src/app/features/transacoes/utils/exportacao-csv.util.js';
 import type { Transacao } from '../src/app/shared/models/transacao.model.js';
 
 const transacao = (id: string, valor: number, data: string, categoria = 'Casa', tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
@@ -116,4 +117,22 @@ test('montarGraficoBarras_QuandoValoresInferioresAUmReal_DevePreservarEscalaMini
   assert.equal(diario[0]?.altura, 25);
   assert.equal(diario[1]?.altura, 50);
   assert.equal(analytics.montarGraficoBarras(dados, true, '')[0]?.altura, 75);
+});
+
+test('gerarCsvTransacoes_QuandoVazio_DeveRetornarCabecalho', () => {
+  assert.equal(gerarCsvTransacoes([]), 'id,descricao,valor,data,tipo,categoria,metodoPagamento,origemFixoId');
+});
+
+test('gerarCsvTransacoes_QuandoTextoComAspasVirgulaEQuebra_DeveEscaparCampos', () => {
+  const registro = { ...transacao('1', 12.3, '2026-12-01'), descricao: 'Mercado, "extra"\nCasa' };
+  assert.equal(gerarCsvTransacoes([registro]).split('\r\n')[1], '"1","Mercado, ""extra""\nCasa",12.30,"2026-12-01","despesa","Casa","PIX",""');
+});
+
+test('gerarCsvTransacoes_QuandoFormula_DeveNeutralizarSemModificarRegistro', () => {
+  for (const descricao of ['=1+1', '+1', '-1', '@SUM(1)', '  =1', '\ttexto', '\rtexto', '\ntexto', '＝1']) {
+    const registro = { ...transacao('1', 10, '2026-12-01'), descricao };
+    const csv = gerarCsvTransacoes([registro]);
+    assert.ok(csv.includes('"' + "'" + descricao + '"'), descricao);
+    assert.equal(registro.descricao, descricao);
+  }
 });

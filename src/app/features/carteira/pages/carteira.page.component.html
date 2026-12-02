@@ -1,123 +1,84 @@
-<section class="animate-fade-in space-y-8">
-  <div class="space-y-4">
-    <h2 class="text-xl font-bold text-white">Gerenciar Cartões</h2>
-    <div class="flex gap-4 overflow-x-auto pb-4 custom-scrollbar">
-      <app-botao
-        [tamanho]="TamanhoBotaoEnum.Medio"
-        [tipo]="TipoBotaoEnum.Secundario"
-        [classeExtra]="
-          'min-w-[280px] h-[170px] border-2 border-dashed border-slate-700 rounded-3xl flex flex-col items-center justify-center text-slate-500 hover:border-pink-500 hover:text-pink-500 transition group focus:outline-none'
-        "
-        [desabilitado]="salvando() || removendo()"
-        (aoClicar)="mostrarFormCartao.set(!mostrarFormCartao())"
-      >
-        <span class="text-4xl mb-2 group-hover:scale-110 transition font-light">+</span>
-        <span class="text-sm font-bold">Adicionar Cartão</span>
-      </app-botao>
-      @for (cartao of cartoes(); track cartao.id) {
-        <div
-          class="min-w-[280px] h-[170px] rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden shadow-2xl select-none transition hover:-translate-y-1"
-          [ngStyle]="{ background: 'linear-gradient(135deg, ' + cartao.cor + ', #0f172a)' }"
-        >
-          <div
-            class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-10 -mt-10 blur-3xl"
-          ></div>
-          <div class="flex justify-between items-start z-10">
-            <span class="text-white/80 font-mono text-xs tracking-widest">CREDIT CARD</span>
-            <div class="flex items-center gap-2">
-              <button
-                (click)="iniciarEdicaoCartao(cartao)"
-                class="text-white/50 hover:text-yellow-300 bg-black/20 rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                title="Editar"
-              >
-                ✎
-              </button>
-              <button
-                (click)="removerCartao(cartao.id)"
-                class="text-white/50 hover:text-white bg-black/20 rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                title="Excluir"
-              >
-                ✕
-              </button>
-            </div>
-          </div>
-          <div class="z-10">
-            <p class="text-white font-bold text-xl tracking-wider shadow-sm">{{ cartao.nome }}</p>
-            <p class="text-white/60 text-xs mt-2 font-mono tracking-widest">•••• •••• •••• 0000</p>
-          </div>
-          <div class="flex justify-between items-end z-10">
-            <div>
-              <p class="text-[9px] text-white/60 uppercase font-bold mb-0.5">Limite</p>
-              <p class="text-white font-mono text-sm font-bold">
-                {{ cartao.limite ? (cartao.limite | currency: 'BRL') : 'N/A' }}
-              </p>
-            </div>
-            <div
-              class="w-10 h-6 bg-white/20 rounded-md flex items-center justify-center overflow-hidden"
-            >
-              <div class="w-6 h-6 rounded-full bg-red-500/50 -ml-2"></div>
-              <div class="w-6 h-6 rounded-full bg-yellow-500/50 -ml-3"></div>
-            </div>
+<section class="space-y-6 animate-fade-in">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Carteira</h1>
+      <p class="mt-1 text-sm text-slate-400">Gerencie seus cartões e limites cadastrados.</p>
+    </div>
+    <app-botao [desabilitado]="salvando() || removendo()" (aoClicar)="abrirNovoCartao()">
+      Adicionar cartão
+    </app-botao>
+  </div>
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <article class="cash-panel">
+      <h2 class="text-sm text-slate-400">Cartões cadastrados</h2>
+      <p class="mt-2 text-2xl font-semibold tabular-nums">{{ cartoes().length }}</p>
+    </article>
+    <article class="cash-panel">
+      <h2 class="text-sm text-slate-400">Soma dos limites cadastrados</h2>
+      <p class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ limiteTotal() | currency: 'BRL' }}</p>
+      <p class="mt-2 text-xs text-slate-400">Não representa crédito disponível ou saldo da fatura.</p>
+    </article>
+  </div>
+
+  @if (mostrarFormCartao()) {
+    <div class="cash-panel animate-slide-down">
+      <h2 class="mb-4 text-lg font-semibold text-white">
+        {{ editandoId() ? 'Editar cartão' : 'Novo cartão' }}
+      </h2>
+      <form [formGroup]="cartaoForm" class="grid grid-cols-1 gap-4 sm:grid-cols-2" (ngSubmit)="salvarCartao()">
+        <app-campo-formulario rotulo="Nome" [nomeControle]="'nome'" [idInput]="'nome-cartao'" [obrigatorio]="true">
+          <input id="nome-cartao" type="text" formControlName="nome" placeholder="Ex.: Nubank"
+            class="w-full rounded-xl border border-slate-600 bg-slate-950 px-4 py-3 text-white" />
+        </app-campo-formulario>
+        <app-campo-formulario rotulo="Limite (R$)" [nomeControle]="'limite'" [idInput]="'limite-cartao'" [obrigatorio]="true">
+          <app-input-moeda id="limite-cartao" formControlName="limite"></app-input-moeda>
+        </app-campo-formulario>
+        <app-campo-formulario rotulo="Cor do cartão" [nomeControle]="'cor'" [idInput]="'cor-cartao'" [obrigatorio]="true">
+          <input id="cor-cartao" type="color" formControlName="cor"
+            class="h-12 w-20 cursor-pointer rounded-lg border border-slate-600 bg-slate-950 p-1" />
+        </app-campo-formulario>
+        <div class="flex flex-wrap items-end gap-2">
+          <app-botao tipoHtml="submit" [carregando]="salvando()" [desabilitado]="removendo()">
+            {{ editandoId() ? 'Salvar edição' : 'Salvar cartão' }}
+          </app-botao>
+          <app-botao [tipo]="TipoBotaoEnum.Secundario" [desabilitado]="salvando() || removendo()" (aoClicar)="cancelarEdicaoCartao()">
+            Cancelar
+          </app-botao>
+        </div>
+      </form>
+    </div>
+  }
+
+  <h2 class="text-lg font-semibold text-white">Meus cartões</h2>
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    @for (cartao of cartoes(); track cartao.id) {
+      <article class="cash-panel min-w-0 space-y-4">
+        <div class="flex items-center gap-3">
+          <span class="h-10 w-10 shrink-0 rounded-xl border border-white/20" [style.backgroundColor]="cartao.cor" aria-hidden="true"></span>
+          <div class="min-w-0">
+            <p class="text-xs text-slate-400">Cartão cadastrado</p>
+            <h3 class="break-words text-lg font-semibold text-white">{{ cartao.nome }}</h3>
           </div>
         </div>
-      }
-    </div>
-    @if (mostrarFormCartao()) {
-      <div
-        class="bg-slate-900 border border-slate-700 p-6 rounded-3xl animate-slide-down shadow-xl"
-      >
-        <h4 class="text-sm font-bold mb-4 text-slate-300">
-          {{ editandoId() ? 'Editar Cartão' : 'Novo Cartão' }}
-        </h4>
-        <form
-          [formGroup]="cartaoForm"
-          class="flex gap-3 flex-wrap md:flex-nowrap items-center"
-          (ngSubmit)="salvarCartao()"
-        >
-          <app-campo-formulario rotulo="Nome" [nomeControle]="'nome'" [obrigatorio]="true">
-            <input
-              type="text"
-              formControlName="nome"
-              placeholder="Nome (Ex: Nubank)"
-              class="flex-1 bg-slate-950 border border-slate-700 rounded-2xl px-4 py-3 text-white outline-none focus:border-purple-500 shadow-inner"
-            />
-          </app-campo-formulario>
-          <app-campo-formulario rotulo="Limite" [nomeControle]="'limite'" [obrigatorio]="true">
-            <app-input-moeda formControlName="limite"></app-input-moeda>
-          </app-campo-formulario>
-          <app-campo-formulario rotulo="Cor" [nomeControle]="'cor'" [obrigatorio]="true">
-            <div
-              class="relative w-12 h-12 rounded-full overflow-hidden border border-slate-600 cursor-pointer shadow-inner"
-            >
-              <input
-                type="color"
-                formControlName="cor"
-                class="absolute -top-2 -left-2 w-16 h-16 cursor-pointer border-none bg-transparent"
-                title="Cor do Cartão"
-              />
-            </div>
-          </app-campo-formulario>
-          <div class="flex items-center gap-2">
-            <app-botao
-              [tipo]="TipoBotaoEnum.Primario"
-              [tamanho]="TamanhoBotaoEnum.Medio"
-              tipoHtml="submit"
-              [carregando]="salvando()"
-              [desabilitado]="removendo()"
-              >{{ editandoId() ? 'Salvar Edição' : 'Salvar' }}</app-botao
-            >
-            @if (editandoId()) {
-              <app-botao
-                [tipo]="TipoBotaoEnum.Texto"
-                [tamanho]="TamanhoBotaoEnum.Medio"
-                [desabilitado]="salvando() || removendo()"
-                (aoClicar)="cancelarEdicaoCartao()"
-                [classeExtra]="'text-slate-400 hover:text-yellow-500'"
-                >Cancelar</app-botao
-              >
-            }
-          </div>
-        </form>
+        <div>
+          <p class="text-sm text-slate-400">Limite cadastrado</p>
+          <p class="break-words text-xl font-semibold tabular-nums">
+            {{ cartao.limite !== undefined && cartao.limite !== null ? (cartao.limite | currency: 'BRL') : 'Não informado' }}
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 border-t border-slate-700 pt-3">
+          <app-botao [tipo]="TipoBotaoEnum.Secundario" [desabilitado]="salvando() || removendo()" (aoClicar)="iniciarEdicaoCartao(cartao)">
+            Editar
+          </app-botao>
+          <app-botao [tipo]="TipoBotaoEnum.Perigo" [desabilitado]="salvando() || removendo()" (aoClicar)="removerCartao(cartao.id)">
+            Excluir
+          </app-botao>
+        </div>
+      </article>
+    } @empty {
+      <div class="cash-panel text-slate-400 sm:col-span-2 xl:col-span-3">
+        <h3 class="font-semibold text-white">Nenhum cartão cadastrado</h3>
+        <p class="mt-1 text-sm">Adicione um cartão para utilizá-lo nas suas transações.</p>
       </div>
     }
   </div>

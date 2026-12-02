@@ -1,4 +1,4 @@
-<section class="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
+<section class="cash-panel space-y-4">
   <div class="space-y-2">
     <h2 class="text-lg font-semibold text-white">Arquivo de backup vinculado</h2>
     <p class="text-sm leading-relaxed text-slate-300">
@@ -90,7 +90,7 @@
     }
   } @else {
     <p class="text-sm text-slate-300">
-      Seu navegador não oferece acesso direto a arquivos. Continue usando o download manual.
+      Seu navegador não oferece acesso direto a arquivos. Você ainda pode gerar e baixar backups manualmente.
     </p>
   }
 
@@ -105,7 +105,7 @@
   }
 </section>
 
-<section class="mt-6 space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
+<section class="mt-6 cash-panel space-y-4">
   <h2 class="text-lg font-semibold text-white">Histórico de backups</h2>
   <p class="text-sm text-slate-300">Últimas 20 operações. Download solicitado não confirma gravação.</p>
   @if (historico().length === 0) {

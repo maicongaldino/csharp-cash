@@ -17,9 +17,15 @@ import type { OpcoesGrafico } from '../../../../core/utils/graficos.util';
 @Component({
   selector: 'app-grafico-apex',
   standalone: true,
+  host: { class: 'block w-full min-w-0' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div #grafico class="w-full min-w-0" [attr.aria-label]="titulo" role="img"></div>
+    <div
+      #grafico
+      class="w-full min-w-0 [contain:inline-size]"
+      [attr.aria-label]="titulo"
+      role="img"
+    ></div>
     @if (erro()) {
       <p role="alert" class="text-sm text-red-300">Não foi possível exibir o gráfico.</p>
     }

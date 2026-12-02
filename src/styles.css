@@ -4,9 +4,16 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tema escuro personalizado: preto + roxo/rosa */
+/* Tokens semânticos do tema escuro C#ASH. */
 :root {
   --cor-preto: #0b1220;
+  --fundo-aplicacao: #0b1220;
+  --superficie: #111b2e;
+  --borda-superficie: #334155;
+  --acao-primaria: #7c3aed;
+  --foco: #c4b5fd;
+  --raio-painel: 16px;
+  --largura-conteudo: 112rem;
   --cor-preto-2: #0f172a;
   --cor-roxo: #8b5cf6; /* Tailwind purple-500 */
   --cor-rosa: #ec4899; /* Tailwind pink-500 */
@@ -19,7 +26,8 @@
 }
 body {
   margin: 0;
-  background: var(--cor-preto);
+  background: var(--fundo-aplicacao);
+  color: var(--texto);
   font-family:
     ui-sans-serif,
     system-ui,
@@ -34,13 +42,13 @@ body {
 
 /* Angular Material — ajustes visuais para tema escuro personalizado */
 .mat-mdc-raised-button {
-  --mat-button-filled-container-color: var(--cor-roxo);
+  --mat-button-filled-container-color: var(--acao-primaria);
   --mat-button-filled-label-text-color: #fff;
 }
 
 .mat-mdc-stroked-button {
   --mat-button-outlined-outline-color: rgba(139, 92, 246, 0.6);
-  --mat-button-outlined-label-text-color: var(--cor-roxo);
+  --mat-button-outlined-label-text-color: var(--foco);
   border-color: rgba(139, 92, 246, 0.3);
 }
 
@@ -108,4 +116,115 @@ body {
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: rgba(100, 116, 139, 0.6);
   border-radius: 9999px;
+}
+
+/* Estrutura compartilhada e navegação responsiva. */
+.cash-shell {
+  min-height: 100dvh;
+  background: var(--fundo-aplicacao);
+  color: var(--texto);
+}
+
+.cash-container {
+  width: 100%;
+  max-width: var(--largura-conteudo);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2rem);
+  min-width: 0;
+}
+
+.cash-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda-superficie);
+}
+
+.cash-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.cash-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  border-radius: 0.625rem;
+  color: var(--texto-secundario);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cash-nav a:hover {
+  background: #243047;
+  color: var(--texto);
+}
+
+.cash-nav a[aria-current='page'] {
+  background: var(--acao-primaria);
+  color: #fff;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 3px;
+}
+
+@media (min-width: 640px) {
+  .cash-nav {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .cash-nav {
+    width: auto;
+    grid-template-columns: repeat(6, auto);
+  }
+
+  .cash-nav a {
+    padding-inline: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-down {
+    animation: none;
+  }
+
+  .cash-nav a {
+    transition: none;
+  }
+}
+
+.cash-panel {
+  min-width: 0;
+  padding: clamp(0.875rem, 2vw, 1.5rem);
+  border: 1px solid var(--borda-superficie);
+  border-radius: var(--raio-painel);
+  background: var(--superficie);
+}
+
+.cash-pular {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 60;
+  padding: 0.75rem 1rem;
+  transform: translateY(-200%);
+  border-radius: 0.625rem;
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.cash-pular:focus {
+  transform: none;
 }

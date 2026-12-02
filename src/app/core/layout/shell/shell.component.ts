@@ -12,6 +12,12 @@ import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
 })
 export class ShellComponent {
   readonly toast: ServicoDeAvisos = inject(ServicoDeAvisos);
+  pularParaConteudo(evento: MouseEvent, conteudo: HTMLElement): void {
+    evento.preventDefault();
+    conteudo.focus();
+    conteudo.scrollIntoView({ block: 'start' });
+  }
+
   tabs = [
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'fixos', label: 'Fixos' },

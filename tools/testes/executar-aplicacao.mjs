@@ -19,8 +19,11 @@ const tipos = {
   '.css': 'text/css',
   '.json': 'application/json',
   '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
 };
 let offline = false;
+let manifestoAtualizado;
 const servidor = createServer(async (req, res) => {
   if (offline) {
     res.destroy();
@@ -38,7 +41,9 @@ const servidor = createServer(async (req, res) => {
       return;
     }
     const destino = extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
-    const bytes = await readFile(destino);
+    const bytes = destino === resolve(pasta, 'ngsw.json') && manifestoAtualizado
+      ? manifestoAtualizado
+      : await readFile(destino);
     res.writeHead(200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
     res.end(bytes);
   } catch {
@@ -170,6 +175,24 @@ try {
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
   const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
+  const manifestoPwa = await avaliar(primeiro, "(async () => { const link = document.querySelector('link[rel=manifest]'); const resposta = await fetch(link.href); if (!resposta.ok) throw new Error('Manifesto indisponível'); const manifesto = await resposta.json(); return { nome: manifesto.short_name, idioma: manifesto.lang, modo: manifesto.display, inicio: new URL(manifesto.start_url, link.href).pathname, escopo: new URL(manifesto.scope, link.href).pathname, icones: await Promise.all(manifesto.icons.map(async i => { const r = await fetch(new URL(i.src, link.href)); return { status: r.status, tipo: r.headers.get('content-type'), tamanho: (await r.arrayBuffer()).byteLength }; })) }; })()");
+  assert.equal(manifestoPwa.nome, 'C#ASH');
+  assert.equal(manifestoPwa.idioma, 'pt-BR');
+  assert.equal(manifestoPwa.modo, 'standalone');
+  assert.equal(manifestoPwa.inicio, base);
+  assert.equal(manifestoPwa.escopo, base);
+  assert.ok(manifestoPwa.icones.length >= 2 && manifestoPwa.icones.every(i => i.status === 200 && i.tipo === 'image/svg+xml' && i.tamanho > 0), 'Ícones PWA inválidos');
+  console.log('Manifesto PWA, escopo, URL inicial e ícones confirmados.');
+  for (const largura of [320, 390, 768, 1440, 2560]) {
+    await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+    await esperar(primeiro, "innerWidth === " + largura, 'Viewport não aplicado');
+    const medidas = await avaliar(primeiro, "(() => ({ largura: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, links: [...document.querySelectorAll('nav a')].map(a => ({ altura: a.getBoundingClientRect().height, esquerda: a.getBoundingClientRect().left, direita: a.getBoundingClientRect().right })), ativo: document.querySelector('nav a[aria-current=page]')?.textContent.trim() }))()");
+    assert.equal(medidas.links.length, 6);
+    assert.equal(medidas.ativo, 'Planejamento');
+    assert.ok(medidas.links.every(link => link.altura >= 44 && link.esquerda >= 0 && link.direita <= medidas.largura + 1), 'Navegação fora do viewport: ' + largura);
+    console.log('Navegação responsiva validada em ' + largura + ' px; largura do documento: ' + medidas.documento);
+  }
+  await primeiro('Emulation.clearDeviceMetricsOverride');
   await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '37'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
   await esperar(primeiro, confirmada, 'Configuração não confirmada pela interface');
   console.log('Gravação da configuração confirmada pela interface.');
@@ -511,6 +534,138 @@ try {
   assert.equal(await avaliar(segundo, "document.querySelectorAll('app-dashboard-page .apexcharts-svg').length"), 4);
   assert.equal(await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"), 0);
   console.log('Quatro gráficos reais renderizados offline.');
+  const abrirGasto = "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.textContent.trim() === 'Novo gasto')";
+  await segundo('Emulation.setDeviceMetricsOverride', { width: 390, height: 640, deviceScaleFactor: 1, mobile: false });
+  await esperar(segundo, 'innerWidth === 390', 'Viewport do Dashboard não aplicado');
+  await avaliar(segundo, abrirGasto + '.focus()');
+  await avaliar(segundo, abrirGasto + '.click()');
+  await esperar(segundo, "!!document.querySelector('app-novo-gasto-modal [role=dialog]')", 'Modal de gasto não abriu');
+  await esperar(segundo, "document.activeElement?.getAttribute('formControlName') === 'descricao'", 'Foco inicial do modal incorreto');
+  assert.ok(await avaliar(segundo, "(() => { const r = document.querySelector('app-novo-gasto-modal [role=dialog]').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()"), 'Modal excedeu a tela');
+  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await esperar(segundo, "!document.querySelector('app-novo-gasto-modal [role=dialog]')", 'Escape não fechou modal');
+  await esperar(segundo, abrirGasto + ' === document.activeElement', 'Foco não retornou ao botão');
+  await segundo('Emulation.clearDeviceMetricsOverride');
+  console.log('Modal de novo gasto: viewport pequeno, foco inicial, Escape e restauração de foco.');
+
+  // O salto de acessibilidade deve preservar a rota e mover o foco ao conteúdo.
+  await avaliar(segundo, "document.querySelector('.cash-pular').focus()");
+  const rotaAntesDoSalto = await avaliar(segundo, 'location.href');
+  await avaliar(segundo, "document.querySelector('.cash-pular').click()");
+  await esperar(segundo, "document.activeElement?.id === 'conteudo-principal'", 'Salto para conteúdo não moveu o foco');
+  assert.equal(await avaliar(segundo, 'location.href'), rotaAntesDoSalto, 'Salto alterou a rota');
+
+  // Calendário com foco restaurado e estado expandido, em largura reduzida.
+  await navegar('Transações');
+  await segundo('Emulation.setDeviceMetricsOverride', { width: 320, height: 900, deviceScaleFactor: 1, mobile: false });
+  const gatilhoData = "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]')";
+  await esperar(segundo, '!!' + gatilhoData, 'Gatilho de data indisponível');
+  await avaliar(segundo, gatilhoData + '.focus()');
+  await avaliar(segundo, gatilhoData + '.click()');
+  await esperar(segundo, gatilhoData + ".getAttribute('aria-expanded') === 'true'", 'Calendário não anunciou abertura');
+  const painelData = "document.querySelector('app-transacoes-page form app-input-data [role=group]')";
+  await esperar(segundo, '!!' + painelData, 'Painel do calendário indisponível');
+  assert.ok(await avaliar(segundo, "(() => { const r = " + painelData + ".getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth + 1; })()"), 'Calendário aberto excedeu largura');
+  await avaliar(segundo, painelData + ".querySelector('button').focus()");
+  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await esperar(segundo, gatilhoData + " === document.activeElement && " + gatilhoData + ".getAttribute('aria-expanded') === 'false'", 'Calendário não restaurou foco');
+  await segundo('Emulation.clearDeviceMetricsOverride');
+  console.log('Calendário: painel em 320px, estado expandido, Escape e retorno de foco.');
+
+  await navegar('Dashboard');
+  await esperar(segundo, "document.querySelector('app-objetivo-economia-card')?.innerText.includes('Defina um objetivo financeiro')", 'Estado sem objetivo incorreto');
+
+  // Simula somente o evento do navegador; não instala aplicativo no sistema.
+  await navegar('Configurações');
+  await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Instalar o C#ASH')", 'Orientação de instalação ausente');
+  await avaliar(segundo, `(() => {
+    const evento = new Event('beforeinstallprompt', { cancelable: true });
+    Object.defineProperties(evento, {
+      prompt: { value: async () => {} },
+      userChoice: { value: Promise.resolve({ outcome: 'dismissed' }) },
+    });
+    window.dispatchEvent(evento);
+    return evento.defaultPrevented;
+  })()`);
+  const botaoInstalar = "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Instalar aplicativo')";
+  await esperar(segundo, '!!(' + botaoInstalar + ')', 'Instalação disponível não exibida');
+  await avaliar(segundo, '(' + botaoInstalar + ').click()');
+  await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Instalação cancelada')", 'Cancelamento de instalação não comunicado');
+  assert.equal(await avaliar(segundo, '!!(' + botaoInstalar + ')'), false, 'Evento de instalação reutilizado');
+  await avaliar(segundo, "window.dispatchEvent(new Event('appinstalled'))");
+  await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Aplicação instalada ou aberta em modo aplicativo')", 'Estado de instalação não comunicado');
+  console.log('PWA: eventos simulados de oferta, cancelamento e confirmação.');
+
+  // Matriz de todas as rotas no navegador real, ainda offline.
+  const rotas = [
+    ['Dashboard', 'app-dashboard-page'],
+    ['Fixos', 'app-fixos-page'],
+    ['Transações', 'app-transacoes-page'],
+    ['Carteira', 'app-carteira-page'],
+    ['Planejamento', 'app-planejamento-page'],
+    ['Configurações', 'app-configuracoes-page'],
+  ];
+  for (const [rotulo, seletor] of rotas) {
+    await navegar(rotulo);
+    await esperar(segundo, '!!document.querySelector(' + JSON.stringify(seletor) + ')', 'Rota indisponível: ' + rotulo);
+    await esperar(segundo, "(() => { const marca = document.querySelector('app-header svg.cash-marca'); return !!marca && marca.querySelector('text')?.textContent.trim() === 'C#' && !!marca.querySelector('rect') && marca.getBoundingClientRect().width > 0; })()", 'Marca não renderizada offline: ' + rotulo);
+    for (const largura of [320, 390, 768, 1440, 2560, 3440]) {
+      await segundo('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+      await esperar(segundo, 'innerWidth === ' + largura, 'Viewport não aplicado');
+      await avaliar(segundo, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
+      await esperar(segundo, `(() => { const graficos = document.querySelectorAll('app-grafico-apex .apexcharts-canvas'); return Array.from(graficos).every(g => g.getBoundingClientRect().width <= g.parentElement.clientWidth + 2); })()`, 'Gráficos não ajustaram à largura: ' + rotulo + ' / ' + largura);
+      const medida = await avaliar(segundo, "(() => ({ viewport: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, ativo: document.querySelector('nav a[aria-current=page]')?.textContent.trim(), titulo: document.querySelector('main h1')?.textContent.trim(), logo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().width, alturaLogo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().height }))()");
+      assert.equal(medida.ativo, rotulo, 'Rota ativa incorreta');
+      assert.ok(medida.titulo, 'Título principal ausente: ' + rotulo);
+      assert.ok(medida.logo >= 36 && medida.alturaLogo >= 36, 'Marca não renderizada nas dimensões esperadas: ' + JSON.stringify(medida));
+      if (medida.documento > medida.viewport + 1) {
+        const excedentes = await avaliar(segundo, "Array.from(document.querySelectorAll('main *')).map(e => ({ tag: e.tagName, classe: String(e.getAttribute('class') || '').slice(0, 150), direita: Math.round(e.getBoundingClientRect().right), largura: Math.round(e.getBoundingClientRect().width) })).filter(e => e.direita > document.documentElement.clientWidth + 1).sort((a,b) => b.direita-a.direita).slice(0,15)");
+        console.error('Elementos excedentes: ' + JSON.stringify(excedentes));
+      }
+      assert.ok(medida.documento <= medida.viewport + 1, 'Overflow em ' + rotulo + ' / ' + largura + 'px: ' + JSON.stringify(medida));
+      console.log('UI_RESPONSIVA_OK: ' + rotulo + ' / ' + largura + 'px');
+    }
+  }
+  await segundo('Emulation.clearDeviceMetricsOverride');
+  console.log('Matriz responsiva: 36 combinações de rota e largura aprovadas.');
+
+  // Publica uma segunda versão do manifesto apenas no servidor descartável.
+  // Os recursos são os mesmos, mas o hash da versão muda com appData.
+  // Não modifica dist, não limpa caches e não usa dados reais.
+  const manifestoOriginal = JSON.parse(await readFile(resolve(pasta, 'ngsw.json'), 'utf8'));
+  manifestoAtualizado = Buffer.from(JSON.stringify({
+    ...manifestoOriginal,
+    timestamp: manifestoOriginal.timestamp + 1,
+    appData: { ...manifestoOriginal.appData, testeAtualizacao: 'segunda-versao' },
+  }));
+  offline = false;
+  await navegar('Transações');
+  await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[placeholder]')", 'Formulário indisponível antes da atualização');
+  const campoDescricao = "document.querySelector('app-transacoes-page form input[placeholder]')";
+  await avaliar(segundo, `(() => {
+    const campo = ${campoDescricao};
+    campo.value = 'Rascunho não enviado';
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  const documentoAntes = await avaliar(segundo, 'performance.timeOrigin');
+  // Protocolo do Angular SW: inicia verificação real sem expor APIs de teste na aplicação.
+  await avaliar(segundo, "navigator.serviceWorker.controller.postMessage({ action: 'CHECK_FOR_UPDATES', nonce: 987654321 })");
+  await esperar(segundo, "document.body.innerText.includes('Nova versão disponível')", 'Nova versão não anunciada');
+  assert.equal(await avaliar(segundo, 'performance.timeOrigin'), documentoAntes, 'Atualização recarregou a página');
+  assert.equal(await avaliar(segundo, campoDescricao + '.value'), 'Rascunho não enviado', 'Atualização perdeu o rascunho');
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Atualização perdeu transação persistida');
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Atualização alterou valor persistido');
+  await esperar(segundo, "!document.body.innerText.includes('Nova versão disponível')", 'Aviso não desapareceu após reload');
+  await verificarCache(segundo);
+  offline = true;
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Nova versão indisponível offline');
+  await navegar('Planejamento');
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Atualização perdeu configuração persistida');
+  console.log('PWA_ATUALIZACAO_OK: versão anunciada sem reload, rascunho intacto, recarga voluntária e dados preservados offline.');
+
 
 
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
