@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -65,4 +65,23 @@ test('rejeita escopo externo mesmo com o caminho correto', async (t) => {
   const pasta = await fixture(t);
   await writeFile(resolve(pasta, 'manifest.webmanifest'), JSON.stringify({ scope: 'https://externo.invalid/csharp-cash/', start_url: './' }));
   await assert.rejects(prepararPages(pasta), /Escopo ou início/);
+});
+
+test('rejeita link simbólico antes de gerar fallback', async (t) => {
+  const pasta = await fixture(t);
+  await symlink(resolve(pasta, 'index.html'), resolve(pasta, '404.html'));
+  await assert.rejects(prepararPages(pasta), /Link simbólico/);
+});
+
+test('rejeita arquivos auxiliares de banco SQLite', async (t) => {
+  const pasta = await fixture(t);
+  await writeFile(resolve(pasta, 'backup.db-wal'), 'fictício');
+  await assert.rejects(prepararPages(pasta), /Arquivo não permitido/);
+});
+
+test('inclui manifesto aninhado na verificação de integridade', async (t) => {
+  const pasta = await fixture(t);
+  await writeFile(resolve(pasta, 'assets/SHA256SUMS.txt'), 'fictício');
+  await prepararPages(pasta);
+  assert.match(await readFile(resolve(pasta, 'SHA256SUMS.txt'), 'utf8'), /  assets\/SHA256SUMS\.txt/);
 });
