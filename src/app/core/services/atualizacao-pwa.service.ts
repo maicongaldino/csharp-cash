@@ -22,7 +22,9 @@ export class AtualizacaoPwaService {
           this._disponivel.set(true);
           this._aviso.set('');
         } else if (evento.type === 'VERSION_INSTALLATION_FAILED') {
-          this._aviso.set('Não foi possível preparar a nova versão. Continue usando a versão atual.');
+          this._aviso.set(
+            'Não foi possível preparar a nova versão. Continue usando a versão atual.',
+          );
         }
       });
 
