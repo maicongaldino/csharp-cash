@@ -1,12 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { BackupService } from '../../../../core/services/backup.service';
+import { intervaloValido, type EventoBackup } from '../../../../core/backup/agendamento-backup';
 import type { DestinoAutorizado } from '../../../../core/backup/destino-de-backup';
 import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
 
 @Component({
   selector: 'app-destino-backup',
   standalone: true,
-  imports: [BotaoComponent],
+  imports: [BotaoComponent, DatePipe],
   templateUrl: './destino-backup.component.html',
 })
 export class DestinoBackupComponent {
@@ -14,7 +16,11 @@ export class DestinoBackupComponent {
   readonly disponivel = this.backup.destinoDisponivel;
   readonly destino = signal<DestinoAutorizado | null>(null);
   readonly permissao = signal<PermissionState>('prompt');
-  readonly ocupado = signal(false);
+  private readonly operando = signal(false);
+  readonly ocupado = computed(() => this.operando() || this.backup.ocupado());
+  readonly agendamento = this.backup.agendamento;
+  readonly historico = this.backup.historico;
+  readonly aviso = this.backup.aviso;
   readonly mensagem = signal('');
   readonly erro = signal('');
   readonly autorizado = computed(() => this.permissao() === 'granted');
@@ -51,7 +57,9 @@ export class DestinoBackupComponent {
     await this.executar(async () => {
       this.permissao.set(await this.backup.solicitarPermissao(destino));
       this.mensagem.set(
-        this.autorizado() ? 'Permissão concedida.' : 'Permissão não concedida. Nenhum arquivo alterado.',
+        this.autorizado()
+          ? 'Permissão concedida.'
+          : 'Permissão não concedida. Nenhum arquivo alterado.',
       );
     });
   }
@@ -61,7 +69,7 @@ export class DestinoBackupComponent {
     if (!destino) return;
 
     await this.executar(async () => {
-      const resultado = await this.backup.gravarNoDestino(destino);
+      const resultado = await this.backup.gravarNoDestino();
       if (resultado.estado === 'gravado') {
         this.mensagem.set(`Backup gravado e conferido: ${resultado.nome}.`);
         return;
@@ -85,8 +93,41 @@ export class DestinoBackupComponent {
     });
   }
 
+  async configurarFrequencia(valor: string): Promise<void> {
+    const intervalo = Number(valor);
+    if (!intervaloValido(intervalo)) return;
+
+    await this.executar(async () => {
+      await this.backup.configurarAgendamento(intervalo);
+      this.mensagem.set(
+        intervalo === 0 ? 'Backup automático desativado.' : 'Backup automático ativado.',
+      );
+    });
+  }
+
+  rotuloOrigem(origem: EventoBackup['origem']): string {
+    const rotulos: Record<EventoBackup['origem'], string> = {
+      manual: 'Manual',
+      automatico: 'Automático',
+      download: 'Download',
+    };
+    return rotulos[origem];
+  }
+
+  rotuloEstado(estado: EventoBackup['estado']): string {
+    const rotulos: Record<EventoBackup['estado'], string> = {
+      gravado: 'Gravado e conferido',
+      download_solicitado: 'Download solicitado',
+      sem_permissao: 'Sem permissão',
+      sem_destino: 'Sem destino',
+      falha: 'Falha na gravação',
+    };
+    return rotulos[estado];
+  }
+
   private async carregarDestino(): Promise<void> {
     await this.executar(async () => {
+      await this.backup.inicializar();
       this.destino.set(await this.backup.obterDestino());
       await this.atualizarPermissao();
     });
@@ -101,7 +142,7 @@ export class DestinoBackupComponent {
   /** Impede operações simultâneas e mantém mensagens de resultado acessíveis. */
   private async executar(operacao: () => Promise<void>): Promise<void> {
     if (this.ocupado()) return;
-    this.ocupado.set(true);
+    this.operando.set(true);
     this.mensagem.set('');
     this.erro.set('');
 
@@ -110,7 +151,7 @@ export class DestinoBackupComponent {
     } catch {
       this.erro.set('Não foi possível concluir a operação. Verifique o arquivo e tente novamente.');
     } finally {
-      this.ocupado.set(false);
+      this.operando.set(false);
     }
   }
 }

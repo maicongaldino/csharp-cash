@@ -5,6 +5,7 @@ import { ConfigService } from './config.service';
 import { TransacoesService } from './transacoes.service';
 import { FixosService } from './fixos.service';
 import { CarteiraService } from './carteira.service';
+import { BackupService } from './backup.service';
 
 @Injectable({ providedIn: 'root' })
 export class AppStateService {
@@ -22,6 +23,7 @@ export class AppStateService {
     private readonly fixos: FixosService,
     private readonly carteira: CarteiraService,
     private readonly sqlite: SqliteService,
+    private readonly backup: BackupService,
   ) {}
 
   async inicializar(): Promise<void> {
@@ -33,6 +35,7 @@ export class AppStateService {
       const dados = await this.sqlite.obterRepositories().dados.obter();
       this.aplicarDados(dados);
       this._pronto.set(true);
+      void this.backup.inicializar();
     } catch (erro) {
       this._mensagem.set(
         erro instanceof Error ? erro.message : 'Não foi possível carregar seus dados.',

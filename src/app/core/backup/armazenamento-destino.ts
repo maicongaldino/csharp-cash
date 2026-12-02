@@ -1,4 +1,10 @@
 import type { DestinoAutorizado } from './destino-de-backup';
+import {
+  eventoValido,
+  validarAgendamento,
+  type AgendamentoBackup,
+  type EventoBackup,
+} from './agendamento-backup';
 
 const NOME_BANCO = 'csharp-cash-preferencias-backup';
 const COLECAO = 'preferencias';
@@ -59,4 +65,23 @@ export async function obterDestino(): Promise<DestinoAutorizado | null> {
 /** Desvincula a referência sem excluir ou alterar o arquivo externo. */
 export async function removerDestino(): Promise<void> {
   await executar('readwrite', (colecao) => colecao.delete(CHAVE_DESTINO));
+}
+
+/** Preferências operacionais, sem registros financeiros ou snapshots. */
+export async function obterAgendamento(): Promise<AgendamentoBackup> {
+  const valor: unknown = await executar('readonly', (colecao) => colecao.get('agendamento'));
+  return validarAgendamento(valor);
+}
+
+export async function salvarAgendamento(agendamento: AgendamentoBackup): Promise<void> {
+  await executar('readwrite', (colecao) => colecao.put(agendamento, 'agendamento'));
+}
+
+export async function obterHistorico(): Promise<EventoBackup[]> {
+  const valor: unknown = await executar('readonly', (colecao) => colecao.get('historico'));
+  return Array.isArray(valor) ? valor.filter(eventoValido).slice(0, 20) : [];
+}
+
+export async function salvarHistorico(eventos: EventoBackup[]): Promise<void> {
+  await executar('readwrite', (colecao) => colecao.put(eventos.slice(0, 20), 'historico'));
 }

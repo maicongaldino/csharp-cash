@@ -5,6 +5,13 @@ import {
   type DestinoDeBackup,
 } from '../src/app/core/backup/gravacao-externa.js';
 
+import {
+  agendarBackup,
+  backupPendente,
+  validarAgendamento,
+  eventoValido,
+} from '../src/app/core/backup/agendamento-backup.js';
+
 const blob = new Blob([new Uint8Array(128).fill(42)]);
 
 function criarDestino(opcoes: {
@@ -94,4 +101,32 @@ test('gravarBackupExterno_QuandoSnapshotIncompleto_DeveRejeitar', async () => {
     gravarBackupExterno(destino, async () => ({ blob: new Blob(['incompleto']) })),
     /incompleto/,
   );
+});
+
+test('agendarBackup_QuandoIntervaloAtivo_DeveCalcularProximaExecucao', () => {
+  for (const intervalo of [1, 7, 30] as const) {
+    const agendamento = agendarBackup(intervalo, 1000);
+    assert.equal(agendamento.proximaExecucao, 1000 + intervalo * 86400000);
+    assert.equal(backupPendente(agendamento, 1000), false);
+    assert.equal(backupPendente(agendamento, 1000 + intervalo * 86400000), true);
+  }
+});
+
+test('agendarBackup_QuandoDesativado_NaoDeveExecutar', () => {
+  const agendamento = agendarBackup(0, 1000);
+  assert.equal(agendamento.proximaExecucao, null);
+  assert.equal(backupPendente(agendamento, Number.MAX_SAFE_INTEGER), false);
+});
+
+test('validarAgendamento_QuandoConfiguracaoInvalida_DeveDesativar', () => {
+  for (const valor of [undefined, null, {}, { intervaloDias: 2, proximaExecucao: 0 }, { intervaloDias: 1, proximaExecucao: NaN }]) {
+    assert.deepEqual(validarAgendamento(valor), agendarBackup(0, 0));
+  }
+  assert.deepEqual(validarAgendamento(agendarBackup(7, 1000)), agendarBackup(7, 1000));
+});
+
+test('eventoValido_QuandoDownloadSolicitado_DeveAceitarSemConfirmarGravacao', () => {
+  const evento = { dataIso: new Date(1000).toISOString(), origem: 'download', estado: 'download_solicitado' };
+  assert.equal(eventoValido(evento), true);
+  assert.equal(eventoValido({ ...evento, dataIso: 'inválida' }), false);
 });

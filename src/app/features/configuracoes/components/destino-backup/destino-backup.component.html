@@ -57,6 +57,37 @@
         </app-botao>
       }
     </div>
+
+    @if (destino()) {
+      <div class="space-y-3 border-t border-slate-700 pt-4">
+        <h3 class="font-semibold text-white">Backup automático</h3>
+        <p class="text-sm leading-relaxed text-slate-300">
+          A cópia substitui o arquivo vinculado no intervalo escolhido, somente enquanto o C#ASH
+          estiver aberto e visível. Em caso de falha, a automação será desativada.
+        </p>
+        <label for="frequencia-backup" class="block text-sm font-medium text-white">
+          Frequência
+        </label>
+        <select
+          id="frequencia-backup"
+          #frequencia
+          class="w-full rounded-xl border border-slate-600 bg-slate-950 px-3 py-3 text-sm text-white focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
+          [value]="agendamento().intervaloDias"
+          [disabled]="ocupado()"
+          (change)="configurarFrequencia(frequencia.value)"
+        >
+          <option value="0">Desativado</option>
+          <option value="1" [disabled]="!autorizado()">A cada 1 dia</option>
+          <option value="7" [disabled]="!autorizado()">A cada 7 dias</option>
+          <option value="30" [disabled]="!autorizado()">A cada 30 dias</option>
+        </select>
+        @if (agendamento().proximaExecucao; as proxima) {
+          <p class="text-sm text-slate-300">
+            Próxima execução prevista: {{ proxima | date: 'dd/MM/yyyy HH:mm' }}.
+          </p>
+        }
+      </div>
+    }
   } @else {
     <p class="text-sm text-slate-300">
       Seu navegador não oferece acesso direto a arquivos. Continue usando o download manual.
@@ -66,7 +97,36 @@
   <div role="status" aria-live="polite" class="break-words text-sm text-slate-200">
     {{ ocupado() ? 'Aguarde, operação em andamento...' : mensagem() }}
   </div>
+  @if (aviso()) {
+    <p role="alert" class="text-sm text-amber-200">{{ aviso() }}</p>
+  }
   @if (erro()) {
     <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
+  }
+</section>
+
+<section class="mt-6 space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
+  <h2 class="text-lg font-semibold text-white">Histórico de backups</h2>
+  <p class="text-sm text-slate-300">Últimas 20 operações. Download solicitado não confirma gravação.</p>
+  @if (historico().length === 0) {
+    <p class="text-sm text-slate-300">Nenhuma operação registrada.</p>
+  } @else {
+    <ul class="divide-y divide-slate-700">
+      @for (evento of historico(); track $index) {
+        <li class="flex flex-col gap-1 py-3 sm:flex-row sm:justify-between sm:gap-4">
+          <div class="min-w-0 space-y-1">
+            <p class="text-sm font-medium text-white">
+              {{ rotuloOrigem(evento.origem) }} — {{ rotuloEstado(evento.estado) }}
+            </p>
+            @if (evento.nome) {
+              <p class="break-all text-xs text-slate-300">{{ evento.nome }}</p>
+            }
+          </div>
+          <time class="shrink-0 text-xs text-slate-300" [attr.datetime]="evento.dataIso">
+            {{ evento.dataIso | date: 'dd/MM/yyyy HH:mm:ss' }}
+          </time>
+        </li>
+      }
+    </ul>
   }
 </section>

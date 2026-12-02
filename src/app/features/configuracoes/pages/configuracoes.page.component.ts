@@ -54,6 +54,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
     const arquivo = this.arquivo();
     if (!arquivo) return;
     this.mensagem.set(`Download solicitado: ${arquivo.nome}. Confira o arquivo nos downloads.`);
+    void this.backup.registrarDownloadSolicitado(arquivo.nome);
   }
 
   ngOnDestroy(): void {

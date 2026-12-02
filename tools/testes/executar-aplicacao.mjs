@@ -318,6 +318,43 @@ try {
   } finally {
     externo.close();
   }
+  // Agenda pela interface e torna o prazo vencido somente no perfil descartável.
+  await avaliar(segundo, `(() => {
+    const campo = document.querySelector('#frequencia-backup');
+    campo.value = '1';
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await esperarDestino('Backup automático ativado.');
+  await avaliar(segundo, `(async () => {
+    const banco = await new Promise((resolver, rejeitar) => {
+      const pedido = indexedDB.open('csharp-cash-preferencias-backup', 1);
+      pedido.onsuccess = () => resolver(pedido.result);
+      pedido.onerror = () => rejeitar(pedido.error);
+    });
+    try {
+      await new Promise((resolver, rejeitar) => {
+        const tx = banco.transaction('preferencias', 'readwrite');
+        tx.objectStore('preferencias').put({ intervaloDias: 1, proximaExecucao: Date.now() - 1000 }, 'agendamento');
+        tx.oncomplete = resolver;
+        tx.onabort = () => rejeitar(tx.error);
+      });
+    } finally {
+      banco.close();
+    }
+    return true;
+  })()`);
+  await segundo('Page.bringToFront');
+  await recarregar(segundo);
+  await esperarDestino('Automático — Gravado e conferido');
+  await esperarDestino('Próxima execução prevista:');
+  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular arquivo' && !b.disabled)", 'Operação automática não encerrou');
+  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '1');
+  await recarregar(segundo);
+  await esperarDestino('Automático — Gravado e conferido');
+  assert.equal(await avaliar(segundo, "Array.from(document.querySelectorAll('app-destino-backup li')).filter(li => li.innerText.includes('Automático — Gravado e conferido')).length"), 1, 'Backup automático duplicado.');
+  console.log('Agendamento vencido após reload, gravação automática única e histórico persistente aprovados.');
+  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular arquivo' && !b.disabled)", 'Destino indisponível');
   await clicarDestino('Desvincular arquivo');
   await esperarDestino('Destino desvinculado.');
   assert.ok(await avaliar(segundo, `(async () => {
