@@ -1,5 +1,6 @@
 import { aplicarMigrations, precisaBackupAntesDeMigrar } from './migrations/migrations';
 import { criarCopiaDeSeguranca } from './backup-seguranca';
+import { restaurarRegistros, validarArquivoSqlite, validarBancoRestauracao } from './restauracao';
 import type { LinhaSql, RequisicaoSqlite, RespostaSqlite, ValorSql } from './sqlite-protocol.model';
 
 interface BancoSqlite {
@@ -13,6 +14,9 @@ interface BancoSqlite {
 interface PoolSqlite {
   OpfsSAHPoolDb: new (nome: string) => BancoSqlite;
   exportFile(nome: string): Uint8Array;
+  importDb(nome: string, arquivo: ArrayBuffer): number;
+  unlink(nome: string): boolean;
+  reserveMinimumCapacity(minimo: number): Promise<number>;
 }
 
 interface ModuloSqlite {
@@ -72,6 +76,8 @@ async function inicializar(urlModulo: string): Promise<boolean> {
             directory: '.cash-sqlite',
             preserveOnInitFailure: true,
           });
+          await pool.reserveMinimumCapacity(8);
+          pool.unlink('/restauracao-temporaria.db');
           banco = new pool.OpfsSAHPoolDb(NOME_BANCO);
           const identificador = banco.selectValue('PRAGMA application_id');
           const versao = banco.selectValue('PRAGMA user_version');
@@ -130,6 +136,29 @@ function exportarBackup(conexao: BancoSqlite): ArrayBuffer {
   return arquivo;
 }
 
+/** Mantém validação, cópia de segurança e transação na mesma fila exclusiva. */
+async function restaurarBanco(conexao: BancoSqlite, arquivo: ArrayBuffer): Promise<string> {
+  if (!pool) throw new Error('O armazenamento do banco não está disponível.');
+  validarArquivoSqlite(arquivo);
+
+  const nomeTemporario = '/restauracao-temporaria.db';
+  let temporario: BancoSqlite | undefined;
+  try {
+    pool.importDb(nomeTemporario, arquivo);
+    temporario = new pool.OpfsSAHPoolDb(nomeTemporario);
+    validarBancoRestauracao(temporario, conexao);
+    const seguranca = await criarCopiaDeSeguranca(
+      await contexto.navigator.storage.getDirectory(),
+      exportarBackup(conexao),
+    );
+    restaurarRegistros(temporario, conexao);
+    return seguranca;
+  } finally {
+    temporario?.close();
+    pool.unlink(nomeTemporario);
+  }
+}
+
 async function processar(requisicao: RequisicaoSqlite): Promise<RespostaSqlite> {
   const { id } = requisicao;
 
@@ -159,6 +188,11 @@ async function processar(requisicao: RequisicaoSqlite): Promise<RespostaSqlite> 
           await contexto.navigator.storage.getDirectory(),
           exportarBackup(conexao),
         );
+        return { id, sucesso: true, linhas: [], copiaSeguranca };
+      }
+
+      if (requisicao.tipo === 'restaurar') {
+        const copiaSeguranca = await restaurarBanco(conexao, requisicao.arquivo);
         return { id, sucesso: true, linhas: [], copiaSeguranca };
       }
 

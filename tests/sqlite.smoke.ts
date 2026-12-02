@@ -154,6 +154,25 @@ async function executar(): Promise<void> {
     const dados = await new DadosFinanceirosRepository(concorrente).obter();
     exigir(dados.config.rendaMensal === 234.56, 'Hidratação da renda divergente.');
     exigir(dados.config.objetivoFinanceiro === 99.99, 'Hidratação do objetivo divergente.');
+    let rejeitouArquivo = false;
+    try {
+      await concorrente.restaurar(new ArrayBuffer(128));
+    } catch {
+      rejeitouArquivo = true;
+    }
+    exigir(rejeitouArquivo, 'Arquivo inválido foi aceito.');
+    exigir(
+      (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 23456,
+      'Restauração inválida alterou o ativo.',
+    );
+    const copiaAnterior = await concorrente.restaurar(arquivo.slice(0));
+    const anterior = await diretorio.getFileHandle(copiaAnterior);
+    exigir((await anterior.getFile()).size > 100, 'Restauração sem cópia anterior.');
+    exigir(
+      (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 12345,
+      'Restauração válida não recuperou os valores.',
+    );
+
     const copiaReaberta = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());
     exigir(bytes.every((byte, i) => byte === copiaReaberta[i]) && bytes.length === copiaReaberta.length, 'Cópia de segurança alterada após nova escrita e reabertura.');
   } finally {

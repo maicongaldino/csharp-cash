@@ -6,7 +6,7 @@ import { GastoFixoRepository } from '../../repositories/gasto-fixo.repository';
 import { TransacaoRepository } from '../../repositories/transacao.repository';
 import { DadosFinanceirosRepository } from '../../repositories/dados-financeiros.repository';
 
-type EstadoBanco = 'inativo' | 'inicializando' | 'pronto' | 'ocupado' | 'erro';
+type EstadoBanco = 'inativo' | 'inicializando' | 'pronto' | 'ocupado' | 'restaurando' | 'erro';
 
 @Injectable({ providedIn: 'root' })
 export class SqliteService implements OnDestroy {
@@ -58,6 +58,18 @@ export class SqliteService implements OnDestroy {
       throw new Error('O banco de dados ainda não está pronto.');
     }
     return this.cliente.criarBackupSeguranca();
+  }
+
+  async restaurar(arquivo: ArrayBuffer): Promise<string> {
+    if (!this.cliente || this._estado() !== 'pronto') {
+      throw new Error('O banco de dados ainda não está pronto.');
+    }
+    this._estado.set('restaurando');
+    try {
+      return await this.cliente.restaurar(arquivo);
+    } finally {
+      this._estado.set('pronto');
+    }
   }
 
   ngOnDestroy(): void {

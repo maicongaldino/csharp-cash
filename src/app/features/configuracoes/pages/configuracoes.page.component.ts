@@ -1,6 +1,7 @@
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
+import { AppStateService } from '../../../core/services/app-state.service';
 import { BackupService } from '../../../core/services/backup.service';
 import { DestinoBackupComponent } from '../components/destino-backup/destino-backup.component';
 
@@ -17,6 +18,13 @@ interface BackupPreparado {
 })
 export class ConfiguracoesPageComponent implements OnDestroy {
   private readonly backup = inject(BackupService);
+  private readonly estado = inject(AppStateService);
+  readonly backupOcupado = this.backup.ocupado;
+  readonly restaurando = signal(false);
+  readonly arquivoRestauracao = signal<File | null>(null);
+  readonly confirmaRestauracao = signal(false);
+  readonly erroRestauracao = signal('');
+  readonly mensagemRestauracao = signal('');
   private readonly sanitizer = inject(DomSanitizer);
   private urlBackup?: string;
   private destruido = false;
@@ -55,6 +63,38 @@ export class ConfiguracoesPageComponent implements OnDestroy {
     if (!arquivo) return;
     this.mensagem.set(`Download solicitado: ${arquivo.nome}. Confira o arquivo nos downloads.`);
     void this.backup.registrarDownloadSolicitado(arquivo.nome);
+  }
+
+  selecionarRestauracao(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    this.arquivoRestauracao.set(campo.files?.[0] ?? null);
+    this.confirmaRestauracao.set(false);
+    this.erroRestauracao.set('');
+    this.mensagemRestauracao.set('');
+  }
+
+  async restaurar(): Promise<void> {
+    const arquivo = this.arquivoRestauracao();
+    if (!arquivo || !this.confirmaRestauracao() || this.restaurando() || this.backupOcupado()) {
+      return;
+    }
+
+    this.restaurando.set(true);
+    this.erroRestauracao.set('');
+    this.mensagemRestauracao.set('');
+    this.liberarArquivo();
+    try {
+      const seguranca = await this.estado.restaurar(arquivo);
+      this.arquivoRestauracao.set(null);
+      this.confirmaRestauracao.set(false);
+      this.mensagemRestauracao.set(`Banco restaurado. Cópia de segurança: ${seguranca}.`);
+    } catch (erro) {
+      this.erroRestauracao.set(
+        erro instanceof Error ? erro.message : 'Não foi possível restaurar o banco.',
+      );
+    } finally {
+      this.restaurando.set(false);
+    }
   }
 
   ngOnDestroy(): void {

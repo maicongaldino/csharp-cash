@@ -80,6 +80,14 @@ export class SqliteClient {
     return resposta.copiaSeguranca;
   }
 
+  async restaurar(arquivo: ArrayBuffer): Promise<string> {
+    const resposta = await this.enviar({ tipo: 'restaurar', arquivo });
+    if (!resposta.copiaSeguranca) {
+      throw new Error('A restauração não retornou a confirmação esperada.');
+    }
+    return resposta.copiaSeguranca;
+  }
+
   async executar(comandos: ComandoSql[]): Promise<void> {
     await this.enviar({ tipo: 'executar', comandos });
   }
@@ -107,7 +115,8 @@ export class SqliteClient {
       this.pendentes.set(id, { resolver, rejeitar, timeout });
 
       try {
-        this.worker.postMessage({ ...operacao, id });
+        const transferiveis = operacao.tipo === 'restaurar' ? [operacao.arquivo] : [];
+        this.worker.postMessage({ ...operacao, id }, transferiveis);
       } catch {
         this.interromper('Não foi possível enviar a operação ao banco.');
       }

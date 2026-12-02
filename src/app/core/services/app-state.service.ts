@@ -6,6 +6,7 @@ import { TransacoesService } from './transacoes.service';
 import { FixosService } from './fixos.service';
 import { CarteiraService } from './carteira.service';
 import { BackupService } from './backup.service';
+import { LIMITE_ARQUIVO_RESTAURACAO } from '../persistence/sqlite/restauracao';
 
 @Injectable({ providedIn: 'root' })
 export class AppStateService {
@@ -42,6 +43,26 @@ export class AppStateService {
       );
     } finally {
       this._carregando.set(false);
+    }
+  }
+
+  async restaurar(arquivo: File): Promise<string> {
+    if (!this.pronto() || this.backup.ocupado()) {
+      throw new Error('Aguarde a operação atual antes de restaurar.');
+    }
+    if (arquivo.size > LIMITE_ARQUIVO_RESTAURACAO || arquivo.size < 100) {
+      throw new Error('Selecione um banco SQLite válido de até 32 MiB.');
+    }
+    const bytes = await arquivo.arrayBuffer();
+    const seguranca = await this.sqlite.restaurar(bytes);
+    try {
+      const dados = await this.sqlite.obterRepositories().dados.obter();
+      this.aplicarDados(dados);
+      return seguranca;
+    } catch {
+      this._pronto.set(false);
+      this._mensagem.set('Banco restaurado. Recarregue a aplicação para consultar os dados.');
+      throw new Error(this._mensagem());
     }
   }
 
