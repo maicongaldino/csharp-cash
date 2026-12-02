@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { Cartao } from '../../shared/models/cartao.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
@@ -12,6 +12,9 @@ export class CarteiraService {
   private readonly _cartoes = signal<Cartao[]>([]);
 
   readonly cartoes = this._cartoes.asReadonly();
+  private readonly nomesPorId = computed(
+    () => new Map(this._cartoes().map((cartao) => [cartao.id, cartao.nome])),
+  );
 
   adicionar(cartao: Omit<Cartao, 'id'>): Promise<void> {
     return this.executar(async () => {
@@ -35,8 +38,7 @@ export class CarteiraService {
   getNomeMetodo(metodo: string): string {
     if (metodo === 'DINHEIRO') return 'Dinheiro';
     if (metodo === 'PIX') return 'PIX';
-    const c = this._cartoes().find((x) => x.id === metodo);
-    return c ? c.nome : 'Cartão';
+    return this.nomesPorId().get(metodo) ?? 'Cartão';
   }
 
   set(lista: Cartao[]) {

@@ -47,12 +47,17 @@ export class FixosService {
   }
 
   comStatus(transacoesMes: Transacao[], anoMes: string): GastoFixoStatus[] {
-    const pagosPorId = new Set(
-      transacoesMes.filter((t) => t.origemFixoId).map((t) => t.origemFixoId as string),
-    );
-    return this._fixos()
-      .filter((f) => this.isAtivoNoMes(f, anoMes))
-      .map((f) => ({ ...f, pagoEsteMes: pagosPorId.has(f.id) }));
+    const pagosPorId = new Set<string>();
+    for (const transacao of transacoesMes) {
+      if (transacao.origemFixoId) pagosPorId.add(transacao.origemFixoId);
+    }
+    const resultado: GastoFixoStatus[] = [];
+    for (const fixo of this._fixos()) {
+      if (this.isAtivoNoMes(fixo, anoMes)) {
+        resultado.push({ ...fixo, pagoEsteMes: pagosPorId.has(fixo.id) });
+      }
+    }
+    return resultado;
   }
 
   set(lista: GastoFixo[]) {

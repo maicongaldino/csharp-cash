@@ -108,3 +108,12 @@ test('prepararAlteracaoConfiguracao_QuandoEventosRepetidos_DeveReduzirGravacoes'
   assert.equal(gravacoes, 2);
   assert.equal(atual.metaEconomiaPorcentagem, 30);
 });
+
+test('montarGraficoBarras_QuandoValoresInferioresAUmReal_DevePreservarEscalaMinima', () => {
+  const dados = [transacao('1', 0.25, '2024-02-01'), transacao('2', 0.5, '2024-02-02')];
+  const analytics = new ServicoDeAnalytics();
+  const diario = analytics.montarGraficoBarras(dados, false, '2024-02');
+  assert.equal(diario[0]?.altura, 25);
+  assert.equal(diario[1]?.altura, 50);
+  assert.equal(analytics.montarGraficoBarras(dados, true, '')[0]?.altura, 75);
+});
