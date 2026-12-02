@@ -45,8 +45,7 @@ export class BotaoComponent implements ConfigBotao {
           : 'px-4 py-2 text-sm';
 
     const tiposMap: Record<string, string> = {
-      primario:
-        'bg-purple-700 hover:bg-purple-800 text-white font-semibold',
+      primario: 'bg-purple-700 hover:bg-purple-800 text-white font-semibold',
       secundario: 'border border-purple-500/40 text-purple-300 hover:bg-purple-500/10',
       perigo: 'bg-red-700 hover:bg-red-800 text-white',
       texto: 'text-purple-300 hover:text-purple-200 bg-transparent',
