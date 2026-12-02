@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/data.util.js';
 import { ServicoDeAnalytics } from '../src/app/core/services/servico-de-analytics.service.js';
+import { paraCentavos, paraReais, somarValores, normalizarValor } from '../src/app/core/repositories/conversao-monetaria.js';
 import type { Transacao } from '../src/app/shared/models/transacao.model.js';
 
 const transacao = (id: string, valor: number, data: string, categoria = 'Casa', tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
@@ -39,4 +40,29 @@ test('gastosPorCategoria_QuandoCategoriasRepetidas_DeveSomarOrdenarELimitar', ()
 });
 test('gastosPorCategoria_QuandoVazio_DeveRetornarVazio', () => {
   assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria([]), []);
+});
+
+test('paraCentavos_QuandoMeioCentavo_DeveArredondarDecimalmente', () => {
+  assert.equal(paraCentavos(1.005), 101);
+  assert.equal(paraCentavos(2.675), 268);
+  assert.equal(paraCentavos(0.1 + 0.2), 30);
+  assert.equal(paraCentavos(1e-7), 0);
+  assert.equal(normalizarValor(42.999), 43);
+});
+test('paraCentavos_QuandoValorInvalido_DeveRejeitar', () => {
+  for (const valor of [-1, NaN, Infinity, 1e100]) assert.throws(() => paraCentavos(valor));
+  for (const centavos of [0, 1, 101, 1234567890123]) assert.equal(paraCentavos(paraReais(centavos)), centavos);
+});
+test('somarValores_QuandoDecimais_DeveSomarEmCentavos', () => {
+  assert.equal(somarValores([0.1, 0.2]), 0.3);
+  assert.equal(somarValores([0.1, 0.2, -0.5]), -0.2);
+  assert.throws(() => somarValores([Number.MAX_SAFE_INTEGER / 100, Number.MAX_SAFE_INTEGER / 100]));
+});
+test('saldoAcumuladoMensal_QuandoVariosDias_DeveAcumularPorDataCompleta', () => {
+  const dados = [transacao('1', 0.1, '2024-01-03'), transacao('2', 0.2, '2024-02-03'), transacao('3', 0.5, '2024-02-04', 'Casa', 'receita')];
+  assert.deepEqual(new ServicoDeAnalytics().saldoAcumuladoMensal(dados), [{ label: '03/01', valor: -0.1 }, { label: '03/02', valor: -0.3 }, { label: '04/02', valor: 0.2 }]);
+});
+test('gastosPorCategoria_QuandoReceita_DeveConsiderarSomenteDespesas', () => {
+  const dados = [transacao('1', 0.1, '2024-01-01'), transacao('2', 0.2, '2024-01-02'), transacao('3', 50, '2024-01-02', 'Casa', 'receita')];
+  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria(dados), [{ label: 'Casa', valor: 0.3 }]);
 });

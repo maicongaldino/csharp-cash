@@ -104,12 +104,7 @@ export class GraficoSaldoAcumuladoApexComponent implements OnChanges, AfterViewI
   ngOnChanges(): void {
     const dados = this.analytics.saldoAcumuladoMensal(this.transacoes);
     const categorias = dados.map((d) => d.label);
-    const cumul: number[] = [];
-    let s = 0;
-    for (const d of dados) {
-      s += d.valor;
-      cumul.push(s);
-    }
+    const cumul = dados.map((d) => d.valor);
     this.categoriasPendentes = categorias;
     this.cumulPendentes = cumul;
     if (!this.chartRef) return;

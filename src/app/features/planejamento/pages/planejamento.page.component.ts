@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
@@ -19,7 +20,7 @@ export class PlanejamentoPageComponent {
   readonly planejamentoForm = criarFormularioPlanejamento(this.fb, this.config.config());
 
   constructor() {
-    this.planejamentoForm.valueChanges.subscribe((v) => {
+    this.planejamentoForm.valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => {
       if (this.planejamentoForm.invalid) return;
       void this.config.atualizar(v).catch(() => {
         this.toast.erro('Não foi possível salvar o planejamento.');
