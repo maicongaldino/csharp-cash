@@ -165,6 +165,11 @@ export class InputDataComponent implements ControlValueAccessor {
     this.gatilho?.nativeElement.focus();
   }
 
+  diaSelecionadoNoMes(): boolean {
+    const selecionada = this.parseData(this.valor);
+    return selecionada?.getFullYear() === this.ano && selecionada.getMonth() === this.mes;
+  }
+
   diasDoMes(): (number | null)[] {
     const inicioDoMes = new Date(this.ano, this.mes, 1);
     const fimDoMes = new Date(this.ano, this.mes + 1, 0);

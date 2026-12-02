@@ -552,6 +552,26 @@ try {
   await esperar(segundo, "document.activeElement?.id === 'conteudo-principal'", 'Salto para conteúdo não moveu o foco');
   assert.equal(await avaliar(segundo, 'location.href'), rotaAntesDoSalto, 'Salto alterou a rota');
 
+  // Calendário com foco restaurado e estado expandido, em largura reduzida.
+  await navegar('Transações');
+  await segundo('Emulation.setDeviceMetricsOverride', { width: 320, height: 900, deviceScaleFactor: 1, mobile: false });
+  const gatilhoData = "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]')";
+  await esperar(segundo, '!!' + gatilhoData, 'Gatilho de data indisponível');
+  await avaliar(segundo, gatilhoData + '.focus()');
+  await avaliar(segundo, gatilhoData + '.click()');
+  await esperar(segundo, gatilhoData + ".getAttribute('aria-expanded') === 'true'", 'Calendário não anunciou abertura');
+  const painelData = "document.querySelector('app-transacoes-page form app-input-data [role=group]')";
+  await esperar(segundo, '!!' + painelData, 'Painel do calendário indisponível');
+  assert.ok(await avaliar(segundo, "(() => { const r = " + painelData + ".getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth + 1; })()"), 'Calendário aberto excedeu largura');
+  await avaliar(segundo, painelData + ".querySelector('button').focus()");
+  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await esperar(segundo, gatilhoData + " === document.activeElement && " + gatilhoData + ".getAttribute('aria-expanded') === 'false'", 'Calendário não restaurou foco');
+  await segundo('Emulation.clearDeviceMetricsOverride');
+  console.log('Calendário: painel em 320px, estado expandido, Escape e retorno de foco.');
+
+  await navegar('Dashboard');
+  await esperar(segundo, "document.querySelector('app-objetivo-economia-card')?.innerText.includes('Defina um objetivo financeiro')", 'Estado sem objetivo incorreto');
+
   // Matriz de todas as rotas no navegador real, ainda offline.
   const rotas = [
     ['Dashboard', 'app-dashboard-page'],
