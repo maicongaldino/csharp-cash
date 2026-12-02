@@ -14,9 +14,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   imports: [GraficoApexComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="cash-panel h-full min-h-[320px] min-w-0"
-    >
+    <div class="cash-panel h-full min-h-[320px] min-w-0">
       <h3 class="text-lg font-bold mb-4 text-white">{{ titulo }}</h3>
       <app-grafico-apex [opcoes]="opcoes" [titulo]="titulo" />
     </div>

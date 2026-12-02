@@ -15,9 +15,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   imports: [GraficoApexComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="cash-panel h-full min-h-[320px] min-w-0"
-    >
+    <div class="cash-panel h-full min-h-[320px] min-w-0">
       <h3 class="text-lg font-bold mb-1 text-white">{{ titulo }}</h3>
       @if (valorReferencia) {
         <p class="mb-3 text-xs text-slate-400">Linha pontilhada indica renda mensal</p>

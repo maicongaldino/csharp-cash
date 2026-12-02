@@ -521,6 +521,19 @@ try {
   assert.equal(await avaliar(segundo, "document.querySelectorAll('app-dashboard-page .apexcharts-svg').length"), 4);
   assert.equal(await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"), 0);
   console.log('Quatro gráficos reais renderizados offline.');
+  const abrirGasto = "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.textContent.trim() === 'Novo gasto')";
+  await segundo('Emulation.setDeviceMetricsOverride', { width: 390, height: 640, deviceScaleFactor: 1, mobile: false });
+  await esperar(segundo, 'innerWidth === 390', 'Viewport do Dashboard não aplicado');
+  await avaliar(segundo, abrirGasto + '.focus()');
+  await avaliar(segundo, abrirGasto + '.click()');
+  await esperar(segundo, "!!document.querySelector('app-novo-gasto-modal [role=dialog]')", 'Modal de gasto não abriu');
+  await esperar(segundo, "document.activeElement?.getAttribute('formControlName') === 'descricao'", 'Foco inicial do modal incorreto');
+  assert.ok(await avaliar(segundo, "(() => { const r = document.querySelector('app-novo-gasto-modal [role=dialog]').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()"), 'Modal excedeu a tela');
+  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await esperar(segundo, "!document.querySelector('app-novo-gasto-modal [role=dialog]')", 'Escape não fechou modal');
+  await esperar(segundo, abrirGasto + ' === document.activeElement', 'Foco não retornou ao botão');
+  await segundo('Emulation.clearDeviceMetricsOverride');
+  console.log('Modal de novo gasto: viewport pequeno, foco inicial, Escape e restauração de foco.');
 
 
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);

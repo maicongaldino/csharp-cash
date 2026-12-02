@@ -1,17 +1,25 @@
 @if (open) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center">
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
     <div
       class="absolute inset-0 bg-black/60"
       role="button"
-      tabindex="0"
+      aria-label="Fechar novo gasto"
+      tabindex="-1"
       (click)="fechar()"
       (keyup.enter)="fechar()"
     ></div>
     <div
-      class="relative bg-slate-900 border border-white/10 rounded-3xl p-6 w-full max-w-md shadow-2xl"
+      class="cash-panel relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto shadow-2xl"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-novo-gasto"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (keydown.escape)="fechar()"
       [formGroup]="form"
     >
-      <h3 class="text-lg font-bold mb-4 text-white">Novo Gasto</h3>
+      <h3 id="titulo-novo-gasto" class="mb-1 text-xl font-semibold text-white">Novo gasto</h3>
+      <p class="mb-4 text-sm text-slate-400">Registre uma despesa no seu histórico financeiro.</p>
       <div class="space-y-3">
         <app-campo-formulario
           rotulo="Descrição"
@@ -21,6 +29,7 @@
         >
           <input
             [id]="idDescricao"
+            cdkFocusInitial
             type="text"
             formControlName="descricao"
             class="w-full bg-slate-800 border border-slate-700 rounded-2xl px-4 py-2 text-sm text-white outline-none"
@@ -69,11 +78,12 @@
           ></app-pagamento-select>
         </app-campo-formulario>
       </div>
-      <div class="flex justify-end gap-2 mt-5">
+      <div class="mt-5 grid grid-cols-2 gap-3">
         <app-botao
           [tamanho]="TamanhoBotaoEnum.Pequeno"
           [tipo]="TipoBotaoEnum.Secundario"
           [desabilitado]="salvando"
+          [cheio]="true"
           (aoClicar)="fechar()"
           >Cancelar</app-botao
         >
@@ -81,6 +91,7 @@
           [tamanho]="TamanhoBotaoEnum.Pequeno"
           [tipo]="TipoBotaoEnum.Primario"
           [carregando]="salvando"
+          [cheio]="true"
           (aoClicar)="salvar()"
           >Salvar</app-botao
         >
