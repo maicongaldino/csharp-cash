@@ -16,6 +16,7 @@ import { BotaoComponent } from '../../../design-system/components/botao/botao.co
 import { criarFormularioTransacao } from '../forms/transacoes.form';
 import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/enums.model';
 import { Transacao } from '../../../shared/models/transacao.model';
+import { gerarCsvTransacoes } from '../utils/exportacao-csv.util';
 
 @Component({
   selector: 'app-transacoes-page',
@@ -110,9 +111,21 @@ export class TransacoesPageComponent {
 
   async removerTransacao(id: string): Promise<void> {
     if (this.removendo() || this.salvando()) return;
+    if (!window.confirm('Excluir esta transação? Esta ação não pode ser desfeita.')) return;
     this.removendo.set(true);
     try {
       await this.transacoes.remover(id);
+      if (this.editandoId() === id) {
+        this.editandoId.set(null);
+        this.transacaoForm.reset({
+          descricao: '',
+          valor: null,
+          data: obterDataLocalISO(),
+          categoria: 'Outros',
+          metodoPagamento: 'DINHEIRO',
+        });
+      }
+      this.toast.sucesso('Transação excluída.');
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
     } finally {
@@ -152,22 +165,8 @@ export class TransacoesPageComponent {
     });
   }
   exportarCSV() {
-    const linhas = [
-      'id,descricao,valor,data,tipo,categoria,metodoPagamento,origemFixoId',
-      ...this.transacoesFiltradas().map((t) =>
-        [
-          t.id,
-          JSON.stringify(t.descricao),
-          t.valor.toFixed(2),
-          t.data,
-          t.tipo,
-          JSON.stringify(t.categoria),
-          JSON.stringify(t.metodoPagamento),
-          t.origemFixoId ?? '',
-        ].join(','),
-      ),
-    ];
-    const blob = new Blob([linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const csv = gerarCsvTransacoes(this.transacoesFiltradas());
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
