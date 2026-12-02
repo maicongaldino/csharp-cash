@@ -92,11 +92,9 @@ for (const etapa of etapas.filter(({ major }) => major > majorInicial)) {
   );
   const manifesto = lerJson('package.json');
   const lockAnterior = lerJson('package-lock.json');
-  const core = versaoEstavel('@angular/core', etapa.major === 22 ? '~22.2.0' : etapa.major);
-  // Angular CLI 22.3.0 tem conflito transitivo OXC/EMNAPI (ERESOLVE).
-  // Usar a linha estável 22.2 enquanto a correção upstream não é validada.
-  const cli = versaoEstavel('@angular/cli', etapa.major === 22 ? '~22.2.0' : etapa.major);
-  const material = versaoEstavel('@angular/material', etapa.major === 22 ? '~22.2.0' : etapa.major);
+  const core = versaoEstavel('@angular/core', etapa.major);
+  const cli = versaoEstavel('@angular/cli', etapa.major);
+  const material = versaoEstavel('@angular/material', etapa.major);
   for (const pacote of Object.keys(manifesto.dependencies)) {
     if (!pacote.startsWith('@angular/')) continue;
     manifesto.dependencies[pacote] =
@@ -132,6 +130,15 @@ for (const etapa of etapas.filter(({ major }) => major > majorInicial)) {
   }
   // Não há uso direto de webpack-dev-server: o builder mantém sua própria dependência.
   delete manifesto.devDependencies['webpack-dev-server'];
+  // Workaround temporário recomendado pela equipe Angular CLI em #34798.
+  // Restringir apenas o binding WASI do OXC; manter validação estrita dos peers.
+  if (etapa.major === 22) {
+    manifesto.overrides ??= {};
+    manifesto.overrides['@oxc-parser/binding-wasm32-wasi'] = {
+      ...manifesto.overrides['@oxc-parser/binding-wasm32-wasi'],
+      '@napi-rs/wasm-runtime': '1.2.5',
+    };
+  }
   writeFileSync('package.json', JSON.stringify(manifesto, null, 2) + '\n');
   console.log(JSON.stringify({ core, cli, material, typescript: manifesto.devDependencies.typescript }));
   // A árvore anterior contém peers da versão anterior. Gerar lock novo no runner
