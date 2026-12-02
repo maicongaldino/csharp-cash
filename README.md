@@ -1,224 +1,127 @@
-# C#ASH — Controle Financeiro Pessoal em Angular
+# C#ASH
 
-Aplicativo web simples e direto para organizar finanças pessoais: registra transações, gerencia gastos fixos, cartões e metas de economia. Feito com Angular 18 (standalone + Signals) e Tailwind CSS.
+Controle financeiro pessoal que funciona diretamente no navegador, sem servidor de aplicação ou conta obrigatória.
 
-## Stack
-
-- Angular 18 (standalone components, Angular Signals)
-- TypeScript 5
-- Tailwind CSS + PostCSS
-- SQLite WASM + OPFS (banco local, sem backend)
-- PWA com Service Worker
-
-## Como rodar
-
-1. Instalar dependências:
-   ```bash
-   npm ci
-   ```
-2. Ambiente de desenvolvimento:
-   ```bash
-   npm start
-   ```
-   Acessar em `http://localhost:4300/`.
-3. Build de produção:
-   ```bash
-   npm run build
-   ```
-4. Preview com otimizações:
-   ```bash
-   npm run preview
-   ```
-5. Verificações:
-   ```bash
-   npm run typecheck
-   npm run lint
-   ```
-
-## Scripts relevantes
-
-- `start` / `serve`: servidor de desenvolvimento Angular
-- `build`: build para `dist/csharp-cash`
-- `preview`: serve com `production` configuration
-- `serve:hmr` / `start:hmr`: servidor com Hot Module Replacement (HMR)
-- `typecheck`: checagem de tipos (sem emissão)
-- `lint`: ESLint configurado com `angular-eslint` e regra do Prettier
-- `format`: formata todo o projeto com Prettier
-- `format:check`: verifica se o código está formatado pelo Prettier
-
-## Padrão de Forms
-
-- Componentes:
-  - `app-form-field`: wrapper com `label`, `hint` e exibição automática de erros
-  - `app-error-message`: mensagem de erro centralizada e personalizável
-  - `app-currency-input`: input de moeda `pt-BR` com máscara (CVA)
-  - `app-month-input`: input de mês com UI padronizada (CVA)
-  - `app-categoria-select` / `app-pagamento-select`: selects integrados a Reactive Forms (CVA)
-- Builders (`shared/forms/builders.ts`):
-  - `buildNovoGastoForm(fb)`
-  - `buildFixosForm(fb)`
-  - `buildCartaoForm(fb)`
-  - `createCategoriaAsyncValidator(categorias)`
-- Telas padronizadas:
-  - Dashboard (modal de novo gasto com wrappers e currency)
-  - Fixos (form reativo com currency, selects e month-filter)
-  - Carteira (form reativo com currency e color picker)
-
-### Exemplo de uso
-
-```html
-<form [formGroup]="form">
-  <app-form-field label="Valor" [controlName]="'valor'" [required]="true">
-    <app-currency-input formControlName="valor"></app-currency-input>
-  </app-form-field>
-  <app-form-field label="Categoria" [controlName]="'categoria'" [required]="true">
-    <app-categoria-select formControlName="categoria"></app-categoria-select>
-  </app-form-field>
-  <app-form-field label="Pagamento" [controlName]="'metodoPagamento'" [required]="true">
-    <app-pagamento-select formControlName="metodoPagamento"></app-pagamento-select>
-  </app-form-field>
-</form>
-```
-
-## Mensagens de Erro personalizáveis
-
-- `app-error-message` aceita `@Input() messages` para customização por tela:
-
-```html
-<app-error-message
-  [control]="form.get('valor')"
-  [messages]="{ required: 'Informe o valor', min: 'Valor mínimo é 0,01' }"
-></app-error-message>
-```
-
-## Filtro de Mês rápido
-
-- `app-month-input` padroniza o input de mês; botões rápidos (mês atual/anterior/próximo) serão adicionados.
-- Exemplo:
-
-```html
-<app-month-input [ngModel]="mesAtual" (ngModelChange)="mesAtual = $event"></app-month-input>
-```
-
-## Estrutura
-
-```
-src/
- ├─ app/
- │   ├─ core/
- │   │   ├─ layout/ (Header + Shell)
- │   │   └─ services/ (estado, persistência, carteiras, fixos, transações, config)
- │   ├─ features/
- │   │   ├─ dashboard/ (resumo, gráfico, top categorias)
- │   │   ├─ fixos/ (cadastro e pagamento de gastos fixos)
- │   │   ├─ transacoes/ (lançamentos e histórico)
- │   │   ├─ carteira/ (cartões e limites)
- │   │   └─ planejamento/ (renda, meta %, objetivo)
- │   └─ shared/ (models e utils)
- ├─ assets/
- ├─ index.html
- ├─ main.ts
- └─ styles.css (Tailwind + utilitários)
-```
-
-## Conceitos principais
-
-- Estado global com Signals em `AppStateService` (`src/app/core/services/app-state.service.ts`) consolidando `transacoes`, `fixos`, `cartoes` e `config`.
-- Persistência local via Repositories, Worker e SQLite WASM/OPFS; Signals atualizados após confirmação da gravação.
-- Layout com `ShellComponent` e navegação por abas.
-- Tailwind configurado via `postcss.config.cjs` e `tailwind.config.cjs`.
+O C#ASH é um projeto de portfólio frontend que combina organização financeira, persistência local e uma experiência instalável como PWA. O objetivo é manter os dados sob controle do usuário, inclusive quando não há conexão com a internet.
 
 ## Funcionalidades
 
-- Dashboard: resumo financeiro, barras por dia/mês, top categorias.
-- Fixos: cadastro, edição, remoção e pagamento que gera transação do mês.
-- Transações: lançamento avulso, edição, filtro por mês e exclusão.
-- Carteira: cadastro, edição e remoção de cartões (nome, limite, cor).
-- Planejamento: renda, meta de economia (%), total guardado e objetivo.
+- **Dashboard:** visão financeira, gráficos e acompanhamento de objetivos.
+- **Transações:** cadastro, edição, filtros e exportação CSV.
+- **Gastos fixos:** organização de despesas recorrentes e registro de pagamentos.
+- **Carteira:** gerenciamento de cartões e limites.
+- **Planejamento:** renda, metas de economia e acompanhamento do progresso.
+- **Configurações:** backup, restauração e opções de instalação da PWA.
 
-## Persistência e backup
+## Tecnologias
 
-- Dados financeiros armazenados no SQLite local do navegador. Uma aba por vez.
-- Backup e restauração .db em implementação; JSON legado não é compatível.
-- Dados antigos não são importados nem excluídos automaticamente.
+| Tecnologia | Responsabilidade |
+| --- | --- |
+| Angular 22.3.2 e TypeScript 6.0.3 | Interface standalone, rotas e estado reativo |
+| Tailwind CSS 3.4 e Angular CDK/Material | Estilos e componentes de interface |
+| SQLite WASM e OPFS | Persistência financeira local |
+| Web Worker | Execução das operações de banco |
+| ApexCharts | Visualização de informações financeiras |
+| Angular Service Worker | Cache da aplicação e experiência offline |
+| esbuild/Vite | Build e desenvolvimento |
+| GitHub Actions | Validação automatizada e preparação de artefatos |
 
-## Requisitos
+## Arquitetura
 
-- Node.js 22 ou superior
-- Angular CLI instalado localmente via `devDependencies`
+Organização por funcionalidades, com responsabilidades separadas entre interface, estado, regras de negócio e persistência.
 
-## Formatação com Prettier
-
-O projeto é totalmente formatado com Prettier. Para aplicar formatação:
-
-```bash
-npm run format
+```mermaid
+flowchart TD
+    UI["Componentes e rotas Angular"] --> S["Services e estado com Signals"]
+    S --> R["Repositories"]
+    R --> W["Web Worker"]
+    W --> DB["SQLite WASM / OPFS"]
 ```
 
-Para verificar a formatação (CI/local):
+As operações financeiras usam valores inteiros em centavos, SQL parametrizado e transações. O estado é atualizado após confirmação da escrita. O acesso concorrente ao banco entre abas é controlado pela aplicação.
 
-```bash
-npm run format:check
+```text
+src/app/
+  core/           Infraestrutura, estado e serviços
+  features/       Funcionalidades e rotas
+  shared/         Recursos compartilhados
+brain/            Documentação técnica e decisões
+tests/            Testes automatizados
+tools/            Scripts de desenvolvimento e validação
+.github/workflows/ Integração contínua
 ```
 
-ESLint também valida a formatação via regra `prettier/prettier` (arquivos TypeScript). Arquivos gerados/cache e build são ignorados em `.prettierignore`.
+## Executar localmente
 
-## Roadmap sugerido
+Utilize Node.js 24.22.2 e npm 11.19.1, versões de referência do ambiente de CI. Para os smokes de navegador, utilize Chrome ou Chromium compatível.
 
-- Padronizar lint + format no CI (rodar `npm run format:check` e `npm run lint`).
-- Aplicar padrão de forms nas telas de Transações e Planejamento.
-- MonthInput com ações rápidas (atual/anterior/próximo).
-- Helpers adicionais em `shared/forms` (ex.: `resetToDefaults(form, defaults)`).
-- Adicionar testes unitários (Jasmine/Karma padrão do Angular ou Jest):
-  - Services (`FixosService`, `TransacoesService`, `CarteiraService`, `ConfigService`).
-  - Utils (`getIconeCategoria`).
-- Backup e restauração do arquivo SQLite .db.
-- Melhorar acessibilidade (ARIA, foco, contraste) e responsividade.
-- Internacionalização simples (i18n) ou ajuste fino para pt-BR.
-- Formatação de moeda consistente e tolerância a timezone.
-- Guardar receitas vs despesas e relatórios por categoria/período.
+```bash
+git clone https://github.com/maicongaldino/csharp-cash.git
+cd csharp-cash
+npm ci --strict-peer-deps --strict-allow-scripts
+npm start
+```
 
-## Dicas de contribuição
+Acesse http://localhost:4300/.
 
-- Manter SOLID/DRY/KISS e componentes pequenos.
-- Preferir Signals para estado local e computados para derivação.
-- Evitar logs de dados sensíveis; backups ficam no disco do usuário.
-- Convenção de nomes: arquivos, parâmetros, variáveis, funções e métodos em português.
+Para gerar o build de produção:
 
-## Licença
+```bash
+npm run build -- --configuration production
+```
 
-Projeto pessoal. Use e modifique à vontade.
+## Qualidade e testes
 
----
+```bash
+npm run brain:check
+npm run test:rules
+npm run test:coverage
+node --test tests/sqlite-migrations.test.mjs
+npm run test:smoke
+npm run typecheck
+npm run lint
+npm run build -- --configuration production
+npm run test:app
+npm run audit:deps
+npm audit --audit-level=low
+```
 
-## Deploy no GitHub Pages
+A CI também verifica o build em subdiretório e o fallback de navegação para hospedagem estática. A cobertura reportada corresponde aos módulos empacotados pelos testes, não à totalidade das fontes Angular.
 
-GitHub Pages hospeda arquivos estáticos. Para publicar o app diretamente com o script do projeto:
+## Privacidade e recuperação
 
-### Passo a passo
+- Os dados financeiros ficam no armazenamento local da origem do navegador, sem sincronização com servidor.
+- A experiência offline depende do primeiro carregamento bem-sucedido, do cache e do suporte do navegador.
+- Backups e restauração utilizam arquivos SQLite `.db`. Esses arquivos não são criptografados por padrão.
+- Backup automático depende da aplicação aberta e de um destino autorizado; mantenha cópias externas independentes.
+- Limpar dados do site, trocar de perfil ou mudar de origem pode impedir o acesso aos registros existentes. OPFS não substitui um backup externo.
+- Utilize HTTPS ou localhost e um navegador compatível com as APIs de armazenamento necessárias.
 
-1. Publicar usando o script (repo: `csharp-cash`):
+## Hospedagem estática
 
-   ```bash
-   npm run deploy:ghpages -- --repo csharp-cash
-   ```
+O projeto possui perfil de build para GitHub Pages. Para preparar um candidato sem publicar:
 
-   Isso roda o build com `--base-href` e `--deploy-url` já configurados para `csharp-cash` e publica via `angular-cli-ghpages` na branch `gh-pages`.
+```bash
+npm run prepare:pages
+npm run test:pages
+npm run test:app -- --subdiretorio
+```
 
-2. Verificar publicação:
-   - Acesse: `https://<seu-usuario>.github.io/csharp-cash/`
+A CI prepara o artefato em `dist/csharp-cash-subdiretorio/`, com fallback `404.html`, `.nojekyll` e manifesto de integridade SHA-256. Não há deploy automático neste fluxo.
 
-3. Somente build (sem publicar), se precisar:
+A publicação e a homologação na hospedagem real dependem de aprovação. Não há demonstração pública homologada nesta etapa.
 
-   ```bash
-   npm run build:ghpages -- --repo csharp-cash
-   ```
+## Documentação e evolução
 
-### Roteamento no Pages
+- [Project Brain](brain/INDEX.md): visão, decisões, padrões e tarefas.
+- [Persistência](brain/arquitetura/persistencia.md) e [backup e recuperação](brain/infraestrutura/backup-e-recuperacao.md).
+- [CI/CD](brain/infraestrutura/ci-cd.md) e [roadmap](brain/roadmap/mvp.md).
+- [Proposta futura de design](DESIGN.md): evolução visual planejada, não representação da interface atual.
 
-- GitHub Pages não faz rewrite para SPA. Caso use rotas sem hash, inclua um `404.html` copiando o `index.html` no diretório publicado.
-- Alternativamente, use hash (`HashLocationStrategy`), resultando em URLs como `/#/transacoes`.
+Capturas de tela serão incorporadas somente após revisão visual com dados fictícios. O projeto permanece exclusivamente frontend; backend e sincronização remota não fazem parte deste escopo.
 
-### Notas de persistência
+## Contribuição
 
-SQLite OPFS exige contexto seguro (HTTPS ou localhost) e suporte aos recursos do navegador. O funcionamento foi validado no Chrome; outros navegadores ainda precisam de homologação.
+Consulte os [padrões do projeto](brain/padroes/INDEX.md). Utilize português brasileiro claro no código de negócio, preserve termos técnicos consolidados e mantenha os testes e a documentação atualizados.
+
+Projeto pessoal de portfólio. Não há concessão de licença de uso neste documento.
