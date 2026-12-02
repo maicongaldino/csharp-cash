@@ -1,6 +1,6 @@
 <div class="cash-shell font-sans" [class.cash-shell-compacto]="compacto()">
   <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
-  <app-header [tabs]="tabs" [compacto]="compacto()" (alternarSidebar)="alternarSidebar()" (buscar)="abrirBusca(busca)"></app-header>
+  <app-header [tabs]="tabs" [compacto]="compacto()" (alternarSidebar)="alternarSidebar()" (buscar)="abrirBusca(busca)" [totalNaoLidos]="naoLidos().length" (notificar)="abrirNotificacoes(central)"></app-header>
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
     <router-outlet></router-outlet>
   </main>
@@ -21,6 +21,38 @@
       }
     </div>
     <p class="cash-busca-dica">Use as setas para escolher, Enter para abrir ou Esc para fechar.</p>
+  </dialog>
+  <dialog #central class="cash-busca cash-central" aria-labelledby="cash-central-titulo">
+    <div class="cash-busca-cabecalho">
+      <h2 id="cash-central-titulo">Notificações</h2>
+      <button type="button" (click)="central.close()">Fechar</button>
+    </div>
+    <p class="cash-busca-dica">Acompanhe as situações identificadas nos seus registros. Marcar como lida não resolve a situação.</p>
+    <div class="cash-central-filtros">
+      <button type="button" [attr.aria-pressed]="!apenasNaoLidos()" (click)="apenasNaoLidos.set(false)">Todas</button>
+      <button type="button" [attr.aria-pressed]="apenasNaoLidos()" (click)="apenasNaoLidos.set(true)">Não lidas ({{ naoLidos().length }})</button>
+      <button type="button" [disabled]="!naoLidos().length" (click)="marcarTodosLidos()">Marcar todas como lidas</button>
+    </div>
+    @for (insight of notificacoes(); track insight.id) {
+      <article class="cash-central-item" [attr.data-tipo]="insight.tipo">
+        <div>
+          <p class="cash-central-estado">{{ lidos().has(insight.id) ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}</p>
+          <h3>{{ insight.titulo }}</h3>
+          <p>{{ insight.descricao }}</p>
+        </div>
+        <div class="cash-central-acoes">
+          <button type="button" (click)="abrirInsight(insight, central)">{{ insight.acao }}</button>
+          @if (!lidos().has(insight.id)) {
+            <button type="button" (click)="marcarLido(insight.id)">Marcar como lida</button>
+          }
+        </div>
+      </article>
+    } @empty {
+      <div class="cash-central-vazio" role="status">
+        <h3>{{ apenasNaoLidos() ? 'Tudo lido por aqui' : 'Nenhum aviso no momento' }}</h3>
+        <p>{{ apenasNaoLidos() ? 'Você não tem notificações não lidas.' : 'Novas informações aparecem conforme seus registros mudam.' }}</p>
+      </div>
+    }
   </dialog>
   <div class="cash-avisos" aria-label="Avisos da aplicação">
     @for (aviso of toast.mensagens(); track aviso.id) {

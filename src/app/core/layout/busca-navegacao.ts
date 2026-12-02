@@ -6,16 +6,51 @@ export interface DestinoBusca {
 }
 
 export const DESTINOS_BUSCA: readonly DestinoBusca[] = [
-  { rota: 'dashboard', titulo: 'Visão geral', descricao: 'Resumo financeiro e gráficos', termos: 'dashboard início saldo' },
-  { rota: 'transacoes', titulo: 'Transações', descricao: 'Consultar e registrar movimentações', termos: 'despesa gasto receita lançamento compra' },
-  { rota: 'fixos', titulo: 'Gastos fixos', descricao: 'Contas recorrentes e pagamentos', termos: 'conta vencimento mensalidade boleto' },
-  { rota: 'carteira', titulo: 'Carteira', descricao: 'Consultar cartões cadastrados', termos: 'cartão crédito limite' },
-  { rota: 'planejamento', titulo: 'Planejamento', descricao: 'Renda, economia e objetivos', termos: 'meta guardar dinheiro orçamento' },
-  { rota: 'configuracoes', titulo: 'Configurações', descricao: 'Preferências e proteção dos dados', termos: 'backup restaurar offline pwa ajustes' },
+  {
+    rota: 'dashboard',
+    titulo: 'Visão geral',
+    descricao: 'Resumo financeiro e gráficos',
+    termos: 'dashboard início saldo',
+  },
+  {
+    rota: 'transacoes',
+    titulo: 'Transações',
+    descricao: 'Consultar e registrar movimentações',
+    termos: 'despesa gasto receita lançamento compra',
+  },
+  {
+    rota: 'fixos',
+    titulo: 'Gastos fixos',
+    descricao: 'Contas recorrentes e pagamentos',
+    termos: 'conta vencimento mensalidade boleto',
+  },
+  {
+    rota: 'carteira',
+    titulo: 'Carteira',
+    descricao: 'Consultar cartões cadastrados',
+    termos: 'cartão crédito limite',
+  },
+  {
+    rota: 'planejamento',
+    titulo: 'Planejamento',
+    descricao: 'Renda,
+    economia e objetivos',
+    termos: 'meta guardar dinheiro orçamento',
+  },
+  {
+    rota: 'configuracoes',
+    titulo: 'Configurações',
+    descricao: 'Preferências e proteção dos dados',
+    termos: 'backup restaurar offline pwa ajustes',
+  },
 ];
 
 function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+  return texto
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
 }
 
 export function buscarDestinos(consulta: string): readonly DestinoBusca[] {

@@ -1,8 +1,17 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy, HostListener } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+  HostListener,
+} from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { HeaderComponent } from '../header/header.component';
 import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
 
+import { ServicoDeInsights } from '../../services/servico-de-insights.service';
+import type { InsightFinanceiro } from '../../services/insights-financeiros';
 import { buscarDestinos, type DestinoBusca } from '../busca-navegacao';
 
 const CHAVE_SIDEBAR = 'csharp-cash-ui-sidebar-compacta';
@@ -15,6 +24,34 @@ const CHAVE_SIDEBAR = 'csharp-cash-ui-sidebar-compacta';
 })
 export class ShellComponent {
   readonly toast = inject(ServicoDeAvisos);
+  readonly insights = inject(ServicoDeInsights).insights;
+  readonly lidos = signal<ReadonlySet<string>>(new Set());
+  readonly apenasNaoLidos = signal(false);
+  readonly naoLidos = computed(() => this.insights().filter((i) => !this.lidos().has(i.id)));
+  readonly notificacoes = computed(() =>
+    this.apenasNaoLidos() ? this.naoLidos() : this.insights(),
+  );
+
+  marcarLido(id: string): void {
+    this.lidos.update((atuais) => new Set([...atuais, id]));
+  }
+
+  marcarTodosLidos(): void {
+    this.lidos.set(new Set(this.insights().map((i) => i.id)));
+  }
+
+  abrirNotificacoes(dialogo: HTMLDialogElement): void {
+    if (dialogo.open) return;
+    this.apenasNaoLidos.set(false);
+    dialogo.showModal();
+  }
+
+  abrirInsight(insight: InsightFinanceiro, dialogo: HTMLDialogElement): void {
+    this.marcarLido(insight.id);
+    dialogo.close();
+    void this.router.navigate(['/', insight.rota]);
+  }
+
   private readonly router = inject(Router);
   readonly consulta = signal('');
   readonly selecionado = signal(0);
@@ -38,7 +75,8 @@ export class ShellComponent {
 
   abrirBusca(dialogo: HTMLDialogElement): void {
     if (dialogo.open) return;
-    this.retornoFoco = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    this.retornoFoco =
+      document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     this.consulta.set('');
     this.selecionado.set(0);
     dialogo.showModal();
