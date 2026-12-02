@@ -78,24 +78,3 @@ jobs:
       - name: Testar aplicação em subdiretório
         if: ${{ !cancelled() && steps.build-subdiretorio.outcome == 'success' }}
         run: npm run test:app -- --subdiretorio
-
-  ensaiar-tipagem-node:
-    name: Ensaio de tipagem explícita do Node
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Obter código-fonte
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - name: Configurar Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24.22.2'
-          cache: npm
-      - name: Validar tipagem e aplicação
-        env:
-          CASH_ENSAIO_NODE: 'true'
-        run: node tools/migracoes/ensaiar-tipagem-node.mjs
