@@ -547,6 +547,7 @@ try {
   for (const [rotulo, seletor] of rotas) {
     await navegar(rotulo);
     await esperar(segundo, '!!document.querySelector(' + JSON.stringify(seletor) + ')', 'Rota indisponível: ' + rotulo);
+    await esperar(segundo, "(() => { const marca = document.querySelector('app-header img'); return !!marca && marca.complete && marca.naturalWidth > 0; })()", 'Marca não carregada offline: ' + rotulo);
     for (const largura of [320, 390, 768, 1440, 2560, 3440]) {
       await segundo('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
       await esperar(segundo, 'innerWidth === ' + largura, 'Viewport não aplicado');
