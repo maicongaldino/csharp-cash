@@ -6,6 +6,8 @@ import {
   Input,
   ViewChild,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  inject,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
@@ -19,10 +21,11 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
       multi: true,
     },
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './input-data.component.html',
 })
 export class InputDataComponent implements ControlValueAccessor {
+  private readonly detector = inject(ChangeDetectorRef);
   @Input() id = '';
   @Input() disabled = false;
   @Input() modo: 'data' | 'mes' = 'data';
@@ -66,6 +69,7 @@ export class InputDataComponent implements ControlValueAccessor {
       this.mes = dataReferencia.getMonth();
       this.diaSelecionado = dataReferencia.getDate();
     }
+    this.detector.markForCheck();
   }
   registerOnChange(fn: (valor: string) => void): void {
     this.aoMudar = fn;
@@ -75,6 +79,7 @@ export class InputDataComponent implements ControlValueAccessor {
   }
   setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
+    this.detector.markForCheck();
   }
 
   toggle(ev?: MouseEvent) {

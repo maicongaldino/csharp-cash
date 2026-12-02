@@ -5,6 +5,8 @@ import {
   Output,
   forwardRef,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  inject,
 } from '@angular/core';
 
 import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
@@ -19,10 +21,11 @@ import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/f
       multi: true,
     },
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pagamento-select.component.html',
 })
 export class PagamentoSelectComponent implements ControlValueAccessor {
+  private readonly detector = inject(ChangeDetectorRef);
   id = 'pay-' + Math.random().toString(36).slice(2, 9);
   @Input() cartoes: { id: string; nome: string }[] = [];
   @Input() valor: 'DINHEIRO' | 'PIX' | string = 'DINHEIRO';
@@ -33,6 +36,7 @@ export class PagamentoSelectComponent implements ControlValueAccessor {
   opcoes: ('DINHEIRO' | 'PIX')[] = ['DINHEIRO', 'PIX'];
 
   alterarValor(v: string) {
+    this.valor = v;
     this.valorChange.emit(v);
     this._aoMudar?.(v);
   }
@@ -42,6 +46,7 @@ export class PagamentoSelectComponent implements ControlValueAccessor {
   desabilitado = false;
   writeValue(obj: string): void {
     this.valor = obj ?? 'DINHEIRO';
+    this.detector.markForCheck();
   }
   registerOnChange(fn: (valor: string) => void): void {
     this._aoMudar = fn;
@@ -51,6 +56,7 @@ export class PagamentoSelectComponent implements ControlValueAccessor {
   }
   setDisabledState?(isDisabled: boolean): void {
     this.desabilitado = isDisabled;
+    this.detector.markForCheck();
   }
   marcarTocado() {
     this._aoTocar?.();

@@ -47,11 +47,7 @@ module.exports = defineConfig([
       'src/app/features/planejamento/pages/planejamento.page.component.ts',
       'src/app/features/transacoes/pages/transacoes.page.component.ts',
       'src/app/shared/components/campo-formulario/campo-formulario.component.ts',
-      'src/app/shared/components/categoria-select/categoria-select.component.ts',
-      'src/app/shared/components/input-data/input-data.component.ts',
-      'src/app/shared/components/input-moeda/input-moeda.component.ts',
       'src/app/shared/components/mensagem-erro/mensagem-erro.component.ts',
-      'src/app/shared/components/pagamento-select/pagamento-select.component.ts',
     ],
     rules: {
       '@angular-eslint/prefer-on-push-component-change-detection': 'off',
