@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 
 const etapas = [
   { major: 19, typescript: '~5.8.0' },
@@ -77,6 +77,11 @@ function migrar(pacote, anterior) {
   ]);
 }
 
+// Este roteiro é executado somente no checkout descartável do job de migração.
+if (process.env.GITHUB_ACTIONS !== 'true' || process.env.CASH_MIGRACAO_DESCARTAVEL !== 'true') {
+  throw new Error('Execute a migração somente no job descartável do GitHub Actions.');
+}
+
 const majorInicial = Number(instalado('@angular/core').version.split('.')[0]);
 if (!Number.isInteger(majorInicial) || majorInicial < 18 || majorInicial > 22) {
   throw new Error('Baseline Angular incompatível com este roteiro.');
@@ -87,6 +92,7 @@ for (const etapa of etapas.filter(({ major }) => major > majorInicial)) {
     pacotesComMigrations.map((pacote) => [pacote, instalado(pacote).version]),
   );
   const manifesto = lerJson('package.json');
+  const lockAnterior = lerJson('package-lock.json');
   const core = versaoEstavel('@angular/core', etapa.major);
   const cli = versaoEstavel('@angular/cli', etapa.major);
   const material = versaoEstavel('@angular/material', etapa.major);
@@ -114,11 +120,25 @@ for (const etapa of etapas.filter(({ major }) => major > majorInicial)) {
   manifesto.devDependencies['angular-eslint'] = versaoEstavel('angular-eslint', etapa.major);
   manifesto.devDependencies['typescript-eslint'] = versaoEstavel('typescript-eslint', 8);
   manifesto.devDependencies.esbuild = versaoEstavel('esbuild', 'latest');
+  // Fixar os demais pacotes diretos já resolvidos evita atualizar bibliotecas não relacionadas.
+  for (const grupo of ['dependencies', 'devDependencies']) {
+    for (const [pacote, faixa] of Object.entries(manifesto[grupo])) {
+      const resolvido = lockAnterior.packages[`node_modules/${pacote}`]?.version;
+      if (resolvido && !pacote.startsWith('@angular/') && !pacote.startsWith('@angular-devkit/') && !['typescript', 'angular-eslint', 'typescript-eslint', 'zone.js', 'esbuild'].includes(pacote) && /^[~^]/.test(faixa)) {
+        manifesto[grupo][pacote] = resolvido;
+      }
+    }
+  }
   // Não há uso direto de webpack-dev-server: o builder mantém sua própria dependência.
   delete manifesto.devDependencies['webpack-dev-server'];
   writeFileSync('package.json', JSON.stringify(manifesto, null, 2) + '\n');
   console.log(JSON.stringify({ core, cli, material, typescript: manifesto.devDependencies.typescript }));
+  // A árvore anterior contém peers da versão anterior. Gerar lock novo no runner
+  // evita que npm tente reconciliar simultaneamente duas majors incompatíveis.
+  rmSync('node_modules', { recursive: true, force: true });
+  rmSync('package-lock.json', { force: true });
   npm(['install', '--strict-peer-deps', '--no-audit', '--no-fund']);
+  npm(['ls', '--depth=0']);
 
   for (const pacote of pacotesComMigrations) {
     if (existsSync(`node_modules/${pacote}/package.json`)) migrar(pacote, anteriores[pacote]);

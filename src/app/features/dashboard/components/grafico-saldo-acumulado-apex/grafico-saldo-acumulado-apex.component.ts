@@ -38,7 +38,11 @@ export class GraficoSaldoAcumuladoApexComponent implements OnChanges {
     this.opcoes = {
       chart: { type: 'line', height: 250, toolbar: { show: false }, redrawOnParentResize: true },
       series: [{ name: 'Saldo', data: dados.map((item) => item.valor) }],
-      xaxis: { categories: dados.map((item) => item.label), tickAmount: 6, labels: { rotate: -45 } },
+      xaxis: {
+        categories: dados.map((item) => item.label),
+        tickAmount: 6,
+        labels: { rotate: -45 },
+      },
       yaxis: { labels: { formatter: (valor) => Math.round(valor).toString() } },
       stroke: { curve: 'smooth', width: 3 },
       tooltip: TOOLTIP_APEX,

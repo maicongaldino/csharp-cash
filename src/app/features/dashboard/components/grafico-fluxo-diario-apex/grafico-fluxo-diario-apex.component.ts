@@ -52,7 +52,11 @@ export class GraficoFluxoDiarioApexComponent implements OnChanges {
     this.opcoes = {
       chart: { type: 'bar', height: 250, toolbar: { show: false }, redrawOnParentResize: true },
       series: [{ name: 'Despesas', data: dados.map((item) => item.valor) }],
-      xaxis: { categories: dados.map((item) => item.label), tickAmount: 6, labels: { rotate: -45 } },
+      xaxis: {
+        categories: dados.map((item) => item.label),
+        tickAmount: 6,
+        labels: { rotate: -45 },
+      },
       yaxis: { labels: { formatter: (valor) => Math.round(valor).toString() } },
       plotOptions: { bar: { borderRadius: 6, columnWidth: '70%' } },
       dataLabels: { enabled: false },

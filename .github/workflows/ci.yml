@@ -95,6 +95,8 @@ jobs:
         run: npm ci
       - name: Executar atualizações e migrations incrementais
         id: migrar
+        env:
+          CASH_MIGRACAO_DESCARTAVEL: 'true'
         run: node tools/migracoes/atualizar-angular.mjs
       - name: Exportar alterações para revisão
         if: ${{ !cancelled() && (steps.migrar.outcome == 'success' || steps.migrar.outcome == 'failure') }}
