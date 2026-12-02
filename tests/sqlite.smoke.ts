@@ -99,14 +99,22 @@ async function executar(): Promise<void> {
       'Rollback não preservou configuração.',
     );
 
+    // O arquivo deve representar o estado confirmado, mesmo após novas escritas.
+    const arquivo = await cliente.exportarBackup();
+    const bytes = new Uint8Array(arquivo);
+    exigir(new TextDecoder().decode(bytes.subarray(0, 15)) === 'SQLite format 3', 'Formato inválido.');
+    document.body.dataset['backup'] = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+    await cliente.executar([
+      { sql: 'UPDATE configuracoes SET renda_mensal_centavos = ?', parametros: [23456] },
+    ]);
     await cliente.encerrar();
     await concorrente.inicializar();
     exigir(
-      (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 12345,
+      (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 23456,
       'Reabertura não preservou os dados.',
     );
     const dados = await new DadosFinanceirosRepository(concorrente).obter();
-    exigir(dados.config.rendaMensal === 123.45, 'Hidratação da renda divergente.');
+    exigir(dados.config.rendaMensal === 234.56, 'Hidratação da renda divergente.');
     exigir(dados.config.objetivoFinanceiro === 99.99, 'Hidratação do objetivo divergente.');
   } finally {
     await cliente.encerrar();

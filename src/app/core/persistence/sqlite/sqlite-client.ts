@@ -11,8 +11,10 @@ type Operacao = RequisicaoSqlite extends infer R
     : never
   : never;
 
+type RespostaComSucesso = Extract<RespostaSqlite, { sucesso: true }>;
+
 interface RequisicaoPendente {
-  resolver: (linhas: LinhaSql[]) => void;
+  resolver: (resposta: RespostaComSucesso) => void;
   rejeitar: (erro: Error) => void;
   timeout: ReturnType<typeof setTimeout>;
 }
@@ -45,7 +47,7 @@ export class SqliteClient {
       this.pendentes.delete(resposta.id);
       clearTimeout(pendente.timeout);
 
-      if (resposta.sucesso) pendente.resolver(resposta.linhas);
+      if (resposta.sucesso) pendente.resolver(resposta);
       else pendente.rejeitar(new ErroSqlite(resposta.codigo, resposta.mensagem));
     };
 
@@ -57,8 +59,17 @@ export class SqliteClient {
     await this.enviar({ tipo: 'inicializar', urlModulo: this.urlModulo });
   }
 
-  consultar(comando: ComandoSql): Promise<LinhaSql[]> {
-    return this.enviar({ tipo: 'consultar', comando });
+  async consultar(comando: ComandoSql): Promise<LinhaSql[]> {
+    const resposta = await this.enviar({ tipo: 'consultar', comando });
+    return resposta.linhas;
+  }
+
+  async exportarBackup(): Promise<ArrayBuffer> {
+    const resposta = await this.enviar({ tipo: 'exportarBackup' });
+    if (!(resposta.arquivo instanceof ArrayBuffer) || resposta.arquivo.byteLength === 0) {
+      throw new Error('O Worker não retornou um arquivo de backup válido.');
+    }
+    return resposta.arquivo;
   }
 
   async executar(comandos: ComandoSql[]): Promise<void> {
@@ -74,7 +85,7 @@ export class SqliteClient {
     }
   }
 
-  private enviar(operacao: Operacao): Promise<LinhaSql[]> {
+  private enviar(operacao: Operacao): Promise<RespostaComSucesso> {
     if (this.encerrado) {
       return Promise.reject(new ErroSqlite('falha', 'A conexão com o banco está encerrada.'));
     }

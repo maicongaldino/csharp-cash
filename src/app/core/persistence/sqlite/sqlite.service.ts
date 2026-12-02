@@ -45,6 +45,13 @@ export class SqliteService implements OnDestroy {
     };
   }
 
+  async exportarBackup(): Promise<ArrayBuffer> {
+    if (!this.cliente || this._estado() !== 'pronto') {
+      throw new Error('O banco de dados ainda não está pronto.');
+    }
+    return this.cliente.exportarBackup();
+  }
+
   ngOnDestroy(): void {
     const cliente = this.cliente;
     this.cliente = undefined;
