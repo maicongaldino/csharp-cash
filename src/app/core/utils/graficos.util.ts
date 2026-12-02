@@ -2,14 +2,7 @@ import type ApexCharts from 'apexcharts';
 
 export type OpcoesGrafico = ApexCharts.ApexOptions;
 
-export const CORES_APEX = [
-  '#a78bfa',
-  '#f472b6',
-  '#818cf8',
-  '#c4b5fd',
-  '#67e8f9',
-  '#fbbf24',
-];
+export const CORES_APEX = ['#a78bfa', '#f472b6', '#818cf8', '#c4b5fd', '#67e8f9', '#fbbf24'];
 
 export const TEMA_APEX: NonNullable<OpcoesGrafico['theme']> = { mode: 'dark' };
 

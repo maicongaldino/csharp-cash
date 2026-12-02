@@ -30,10 +30,18 @@ import type { OpcoesGrafico } from '../../../../core/utils/graficos.util';
       <details class="cash-grafico-dados">
         <summary>Consultar dados do gráfico</summary>
         <table>
-          <thead><tr><th scope="col">Período ou categoria</th><th scope="col">Valor</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">Período ou categoria</th>
+              <th scope="col">Valor</th>
+            </tr>
+          </thead>
           <tbody>
             @for (linha of linhas(); track $index) {
-              <tr><td>{{ linha.rotulo }}</td><td>{{ linha.valor }}</td></tr>
+              <tr>
+                <td>{{ linha.rotulo }}</td>
+                <td>{{ linha.valor }}</td>
+              </tr>
             }
           </tbody>
         </table>

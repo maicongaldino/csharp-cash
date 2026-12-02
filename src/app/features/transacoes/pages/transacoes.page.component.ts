@@ -103,7 +103,9 @@ export class TransacoesPageComponent {
         metodoPagamento: 'DINHEIRO',
       });
     } catch {
-      this.toast.erro('Não foi possível salvar. Tente novamente. Seus dados continuam no formulário.');
+      this.toast.erro(
+        'Não foi possível salvar. Tente novamente. Seus dados continuam no formulário.',
+      );
     } finally {
       this.transacaoForm.enable({ emitEvent: false });
       this.salvando.set(false);

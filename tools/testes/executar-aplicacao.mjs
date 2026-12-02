@@ -579,7 +579,7 @@ try {
         elemento.scrollIntoView({ block: 'center' });
         return !!elemento.querySelector('.apexcharts-svg');
       }
-      document.querySelector('app-dashboard-page .animate-pulse')?.scrollIntoView({ block: 'center' });
+      document.querySelector('[data-grafico-pendente="${seletor}"]')?.scrollIntoView({ block: 'center' });
       return false;
     })()`, 'Gráfico não renderizou: ' + seletor);
   }
