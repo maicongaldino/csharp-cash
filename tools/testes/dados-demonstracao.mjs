@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { open } from 'node:fs/promises';
 
 /** Gera exclusivamente um banco fictício novo dentro do perfil descartável. */
 export async function criarBancoDemonstracao(perfil) {
@@ -16,6 +17,9 @@ export async function criarBancoDemonstracao(perfil) {
     'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
   );
   const caminho = join(perfil, 'demonstracao-ficticia.db');
+  // Criação exclusiva: nunca abrir um arquivo de banco preexistente.
+  const arquivo = await open(caminho, 'wx', 0o600);
+  await arquivo.close();
   const db = new DatabaseSync(caminho);
   try {
     aplicarMigrations({
