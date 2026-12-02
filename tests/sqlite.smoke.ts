@@ -1,3 +1,6 @@
+import { DIRETORIO_BACKUPS_SEGURANCA } from '../src/app/core/persistence/sqlite/backup-seguranca';
+import { obterDestino, removerDestino, salvarDestino } from '../src/app/core/backup/armazenamento-destino';
+import { selecionarDestinoBackup, type DestinoAutorizado } from '../src/app/core/backup/destino-de-backup';
 import { ErroSqlite, SqliteClient } from '../src/app/core/persistence/sqlite/sqlite-client';
 
 import { DadosFinanceirosRepository } from '../src/app/core/repositories/dados-financeiros.repository';
@@ -49,7 +52,36 @@ function criarCliente(): SqliteClient {
   );
 }
 
+async function testarDestino(): Promise<void> {
+  exigir(await obterDestino() === null, 'Destino inicial deveria estar vazio.');
+  const cancelado = await selecionarDestinoBackup(async () => {
+    throw new DOMException('Cancelado', 'AbortError');
+  });
+  exigir(cancelado.estado === 'cancelado', 'Cancelamento não reconhecido.');
+  exigir((await selecionarDestinoBackup()).estado === 'indisponivel', 'Compatibilidade divergente.');
+
+  // Usa handle nativo serializável em perfil descartável; não abre o seletor do sistema.
+  const raiz = await navigator.storage.getDirectory();
+  const nome = 'destino-smoke.db';
+  const handle = await raiz.getFileHandle(nome, { create: true });
+  try {
+    const selecionado = await selecionarDestinoBackup(async () => handle as DestinoAutorizado);
+    exigir(selecionado.estado === 'selecionado', 'Destino não selecionado.');
+    if (selecionado.estado !== 'selecionado') throw new Error('Seleção ausente.');
+    await salvarDestino(selecionado.destino);
+    const recuperado = await obterDestino();
+    exigir(recuperado !== null && await recuperado.isSameEntry(handle), 'Referência não preservada.');
+    await removerDestino();
+    exigir(await obterDestino() === null, 'Destino não desvinculado.');
+    exigir((await handle.getFile()).name === nome, 'Desvinculação alterou o arquivo.');
+  } finally {
+    await removerDestino();
+    await raiz.removeEntry(nome);
+  }
+}
+
 async function executar(): Promise<void> {
+  await testarDestino();
   const cliente = criarCliente();
   const concorrente = criarCliente();
   try {
@@ -99,15 +131,31 @@ async function executar(): Promise<void> {
       'Rollback não preservou configuração.',
     );
 
+    // O arquivo deve representar o estado confirmado, mesmo após novas escritas.
+    const arquivo = await cliente.exportarBackup();
+    const bytes = new Uint8Array(arquivo);
+    exigir(new TextDecoder().decode(bytes.subarray(0, 15)) === 'SQLite format 3', 'Formato inválido.');
+    document.body.dataset['backup'] = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+    const nomeSeguranca = await cliente.criarBackupSeguranca();
+    const raiz = await navigator.storage.getDirectory();
+    const diretorio = await raiz.getDirectoryHandle(DIRETORIO_BACKUPS_SEGURANCA);
+    const handleSeguranca = await diretorio.getFileHandle(nomeSeguranca);
+    const copiaSeguranca = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());
+    exigir(copiaSeguranca.length === bytes.length && bytes.every((byte, i) => byte === copiaSeguranca[i]), 'Cópia de segurança divergente.');
+    await cliente.executar([
+      { sql: 'UPDATE configuracoes SET renda_mensal_centavos = ?', parametros: [23456] },
+    ]);
     await cliente.encerrar();
     await concorrente.inicializar();
     exigir(
-      (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 12345,
+      (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 23456,
       'Reabertura não preservou os dados.',
     );
     const dados = await new DadosFinanceirosRepository(concorrente).obter();
-    exigir(dados.config.rendaMensal === 123.45, 'Hidratação da renda divergente.');
+    exigir(dados.config.rendaMensal === 234.56, 'Hidratação da renda divergente.');
     exigir(dados.config.objetivoFinanceiro === 99.99, 'Hidratação do objetivo divergente.');
+    const copiaReaberta = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());
+    exigir(bytes.every((byte, i) => byte === copiaReaberta[i]) && bytes.length === copiaReaberta.length, 'Cópia de segurança alterada após nova escrita e reabertura.');
   } finally {
     await cliente.encerrar();
     await concorrente.encerrar();

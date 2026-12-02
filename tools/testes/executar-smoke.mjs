@@ -1,9 +1,11 @@
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
+import assert from 'node:assert/strict';
 
 const perfil = await mkdtemp(join(tmpdir(), 'cash-smoke-'));
 let servidor;
@@ -95,7 +97,26 @@ try {
         await new Promise(resolve => setTimeout(resolve, 200));
       }
       if (resultado !== 'SMOKE_OK') throw new Error('Smoke falhou: ' + resultado);
-      console.log('Smoke SQLite WASM/OPFS: gravação, concorrência, rollback e reabertura aprovados.');
+      const exportado = await comando('Runtime.evaluate', {
+        expression: "document.body.dataset.backup",
+        returnByValue: true,
+      });
+      assert.ok(exportado.result.value, 'Backup ausente.');
+      const caminho = join(perfil, 'snapshot.db');
+      await writeFile(caminho, Buffer.from(exportado.result.value, 'base64'));
+      const copia = new DatabaseSync(caminho, { readOnly: true });
+      try {
+        assert.equal(copia.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+        assert.equal(copia.prepare('PRAGMA application_id').get().application_id, 0x43415348);
+        assert.equal(copia.prepare('PRAGMA user_version').get().user_version, 1);
+        assert.equal(copia.prepare('PRAGMA foreign_key_check').all().length, 0);
+        const config = copia.prepare('SELECT * FROM configuracoes').get();
+        assert.equal(config.renda_mensal_centavos, 12345);
+        assert.equal(config.objetivo_financeiro_centavos, 9999);
+      } finally {
+        copia.close();
+      }
+      console.log('Smoke SQLite WASM/OPFS: gravação, concorrência, rollback, reabertura e snapshot .db íntegro e persistência de referência do destino aprovados.');
     } finally { ws.close(); }
   } finally {
     if (navegador.exitCode === null) {

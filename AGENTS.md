@@ -16,3 +16,6 @@ Consulte brain/design-system/qualidade-ux-ui.md antes de alterar UI. Use Impecca
 
 ## Qualidade de código e infraestrutura
 Revisar nomenclatura, responsabilidades, arquitetura, tipagem e formatação dos arquivos alterados antes de integrar. Aplicar o padrão Prettier do projeto e verificar ESLint, sem reformatação global fora do escopo. Workflows e jobs devem indicar finalidade, seguir [CI/CD](brain/infraestrutura/ci-cd.md) e evitar etapas experimentais permanentes. Não declarar formatação ou validação executada sem evidência.
+
+## Execução em lotes
+O proprietário aprovou agrupar implementações relacionadas e revisões em lotes maiores, com um CI completo após o lote e squash merge por tarefa após checks e critérios satisfeitos. Evitar solicitar confirmação a cada incremento. Manter PRs separadas por tarefa, respeitar dependências e registrar limitações reais; não flexibilizar validações para acelerar. Só interromper por bloqueio real, decisão fora do escopo ou necessidade de novo ciclo de CI.

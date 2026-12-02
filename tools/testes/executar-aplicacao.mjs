@@ -1,8 +1,10 @@
 import { createServer } from 'node:http';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
+import assert from 'node:assert/strict';
 import { setTimeout as aguardar } from 'node:timers/promises';
 
 const subdiretorio = process.argv.includes('--subdiretorio');
@@ -233,6 +235,215 @@ try {
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Transação perdida após reload');
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Valor persistido divergente');
   console.log('Falha de valor monetário, formulário preservado, nova tentativa e reload aprovados.');
+  // Confirma o download real em perfil descartável, sem depender de toast de sucesso.
+  const downloads = resolve(perfil, 'downloads-smoke');
+  await mkdir(downloads);
+  await segundo('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true });
+  await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === 'Configurações').click()");
+  await esperar(segundo, "!!document.querySelector('app-configuracoes-page button')", 'Configurações não abriu offline');
+  await avaliar(segundo, "document.querySelector('app-configuracoes-page button').click()");
+  const seletorDownload = 'app-configuracoes-page a[download]';
+  await esperar(segundo, `!!document.querySelector('${seletorDownload}')`, 'Backup não preparado');
+  const posicao = await avaliar(segundo, `(() => {
+    const link = document.querySelector('${seletorDownload}');
+    link.scrollIntoView({ block: 'center' });
+    const r = link.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  })()`);
+  await segundo('Input.dispatchMouseEvent', { type: 'mousePressed', ...posicao, button: 'left', clickCount: 1 });
+  await segundo('Input.dispatchMouseEvent', { type: 'mouseReleased', ...posicao, button: 'left', clickCount: 1 });
+  await esperar(segundo, "document.querySelector('app-configuracoes-page').innerText.includes('Download solicitado:')", 'Download não solicitado pela interface');
+  const nomeEsperado = await avaliar(segundo, `document.querySelector('${seletorDownload}').download`);
+  assert.ok(nomeEsperado.startsWith('csharp-cash-') && nomeEsperado.endsWith('.db'));
+  let nome;
+  const limiteDownload = Date.now() + 30000;
+  while (!nome && Date.now() < limiteDownload) {
+    nome = (await readdir(downloads)).find((arquivo) => arquivo === nomeEsperado);
+    if (!nome) await aguardar(200);
+  }
+  assert.ok(nome, 'Arquivo .db não baixado pelo Chrome. Encontrados: ' + (await readdir(downloads)).join(', '));
+  const copia = new DatabaseSync(resolve(downloads, nome), { readOnly: true });
+  try {
+    assert.equal(copia.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+    assert.equal(copia.prepare('PRAGMA application_id').get().application_id, 0x43415348);
+    assert.equal(copia.prepare('SELECT meta_economia_porcentagem FROM configuracoes').get().meta_economia_porcentagem, 42);
+    const transacao = copia.prepare('SELECT descricao, valor_centavos FROM transacoes').get();
+    assert.equal(transacao.descricao, 'Compra fictícia smoke');
+    assert.equal(transacao.valor_centavos, 1234);
+  } finally {
+    copia.close();
+  }
+  console.log('Download .db offline confirmado e arquivo aberto com SQLite nativo.');
+  // O seletor do sistema é simulado; o handle, IndexedDB, escrita e leitura são reais.
+  const clicarDestino = async (rotulo) => avaliar(segundo, `(() => {
+    const botao = [...document.querySelectorAll('app-destino-backup button')]
+      .find(b => b.textContent.trim() === ${JSON.stringify(rotulo)});
+    if (!botao || botao.disabled) throw new Error('Ação indisponível');
+    botao.click();
+    return true;
+  })()`);
+  const textoDestino = (texto) => `document.querySelector('app-destino-backup')?.innerText.includes(${JSON.stringify(texto)})`;
+  const esperarDestino = (texto) => esperar(segundo, textoDestino(texto), texto);
+  await esperarDestino('Nenhum arquivo vinculado.');
+  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Escolher arquivo (.db)' && !b.disabled)", 'Seletor indisponível');
+  await avaliar(segundo, "window.showSaveFilePicker = async () => { throw new DOMException('Cancelado', 'AbortError'); }");
+  await clicarDestino('Escolher arquivo (.db)');
+  await esperarDestino('Seleção cancelada.');
+  await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const arquivo = await raiz.getFileHandle('destino-ui-smoke.db', { create: true });
+    window.showSaveFilePicker = async () => arquivo;
+    return true;
+  })()`);
+  await clicarDestino('Escolher arquivo (.db)');
+  await esperarDestino('Arquivo vinculado.');
+  await esperarDestino('Acesso autorizado');
+  await clicarDestino('Gravar backup agora');
+  await esperarDestino('Backup gravado e conferido: destino-ui-smoke.db.');
+  await recarregar(segundo);
+  await esperarDestino('destino-ui-smoke.db');
+  await esperarDestino('Acesso autorizado');
+  const conteudo = await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const handle = await raiz.getFileHandle('destino-ui-smoke.db');
+    const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
+    return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+  })()`);
+  const caminhoExterno = resolve(downloads, 'destino-verificado.db');
+  await writeFile(caminhoExterno, Buffer.from(conteudo, 'base64'));
+  const externo = new DatabaseSync(caminhoExterno, { readOnly: true });
+  try {
+    assert.equal(externo.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+    assert.equal(externo.prepare('SELECT valor_centavos FROM transacoes').get().valor_centavos, 1234);
+  } finally {
+    externo.close();
+  }
+  // Agenda pela interface e torna o prazo vencido somente no perfil descartável.
+  await avaliar(segundo, `(() => {
+    const campo = document.querySelector('#frequencia-backup');
+    campo.value = '1';
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await esperarDestino('Backup automático ativado.');
+  const vencerAgendamento = async () => avaliar(segundo, `(async () => {
+    const banco = await new Promise((resolver, rejeitar) => {
+      const pedido = indexedDB.open('csharp-cash-preferencias-backup', 1);
+      pedido.onsuccess = () => resolver(pedido.result);
+      pedido.onerror = () => rejeitar(pedido.error);
+    });
+    try {
+      await new Promise((resolver, rejeitar) => {
+        const tx = banco.transaction('preferencias', 'readwrite');
+        tx.objectStore('preferencias').put({ intervaloDias: 1, proximaExecucao: Date.now() - 1000 }, 'agendamento');
+        tx.oncomplete = resolver;
+        tx.onabort = () => rejeitar(tx.error);
+      });
+    } finally {
+      banco.close();
+    }
+    return true;
+  })()`);
+  await vencerAgendamento();
+  await segundo('Page.bringToFront');
+  await recarregar(segundo);
+  await esperarDestino('Automático — Gravado e conferido');
+  await esperarDestino('Próxima execução prevista:');
+  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular arquivo' && !b.disabled)", 'Operação automática não encerrou');
+  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '1');
+  await recarregar(segundo);
+  await esperarDestino('Automático — Gravado e conferido');
+  assert.equal(await avaliar(segundo, "Array.from(document.querySelectorAll('app-destino-backup li')).filter(li => li.innerText.includes('Automático — Gravado e conferido')).length"), 1, 'Backup automático duplicado.');
+  console.log('Agendamento vencido após reload, gravação automática única e histórico persistente aprovados.');
+  // Simula revogação no documento ativo. Confirma o efeito no handle recuperado do
+  // IndexedDB antes de disparar o evento que verifica o agendamento.
+  const simulacao = await avaliar(segundo, `(async () => {
+    const banco = await new Promise((resolver, rejeitar) => {
+      const pedido = indexedDB.open('csharp-cash-preferencias-backup', 1);
+      pedido.onsuccess = () => resolver(pedido.result);
+      pedido.onerror = () => rejeitar(pedido.error);
+    });
+    const lerDestino = () => new Promise((resolver, rejeitar) => {
+      const pedido = banco.transaction('preferencias', 'readonly').objectStore('preferencias').get('destino');
+      pedido.onsuccess = () => resolver(pedido.result);
+      pedido.onerror = () => rejeitar(pedido.error);
+    });
+    try {
+      const handle = await lerDestino();
+      const prototipo = Object.getPrototypeOf(handle);
+      const original = handle.queryPermission;
+      const escritaOriginal = handle.createWritable;
+      const estado = { consultas: 0, escritas: 0 };
+      Object.defineProperty(prototipo, 'queryPermission', {
+        configurable: true,
+        value: function (opcoes) {
+          if (this.name === 'destino-ui-smoke.db') {
+            estado.consultas++;
+            return Promise.resolve('denied');
+          }
+          return original.call(this, opcoes);
+        },
+      });
+      Object.defineProperty(prototipo, 'createWritable', {
+        configurable: true,
+        value: function (...args) {
+          if (this.name === 'destino-ui-smoke.db') estado.escritas++;
+          return escritaOriginal.apply(this, args);
+        },
+      });
+      window.__cashSmokeRevogacao = estado;
+      const recuperado = await lerDestino();
+      const permissao = await recuperado.queryPermission({ mode: 'readwrite' });
+      estado.consultas = 0;
+      return { permissao, visibilidade: document.visibilityState };
+    } finally {
+      banco.close();
+    }
+  })()`);
+  assert.equal(simulacao.permissao, 'denied', 'Simulação não atingiu o handle recuperado.');
+  assert.equal(simulacao.visibilidade, 'visible', 'Documento deveria estar visível.');
+  const antesRevogacao = await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const arquivo = await (await raiz.getFileHandle('destino-ui-smoke.db')).getFile();
+    return btoa(Array.from(new Uint8Array(await arquivo.arrayBuffer()), byte => String.fromCharCode(byte)).join(''));
+  })()`);
+  // Avança apenas o relógio deste documento de teste, sem alterar o intervalo real.
+  await avaliar(segundo, `(() => {
+    const agora = Date.now();
+    Date.now = () => agora + 2 * 86400000;
+    document.dispatchEvent(new Event('visibilitychange'));
+    return true;
+  })()`);
+  await esperarDestino('Automático — Sem permissão');
+  await esperarDestino('Backup automático interrompido.');
+  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '0');
+  const chamadas = await avaliar(segundo, 'window.__cashSmokeRevogacao');
+  assert.ok(chamadas.consultas > 0, 'A automação não consultou a permissão simulada.');
+  assert.equal(chamadas.escritas, 0, 'A automação tentou escrever sem permissão.');
+  const depoisRevogacao = await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const arquivo = await (await raiz.getFileHandle('destino-ui-smoke.db')).getFile();
+    return btoa(Array.from(new Uint8Array(await arquivo.arrayBuffer()), byte => String.fromCharCode(byte)).join(''));
+  })()`);
+  assert.equal(depoisRevogacao, antesRevogacao, 'Arquivo alterado após revogação.');
+  // Recarregar remove as alterações do ambiente de teste e confirma persistência.
+  await recarregar(segundo);
+  await esperarDestino('Automático — Sem permissão');
+  await esperarDestino('Acesso autorizado');
+  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '0');
+  console.log('Permissão revogada interrompeu automação sem escrever; desativação e histórico persistiram.');
+
+  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular arquivo' && !b.disabled)", 'Destino indisponível');
+  await clicarDestino('Desvincular arquivo');
+  await esperarDestino('Destino desvinculado.');
+  assert.ok(await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const arquivo = await (await raiz.getFileHandle('destino-ui-smoke.db')).getFile();
+    return arquivo.size > 100;
+  })()`), 'Desvinculação apagou o arquivo.');
+  await recarregar(segundo);
+  await esperarDestino('Nenhum arquivo vinculado.');
+  console.log('Destino vinculado, gravação conferida, reload e desvinculação sem exclusão aprovados (seletor simulado/handle OPFS real).');
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
 } catch (erro) {
   console.error('Diagnóstico do Chrome:\\n' + diagnosticos.join('\\n'));

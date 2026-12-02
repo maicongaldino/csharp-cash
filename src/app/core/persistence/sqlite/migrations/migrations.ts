@@ -9,9 +9,21 @@ interface BancoSqlite {
 }
 
 const MIGRATIONS = [MIGRATION_0001] as const;
+export const VERSAO_BANCO = MIGRATIONS.length;
+
+/** Bancos existentes exigem cópia de segurança antes de avançar de versão. */
+export function precisaBackupAntesDeMigrar(identificador: unknown, versao: unknown): boolean {
+  return (
+    identificador === IDENTIFICADOR_BANCO &&
+    typeof versao === 'number' &&
+    Number.isInteger(versao) &&
+    versao > 0 &&
+    versao < VERSAO_BANCO
+  );
+}
 
 /** Aplica migrations em transação e rejeita bancos desconhecidos ou mais recentes. */
-export function aplicarMigrations(banco: BancoSqlite): void {
+export function aplicarMigrations(banco: BancoSqlite, versaoProtegida?: number): void {
   banco.exec('PRAGMA foreign_keys = ON');
   banco.transaction(() => {
     const identificador = banco.selectValue('PRAGMA application_id');
@@ -32,6 +44,10 @@ export function aplicarMigrations(banco: BancoSqlite): void {
 
     if (versao > MIGRATIONS.length) {
       throw new Error('O banco foi criado por uma versão mais recente do C#ASH.');
+    }
+
+    if (precisaBackupAntesDeMigrar(identificador, versao) && versaoProtegida !== versao) {
+      throw new Error('É necessário gerar uma cópia de segurança antes de atualizar o banco.');
     }
 
     for (let indice = versao; indice < MIGRATIONS.length; indice++) {
