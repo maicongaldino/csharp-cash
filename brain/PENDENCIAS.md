@@ -9,3 +9,10 @@
 - CASH-0002: proteção remota de master/develop, configuração de squash/exclusão automática e checks obrigatórios dependem de acesso administrativo; hooks locais não garantem proteção remota. Avaliar pre-commit de lint/formatação após baseline.
 
 - CASH-0003: npm ci reportou 86 vulnerabilidades (5 críticas, 39 altas, 35 moderadas, 7 baixas); investigar dependências afetadas e alcance real em CASH-0011/CASH-0016. Bloquear publicação até resolução dos riscos relevantes. Atualizar actions com runtime depreciado em CASH-0005.
+
+## Revisão em 2026-12-02
+
+- As pendências históricas de implementação SQLite, backup/restauração e precisão monetária foram tratadas nos lotes integrados; CI 46942446657 confirma validações automatizadas, zero achados npm e 86 testes. Não equivale a homologação universal.
+- PR #20 integrada em develop, eaa8937. CI pós-merge não confirmada; manter gate nas próximas PRs.
+- Validar instalação nativa, atualização entre builds distintos, revisão visual renderizada, leitores de tela, zoom e cenários específicos de CRUD/pagamento/exclusão. Redesign futuro em [DESIGN.md](../DESIGN.md).
+- Preparar pipeline controlado, sem publicar; aprovação de publicação continua necessária.
