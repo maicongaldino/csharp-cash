@@ -3,8 +3,10 @@ name: CI — Qualidade e Build
 on:
   pull_request:
     branches: [develop]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [develop]
+  workflow_dispatch:
 
 permissions:
   contents: read
