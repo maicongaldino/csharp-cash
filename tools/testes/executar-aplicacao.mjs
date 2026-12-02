@@ -19,6 +19,8 @@ const tipos = {
   '.css': 'text/css',
   '.json': 'application/json',
   '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
 };
 let offline = false;
 const servidor = createServer(async (req, res) => {
@@ -170,6 +172,14 @@ try {
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
   const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
+  const manifestoPwa = await avaliar(primeiro, "(async () => { const link = document.querySelector('link[rel=manifest]'); const resposta = await fetch(link.href); if (!resposta.ok) throw new Error('Manifesto indisponível'); const manifesto = await resposta.json(); return { nome: manifesto.short_name, idioma: manifesto.lang, modo: manifesto.display, inicio: new URL(manifesto.start_url, link.href).pathname, escopo: new URL(manifesto.scope, link.href).pathname, icones: await Promise.all(manifesto.icons.map(async i => { const r = await fetch(new URL(i.src, link.href)); return { status: r.status, tipo: r.headers.get('content-type'), tamanho: (await r.arrayBuffer()).byteLength }; })) }; })()");
+  assert.equal(manifestoPwa.nome, 'C#ASH');
+  assert.equal(manifestoPwa.idioma, 'pt-BR');
+  assert.equal(manifestoPwa.modo, 'standalone');
+  assert.equal(manifestoPwa.inicio, base);
+  assert.equal(manifestoPwa.escopo, base);
+  assert.ok(manifestoPwa.icones.length >= 2 && manifestoPwa.icones.every(i => i.status === 200 && i.tipo === 'image/svg+xml' && i.tamanho > 0), 'Ícones PWA inválidos');
+  console.log('Manifesto PWA, escopo, URL inicial e ícones confirmados.');
   for (const largura of [320, 390, 768, 1440, 2560]) {
     await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
     await esperar(primeiro, "innerWidth === " + largura, 'Viewport não aplicado');
