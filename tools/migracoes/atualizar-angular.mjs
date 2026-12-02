@@ -92,9 +92,11 @@ for (const etapa of etapas.filter(({ major }) => major > majorInicial)) {
   );
   const manifesto = lerJson('package.json');
   const lockAnterior = lerJson('package-lock.json');
-  const core = versaoEstavel('@angular/core', etapa.major);
-  const cli = versaoEstavel('@angular/cli', etapa.major);
-  const material = versaoEstavel('@angular/material', etapa.major);
+  const core = versaoEstavel('@angular/core', etapa.major === 22 ? '~22.2.0' : etapa.major);
+  // Angular CLI 22.3.0 tem conflito transitivo OXC/EMNAPI (ERESOLVE).
+  // Usar a linha estável 22.2 enquanto a correção upstream não é validada.
+  const cli = versaoEstavel('@angular/cli', etapa.major === 22 ? '~22.2.0' : etapa.major);
+  const material = versaoEstavel('@angular/material', etapa.major === 22 ? '~22.2.0' : etapa.major);
   for (const pacote of Object.keys(manifesto.dependencies)) {
     if (!pacote.startsWith('@angular/')) continue;
     manifesto.dependencies[pacote] =
