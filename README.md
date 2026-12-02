@@ -4,6 +4,18 @@ Controle financeiro pessoal que funciona diretamente no navegador, sem servidor 
 
 O C#ASH é um projeto de portfólio frontend que combina organização financeira, persistência local e uma experiência instalável como PWA. O objetivo é manter os dados sob controle do usuário, inclusive quando não há conexão com a internet.
 
+## Demonstração
+
+Capturas reais da aplicação com dados exclusivamente fictícios, geradas em ambiente isolado. Representam a interface atual, anterior à evolução visual planejada.
+
+![Dashboard do C#ASH em desktop](docs/screenshots/dashboard-1440.png)
+
+| Transações — desktop | Dashboard — mobile |
+| --- | --- |
+| ![Histórico de transações](docs/screenshots/transacoes-1440.png) | ![Dashboard em tela de 390 px](docs/screenshots/dashboard-390.png) |
+
+Para reproduzir as capturas, consulte as [instruções de demonstração](docs/screenshots/README.md).
+
 ## Funcionalidades
 
 - **Dashboard:** visão financeira, gráficos e acompanhamento de objetivos.
@@ -118,7 +130,7 @@ A publicação e a homologação na hospedagem real dependem de aprovação. Nã
 - [CI/CD](brain/infraestrutura/ci-cd.md) e [roadmap](brain/roadmap/mvp.md).
 - [Proposta futura de design](DESIGN.md): evolução visual planejada, não representação da interface atual.
 
-Capturas de tela serão incorporadas somente após revisão visual com dados fictícios. O projeto permanece exclusivamente frontend; backend e sincronização remota não fazem parte deste escopo.
+O projeto permanece exclusivamente frontend; backend e sincronização remota não fazem parte deste escopo.
 
 ## Contribuição
 
