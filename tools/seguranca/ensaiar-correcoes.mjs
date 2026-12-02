@@ -8,12 +8,16 @@ const manifesto = JSON.parse(readFileSync('package.json', 'utf8'));
 manifesto.devDependencies.postcss = '8.5.34';
 manifesto.overrides ??= {};
 manifesto.overrides.postcss = '$postcss';
-manifesto.overrides['http-proxy-middleware@>=4.0.0-beta.0 <4.2.2'] = '4.2.2';
+manifesto.overrides['http-proxy-middleware@^4.0.0'] = '4.2.2';
 manifesto.overrides['terser@>=5.0.0 <5.51.3'] = '5.51.3';
 writeFileSync('package.json', JSON.stringify(manifesto, null, 2) + '\n');
 const npm = (...args) => execFileSync('npm', args, { stdio: 'inherit', timeout: 300000 });
 npm('install', '--package-lock-only', '--strict-peer-deps', '--no-audit', '--no-fund');
+// O lock anterior pode preservar versões transitivas apesar dos overrides.
+// Aplicar apenas correções compatíveis sugeridas pelo npm, sem --force.
+npm('audit', 'fix', '--package-lock-only', '--strict-peer-deps');
 npm('ci', '--strict-peer-deps');
+npm('ls', 'postcss', 'http-proxy-middleware', 'terser', '--all');
 npm('run', 'audit:deps');
 npm('audit', '--audit-level=moderate');
 npm('run', 'brain:check');
