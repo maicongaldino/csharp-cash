@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
@@ -36,7 +37,8 @@ export class TransacoesPageComponent {
   private readonly carteira = inject(CarteiraService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ServicoDeAvisos);
-  private salvando = false;
+  readonly salvando = signal(false);
+  readonly removendo = signal(false);
 
   readonly filtroTodoPeriodo = signal(false);
   readonly filtroMes = signal<string>(obterAnoMesLocal());
@@ -45,7 +47,7 @@ export class TransacoesPageComponent {
   constructor() {
     this.filtroForm
       .get('mes')!
-      .valueChanges.subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
+      .valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
   }
 
   readonly transacaoForm = criarFormularioTransacao(this.fb);
@@ -66,8 +68,9 @@ export class TransacoesPageComponent {
       this.transacaoForm.markAllAsTouched();
       return;
     }
-    if (this.salvando) return;
-    this.salvando = true;
+    if (this.salvando() || this.removendo()) return;
+    this.salvando.set(true);
+    this.transacaoForm.disable({ emitEvent: false });
     try {
       const valoresFormulario = this.transacaoForm.getRawValue();
       const idAtual = this.editandoId();
@@ -99,15 +102,20 @@ export class TransacoesPageComponent {
     } catch {
       this.toast.erro('Não foi possível salvar. Tente novamente.');
     } finally {
-      this.salvando = false;
+      this.transacaoForm.enable({ emitEvent: false });
+      this.salvando.set(false);
     }
   }
 
   async removerTransacao(id: string): Promise<void> {
+    if (this.removendo() || this.salvando()) return;
+    this.removendo.set(true);
     try {
       await this.transacoes.remover(id);
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
+    } finally {
+      this.removendo.set(false);
     }
   }
 
@@ -121,6 +129,7 @@ export class TransacoesPageComponent {
     return this.carteira.getNomeMetodo(m);
   }
   iniciarEdicaoTransacao(t: Transacao) {
+    if (this.salvando() || this.removendo()) return;
     this.editandoId.set(t.id);
     this.transacaoForm.patchValue({
       descricao: t.descricao,
@@ -131,6 +140,7 @@ export class TransacoesPageComponent {
     });
   }
   cancelarEdicaoTransacao() {
+    if (this.salvando() || this.removendo()) return;
     this.editandoId.set(null);
     this.transacaoForm.reset({
       descricao: '',

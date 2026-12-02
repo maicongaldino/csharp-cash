@@ -63,12 +63,15 @@
           [tamanho]="TamanhoBotaoEnum.Grande"
           [cheio]="true"
           tipoHtml="submit"
+          [carregando]="salvando()"
+          [desabilitado]="removendo()"
           >{{ editandoId() ? 'Salvar Edição' : 'Confirmar Gasto' }}</app-botao
         >
         <app-botao
           *ngIf="editandoId()"
           [tipo]="TipoBotaoEnum.Texto"
           [tamanho]="TamanhoBotaoEnum.Medio"
+          [desabilitado]="salvando() || removendo()"
           (aoClicar)="cancelarEdicaoTransacao()"
           [classeExtra]="'text-slate-400 hover:text-yellow-500'"
           >Cancelar</app-botao
@@ -118,6 +121,7 @@
             <app-botao
               [tipo]="TipoBotaoEnum.Texto"
               [tamanho]="TamanhoBotaoEnum.Pequeno"
+              [desabilitado]="salvando() || removendo()"
               (aoClicar)="iniciarEdicaoTransacao(t)"
               [classeExtra]="'text-slate-400 hover:text-yellow-500'"
               >Editar</app-botao
@@ -125,6 +129,7 @@
             <app-botao
               [tipo]="TipoBotaoEnum.Texto"
               [tamanho]="TamanhoBotaoEnum.Pequeno"
+              [desabilitado]="salvando() || removendo()"
               (aoClicar)="removerTransacao(t.id)"
               [classeExtra]="'text-slate-400 hover:text-red-500'"
               >Excluir</app-botao

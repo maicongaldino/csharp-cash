@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
@@ -39,7 +40,9 @@ export class FixosPageComponent {
   private readonly carteira = inject(CarteiraService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ServicoDeAvisos);
-  private salvando = false;
+  readonly salvando = signal(false);
+  readonly removendo = signal(false);
+  readonly lancando = signal(false);
 
   readonly fixoForm = criarFormularioFixos(this.fb);
   readonly editandoId = signal<string | null>(null);
@@ -52,7 +55,7 @@ export class FixosPageComponent {
   constructor() {
     this.filtroForm
       .get('mes')!
-      .valueChanges.subscribe((v) => this.anoMesAtual.set(v ?? obterAnoMesLocal()));
+      .valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => this.anoMesAtual.set(v ?? obterAnoMesLocal()));
   }
 
   readonly fixosComStatus = computed(() => {
@@ -68,8 +71,9 @@ export class FixosPageComponent {
       this.fixoForm.markAllAsTouched();
       return;
     }
-    if (this.salvando) return;
-    this.salvando = true;
+    if (this.salvando() || this.removendo()) return;
+    this.salvando.set(true);
+    this.fixoForm.disable({ emitEvent: false });
     try {
       const valor = this.fixoForm.getRawValue();
       const idAtual = this.editandoId();
@@ -104,21 +108,31 @@ export class FixosPageComponent {
     } catch {
       this.toast.erro('Não foi possível salvar. Tente novamente.');
     } finally {
-      this.salvando = false;
+      this.fixoForm.enable({ emitEvent: false });
+      this.salvando.set(false);
     }
   }
 
   async removerGastoFixo(id: string): Promise<void> {
+    if (this.removendo() || this.salvando()) return;
+    this.removendo.set(true);
     try {
       await this.fixos.remover(id);
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
+    } finally {
+      this.removendo.set(false);
     }
   }
 
   async lancarGastoFixoNoHistorico(fixo: GastoFixo): Promise<void> {
+    if (this.lancando() || this.salvando() || this.removendo()) return;
+    this.lancando.set(true);
     try {
-      const data = `${this.anoMesAtual()}-${String(Math.min(28, fixo.diaVencimento)).padStart(2, '0')}`;
+      const [ano, mes] = this.anoMesAtual().split('-').map(Number);
+      const ultimoDia = new Date(ano, mes, 0).getDate();
+      const dia = String(Math.min(ultimoDia, fixo.diaVencimento)).padStart(2, '0');
+      const data = `${this.anoMesAtual()}-${dia}`;
       await this.transacoes.adicionar({
         descricao: fixo.descricao,
         valor: fixo.valor,
@@ -129,6 +143,8 @@ export class FixosPageComponent {
       });
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
+    } finally {
+      this.lancando.set(false);
     }
   }
 
@@ -145,6 +161,7 @@ export class FixosPageComponent {
   }
 
   iniciarEdicaoFixo(fixo: GastoFixo) {
+    if (this.salvando() || this.removendo()) return;
     this.editandoId.set(fixo.id);
     this.fixoForm.patchValue({
       descricao: fixo.descricao,
@@ -157,6 +174,7 @@ export class FixosPageComponent {
   }
 
   cancelarEdicaoFixo() {
+    if (this.salvando() || this.removendo()) return;
     this.editandoId.set(null);
     this.fixoForm.reset({
       descricao: '',

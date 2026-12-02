@@ -21,16 +21,7 @@ export class TransacoesService {
         tipo: 'despesa',
         valor: normalizarValor(transacao.valor),
       };
-      if (
-        registro.origemFixoId &&
-        this._transacoes().some(
-          (t) =>
-            t.origemFixoId === registro.origemFixoId &&
-            t.data.slice(0, 7) === registro.data.slice(0, 7),
-        )
-      ) {
-        throw new Error('Este gasto fixo já foi lançado neste mês.');
-      }
+      this.validarOrigemFixa(registro);
       await this.sqlite.obterRepositories().transacoes.salvar(registro);
       this._transacoes.update((lista) => [registro, ...lista]);
     });
@@ -53,11 +44,26 @@ export class TransacoesService {
       if (!atual) throw new Error('Registro não encontrado.');
       const atualizado = { ...atual, ...parcial, id };
       atualizado.valor = normalizarValor(atualizado.valor);
+      this.validarOrigemFixa(atualizado);
       await this.sqlite.obterRepositories().transacoes.salvar(atualizado);
       this._transacoes.update((lista) =>
         lista.map((registro) => (registro.id === id ? atualizado : registro)),
       );
     });
+  }
+
+  private validarOrigemFixa(registro: Transacao): void {
+    if (
+      registro.origemFixoId &&
+      this._transacoes().some(
+        (t) =>
+          t.id !== registro.id &&
+          t.origemFixoId === registro.origemFixoId &&
+          t.data.slice(0, 7) === registro.data.slice(0, 7),
+      )
+    ) {
+      throw new Error('Este gasto fixo já foi lançado neste mês.');
+    }
   }
 
   aguardarPendencias(): Promise<void> {

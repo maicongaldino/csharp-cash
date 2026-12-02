@@ -1,5 +1,6 @@
 import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
@@ -62,7 +63,7 @@ export class DashboardPageComponent {
   constructor() {
     this.filtroForm
       .get('mes')!
-      .valueChanges.subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
+      .valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
   }
 
   abrirNovoGasto() {

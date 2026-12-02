@@ -109,9 +109,12 @@ export class SqliteClient {
 
     const id = ++this.sequencia;
     return new Promise((resolver, rejeitar) => {
-      const timeout = setTimeout(() => {
-        this.interromper('O banco não respondeu. Reabra a aplicação antes de tentar novamente.');
-      }, operacao.tipo === 'restaurar' ? 120_000 : 30_000);
+      const timeout = setTimeout(
+        () => {
+          this.interromper('O banco não respondeu. Reabra a aplicação antes de tentar novamente.');
+        },
+        operacao.tipo === 'restaurar' ? 120_000 : 30_000,
+      );
 
       this.pendentes.set(id, { resolver, rejeitar, timeout });
 

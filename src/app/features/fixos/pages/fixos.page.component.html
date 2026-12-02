@@ -81,12 +81,15 @@
             [tamanho]="TamanhoBotaoEnum.Grande"
             [cheio]="true"
             tipoHtml="submit"
+            [carregando]="salvando()"
+            [desabilitado]="removendo()"
             >{{ editandoId() ? 'Salvar Edição' : 'Salvar Fixo' }}</app-botao
           >
           <app-botao
             *ngIf="editandoId()"
             [tipo]="TipoBotaoEnum.Texto"
             [tamanho]="TamanhoBotaoEnum.Medio"
+            [desabilitado]="salvando() || removendo()"
             (aoClicar)="cancelarEdicaoFixo()"
             [classeExtra]="'text-slate-400 hover:text-yellow-500'"
             >Cancelar</app-botao
@@ -143,6 +146,7 @@
               [classeExtra]="
                 'bg-slate-800 hover:bg-green-600 hover:text-white text-green-500 border border-green-500/30 flex items-center gap-1 shadow-sm'
               "
+              [desabilitado]="salvando() || removendo() || lancando()"
               (aoClicar)="lancarGastoFixoNoHistorico(fixo)"
               title="Lançar no histórico deste mês"
             >
@@ -160,6 +164,7 @@
               [classeExtra]="
                 'text-slate-600 hover:text-red-500 px-3 py-2 rounded-xl hover:bg-red-500/10'
               "
+              [desabilitado]="salvando() || removendo()"
               (aoClicar)="removerGastoFixo(fixo.id)"
             >
               🗑
@@ -170,6 +175,7 @@
               [classeExtra]="
                 'text-slate-600 hover:text-yellow-500 px-3 py-2 rounded-xl hover:bg-yellow-500/10'
               "
+              [desabilitado]="salvando() || removendo()"
               (aoClicar)="iniciarEdicaoFixo(fixo)"
             >
               ✎

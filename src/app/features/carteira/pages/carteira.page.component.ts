@@ -26,7 +26,8 @@ export class CarteiraPageComponent {
   private readonly carteira = inject(CarteiraService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ServicoDeAvisos);
-  private salvando = false;
+  readonly salvando = signal(false);
+  readonly removendo = signal(false);
 
   readonly mostrarFormCartao = signal(false);
   readonly cartaoForm = criarFormularioCartao(this.fb);
@@ -43,22 +44,23 @@ export class CarteiraPageComponent {
       this.cartaoForm.markAllAsTouched();
       return;
     }
-    if (this.salvando) return;
-    this.salvando = true;
+    if (this.salvando() || this.removendo()) return;
+    this.salvando.set(true);
+    this.cartaoForm.disable({ emitEvent: false });
     try {
       const valor = this.cartaoForm.getRawValue();
       const idAtual = this.editandoId();
       if (idAtual) {
         await this.carteira.atualizar(idAtual, {
           nome: (valor.nome ?? '').trim(),
-          limite: Number(valor.limite ?? 0),
+          limite: valor.limite == null ? undefined : Number(valor.limite),
           cor: valor.cor ?? '#a855f7',
         });
         this.editandoId.set(null);
       } else {
         await this.carteira.adicionar({
           nome: (valor.nome ?? '').trim(),
-          limite: Number(valor.limite ?? 0),
+          limite: valor.limite == null ? undefined : Number(valor.limite),
           cor: valor.cor ?? '#a855f7',
         });
       }
@@ -67,19 +69,25 @@ export class CarteiraPageComponent {
     } catch {
       this.toast.erro('Não foi possível salvar. Tente novamente.');
     } finally {
-      this.salvando = false;
+      this.cartaoForm.enable({ emitEvent: false });
+      this.salvando.set(false);
     }
   }
 
   async removerCartao(id: string): Promise<void> {
+    if (this.removendo() || this.salvando()) return;
+    this.removendo.set(true);
     try {
       await this.carteira.remover(id);
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
+    } finally {
+      this.removendo.set(false);
     }
   }
 
   iniciarEdicaoCartao(cartao: { id: string; nome: string; limite?: number; cor: string }) {
+    if (this.salvando() || this.removendo()) return;
     this.editandoId.set(cartao.id);
     this.mostrarFormCartao.set(true);
     this.cartaoForm.patchValue({
@@ -90,6 +98,7 @@ export class CarteiraPageComponent {
   }
 
   cancelarEdicaoCartao() {
+    if (this.salvando() || this.removendo()) return;
     this.editandoId.set(null);
     this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
     this.mostrarFormCartao.set(false);
