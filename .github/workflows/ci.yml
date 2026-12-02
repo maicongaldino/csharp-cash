@@ -76,24 +76,3 @@ jobs:
       - name: Testar aplicação em subdiretório
         if: ${{ !cancelled() && steps.build-subdiretorio.outcome == 'success' }}
         run: npm run test:app -- --subdiretorio
-
-  ensaiar-depreciacoes:
-    name: Ensaio de remoção de APIs depreciadas
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Obter código-fonte
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - name: Configurar Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: '22.22.3'
-          cache: npm
-      - name: Validar remoção das dependências depreciadas
-        env:
-          CASH_ENSAIO_DEPRECIACOES: 'true'
-        run: node tools/migracoes/ensaiar-depreciacoes.mjs

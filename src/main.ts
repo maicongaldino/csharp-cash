@@ -1,5 +1,4 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideAnimations } from '@angular/platform-browser/animations';
 import { LOCALE_ID, isDevMode } from '@angular/core';
 import { provideZoneChangeDetection } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
@@ -17,7 +16,6 @@ bootstrapApplication(AppComponent, {
   providers: [
     provideRouter(APP_ROUTES),
     SqliteService,
-    provideAnimations(),
     provideZoneChangeDetection({ eventCoalescing: true, runCoalescing: true }),
     { provide: LOCALE_ID, useValue: 'pt' },
     provideServiceWorker('ngsw-worker.js', {
