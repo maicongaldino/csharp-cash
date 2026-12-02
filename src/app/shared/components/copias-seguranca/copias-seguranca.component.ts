@@ -11,7 +11,7 @@ import {
 @Component({
   selector: 'app-copias-seguranca',
   imports: [BotaoComponent, DatePipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './copias-seguranca.component.html',
 })
 export class CopiasSegurancaComponent implements OnDestroy {

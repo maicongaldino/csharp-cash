@@ -8,7 +8,7 @@ import { BotaoComponent } from '../../../../design-system/components/botao/botao
 @Component({
   selector: 'app-destino-backup',
   imports: [BotaoComponent, DatePipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './destino-backup.component.html',
 })
 export class DestinoBackupComponent {

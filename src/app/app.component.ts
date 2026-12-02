@@ -6,7 +6,7 @@ import { AppStateService } from './core/services/app-state.service';
 @Component({
   selector: 'app-root',
   imports: [RouterModule, CopiasSegurancaComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (estado.pronto()) {
       <router-outlet />

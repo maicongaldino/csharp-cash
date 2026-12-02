@@ -7,7 +7,7 @@ import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
 @Component({
   selector: 'app-shell',
   imports: [CommonModule, RouterModule, HeaderComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {

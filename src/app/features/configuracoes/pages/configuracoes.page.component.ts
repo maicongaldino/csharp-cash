@@ -14,7 +14,7 @@ interface BackupPreparado {
 @Component({
   selector: 'app-configuracoes-page',
   imports: [BotaoComponent, DestinoBackupComponent, CopiasSegurancaComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './configuracoes.page.component.html',
 })
 export class ConfiguracoesPageComponent implements OnDestroy {
