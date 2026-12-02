@@ -1,4 +1,4 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { Transacao } from '../../shared/models/transacao.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
@@ -11,7 +11,7 @@ export class TransacoesService {
   private fila = Promise.resolve();
   private readonly _transacoes = signal<Transacao[]>([]);
 
-  readonly transacoes = computed(() => this._transacoes());
+  readonly transacoes = this._transacoes.asReadonly();
 
   adicionar(transacao: Omit<Transacao, 'id' | 'tipo'>): Promise<void> {
     return this.executar(async () => {

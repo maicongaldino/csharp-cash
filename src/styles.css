@@ -1,8 +1,9 @@
+@import '@angular/material/prebuilt-themes/deeppurple-amber.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import '@angular/material/prebuilt-themes/deeppurple-amber.css';
 /* Tema escuro personalizado: preto + roxo/rosa */
 :root {
   --cor-preto: #0b1220;
@@ -33,21 +34,21 @@ body {
 
 /* Angular Material — ajustes visuais para tema escuro personalizado */
 .mat-mdc-raised-button {
-  --mdc-filled-button-container-color: var(--cor-roxo);
-  --mdc-filled-button-label-text-color: #fff;
+  --mat-button-filled-container-color: var(--cor-roxo);
+  --mat-button-filled-label-text-color: #fff;
 }
 
 .mat-mdc-stroked-button {
-  --mdc-outlined-button-outline-color: rgba(139, 92, 246, 0.6);
-  --mdc-outlined-button-label-text-color: var(--cor-roxo);
+  --mat-button-outlined-outline-color: rgba(139, 92, 246, 0.6);
+  --mat-button-outlined-label-text-color: var(--cor-roxo);
   border-color: rgba(139, 92, 246, 0.3);
 }
 
 .mat-mdc-form-field .mdc-text-field--filled {
-  --mdc-filled-text-field-container-color: var(--cor-preto-2);
-  --mdc-filled-text-field-label-text-color: var(--texto-secundario);
-  --mdc-filled-text-field-focus-active-indicator-color: var(--cor-rosa);
-  --mdc-filled-text-field-input-text-color: var(--texto);
+  --mat-form-field-filled-container-color: var(--cor-preto-2);
+  --mat-form-field-filled-label-text-color: var(--texto-secundario);
+  --mat-form-field-filled-focus-active-indicator-color: var(--cor-rosa);
+  --mat-form-field-filled-input-text-color: var(--texto);
   border-radius: 12px;
 }
 

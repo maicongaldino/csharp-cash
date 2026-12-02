@@ -8,3 +8,11 @@ Arquivos e IDs de jobs em kebab-case com finalidade explícita; nomes de workflo
 
 ## Histórico
 CASH-0005 integrou baseline.yml, checkout/setup-node v5 e checks na execução 46578450636. CASH-0031 concluiu a investigação SQLite; scripts permanecem em tools/spikes/sqlite, sem job permanente. A execução 46644843556 passou na segunda tentativa; primeira falhou ao iniciar Chrome/DevTools, sem alteração de código. Smoke SQLite definitivo substituirá o smoke legado conforme CASH-0006; não confundir investigação com testes do produto. Vulnerabilidades existentes devem ser tratadas antes da publicação. Proteções administrativas continuam pendentes.
+
+Lote de modernização: auditoria npm separa dependências completas e omitindo dev, lista severidade, origem, intervalo e correção sugerida. Diagnóstico não bloqueia integração só pela contagem histórica de achados, mas falha em erro de execução/resposta inválida. Publicação permanece bloqueada até tratamento dos riscos relevantes. `npm run test:coverage` executa os mesmos testes unitários com relatório experimental Node dos arquivos empacotados; não é cobertura de fontes Angular completas. Não há redução dos checks anteriores.
+
+Ensaio temporário de atualização Angular (CASH-0011) na PR do lote: job isolado, checkout do head, acesso somente leitura, sem deploy/push. Gerar alterações das migrations e lockfile no runner e revisar antes de aplicar à branch; remover job temporário após migração, manter script reproduzível. Node atual do CI de produto permanece até aplicar lockfile atualizado.
+
+Atualização: ensaio 46813919811 aprovado; alterações aplicadas em 0a1866e. Node do job principal atualizado para 22.22.3 e job temporário removido. A CI definitiva deve validar npm ci, lint, cobertura, builds e smokes diretamente com Angular 22; preservar os scripts históricos do ensaio.
+
+CI 46893623163 e 46894233099 aprovadas com esbuild/Vite, npm ci --strict-peer-deps e npm audit --audit-level=low obrigatórios. Perfil production,subdiretorio preserva saída plana. Auditoria passou de diagnóstico para gate; investigar achados futuros, sem downgrade/force automático.

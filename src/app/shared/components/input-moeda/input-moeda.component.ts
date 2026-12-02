@@ -1,13 +1,19 @@
-import { Component, forwardRef, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  forwardRef,
+  Input,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  inject,
+} from '@angular/core';
+
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { paraReais } from '../../../core/repositories/conversao-monetaria';
 import { SomenteNumerosDirective } from '../../directives/somente-numeros.directive';
 
 @Component({
   selector: 'app-input-moeda',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, SomenteNumerosDirective],
+  imports: [ReactiveFormsModule, SomenteNumerosDirective],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -15,9 +21,11 @@ import { SomenteNumerosDirective } from '../../directives/somente-numeros.direct
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './input-moeda.component.html',
 })
 export class InputMoedaComponent implements ControlValueAccessor {
+  private readonly detector = inject(ChangeDetectorRef);
   @Input() id = '';
   exibicao = '';
   disabled = false;
@@ -31,6 +39,7 @@ export class InputMoedaComponent implements ControlValueAccessor {
       numero != null
         ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(numero)
         : '';
+    this.detector.markForCheck();
   }
 
   registerOnChange(fn: (value: number | null) => void): void {
@@ -43,6 +52,7 @@ export class InputMoedaComponent implements ControlValueAccessor {
 
   setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
+    this.detector.markForCheck();
   }
 
   handleInput(event: Event) {

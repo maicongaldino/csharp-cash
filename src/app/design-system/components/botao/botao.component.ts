@@ -1,18 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-  computed,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+
 import { ConfigBotao, TipoBotao, TamanhoBotao } from '../../models/config-botao.model';
 
 @Component({
   selector: 'app-botao',
-  standalone: true,
-  imports: [CommonModule],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
@@ -22,10 +14,11 @@ import { ConfigBotao, TipoBotao, TamanhoBotao } from '../../models/config-botao.
       [disabled]="desabilitado || carregando"
       (click)="aoClicar.emit()"
     >
-      <span
-        *ngIf="carregando"
-        class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent"
-      ></span>
+      @if (carregando) {
+        <span
+          class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent"
+        ></span>
+      }
       <ng-content />
     </button>
   `,
@@ -40,7 +33,7 @@ export class BotaoComponent implements ConfigBotao {
   @Input() tipoHtml: 'button' | 'submit' = 'button';
   @Output() aoClicar = new EventEmitter<void>();
 
-  readonly classes = computed(() => {
+  classes(): string {
     const tTam = String(this.tamanho);
     const baseTamanho =
       tTam === 'pequeno'
@@ -60,5 +53,5 @@ export class BotaoComponent implements ConfigBotao {
     const estilos = tiposMap[tTipo] || tiposMap['primario'];
     const largura = this.cheio ? ' w-full' : '';
     return baseTamanho + ' ' + estilos + largura + (this.classeExtra ? ' ' + this.classeExtra : '');
-  });
+  }
 }

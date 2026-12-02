@@ -18,8 +18,7 @@ export class ServicoDeAnalytics {
         porMes.set(chave, somarCentavos(porMes.get(chave) ?? 0, paraCentavos(t.valor)));
       }
       const ordenados = Array.from(porMes.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-      const valores = ordenados.map(([, v]) => v);
-      const valorMaximo = valores.reduce((maximo, valor) => Math.max(maximo, valor), 100);
+      const valorMaximo = ordenados.reduce((maximo, [, valor]) => Math.max(maximo, valor), 100);
       return ordenados.map(([chave, valor]) => ({
         label: new Date(
           Number(chave.slice(0, 4)),
@@ -40,12 +39,11 @@ export class ServicoDeAnalytics {
     const ano = Number(anoStr);
     const mes = Number(mesStr);
     const diasNoMes = new Date(ano, mes, 0).getDate();
-    const valores: number[] = [];
+    let valorMaximo = 100;
     for (let d = 1; d <= diasNoMes; d++) {
-      const key = String(d).padStart(2, '0');
-      valores.push(porDia.get(key) ?? 0);
+      const chave = String(d).padStart(2, '0');
+      valorMaximo = Math.max(valorMaximo, porDia.get(chave) ?? 0);
     }
-    const valorMaximo = valores.reduce((maximo, valor) => Math.max(maximo, valor), 100);
     const resultado: { label: string; valor: number; altura: number }[] = [];
     for (let d = 1; d <= diasNoMes; d++) {
       const key = String(d).padStart(2, '0');

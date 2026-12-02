@@ -211,6 +211,11 @@ try {
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === 'Transações').click()");
   await esperar(segundo, "location.pathname === " + JSON.stringify(base + 'transacoes'), 'Menu não navegou para Transações offline');
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[placeholder]')", 'Transações não abriu offline');
+  // Abrir o calendário real e verificar células vazias sem chaves duplicadas.
+  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button:nth-of-type(2)').click()");
+  await esperar(segundo, "!!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não abriu');
+  await avaliar(segundo, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await esperar(segundo, "!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não fechou com Escape');
   const preencher = (valor) => `(() => {
     const form = document.querySelector('app-transacoes-page form');
     const descricao = form.querySelector('input[placeholder]');
@@ -222,6 +227,8 @@ try {
     return true;
   })()`;
   const enviar = "document.querySelector('app-transacoes-page form button[type=submit]').click()";
+  await avaliar(segundo, enviar);
+  await esperar(segundo, "document.querySelector('app-transacoes-page form app-mensagem-erro')?.innerText.includes('Campo obrigatório')", 'Validação obrigatória não exibida após envio vazio');
   await avaliar(segundo, preencher('999999999999999999'));
   await avaliar(segundo, enviar);
   await esperar(segundo, "document.body.innerText.includes('Não foi possível salvar. Tente novamente.')", 'Falha de gravação não comunicada');
@@ -481,6 +488,30 @@ try {
   await recarregar(segundo);
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Restauração não persistiu após reload');
   console.log('Restauração inválida preservou dados; arquivo válido recuperou estado e cópia anterior, inclusive após reload.');
+  // Verifica renderização dos gráficos deferidos, ainda sem acesso à rede.
+  await navegar('Dashboard');
+  await esperar(segundo, "!!document.querySelector('app-dashboard-page')", 'Dashboard não abriu');
+  const graficos = [
+    'app-grafico-fluxo-diario-apex',
+    'app-top-categorias-apex',
+    'app-grafico-donut-apex',
+    'app-grafico-saldo-acumulado-apex',
+  ];
+  for (const seletor of graficos) {
+    await esperar(segundo, `(() => {
+      const elemento = document.querySelector('${seletor}');
+      if (elemento) {
+        elemento.scrollIntoView({ block: 'center' });
+        return !!elemento.querySelector('.apexcharts-svg');
+      }
+      document.querySelector('app-dashboard-page .animate-pulse')?.scrollIntoView({ block: 'center' });
+      return false;
+    })()`, 'Gráfico não renderizou: ' + seletor);
+  }
+  assert.equal(await avaliar(segundo, "document.querySelectorAll('app-dashboard-page .apexcharts-svg').length"), 4);
+  assert.equal(await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"), 0);
+  console.log('Quatro gráficos reais renderizados offline.');
+
 
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
 } catch (erro) {

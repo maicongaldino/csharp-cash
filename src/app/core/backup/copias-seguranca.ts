@@ -1,9 +1,5 @@
 import { DIRETORIO_BACKUPS_SEGURANCA } from '../persistence/sqlite/backup-seguranca';
 
-interface DiretorioEnumeravel extends FileSystemDirectoryHandle {
-  values(): AsyncIterableIterator<FileSystemHandle>;
-}
-
 export interface CopiaSeguranca {
   nome: string;
   tamanhoBytes: number;
@@ -22,7 +18,7 @@ export async function listarCopiasSeguranca(): Promise<CopiaSeguranca[]> {
   }
 
   const copias: CopiaSeguranca[] = [];
-  for await (const entrada of (diretorio as DiretorioEnumeravel).values()) {
+  for await (const entrada of diretorio.values()) {
     if (entrada.kind !== 'file' || !entrada.name.startsWith('seguranca-')) continue;
     const arquivo = await (await diretorio.getFileHandle(entrada.name)).getFile();
     if (arquivo.size < 100 || !arquivo.name.endsWith('.db')) continue;

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
@@ -20,7 +20,6 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
 
 @Component({
   selector: 'app-fixos-page',
-  standalone: true,
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -32,6 +31,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
     SomenteNumerosDirective,
     BotaoComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fixos.page.component.html',
 })
 export class FixosPageComponent {

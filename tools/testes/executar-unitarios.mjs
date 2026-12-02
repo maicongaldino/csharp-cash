@@ -26,7 +26,11 @@ try {
 
   execFileSync(
     process.execPath,
-    ['--test', ...suites.map((suite) => `${destino}/runner/${suite}.js`)],
+    [
+      '--test',
+      ...(process.argv.includes('--coverage') ? ['--experimental-test-coverage'] : []),
+      ...suites.map((suite) => `${destino}/runner/${suite}.js`),
+    ],
     { stdio: 'inherit' },
   );
 } finally {

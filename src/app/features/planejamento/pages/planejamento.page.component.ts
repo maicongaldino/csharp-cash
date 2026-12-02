@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
@@ -9,8 +9,8 @@ import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 
 @Component({
   selector: 'app-planejamento-page',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule, InputMoedaComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planejamento.page.component.html',
 })
 export class PlanejamentoPageComponent {

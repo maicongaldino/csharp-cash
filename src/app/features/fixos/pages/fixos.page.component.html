@@ -85,15 +85,16 @@
             [desabilitado]="removendo()"
             >{{ editandoId() ? 'Salvar Edição' : 'Salvar Fixo' }}</app-botao
           >
-          <app-botao
-            *ngIf="editandoId()"
-            [tipo]="TipoBotaoEnum.Texto"
-            [tamanho]="TamanhoBotaoEnum.Medio"
-            [desabilitado]="salvando() || removendo()"
-            (aoClicar)="cancelarEdicaoFixo()"
-            [classeExtra]="'text-slate-400 hover:text-yellow-500'"
-            >Cancelar</app-botao
-          >
+          @if (editandoId()) {
+            <app-botao
+              [tipo]="TipoBotaoEnum.Texto"
+              [tamanho]="TamanhoBotaoEnum.Medio"
+              [desabilitado]="salvando() || removendo()"
+              (aoClicar)="cancelarEdicaoFixo()"
+              [classeExtra]="'text-slate-400 hover:text-yellow-500'"
+              >Cancelar</app-botao
+            >
+          }
         </div>
       </form>
     </div>
@@ -111,84 +112,88 @@
           </div>
         </div>
       </h3>
-      <div
-        *ngFor="let fixo of fixosComStatus()"
-        class="bg-slate-900/50 border border-white/5 p-4 rounded-3xl flex flex-col sm:flex-row justify-between items-center gap-4 transition hover:bg-slate-800/30 group"
-      >
-        <div class="flex items-center gap-4 w-full sm:w-auto">
-          <div
-            class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl bg-slate-800 text-slate-300 shadow-md group-hover:scale-110 transition"
-          >
-            {{
-              fixo.categoria === 'Streaming'
-                ? '📺'
-                : fixo.categoria === 'Casa'
-                  ? '🏠'
-                  : fixo.categoria === 'Educacao'
-                    ? '🎓'
-                    : '📄'
-            }}
-          </div>
-          <div>
-            <p class="font-bold text-white text-lg">{{ fixo.descricao }}</p>
-            <p class="text-xs text-slate-500">
-              Dia {{ fixo.diaVencimento }} • {{ getNomeMetodo(fixo.metodoPagamento) }}
-            </p>
-          </div>
-        </div>
-        <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
-          <span class="font-bold text-white text-xl">{{ fixo.valor | currency: 'BRL' }}</span>
-          <div class="flex items-center gap-2">
-            <app-botao
-              *ngIf="!fixo.pagoEsteMes"
-              [tamanho]="TamanhoBotaoEnum.Pequeno"
-              [tipo]="TipoBotaoEnum.Secundario"
-              [classeExtra]="
-                'bg-slate-800 hover:bg-green-600 hover:text-white text-green-500 border border-green-500/30 flex items-center gap-1 shadow-sm'
-              "
-              [desabilitado]="salvando() || removendo() || lancando()"
-              (aoClicar)="lancarGastoFixoNoHistorico(fixo)"
-              title="Lançar no histórico deste mês"
-            >
-              <span>Pagar</span>
-            </app-botao>
+      @for (fixo of fixosComStatus(); track fixo.id) {
+        <div
+          class="bg-slate-900/50 border border-white/5 p-4 rounded-3xl flex flex-col sm:flex-row justify-between items-center gap-4 transition hover:bg-slate-800/30 group"
+        >
+          <div class="flex items-center gap-4 w-full sm:w-auto">
             <div
-              *ngIf="fixo.pagoEsteMes"
-              class="bg-green-500/10 text-green-500 px-4 py-2 rounded-xl text-xs font-bold border border-green-500/20 flex items-center gap-1"
+              class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl bg-slate-800 text-slate-300 shadow-md group-hover:scale-110 transition"
             >
-              <span>✔ Pago</span>
+              {{
+                fixo.categoria === 'Streaming'
+                  ? '📺'
+                  : fixo.categoria === 'Casa'
+                    ? '🏠'
+                    : fixo.categoria === 'Educacao'
+                      ? '🎓'
+                      : '📄'
+              }}
             </div>
-            <app-botao
-              [tamanho]="TamanhoBotaoEnum.Pequeno"
-              [tipo]="TipoBotaoEnum.Texto"
-              [classeExtra]="
-                'text-slate-600 hover:text-red-500 px-3 py-2 rounded-xl hover:bg-red-500/10'
-              "
-              [desabilitado]="salvando() || removendo()"
-              (aoClicar)="removerGastoFixo(fixo.id)"
-            >
-              🗑
-            </app-botao>
-            <app-botao
-              [tamanho]="TamanhoBotaoEnum.Pequeno"
-              [tipo]="TipoBotaoEnum.Texto"
-              [classeExtra]="
-                'text-slate-600 hover:text-yellow-500 px-3 py-2 rounded-xl hover:bg-yellow-500/10'
-              "
-              [desabilitado]="salvando() || removendo()"
-              (aoClicar)="iniciarEdicaoFixo(fixo)"
-            >
-              ✎
-            </app-botao>
+            <div>
+              <p class="font-bold text-white text-lg">{{ fixo.descricao }}</p>
+              <p class="text-xs text-slate-500">
+                Dia {{ fixo.diaVencimento }} • {{ getNomeMetodo(fixo.metodoPagamento) }}
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+            <span class="font-bold text-white text-xl">{{ fixo.valor | currency: 'BRL' }}</span>
+            <div class="flex items-center gap-2">
+              @if (!fixo.pagoEsteMes) {
+                <app-botao
+                  [tamanho]="TamanhoBotaoEnum.Pequeno"
+                  [tipo]="TipoBotaoEnum.Secundario"
+                  [classeExtra]="
+                    'bg-slate-800 hover:bg-green-600 hover:text-white text-green-500 border border-green-500/30 flex items-center gap-1 shadow-sm'
+                  "
+                  [desabilitado]="salvando() || removendo() || lancando()"
+                  (aoClicar)="lancarGastoFixoNoHistorico(fixo)"
+                  title="Lançar no histórico deste mês"
+                >
+                  <span>Pagar</span>
+                </app-botao>
+              }
+              @if (fixo.pagoEsteMes) {
+                <div
+                  class="bg-green-500/10 text-green-500 px-4 py-2 rounded-xl text-xs font-bold border border-green-500/20 flex items-center gap-1"
+                >
+                  <span>✔ Pago</span>
+                </div>
+              }
+              <app-botao
+                [tamanho]="TamanhoBotaoEnum.Pequeno"
+                [tipo]="TipoBotaoEnum.Texto"
+                [classeExtra]="
+                  'text-slate-600 hover:text-red-500 px-3 py-2 rounded-xl hover:bg-red-500/10'
+                "
+                [desabilitado]="salvando() || removendo()"
+                (aoClicar)="removerGastoFixo(fixo.id)"
+              >
+                🗑
+              </app-botao>
+              <app-botao
+                [tamanho]="TamanhoBotaoEnum.Pequeno"
+                [tipo]="TipoBotaoEnum.Texto"
+                [classeExtra]="
+                  'text-slate-600 hover:text-yellow-500 px-3 py-2 rounded-xl hover:bg-yellow-500/10'
+                "
+                [desabilitado]="salvando() || removendo()"
+                (aoClicar)="iniciarEdicaoFixo(fixo)"
+              >
+                ✎
+              </app-botao>
+            </div>
           </div>
         </div>
-      </div>
-      <div
-        *ngIf="fixosComStatus().length === 0"
-        class="text-center py-10 text-slate-600 border-2 border-dashed border-slate-800 rounded-3xl"
-      >
-        Nenhum gasto fixo cadastrado.
-      </div>
+      }
+      @if (fixosComStatus().length === 0) {
+        <div
+          class="text-center py-10 text-slate-600 border-2 border-dashed border-slate-800 rounded-3xl"
+        >
+          Nenhum gasto fixo cadastrado.
+        </div>
+      }
     </div>
   </div>
 </section>

@@ -20,7 +20,7 @@ jobs:
       - name: Configurar Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: '22.16.0'
+          node-version: '22.22.3'
           cache: npm
       - name: Versões do ambiente
         run: |
@@ -28,9 +28,14 @@ jobs:
           npm --version
       - name: Instalar dependências (npm ci)
         id: install
-        run: npm ci
+        run: npm ci --strict-peer-deps
       - name: Versões instaladas
         run: npx --no-install ng version
+      - name: Diagnosticar vulnerabilidades das dependências
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          npm run audit:deps
+          npm audit --audit-level=low
       - name: Validar Project Brain
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run brain:check
@@ -39,7 +44,7 @@ jobs:
         run: npm run test:rules
       - name: Testes unitários da aplicação
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:unit
+        run: npm run test:coverage
       - name: Testar schema e migrations SQLite
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --test tests/sqlite-migrations.test.mjs
@@ -67,7 +72,7 @@ jobs:
       - name: Build para hospedagem em subdiretório
         id: build-subdiretorio
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: npm run build -- --configuration production --base-href /csharp-cash/ --deploy-url /csharp-cash/ --output-path dist/csharp-cash-subdiretorio
+        run: npm run build -- --configuration production,subdiretorio
       - name: Testar aplicação em subdiretório
         if: ${{ !cancelled() && steps.build-subdiretorio.outcome == 'success' }}
         run: npm run test:app -- --subdiretorio

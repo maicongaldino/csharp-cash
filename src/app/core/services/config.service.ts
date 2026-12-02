@@ -1,8 +1,8 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { ConfigUsuario } from '../../shared/models/config-usuario.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
-import { normalizarValor } from '../repositories/conversao-monetaria';
+import { prepararAlteracaoConfiguracao } from './preparar-alteracao-configuracao';
 
 @Injectable({ providedIn: 'root' })
 export class ConfigService {
@@ -16,14 +16,12 @@ export class ConfigService {
     objetivoFinanceiro: 0,
   });
 
-  readonly config = computed(() => this._config());
+  readonly config = this._config.asReadonly();
 
   atualizar(valor: Partial<ConfigUsuario>): Promise<void> {
     const resultado = this.fila.then(async () => {
-      const atualizado = { ...this._config(), ...valor };
-      atualizado.rendaMensal = normalizarValor(atualizado.rendaMensal);
-      atualizado.dinheiroGuardadoAtual = normalizarValor(atualizado.dinheiroGuardadoAtual);
-      atualizado.objetivoFinanceiro = normalizarValor(atualizado.objetivoFinanceiro);
+      const atualizado = prepararAlteracaoConfiguracao(this._config(), valor);
+      if (!atualizado) return;
       await this.sqlite.obterRepositories().configuracao.salvar(atualizado);
       this._config.set(atualizado);
     });

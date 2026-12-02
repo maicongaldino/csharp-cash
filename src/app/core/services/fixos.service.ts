@@ -1,4 +1,4 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { GastoFixo } from '../../shared/models/gasto-fixo.model';
 import { Transacao } from '../../shared/models/transacao.model';
 import { GastoFixoStatus } from '../models/gasto-fixo-status.model';
@@ -13,7 +13,7 @@ export class FixosService {
   private fila = Promise.resolve();
   private readonly _fixos = signal<GastoFixo[]>([]);
 
-  readonly fixos = computed(() => this._fixos());
+  readonly fixos = this._fixos.asReadonly();
 
   adicionar(fixo: Omit<GastoFixo, 'id'>): Promise<void> {
     return this.executar(async () => {
@@ -47,12 +47,17 @@ export class FixosService {
   }
 
   comStatus(transacoesMes: Transacao[], anoMes: string): GastoFixoStatus[] {
-    const pagosPorId = new Set(
-      transacoesMes.filter((t) => t.origemFixoId).map((t) => t.origemFixoId as string),
-    );
-    return this._fixos()
-      .filter((f) => this.isAtivoNoMes(f, anoMes))
-      .map((f) => ({ ...f, pagoEsteMes: pagosPorId.has(f.id) }));
+    const pagosPorId = new Set<string>();
+    for (const transacao of transacoesMes) {
+      if (transacao.origemFixoId) pagosPorId.add(transacao.origemFixoId);
+    }
+    const resultado: GastoFixoStatus[] = [];
+    for (const fixo of this._fixos()) {
+      if (this.isAtivoNoMes(fixo, anoMes)) {
+        resultado.push({ ...fixo, pagoEsteMes: pagosPorId.has(fixo.id) });
+      }
+    }
+    return resultado;
   }
 
   set(lista: GastoFixo[]) {

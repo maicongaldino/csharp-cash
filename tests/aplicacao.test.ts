@@ -4,6 +4,7 @@ import * as assert from 'node:assert/strict';
 import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/data.util.js';
 import { ServicoDeAnalytics } from '../src/app/core/services/servico-de-analytics.service.js';
 import { paraCentavos, paraReais, somarValores, normalizarValor, LIMITE_CENTAVOS, calcularPercentualMonetario } from '../src/app/core/repositories/conversao-monetaria.js';
+import { prepararAlteracaoConfiguracao } from '../src/app/core/services/preparar-alteracao-configuracao.js';
 import type { Transacao } from '../src/app/shared/models/transacao.model.js';
 
 const transacao = (id: string, valor: number, data: string, categoria = 'Casa', tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
@@ -79,4 +80,40 @@ test('calcularPercentualMonetario_QuandoMeioCentavo_DeveArredondarSemErroBinario
   assert.throws(() => calcularPercentualMonetario(100, 101));
   assert.throws(() => calcularPercentualMonetario(100, -1));
   assert.throws(() => calcularPercentualMonetario(100, NaN));
+});
+
+const configuracaoBase = { rendaMensal: 1000, metaEconomiaPorcentagem: 10, dinheiroGuardadoAtual: 0, objetivoFinanceiro: 5000 };
+
+test('prepararAlteracaoConfiguracao_QuandoSemMudanca_DeveDispensarGravacao', () => {
+  assert.equal(prepararAlteracaoConfiguracao(configuracaoBase, {}), null);
+  assert.equal(prepararAlteracaoConfiguracao(configuracaoBase, { rendaMensal: 1000.001 }), null);
+  assert.equal(prepararAlteracaoConfiguracao(configuracaoBase, { ...configuracaoBase }), null);
+});
+test('prepararAlteracaoConfiguracao_QuandoAlterada_DeveNormalizarEPreservarCampos', () => {
+  assert.deepEqual(prepararAlteracaoConfiguracao(configuracaoBase, { rendaMensal: 1234.565 }), { ...configuracaoBase, rendaMensal: 1234.57 });
+  assert.equal(configuracaoBase.rendaMensal, 1000);
+});
+test('prepararAlteracaoConfiguracao_QuandoInvalida_DeveRejeitar', () => {
+  assert.throws(() => prepararAlteracaoConfiguracao(configuracaoBase, { rendaMensal: -1 }));
+  assert.throws(() => prepararAlteracaoConfiguracao(configuracaoBase, { metaEconomiaPorcentagem: NaN }));
+  assert.throws(() => prepararAlteracaoConfiguracao(configuracaoBase, { metaEconomiaPorcentagem: 101 }));
+});
+test('prepararAlteracaoConfiguracao_QuandoEventosRepetidos_DeveReduzirGravacoes', () => {
+  let atual = configuracaoBase;
+  let gravacoes = 0;
+  for (const metaEconomiaPorcentagem of [10, 10, 20, 20, 20, 30, 30]) {
+    const alteracao = prepararAlteracaoConfiguracao(atual, { metaEconomiaPorcentagem });
+    if (alteracao) { atual = alteracao; gravacoes++; }
+  }
+  assert.equal(gravacoes, 2);
+  assert.equal(atual.metaEconomiaPorcentagem, 30);
+});
+
+test('montarGraficoBarras_QuandoValoresInferioresAUmReal_DevePreservarEscalaMinima', () => {
+  const dados = [transacao('1', 0.25, '2024-02-01'), transacao('2', 0.5, '2024-02-02')];
+  const analytics = new ServicoDeAnalytics();
+  const diario = analytics.montarGraficoBarras(dados, false, '2024-02');
+  assert.equal(diario[0]?.altura, 25);
+  assert.equal(diario[1]?.altura, 50);
+  assert.equal(analytics.montarGraficoBarras(dados, true, '')[0]?.altura, 75);
 });

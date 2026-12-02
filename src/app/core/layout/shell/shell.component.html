@@ -7,16 +7,17 @@
   </main>
 
   <div class="fixed bottom-4 right-4 space-y-2 z-50">
-    <div
-      *ngFor="let t of toast.mensagens()"
-      class="px-4 py-2 rounded-xl shadow-lg border text-sm"
-      [ngClass]="{
-        'bg-green-800 border-green-500/30': t.tipo === 'sucesso',
-        'bg-red-800 border-red-500/30': t.tipo === 'erro',
-        'bg-slate-800 border-slate-500/30': t.tipo === 'info',
-      }"
-    >
-      {{ t.texto }}
-    </div>
+    @for (t of toast.mensagens(); track t.id) {
+      <div
+        class="px-4 py-2 rounded-xl shadow-lg border text-sm"
+        [ngClass]="{
+          'bg-green-800 border-green-500/30': t.tipo === 'sucesso',
+          'bg-red-800 border-red-500/30': t.tipo === 'erro',
+          'bg-slate-800 border-slate-500/30': t.tipo === 'info',
+        }"
+      >
+        {{ t.texto }}
+      </div>
+    }
   </div>
 </div>

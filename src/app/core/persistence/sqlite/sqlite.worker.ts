@@ -62,7 +62,7 @@ async function inicializar(urlModulo: string): Promise<boolean> {
   }
 
   const adquirido = await new Promise<boolean>((resolver, rejeitar) => {
-    conclusaoLock = contexto.navigator.locks.request(
+    const solicitacaoLock = contexto.navigator.locks.request(
       'csharp-cash-sqlite',
       { ifAvailable: true },
       async (lock) => {
@@ -120,7 +120,10 @@ async function inicializar(urlModulo: string): Promise<boolean> {
         }
       },
     );
-    void conclusaoLock.catch(rejeitar);
+    // A promessa da Web Locks API termina somente após a liberação do lock.
+    const conclusao = solicitacaoLock.then(() => undefined);
+    conclusaoLock = conclusao;
+    void conclusao.catch(rejeitar);
   });
 
   return adquirido;

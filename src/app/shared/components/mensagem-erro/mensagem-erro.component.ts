@@ -1,14 +1,27 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  Input,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  DoCheck,
+  OnDestroy,
+  inject,
+} from '@angular/core';
+import { Subscription } from 'rxjs';
+
 import { AbstractControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-mensagem-erro',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mensagem-erro.component.html',
 })
-export class MensagemErroComponent {
+export class MensagemErroComponent implements DoCheck, OnDestroy {
+  private readonly detector = inject(ChangeDetectorRef);
+  private controleObservado: AbstractControl | null = null;
+  private inscricao?: Subscription;
+
   @Input() control: AbstractControl | null = null;
   @Input() mensagens?: Record<string, string>;
   readonly padraoMensagens: Record<string, string> = {
@@ -28,5 +41,17 @@ export class MensagemErroComponent {
       if (mensagem) return mensagem;
     }
     return null;
+  }
+
+  ngDoCheck(): void {
+    const controle = this.control;
+    if (controle === this.controleObservado) return;
+    this.inscricao?.unsubscribe();
+    this.controleObservado = controle;
+    this.inscricao = controle?.events.subscribe(() => this.detector.markForCheck());
+  }
+
+  ngOnDestroy(): void {
+    this.inscricao?.unsubscribe();
   }
 }

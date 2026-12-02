@@ -1,12 +1,12 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CopiasSegurancaComponent } from './shared/components/copias-seguranca/copias-seguranca.component';
 import { AppStateService } from './core/services/app-state.service';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
   imports: [RouterModule, CopiasSegurancaComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (estado.pronto()) {
       <router-outlet />
