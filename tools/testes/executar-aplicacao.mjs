@@ -222,6 +222,8 @@ try {
     return true;
   })()`;
   const enviar = "document.querySelector('app-transacoes-page form button[type=submit]').click()";
+  await avaliar(segundo, enviar);
+  await esperar(segundo, "document.querySelector('app-transacoes-page form app-mensagem-erro')?.innerText.includes('Campo obrigatório')", 'Validação obrigatória não exibida após envio vazio');
   await avaliar(segundo, preencher('999999999999999999'));
   await avaliar(segundo, enviar);
   await esperar(segundo, "document.body.innerText.includes('Não foi possível salvar. Tente novamente.')", 'Falha de gravação não comunicada');

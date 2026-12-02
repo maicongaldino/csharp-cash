@@ -1,15 +1,28 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  Input,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  DoCheck,
+  OnDestroy,
+  inject,
+} from '@angular/core';
+import { Subscription } from 'rxjs';
 
-import { ControlContainer, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, ControlContainer, ReactiveFormsModule } from '@angular/forms';
 import { MensagemErroComponent } from '../mensagem-erro/mensagem-erro.component';
 
 @Component({
   selector: 'app-campo-formulario',
   imports: [ReactiveFormsModule, MensagemErroComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campo-formulario.component.html',
 })
-export class CampoFormularioComponent {
+export class CampoFormularioComponent implements DoCheck, OnDestroy {
+  private readonly detector = inject(ChangeDetectorRef);
+  private controleObservado: AbstractControl | null = null;
+  private inscricao?: Subscription;
+
   @Input() rotulo = '';
   @Input() nomeControle = '';
   @Input() idInput = '';
@@ -21,5 +34,17 @@ export class CampoFormularioComponent {
 
   get control() {
     return this.container.control?.get(this.nomeControle) ?? null;
+  }
+
+  ngDoCheck(): void {
+    const controle = this.control;
+    if (controle === this.controleObservado) return;
+    this.inscricao?.unsubscribe();
+    this.controleObservado = controle;
+    this.inscricao = controle?.events.subscribe(() => this.detector.markForCheck());
+  }
+
+  ngOnDestroy(): void {
+    this.inscricao?.unsubscribe();
   }
 }

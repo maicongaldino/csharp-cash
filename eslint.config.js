@@ -38,17 +38,6 @@ module.exports = defineConfig([
     },
   },
   {
-    // Exceções temporárias da migração Angular 22; revisar na CASH-0013.
-    // Preservar o comportamento anterior de formulários e componentes legados.
-    files: [
-      'src/app/shared/components/campo-formulario/campo-formulario.component.ts',
-      'src/app/shared/components/mensagem-erro/mensagem-erro.component.ts',
-    ],
-    rules: {
-      '@angular-eslint/prefer-on-push-component-change-detection': 'off',
-    },
-  },
-  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {
