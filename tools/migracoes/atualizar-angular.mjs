@@ -73,7 +73,6 @@ function migrar(pacote, anterior) {
     '--from=' + anterior,
     '--to=' + atual.version,
     '--allow-dirty',
-    '--interactive=false',
   ]);
 }
 
