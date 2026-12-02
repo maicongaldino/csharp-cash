@@ -535,6 +535,33 @@ try {
   await segundo('Emulation.clearDeviceMetricsOverride');
   console.log('Modal de novo gasto: viewport pequeno, foco inicial, Escape e restauração de foco.');
 
+  // Matriz de todas as rotas no navegador real, ainda offline.
+  const rotas = [
+    ['Dashboard', 'app-dashboard-page'],
+    ['Fixos', 'app-fixos-page'],
+    ['Transações', 'app-transacoes-page'],
+    ['Carteira', 'app-carteira-page'],
+    ['Planejamento', 'app-planejamento-page'],
+    ['Configurações', 'app-configuracoes-page'],
+  ];
+  for (const [rotulo, seletor] of rotas) {
+    await navegar(rotulo);
+    await esperar(segundo, '!!document.querySelector(' + JSON.stringify(seletor) + ')', 'Rota indisponível: ' + rotulo);
+    for (const largura of [320, 390, 768, 1440, 2560, 3440]) {
+      await segundo('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+      await esperar(segundo, 'innerWidth === ' + largura, 'Viewport não aplicado');
+      await avaliar(segundo, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
+      const medida = await avaliar(segundo, "(() => ({ viewport: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, ativo: document.querySelector('nav a[aria-current=page]')?.textContent.trim(), titulo: document.querySelector('main h1')?.textContent.trim(), logo: document.querySelector('app-header img')?.naturalWidth }))()");
+      assert.equal(medida.ativo, rotulo, 'Rota ativa incorreta');
+      assert.ok(medida.titulo, 'Título principal ausente: ' + rotulo);
+      assert.ok(medida.logo > 0, 'Marca não carregada');
+      assert.ok(medida.documento <= medida.viewport + 1, 'Overflow em ' + rotulo + ' / ' + largura + 'px: ' + JSON.stringify(medida));
+      console.log('UI_RESPONSIVA_OK: ' + rotulo + ' / ' + largura + 'px');
+    }
+  }
+  await segundo('Emulation.clearDeviceMetricsOverride');
+  console.log('Matriz responsiva: 36 combinações de rota e largura aprovadas.');
+
 
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
 } catch (erro) {
