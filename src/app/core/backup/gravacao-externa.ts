@@ -25,6 +25,21 @@ export async function gravarBackupExterno(
   }
 
   const { blob } = await preparar();
+  const salvo = await gravarArquivoVerificado(destino, blob);
+
+  return {
+    estado: 'gravado',
+    nome: destino.name,
+    tamanhoBytes: salvo.size,
+    dataIso: new Date().toISOString(),
+  };
+}
+
+/** Grava em arquivo autorizado e confere os bytes após fechar a escrita. */
+export async function gravarArquivoVerificado(
+  destino: Pick<DestinoDeBackup, 'createWritable' | 'getFile'>,
+  blob: Blob,
+): Promise<File> {
   if (blob.size < 100) throw new Error('O arquivo de backup está incompleto.');
 
   const escritor = await destino.createWritable();
@@ -48,10 +63,5 @@ export async function gravarBackupExterno(
     throw new Error('O conteúdo do arquivo salvo não corresponde ao backup.');
   }
 
-  return {
-    estado: 'gravado',
-    nome: destino.name,
-    tamanhoBytes: salvo.size,
-    dataIso: new Date().toISOString(),
-  };
+  return salvo;
 }

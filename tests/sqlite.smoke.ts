@@ -1,3 +1,4 @@
+import { DIRETORIO_BACKUPS_SEGURANCA } from '../src/app/core/persistence/sqlite/backup-seguranca';
 import { obterDestino, removerDestino, salvarDestino } from '../src/app/core/backup/armazenamento-destino';
 import { selecionarDestinoBackup, type DestinoAutorizado } from '../src/app/core/backup/destino-de-backup';
 import { ErroSqlite, SqliteClient } from '../src/app/core/persistence/sqlite/sqlite-client';
@@ -135,6 +136,12 @@ async function executar(): Promise<void> {
     const bytes = new Uint8Array(arquivo);
     exigir(new TextDecoder().decode(bytes.subarray(0, 15)) === 'SQLite format 3', 'Formato inválido.');
     document.body.dataset['backup'] = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+    const nomeSeguranca = await cliente.criarBackupSeguranca();
+    const raiz = await navigator.storage.getDirectory();
+    const diretorio = await raiz.getDirectoryHandle(DIRETORIO_BACKUPS_SEGURANCA);
+    const handleSeguranca = await diretorio.getFileHandle(nomeSeguranca);
+    const copiaSeguranca = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());
+    exigir(copiaSeguranca.length === bytes.length && bytes.every((byte, i) => byte === copiaSeguranca[i]), 'Cópia de segurança divergente.');
     await cliente.executar([
       { sql: 'UPDATE configuracoes SET renda_mensal_centavos = ?', parametros: [23456] },
     ]);
@@ -147,6 +154,8 @@ async function executar(): Promise<void> {
     const dados = await new DadosFinanceirosRepository(concorrente).obter();
     exigir(dados.config.rendaMensal === 234.56, 'Hidratação da renda divergente.');
     exigir(dados.config.objetivoFinanceiro === 99.99, 'Hidratação do objetivo divergente.');
+    const copiaReaberta = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());
+    exigir(bytes.every((byte, i) => byte === copiaReaberta[i]) && bytes.length === copiaReaberta.length, 'Cópia de segurança alterada após nova escrita e reabertura.');
   } finally {
     await cliente.encerrar();
     await concorrente.encerrar();

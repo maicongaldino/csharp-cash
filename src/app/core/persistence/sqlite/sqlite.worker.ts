@@ -1,4 +1,5 @@
-import { aplicarMigrations } from './migrations/migrations';
+import { aplicarMigrations, precisaBackupAntesDeMigrar } from './migrations/migrations';
+import { criarCopiaDeSeguranca } from './backup-seguranca';
 import type { LinhaSql, RequisicaoSqlite, RespostaSqlite, ValorSql } from './sqlite-protocol.model';
 
 interface BancoSqlite {
@@ -72,7 +73,17 @@ async function inicializar(urlModulo: string): Promise<boolean> {
             preserveOnInitFailure: true,
           });
           banco = new pool.OpfsSAHPoolDb(NOME_BANCO);
-          aplicarMigrations(banco);
+          const identificador = banco.selectValue('PRAGMA application_id');
+          const versao = banco.selectValue('PRAGMA user_version');
+          let versaoProtegida: number | undefined;
+          if (typeof versao === 'number' && precisaBackupAntesDeMigrar(identificador, versao)) {
+            await criarCopiaDeSeguranca(
+              await contexto.navigator.storage.getDirectory(),
+              exportarBackup(banco),
+            );
+            versaoProtegida = versao;
+          }
+          aplicarMigrations(banco, versaoProtegida);
           resolver(true);
           await manterLock;
         } catch (erro) {
@@ -141,6 +152,14 @@ async function processar(requisicao: RequisicaoSqlite): Promise<RespostaSqlite> 
 
       if (requisicao.tipo === 'exportarBackup') {
         return { id, sucesso: true, linhas: [], arquivo: exportarBackup(conexao) };
+      }
+
+      if (requisicao.tipo === 'criarBackupSeguranca') {
+        const copiaSeguranca = await criarCopiaDeSeguranca(
+          await contexto.navigator.storage.getDirectory(),
+          exportarBackup(conexao),
+        );
+        return { id, sucesso: true, linhas: [], copiaSeguranca };
       }
 
       if (requisicao.tipo === 'consultar') {

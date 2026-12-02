@@ -52,6 +52,14 @@ export class SqliteService implements OnDestroy {
     return this.cliente.exportarBackup();
   }
 
+  /** Gera uma cópia local verificada para proteger operações de recuperação. */
+  async criarBackupSeguranca(): Promise<string> {
+    if (!this.cliente || this._estado() !== 'pronto') {
+      throw new Error('O banco de dados ainda não está pronto.');
+    }
+    return this.cliente.criarBackupSeguranca();
+  }
+
   ngOnDestroy(): void {
     const cliente = this.cliente;
     this.cliente = undefined;

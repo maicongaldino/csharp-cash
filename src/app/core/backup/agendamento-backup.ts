@@ -62,7 +62,9 @@ export function eventoValido(valor: unknown): valor is EventoBackup {
   return (
     typeof evento.dataIso === 'string' &&
     Number.isFinite(Date.parse(evento.dataIso)) &&
-    (evento.origem === 'manual' || evento.origem === 'automatico' || evento.origem === 'download') &&
+    (evento.origem === 'manual' ||
+      evento.origem === 'automatico' ||
+      evento.origem === 'download') &&
     (evento.estado === 'gravado' ||
       evento.estado === 'sem_permissao' ||
       evento.estado === 'sem_destino' ||

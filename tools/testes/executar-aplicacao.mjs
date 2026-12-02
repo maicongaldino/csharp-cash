@@ -326,7 +326,7 @@ try {
     return true;
   })()`);
   await esperarDestino('Backup automático ativado.');
-  await avaliar(segundo, `(async () => {
+  const vencerAgendamento = async () => avaliar(segundo, `(async () => {
     const banco = await new Promise((resolver, rejeitar) => {
       const pedido = indexedDB.open('csharp-cash-preferencias-backup', 1);
       pedido.onsuccess = () => resolver(pedido.result);
@@ -344,6 +344,7 @@ try {
     }
     return true;
   })()`);
+  await vencerAgendamento();
   await segundo('Page.bringToFront');
   await recarregar(segundo);
   await esperarDestino('Automático — Gravado e conferido');
@@ -354,6 +355,32 @@ try {
   await esperarDestino('Automático — Gravado e conferido');
   assert.equal(await avaliar(segundo, "Array.from(document.querySelectorAll('app-destino-backup li')).filter(li => li.innerText.includes('Automático — Gravado e conferido')).length"), 1, 'Backup automático duplicado.');
   console.log('Agendamento vencido após reload, gravação automática única e histórico persistente aprovados.');
+  // Revogação simulada na API do handle, sem modificar a aplicação.
+  const scriptPermissao = await segundo('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => {
+      const original = FileSystemFileHandle.prototype.queryPermission;
+      Object.defineProperty(FileSystemFileHandle.prototype, 'queryPermission', {
+        configurable: true,
+        value: function (opcoes) {
+          return this.name === 'destino-ui-smoke.db'
+            ? Promise.resolve('denied')
+            : original.call(this, opcoes);
+        }
+      });
+    })()`,
+  });
+  await vencerAgendamento();
+  await recarregar(segundo);
+  await esperarDestino('Automático — Sem permissão');
+  await esperarDestino('Backup automático interrompido.');
+  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '0');
+  await segundo('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptPermissao.identifier });
+  await recarregar(segundo);
+  await esperarDestino('Automático — Sem permissão');
+  await esperarDestino('Acesso autorizado');
+  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '0');
+  console.log('Permissão revogada interrompeu automação; desativação e histórico persistiram.');
+
   await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular arquivo' && !b.disabled)", 'Destino indisponível');
   await clicarDestino('Desvincular arquivo');
   await esperarDestino('Destino desvinculado.');

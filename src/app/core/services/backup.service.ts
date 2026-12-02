@@ -76,7 +76,9 @@ export class BackupService implements OnDestroy {
         this.verificarSePendente();
       }
     } catch {
-      this._aviso.set('Não foi possível carregar as preferências de backup. Use o download manual.');
+      this._aviso.set(
+        'Não foi possível carregar as preferências de backup. Use o download manual.',
+      );
     }
   }
 
@@ -93,7 +95,9 @@ export class BackupService implements OnDestroy {
   selecionarDestino(): Promise<ResultadoSelecao> {
     return this.executarExclusivo(async () => {
       const navegador = window as Window & { showSaveFilePicker?: SeletorDeBackup };
-      const resultado = await selecionarDestinoBackup(navegador.showSaveFilePicker?.bind(navegador));
+      const resultado = await selecionarDestinoBackup(
+        navegador.showSaveFilePicker?.bind(navegador),
+      );
       if (resultado.estado === 'selecionado') {
         await this.atualizarAgendamento(AGENDAMENTO_DESATIVADO);
         await salvarDestino(resultado.destino);

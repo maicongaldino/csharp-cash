@@ -72,6 +72,14 @@ export class SqliteClient {
     return resposta.arquivo;
   }
 
+  async criarBackupSeguranca(): Promise<string> {
+    const resposta = await this.enviar({ tipo: 'criarBackupSeguranca' });
+    if (!resposta.copiaSeguranca) {
+      throw new Error('Não foi possível confirmar a cópia de segurança.');
+    }
+    return resposta.copiaSeguranca;
+  }
+
   async executar(comandos: ComandoSql[]): Promise<void> {
     await this.enviar({ tipo: 'executar', comandos });
   }
