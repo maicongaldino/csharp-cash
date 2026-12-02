@@ -1,9 +1,27 @@
 <div class="cash-shell font-sans" [class.cash-shell-compacto]="compacto()">
   <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
-  <app-header [tabs]="tabs" [compacto]="compacto()" (alternarSidebar)="alternarSidebar()"></app-header>
+  <app-header [tabs]="tabs" [compacto]="compacto()" (alternarSidebar)="alternarSidebar()" (buscar)="abrirBusca(busca)"></app-header>
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
     <router-outlet></router-outlet>
   </main>
+  <dialog #busca id="cash-busca" class="cash-busca" aria-labelledby="cash-busca-titulo" (close)="fecharBusca()">
+    <div class="cash-busca-cabecalho">
+      <h2 id="cash-busca-titulo">O que você procura?</h2>
+      <button type="button" (click)="busca.close()" aria-label="Fechar busca">Fechar</button>
+    </div>
+    <label for="cash-busca-campo">Buscar páginas</label>
+    <input #campo id="cash-busca-campo" type="search" placeholder="Ex.: contas, cartões, backup" [value]="consulta()" (input)="pesquisar(campo.value)" (keydown)="navegarBusca($event, busca)" />
+    <div class="cash-busca-resultados">
+      @for (destino of destinos(); track destino.rota; let i = $index) {
+        <button type="button" [class.cash-busca-selecionado]="i === selecionado()" (click)="abrirDestino(destino, busca)">
+          <strong>{{ destino.titulo }}</strong><span>{{ destino.descricao }}</span>
+        </button>
+      } @empty {
+        <p role="status">Não encontramos páginas para essa busca. Tente outro termo.</p>
+      }
+    </div>
+    <p class="cash-busca-dica">Use as setas para escolher, Enter para abrir ou Esc para fechar.</p>
+  </dialog>
   <div class="cash-avisos" aria-label="Avisos da aplicação">
     @for (aviso of toast.mensagens(); track aviso.id) {
       <div class="cash-aviso" [attr.data-tipo]="aviso.tipo" (mouseenter)="toast.pausar(aviso.id)" (mouseleave)="toast.retomar(aviso.id)" (focusin)="toast.pausar(aviso.id)" (focusout)="toast.retomar(aviso.id)">

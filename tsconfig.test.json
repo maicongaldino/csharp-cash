@@ -7,5 +7,5 @@
     "types": ["node"],
     "module": "ES2022"
   },
-  "include": ["tests/aplicacao.test.ts", "tests/sqlite.smoke.ts", "tests/backup.test.ts", "tests/sqlite-client.test.ts", "tests/avisos.test.ts"]
+  "include": ["tests/aplicacao.test.ts", "tests/sqlite.smoke.ts", "tests/backup.test.ts", "tests/sqlite-client.test.ts", "tests/avisos.test.ts", "tests/insights.test.ts"]
 }

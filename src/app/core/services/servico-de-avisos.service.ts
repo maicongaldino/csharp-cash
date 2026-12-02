@@ -49,7 +49,10 @@ export class ServicoDeAvisos {
   retomar(id: string): void {
     const duracao = this.duracoes.get(id);
     if (duracao === undefined || this.temporizadores.has(id)) return;
-    this.temporizadores.set(id, setTimeout(() => this.remover(id), duracao));
+    this.temporizadores.set(
+      id,
+      setTimeout(() => this.remover(id), duracao),
+    );
   }
 
   remover(id: string): void {

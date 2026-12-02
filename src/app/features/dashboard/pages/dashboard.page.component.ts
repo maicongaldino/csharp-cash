@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CurrencyPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { ServicoDeInsights } from '../../../core/services/servico-de-insights.service';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
@@ -47,6 +48,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 })
 export class DashboardPageComponent {
   readonly config = inject(ConfigService);
+  readonly insights = inject(ServicoDeInsights).insights;
   private readonly fixos = inject(FixosService);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);

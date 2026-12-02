@@ -10,5 +10,6 @@ import { RouterModule } from '@angular/router';
 export class HeaderComponent {
   @Input() tabs: { id: string; label: string; curto: string }[] = [];
   @Input() compacto = false;
+  @Output() buscar = new EventEmitter<void>();
   @Output() alternarSidebar = new EventEmitter<void>();
 }

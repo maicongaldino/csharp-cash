@@ -1,7 +1,7 @@
 <header class="cash-header">
   <div class="cash-header-conteudo">
     <a routerLink="/dashboard" class="cash-marca-link" aria-label="C#ASH — Dashboard">
-      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" focusable="false">
+      <svg class="cash-marca shrink-0" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" focusable="false">
         <rect width="36" height="36" rx="8" fill="var(--acao-primaria)" />
         <text x="18" y="23" font-size="15" font-weight="700" text-anchor="middle" fill="var(--texto-acao-primaria)">C#</text>
       </svg>
@@ -14,6 +14,10 @@
       </svg>
     </button>
   </div>
+  <button class="cash-busca-abrir" type="button" (click)="buscar.emit()" aria-label="Buscar páginas (Ctrl ou Cmd + K)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+    <span>Buscar</span><kbd>Ctrl K</kbd>
+  </button>
   <nav id="navegacao-principal" class="cash-nav" aria-label="Navegação principal">
     @for (tab of tabs; track tab.id) {
       <a [routerLink]="['/', tab.id]" routerLinkActive="ativo" ariaCurrentWhenActive="page" [attr.aria-label]="tab.label" [attr.title]="tab.label">

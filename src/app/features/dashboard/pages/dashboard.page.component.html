@@ -77,6 +77,22 @@
     </article>
   </div>
 
+  @if (insights().length) {
+    <section class="cash-panel cash-momento" aria-labelledby="cash-momento-titulo">
+      <div>
+        <h2 id="cash-momento-titulo" class="text-lg font-semibold">Seu momento financeiro</h2>
+        <p class="text-sm text-[var(--texto-secundario)]">O que merece sua atenção hoje, independentemente do período selecionado.</p>
+      </div>
+      @for (insight of insights(); track insight.id) {
+        <article>
+          <h3 class="font-semibold">{{ insight.titulo }}</h3>
+          <p class="mt-1 text-sm text-[var(--texto-secundario)]">{{ insight.descricao }}</p>
+          <a [routerLink]="['/', insight.rota]">{{ insight.acao }} <span aria-hidden="true"> →</span></a>
+        </article>
+      }
+    </section>
+  }
+
   @if (!transacoesFiltradas().length) {
     <div class="cash-panel">
       <h2 class="font-semibold text-white">Nenhuma transação neste período</h2>
