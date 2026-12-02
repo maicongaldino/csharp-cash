@@ -30,6 +30,7 @@ try {
       '--test',
       ...(process.argv.includes('--coverage') ? ['--experimental-test-coverage'] : []),
       ...suites.map((suite) => `${destino}/runner/${suite}.js`),
+      'tests/tema.test.mjs',
     ],
     { stdio: 'inherit' },
   );
