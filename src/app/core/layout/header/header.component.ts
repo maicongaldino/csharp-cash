@@ -1,5 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 
 @Component({
@@ -9,5 +8,7 @@ import { RouterModule } from '@angular/router';
   templateUrl: './header.component.html',
 })
 export class HeaderComponent {
-  @Input() tabs: { id: string; label: string }[] = [];
+  @Input() tabs: { id: string; label: string; curto: string }[] = [];
+  @Input() compacto = false;
+  @Output() alternarSidebar = new EventEmitter<void>();
 }

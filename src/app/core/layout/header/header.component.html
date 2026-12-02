@@ -1,22 +1,39 @@
 <header class="cash-header">
-  <div class="cash-container flex flex-col items-start gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
-    <a routerLink="/dashboard" class="flex min-h-11 items-center gap-3" aria-label="C#ASH — Dashboard">
-      <svg class="cash-marca shrink-0" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="gradiente-marca-cash" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#6D28D9" />
-            <stop offset="1" stop-color="#9333EA" />
-          </linearGradient>
-        </defs>
-        <rect x="4" y="4" width="56" height="56" rx="12" fill="url(#gradiente-marca-cash)" />
-        <text x="50%" y="54%" font-size="26" font-weight="700" text-anchor="middle" fill="#fff" font-family="Segoe UI, Arial, sans-serif">C#</text>
+  <div class="cash-header-conteudo">
+    <a routerLink="/dashboard" class="cash-marca-link" aria-label="C#ASH — Dashboard">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" focusable="false">
+        <rect width="36" height="36" rx="8" fill="var(--acao-primaria)" />
+        <text x="18" y="23" font-size="15" font-weight="700" text-anchor="middle" fill="var(--texto-acao-primaria)">C#</text>
       </svg>
-      <span class="text-xl font-bold tracking-tight text-white">C<span class="text-purple-400">#</span>ASH</span>
+      <span class="cash-marca-nome">C<span class="cash-marca-acento">#</span>ASH</span>
     </a>
-    <nav class="cash-nav" aria-label="Navegação principal">
-      @for (tab of tabs; track tab.id) {
-        <a [routerLink]="tab.id" routerLinkActive="ativo" ariaCurrentWhenActive="page">{{ tab.label }}</a>
-      }
-    </nav>
+    <button type="button" class="cash-sidebar-controle" [attr.aria-expanded]="!compacto" [attr.aria-label]="compacto ? 'Expandir menu' : 'Recolher menu'" aria-controls="navegacao-principal" (click)="alternarSidebar.emit()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>
+        @if (compacto) { <path d="m13 9 3 3-3 3"/> } @else { <path d="m16 9-3 3 3 3"/> }
+      </svg>
+    </button>
+  </div>
+  <nav id="navegacao-principal" class="cash-nav" aria-label="Navegação principal">
+    @for (tab of tabs; track tab.id) {
+      <a [routerLink]="['/', tab.id]" routerLinkActive="ativo" ariaCurrentWhenActive="page" [attr.aria-label]="tab.label" [attr.title]="tab.label">
+        <svg class="cash-nav-icone" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          @switch (tab.id) {
+            @case ('dashboard') { <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/> }
+            @case ('fixos') { <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h4"/> }
+            @case ('transacoes') { <path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/> }
+            @case ('carteira') { <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-14 5h4"/> }
+            @case ('planejamento') { <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/> }
+            @case ('configuracoes') { <path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--fundo-navegacao)"/><circle cx="16" cy="12" r="2" fill="var(--fundo-navegacao)"/><circle cx="10" cy="18" r="2" fill="var(--fundo-navegacao)"/> }
+          }
+        </svg>
+        <span class="cash-nav-rotulo">{{ tab.label }}</span>
+        <span class="cash-nav-curto" aria-hidden="true">{{ tab.curto }}</span>
+      </a>
+    }
+  </nav>
+  <div class="cash-sidebar-rodape">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    <span>Armazenamento local</span>
   </div>
 </header>

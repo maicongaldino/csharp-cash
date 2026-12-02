@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 
 const destino = '.test-build';
-const suites = ['aplicacao.test', 'backup.test', 'sqlite-client.test'];
+const suites = ['aplicacao.test', 'backup.test', 'sqlite-client.test', 'avisos.test'];
 
 try {
   mkdirSync(destino, { recursive: true });

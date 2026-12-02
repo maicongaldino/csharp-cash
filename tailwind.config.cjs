@@ -5,9 +5,9 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        preto: '#0b1220',
-        roxo: '#8b5cf6',
-        rosa: '#ec4899',
+        preto: 'var(--fundo-aplicacao)',
+        roxo: 'var(--acao-primaria)',
+        rosa: 'var(--cor-rosa)',
       },
       boxShadow: {
         suave: '0 10px 25px -10px rgba(0,0,0,0.5)',

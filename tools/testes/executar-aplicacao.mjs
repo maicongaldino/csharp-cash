@@ -178,7 +178,7 @@ try {
     const arquivo = await criarBancoDemonstracao(perfil);
     const navegar = async (rotulo) => {
       await esperar(primeiro, "!!document.querySelector('nav a')", 'Menu indisponível');
-      await avaliar(primeiro, `Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === ${JSON.stringify(rotulo)}).click()`);
+      await avaliar(primeiro, `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`);
     };
     await navegar('Configurações');
     await esperar(primeiro, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
@@ -228,15 +228,22 @@ try {
   assert.equal(manifestoPwa.escopo, base);
   assert.ok(manifestoPwa.icones.length >= 2 && manifestoPwa.icones.every(i => i.status === 200 && i.tipo === 'image/svg+xml' && i.tamanho > 0), 'Ícones PWA inválidos');
   console.log('Manifesto PWA, escopo, URL inicial e ícones confirmados.');
-  for (const largura of [320, 390, 768, 1440, 2560]) {
+  for (const largura of [320, 390, 768, 1440, 2560, 3440]) {
     await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
     await esperar(primeiro, "innerWidth === " + largura, 'Viewport não aplicado');
-    const medidas = await avaliar(primeiro, "(() => ({ largura: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, links: [...document.querySelectorAll('nav a')].map(a => ({ altura: a.getBoundingClientRect().height, esquerda: a.getBoundingClientRect().left, direita: a.getBoundingClientRect().right })), ativo: document.querySelector('nav a[aria-current=page]')?.textContent.trim() }))()");
+    const medidas = await avaliar(primeiro, "(() => ({ largura: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, links: [...document.querySelectorAll('nav a')].map(a => ({ altura: a.getBoundingClientRect().height, esquerda: a.getBoundingClientRect().left, direita: a.getBoundingClientRect().right })), ativo: document.querySelector('nav a[aria-current=page]')?.getAttribute('aria-label') }))()");
     assert.equal(medidas.links.length, 6);
     assert.equal(medidas.ativo, 'Planejamento');
     assert.ok(medidas.links.every(link => link.altura >= 44 && link.esquerda >= 0 && link.direita <= medidas.largura + 1), 'Navegação fora do viewport: ' + largura);
     console.log('Navegação responsiva validada em ' + largura + ' px; largura do documento: ' + medidas.documento);
   }
+  await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle').click()");
+  assert.equal(await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle').getAttribute('aria-expanded')"), 'false');
+  await recarregar(primeiro);
+  await esperar(primeiro, pronto, 'Planejamento não abriu após alteração da sidebar');
+  assert.equal(await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle').getAttribute('aria-expanded')"), 'false');
+  await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle').click()");
   await primeiro('Emulation.clearDeviceMetricsOverride');
   await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '37'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
   await esperar(primeiro, confirmada, 'Configuração não confirmada pela interface');
@@ -276,7 +283,7 @@ try {
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Gravação offline perdida após reload');
   // Usa o formulário real: valor acima do limite seguro deve ser rejeitado
   // pelo Repository, sem limpar os campos nem inserir uma transação.
-  await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === 'Transações').click()");
+  await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === 'Transações').click()");
   await esperar(segundo, "location.pathname === " + JSON.stringify(base + 'transacoes'), 'Menu não navegou para Transações offline');
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[placeholder]')", 'Transações não abriu offline');
   // Abrir o calendário real e verificar células vazias sem chaves duplicadas.
@@ -314,7 +321,7 @@ try {
   const downloads = resolve(perfil, 'downloads-smoke');
   await mkdir(downloads);
   await segundo('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true });
-  await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === 'Configurações').click()");
+  await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === 'Configurações').click()");
   await esperar(segundo, "!!document.querySelector('app-configuracoes-page button')", 'Configurações não abriu offline');
   await avaliar(segundo, "document.querySelector('app-configuracoes-page button').click()");
   const seletorDownload = 'app-configuracoes-page a[download]';
@@ -520,7 +527,7 @@ try {
   await esperarDestino('Nenhum arquivo vinculado.');
   console.log('Destino vinculado, gravação conferida, reload e desvinculação sem exclusão aprovados (seletor simulado/handle OPFS real).');
   // Restauração real de arquivo baixado, sem modificar os dados da origem fora da UI.
-  const navegar = (rotulo) => avaliar(segundo, `Array.from(document.querySelectorAll('nav a')).find(a => a.textContent.trim() === ${JSON.stringify(rotulo)}).click()`);
+  const navegar = (rotulo) => avaliar(segundo, `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`);
   await navegar('Planejamento');
   await esperar(segundo, pronto, 'Planejamento não abriu antes de restaurar');
   await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '58'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
