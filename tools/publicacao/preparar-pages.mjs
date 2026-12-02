@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, readdir, stat, lstat } from 'node:fs/promises';
 import { resolve, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -12,9 +12,11 @@ export async function prepararPages(pasta) {
       const caminho = resolve(diretorio, item.name);
       if (item.isSymbolicLink()) throw new Error('Link simbólico não permitido no artefato.');
       if (item.isDirectory()) await verificarLinks(caminho);
+      else if (!item.isFile()) throw new Error('Entrada não regular no artefato.');
     }
   }
 
+  if (!(await lstat(raiz)).isDirectory()) throw new Error('Raiz do artefato inválida.');
   await verificarLinks(raiz);
   const index = await readFile(resolve(raiz, 'index.html'));
   if (!index.toString('utf8').includes('<base href="' + BASE + '">')) {
@@ -64,11 +66,12 @@ export async function prepararPages(pasta) {
       const caminho = resolve(pastaAtual, item.name);
       if (item.isSymbolicLink()) throw new Error('Link simbólico não permitido no artefato.');
       if (item.isDirectory()) await listar(caminho);
-      else if (item.isFile() && item.name !== 'SHA256SUMS.txt') {
+      else if (item.isFile() && caminho !== resolve(raiz, 'SHA256SUMS.txt')) {
         const nome = relative(raiz, caminho).split(sep).join('/');
-        if (/\.(?:db|sqlite|sqlite3|env|pem|key|map)$/i.test(nome) || /(?:^|\/)\.env(?:\.|$)/i.test(nome)) {
+        if (/\.(?:db|sqlite|sqlite3|env|pem|key|map|db-wal|db-shm|db-journal|sqlite-wal|sqlite-shm|sqlite3-wal|sqlite3-shm)$/i.test(nome) || /(?:^|\/)\.env(?:\.|$)/i.test(nome)) {
           throw new Error('Arquivo não permitido no artefato: ' + nome);
         }
+        if (/[\r\n]/.test(nome)) throw new Error('Nome de arquivo inválido.');
         arquivos.push([nome, createHash('sha256').update(await readFile(caminho)).digest('hex')]);
       }
     }
