@@ -31,7 +31,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
     SomenteNumerosDirective,
     BotaoComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fixos.page.component.html',
 })
 export class FixosPageComponent {

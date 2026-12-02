@@ -29,7 +29,7 @@ import { Transacao } from '../../../shared/models/transacao.model';
     InputDataComponent,
     BotaoComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transacoes.page.component.html',
 })
 export class TransacoesPageComponent {

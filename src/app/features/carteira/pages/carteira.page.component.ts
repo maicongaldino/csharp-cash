@@ -19,7 +19,7 @@ import { criarFormularioCartao } from '../forms/carteira.form';
     InputMoedaComponent,
     BotaoComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './carteira.page.component.html',
 })
 export class CarteiraPageComponent {

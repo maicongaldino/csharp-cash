@@ -10,7 +10,7 @@ import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 @Component({
   selector: 'app-planejamento-page',
   imports: [CommonModule, ReactiveFormsModule, InputMoedaComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planejamento.page.component.html',
 })
 export class PlanejamentoPageComponent {

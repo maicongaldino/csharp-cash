@@ -41,11 +41,6 @@ module.exports = defineConfig([
     // Exceções temporárias da migração Angular 22; revisar na CASH-0013.
     // Preservar o comportamento anterior de formulários e componentes legados.
     files: [
-      'src/app/features/carteira/pages/carteira.page.component.ts',
-      'src/app/features/dashboard/components/novo-gasto-modal/novo-gasto-modal.component.ts',
-      'src/app/features/fixos/pages/fixos.page.component.ts',
-      'src/app/features/planejamento/pages/planejamento.page.component.ts',
-      'src/app/features/transacoes/pages/transacoes.page.component.ts',
       'src/app/shared/components/campo-formulario/campo-formulario.component.ts',
       'src/app/shared/components/mensagem-erro/mensagem-erro.component.ts',
     ],
