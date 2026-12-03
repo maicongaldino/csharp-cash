@@ -71,7 +71,11 @@ export function obterTransacoesRecentes(transacoes: readonly Transacao[]): Trans
 }
 
 function normalizarBusca(texto: string): string {
-  return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+  return texto
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
 }
 
 export type DimensaoTransacoes = 'categoria' | 'pagamento' | 'data';
@@ -99,7 +103,5 @@ export function agruparTransacoes(
     chave,
     total: somarValores(valores),
     quantidade: valores.length,
-  })).sort((a, b) =>
-    dimensao === 'data' ? a.chave.localeCompare(b.chave) : b.total - a.total,
-  );
+  })).sort((a, b) => (dimensao === 'data' ? a.chave.localeCompare(b.chave) : b.total - a.total));
 }
