@@ -31,3 +31,16 @@
 - [CASH-0028 — Reformular README profissional](CASH-0028.md)
 - [CASH-0029 — Preparar demonstração com dados fictícios](CASH-0029.md)
 - [CASH-0030 — Publicar versão estável e integrar ao LinkedIn](CASH-0030.md)
+
+## Redesign Amethyst Graphite
+
+- [CASH-0032 — Fundação visual e design system](CASH-0032.md)
+- [CASH-0033 — Navegação, busca global e atalhos](CASH-0033.md)
+- [CASH-0034 — Dashboard premium](CASH-0034.md)
+- [CASH-0035 — Transações e análise gráfica interativa](CASH-0035.md)
+- [CASH-0036 — Carteira digital e cartões animados](CASH-0036.md)
+- [CASH-0037 — Gastos fixos](CASH-0037.md)
+- [CASH-0038 — Planejamento e objetivos](CASH-0038.md)
+- [CASH-0039 — Configurações e experiência PWA](CASH-0039.md)
+- [CASH-0040 — Auditoria visual, responsividade e desempenho](CASH-0040.md)
+- [CASH-0041 — Validação global, demonstração e README](CASH-0041.md)

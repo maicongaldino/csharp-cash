@@ -1,6 +1,6 @@
 # C#ASH — Amethyst Graphite
 
-Proposta documentada em 2026-12-02; implementação adiada a pedido do proprietário até a conclusão do lote CASH-0017–0025. Não é a especificação vigente da interface. Interface de operação financeira pessoal, local-first, com prioridade para leitura, confiança e agilidade. Não é uma landing page.
+Proposta aprovada pelo proprietário para o próximo lote CASH-0032 a CASH-0041 após a integração do portfólio. Implementação ainda não iniciada; não representa a interface vigente. Interface de operação financeira pessoal, local-first, com prioridade para leitura, confiança e agilidade. Não é uma landing page.
 
 ## Sistema visual
 - Fundo #101317, navegação #16191f, superfície #191e24, separadores #30343d.
@@ -20,3 +20,13 @@ Limitar largura de leitura sem desperdiçar ultrawide. Dados e regras existentes
 
 ## Aceite futuro
 Inspeção renderizada em desktop e mobile; matriz 320–3440px, foco, teclado, contraste, estados vazios, erro e carregamento. Testes de comandos, navegação, offline e PWA. Impeccable: referências consultadas, launcher/detector e inspeção visual ainda indisponíveis neste ambiente. Não declarar aprovação visual antes da evidência.
+
+## Refinamentos aprovados
+
+- Dashboard: resumo interativo, troca de período animada, privacidade visual, comparação e insights locais explicáveis.
+- Transações: Lista, Gráficos e Combinado com filtros compartilhados, gráficos clicáveis e exportação do recorte.
+- Carteira: cartões personalizados, carrossel controlável e microinterações com profundidade discreta; mostrar apenas dados sustentados pelo modelo.
+- Tema claro equivalente, turquesa #2dd4bf como destaque de dados quando necessário; sem confundir cor de categoria com semântica de sucesso.
+- Transições curtas e intencionais, prefers-reduced-motion e alternativa acessível para gestos e gráficos.
+
+Detalhes, exemplos, estados, regras de interação e aceite em [Amethyst Graphite](brain/design-system/amethyst-graphite.md). Sequência e contrato em [lote CASH-0032–0041](brain/roadmap/lote-amethyst-graphite.md). As imagens conceituais não são evidências de implementação.
