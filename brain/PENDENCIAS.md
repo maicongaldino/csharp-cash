@@ -25,3 +25,9 @@
 
 - PR #23 integrada em develop no commit 5c93949; CI 47023737868 aprovada. Preservar IDs originais da PR #22 e incorporar requisitos premium, sem entregar duas interfaces intermediárias.
 - Validar apenas a composição definitiva e as pendências funcionais. Ver [lote unificado](roadmap/lote-amethyst-graphite.md).
+
+## Encerramento Amethyst Graphite
+
+- CI 47119448303 aprovada no HEAD 08d93c2; 72 combinações de responsividade, acessibilidade automatizada, SQLite/PWA e interações premium. PNGs do README serão substituídos pelo proprietário; artefato 15726394845 disponível temporariamente. Ver CASH-0042.
+- Detecção do navegador de testes multiplataforma preparada; validar CI e execução real Windows. Revisão de tema claro renderizado, zoom 200%, leitor de tela, toque físico e homologação humana ainda não comprovadas.
+- Revisar critérios individuais, registrar integração somente após merge real. CASH-0030/publicação permanece condicionada à autorização específica.

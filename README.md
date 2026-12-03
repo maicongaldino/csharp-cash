@@ -6,7 +6,7 @@ O C#ASH é um projeto de portfólio frontend que combina organização financeir
 
 ## Demonstração
 
-Capturas reais da aplicação com dados exclusivamente fictícios, geradas em ambiente isolado. As imagens incorporadas abaixo registram a versão anterior ao redesign. A versão Amethyst Graphite em revisão pode ser consultada nas [capturas geradas pela CI](https://github.com/maicongaldino/csharp-cash/actions/runs/47116309593/artifacts/15726776431) (artefato temporário; imagens anteriores ao último ajuste de composição).
+Capturas reais da aplicação com dados exclusivamente fictícios, geradas em ambiente isolado. As imagens incorporadas abaixo registram a versão anterior ao redesign. A versão Amethyst Graphite em revisão pode ser consultada nas [capturas geradas pela CI](https://github.com/maicongaldino/csharp-cash/actions/runs/47119448303/artifacts/15726394845) (artefato temporário do último ajuste visual aprovado).
 
 ![Dashboard do C#ASH em desktop](docs/screenshots/dashboard-1440.png)
 

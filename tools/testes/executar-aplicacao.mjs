@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, mkdir, readdir, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
+import { resolverNavegador } from './navegador.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
@@ -160,14 +161,21 @@ try {
   });
   const origem = 'http://127.0.0.1:' + servidor.address().port;
   const url = origem + base + 'planejamento';
-  navegador = spawn(process.env.CHROME_BIN || 'google-chrome', [
+  const executavel = resolverNavegador();
+  console.log('Navegador de teste: ' + executavel);
+  let erroNavegador;
+  navegador = spawn(executavel, [
     '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--user-data-dir=' + perfil, '--remote-debugging-port=0', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'inherit'] });
+  navegador.once('error', (erro) => { erroNavegador = erro; });
   let porta;
   const limite = Date.now() + 90000;
   while (!porta && Date.now() < limite) {
-    if (navegador.exitCode !== null) throw new Error('Chrome encerrou antes de iniciar.');
+    if (erroNavegador) throw new Error('Falha ao iniciar navegador: ' + erroNavegador.message, { cause: erroNavegador });
+    if (navegador.exitCode !== null || navegador.signalCode !== null) {
+      throw new Error('Navegador encerrou antes de iniciar: ' + executavel + ' (código ' + navegador.exitCode + ', sinal ' + navegador.signalCode + '). Confira CHROME_BIN e a instalação.');
+    }
     try { porta = (await readFile(resolve(perfil, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch {}
     if (!porta) await aguardar(200);
   }
