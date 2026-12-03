@@ -6,7 +6,7 @@ O C#ASH é um projeto de portfólio frontend que combina organização financeir
 
 ## Demonstração
 
-Capturas reais da aplicação com dados exclusivamente fictícios, geradas em ambiente isolado. Representam a interface atual, anterior à evolução visual planejada.
+Capturas reais da aplicação com dados exclusivamente fictícios, geradas em ambiente isolado. As imagens incorporadas abaixo registram a versão anterior ao redesign. A versão Amethyst Graphite pode ser consultada nas [capturas geradas pela CI](https://github.com/maicongaldino/csharp-cash/actions/runs/47005632463/artifacts/15672850688) (artefato temporário).
 
 ![Dashboard do C#ASH em desktop](docs/screenshots/dashboard-1440.png)
 
@@ -18,7 +18,9 @@ Para reproduzir as capturas, consulte as [instruções de demonstração](docs/s
 
 ## Funcionalidades
 
-- **Dashboard:** visão financeira, gráficos e acompanhamento de objetivos.
+- **Dashboard:** visão financeira, gráficos acessíveis por tabela de dados, acompanhamento de objetivos e insights baseados nos registros locais.
+- **Navegação:** busca de páginas por Ctrl/Cmd + K, atalhos e interface responsiva.
+- **Notificações:** situações financeiras identificadas localmente, leitura persistente, preferências por categoria e histórico limitado.
 - **Transações:** cadastro, edição, filtros e exportação CSV.
 - **Gastos fixos:** organização de despesas recorrentes e registro de pagamentos.
 - **Carteira:** gerenciamento de cartões e limites.
@@ -128,7 +130,7 @@ A publicação e a homologação na hospedagem real dependem de aprovação. Nã
 - [Project Brain](brain/INDEX.md): visão, decisões, padrões e tarefas.
 - [Persistência](brain/arquitetura/persistencia.md) e [backup e recuperação](brain/infraestrutura/backup-e-recuperacao.md).
 - [CI/CD](brain/infraestrutura/ci-cd.md) e [roadmap](brain/roadmap/mvp.md).
-- [Proposta futura de design](DESIGN.md): evolução visual planejada, não representação da interface atual.
+- [Design Amethyst Graphite](DESIGN.md): diretrizes visuais e de experiência da evolução implementada nesta branch.
 
 O projeto permanece exclusivamente frontend; backend e sincronização remota não fazem parte deste escopo.
 
