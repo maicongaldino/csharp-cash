@@ -80,7 +80,7 @@
               <div>
                 <p class="text-xs text-white/90">Limite cadastrado</p>
                 <p class="mt-1 break-words text-2xl font-semibold tabular-nums">
-                  {{ item.limite == null ? 'Não informado' : (item.limite | currency: 'BRL') }}
+                  {{ item.limite === undefined || item.limite === null ? 'Não informado' : (item.limite | currency: 'BRL') }}
                 </p>
               </div>
             </article>
