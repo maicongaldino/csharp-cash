@@ -20,3 +20,8 @@
 ## Lote portfólio e redesign
 - PR #21 integrada em develop (d4c4d00), CI pré e pós-merge aprovadas. Pipeline sem deploy, demonstração e README integrados.
 - Redesign CASH-0032 a CASH-0047 planejado; feedback inteligente local, acessibilidade e revisão renderizada em cada tarefa. Homologação humana, matriz real de navegadores e publicação permanecem pendentes.
+
+## Conciliação do redesign
+
+- PR #23 integrada em develop no commit 5c93949; CI 47023737868 aprovada. Preservar IDs originais da PR #22 e incorporar requisitos premium, sem entregar duas interfaces intermediárias.
+- Validar apenas a composição definitiva e as pendências funcionais. Ver [lote unificado](roadmap/lote-amethyst-graphite.md).
