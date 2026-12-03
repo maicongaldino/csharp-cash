@@ -532,6 +532,28 @@ try {
   await esperar(segundo, pronto, 'Planejamento não abriu antes de restaurar');
   await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '58'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
   await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('58%')", 'Mudança anterior à restauração não gravada');
+  // Cria uma conquista fictícia exclusivamente pela interface, depois do backup.
+  for (const [id, valor] of [['objetivoFinanceiro', '10000'], ['dinheiroGuardadoAtual', '10000']]) {
+    await avaliar(segundo, `(() => { const campo = document.getElementById('${id}'); campo.value = '${valor}'; campo.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await esperar(segundo, "document.querySelector('.cash-gravacao')?.getAttribute('data-estado') === 'salvo'", 'Planejamento não confirmou gravação');
+  }
+  const abrirCentral = async () => {
+    await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').click()");
+    await esperar(segundo, "document.querySelector('.cash-central').open", 'Central indisponível');
+  };
+  const fecharCentral = () => avaliar(segundo, "document.querySelector('.cash-central .cash-busca-cabecalho button').click()");
+  const conquista = "Array.from(document.querySelectorAll('.cash-central article')).find(a => a.textContent.includes('Você alcançou seu objetivo!'))";
+  await abrirCentral();
+  await esperar(segundo, conquista + "?.textContent.includes('Nova · Situação ativa')", 'Conquista não apareceu');
+  await esperar(segundo, "JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v1') || '[]').some(r => r.categoria === 'planejamento' && r.ativa)", 'Metadados da conquista não foram gravados');
+  await avaliar(segundo, conquista + ".querySelectorAll('button')[1].click()");
+  await esperar(segundo, conquista + "?.textContent.includes('Lida · Situação ativa')", 'Leitura alterou a condição ou não foi registrada');
+  await fecharCentral();
+  await recarregar(segundo);
+  await esperar(segundo, pronto, 'Planejamento não reabriu');
+  await abrirCentral();
+  await esperar(segundo, conquista + "?.textContent.includes('Lida · Situação ativa')", 'Leitura não persistiu após reload');
+  await fecharCentral();
   await navegar('Configurações');
   await esperar(segundo, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
   const selecionarArquivo = async (caminho) => {
@@ -548,12 +570,19 @@ try {
   await writeFile(invalido, Buffer.alloc(128));
   await selecionarArquivo(invalido);
   await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('não é um banco SQLite')", 'Arquivo inválido não rejeitado');
+  await abrirCentral();
+  await esperar(segundo, conquista + "?.textContent.includes('Lida · Situação ativa')", 'Restauração inválida alterou notificações');
+  await fecharCentral();
   await navegar('Planejamento');
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '58'", 'Restauração inválida alterou dados');
   await navegar('Configurações');
   await esperar(segundo, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
   await selecionarArquivo(resolve(downloads, nomeEsperado));
   await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Restauração não confirmada');
+  await esperar(segundo, "!JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v1') || '[]').some(r => r.categoria === 'planejamento')", 'Metadados da base anterior sobreviveram à restauração');
+  await abrirCentral();
+  await esperar(segundo, "!(" + conquista + ")", 'Conquista da base anterior permaneceu visível');
+  await fecharCentral();
   await avaliar(segundo, "Array.from(document.querySelectorAll('app-copias-seguranca button')).find(b => b.textContent.trim() === 'Consultar cópias').click()");
   await esperar(segundo, "document.querySelector('app-copias-seguranca')?.innerText.includes('seguranca-')", 'Cópia anterior indisponível');
   await avaliar(segundo, "Array.from(document.querySelectorAll('app-copias-seguranca button')).find(b => b.textContent.trim() === 'Preparar download').click()");
@@ -562,6 +591,8 @@ try {
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Signals não reidratados');
   await recarregar(segundo);
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Restauração não persistiu após reload');
+  assert.ok(await avaliar(segundo, "!JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v1') || '[]').some(r => r.categoria === 'planejamento')"), 'Notificações antigas reapareceram após reload');
+  console.log('Notificações: leitura persistente, restauração inválida preserva leitura e restauração válida isola metadados.');
   console.log('Restauração inválida preservou dados; arquivo válido recuperou estado e cópia anterior, inclusive após reload.');
   // Verifica renderização dos gráficos deferidos, ainda sem acesso à rede.
   await navegar('Dashboard');
