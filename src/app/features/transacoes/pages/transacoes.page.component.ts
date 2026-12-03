@@ -4,9 +4,12 @@ import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.servic
 import { ActivatedRoute } from '@angular/router';
 import {
   agruparTransacoes,
+  AgrupamentoTemporal,
   DimensaoTransacoes,
   filtrarTransacoes,
   interpretarFiltroTransacoes,
+  interpretarModoVisualizacao,
+  ModoVisualizacao,
 } from '../../../shared/utils/analise-transacoes.util';
 import { somarValores } from '../../../core/repositories/conversao-monetaria';
 import { CommonModule } from '@angular/common';
@@ -50,7 +53,45 @@ export class TransacoesPageComponent {
   readonly removendo = signal(false);
 
   private readonly rota = inject(ActivatedRoute);
-  readonly modoVisualizacao = signal<'lista' | 'graficos' | 'combinado'>('combinado');
+  private readonly chaveModo = 'cash.ui.transacoes.modo';
+  readonly modoVisualizacao = signal<ModoVisualizacao>(this.lerModo());
+  readonly agrupamento = signal<AgrupamentoTemporal>('dia');
+  readonly opcoesAgrupamento: readonly { chave: AgrupamentoTemporal; rotulo: string }[] = [
+    { chave: 'dia', rotulo: 'Diário' },
+    { chave: 'semana', rotulo: 'Semanal' },
+    { chave: 'mes', rotulo: 'Mensal' },
+  ];
+
+  private lerModo(): ModoVisualizacao {
+    try {
+      return interpretarModoVisualizacao(localStorage.getItem(this.chaveModo));
+    } catch {
+      return 'combinado';
+    }
+  }
+
+  alterarModo(modo: ModoVisualizacao): void {
+    this.modoVisualizacao.set(modo);
+    try {
+      localStorage.setItem(this.chaveModo, modo);
+    } catch {
+      // Preferência opcional; não impede o uso da tela.
+    }
+  }
+
+  alterarAgrupamento(agrupamento: AgrupamentoTemporal): void {
+    if (this.agrupamento() === agrupamento) return;
+    this.agrupamento.set(agrupamento);
+    this.filtroData.set(null);
+  }
+
+  rotuloTemporal(chave: string): string {
+    const [ano, mes, dia] = chave.split('-');
+    if (this.agrupamento() === 'mes') return mes + '/' + ano;
+    const data = dia + '/' + mes + '/' + ano;
+    return this.agrupamento() === 'semana' ? 'Semana de ' + data : data;
+  }
+
   readonly filtroCategoria = signal<string | null>(null);
   readonly filtroPagamento = signal<string | null>(null);
   readonly filtroData = signal<string | null>(null);
@@ -96,6 +137,7 @@ export class TransacoesPageComponent {
     categoria: this.filtroCategoria(),
     pagamento: this.filtroPagamento(),
     data: this.filtroData(),
+    agrupamento: this.agrupamento(),
     busca: this.busca(),
   }));
 
@@ -110,7 +152,7 @@ export class TransacoesPageComponent {
   readonly dimensoes: readonly { chave: DimensaoTransacoes; titulo: string }[] = [
     { chave: 'categoria', titulo: 'Por categoria' },
     { chave: 'pagamento', titulo: 'Por forma de pagamento' },
-    { chave: 'data', titulo: 'Movimentação por dia' },
+    { chave: 'data', titulo: 'Evolução das movimentações' },
   ];
 
   readonly graficos = computed(() =>

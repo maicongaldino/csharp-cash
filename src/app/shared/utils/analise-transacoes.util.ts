@@ -8,6 +8,7 @@ export interface FiltroTransacoes {
   pagamento?: string | null;
   busca?: string;
   data?: string | null;
+  agrupamento?: AgrupamentoTemporal;
 }
 
 /** Aceita somente períodos e tipos suportados; parâmetros inválidos usam o padrão local. */
@@ -38,7 +39,7 @@ export function filtrarTransacoes(
       (!filtro.tipo || t.tipo === filtro.tipo) &&
       (!filtro.categoria || t.categoria === filtro.categoria) &&
       (!filtro.pagamento || t.metodoPagamento === filtro.pagamento) &&
-      (!filtro.data || t.data === filtro.data) &&
+      (!filtro.data || chaveTemporal(t.data, filtro.agrupamento ?? 'dia') === filtro.data) &&
       (!busca || normalizarBusca(t.descricao).includes(busca)),
   );
 }
@@ -78,6 +79,23 @@ function normalizarBusca(texto: string): string {
     .trim();
 }
 
+export type AgrupamentoTemporal = 'dia' | 'semana' | 'mes';
+export type ModoVisualizacao = 'lista' | 'graficos' | 'combinado';
+
+export function interpretarModoVisualizacao(valor: string | null): ModoVisualizacao {
+  return valor === 'lista' || valor === 'graficos' ? valor : 'combinado';
+}
+
+/** Datas civis: UTC é usado apenas para aritmética de calendário, sem conversão de fuso. */
+export function chaveTemporal(data: string, agrupamento: AgrupamentoTemporal): string {
+  if (agrupamento === 'dia') return data;
+  if (agrupamento === 'mes') return data.slice(0, 7);
+  const dia = new Date(data + 'T00:00:00Z');
+  const deslocamento = (dia.getUTCDay() + 6) % 7;
+  dia.setUTCDate(dia.getUTCDate() - deslocamento);
+  return dia.toISOString().slice(0, 10);
+}
+
 export type DimensaoTransacoes = 'categoria' | 'pagamento' | 'data';
 
 export interface GrupoTransacoes {
@@ -94,7 +112,12 @@ export function agruparTransacoes(
 ): GrupoTransacoes[] {
   const grupos = new Map<string, number[]>();
   for (const t of filtrarTransacoes(transacoes, { ...filtro, [dimensao]: null })) {
-    const chave = dimensao === 'pagamento' ? t.metodoPagamento : t[dimensao];
+    const chave =
+      dimensao === 'pagamento'
+        ? t.metodoPagamento
+        : dimensao === 'data'
+          ? chaveTemporal(t.data, filtro.agrupamento ?? 'dia')
+          : t.categoria;
     const valores = grupos.get(chave) ?? [];
     valores.push(t.valor);
     grupos.set(chave, valores);

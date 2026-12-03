@@ -111,9 +111,9 @@
           <p class="text-sm text-[var(--texto-secundario)]">Explore seus registros e refine o histórico.</p>
         </div>
         <div class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1" role="group" aria-label="Modo de visualização">
-          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'lista'" (click)="modoVisualizacao.set('lista')">Lista</button>
-          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'graficos'" (click)="modoVisualizacao.set('graficos')">Gráficos</button>
-          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'combinado'" (click)="modoVisualizacao.set('combinado')">Combinado</button>
+          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'lista'" (click)="alterarModo('lista')">Lista</button>
+          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'graficos'" (click)="alterarModo('graficos')">Gráficos</button>
+          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'combinado'" (click)="alterarModo('combinado')">Combinado</button>
         </div>
       </div>
       <div class="grid gap-3 sm:grid-cols-2">
@@ -150,7 +150,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-2">
         @if (filtroData(); as data) {
-          <button type="button" class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm" (click)="filtroData.set(null)">Remover dia {{ data | date: 'dd/MM/yyyy' }}</button>
+          <button type="button" class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm" (click)="filtroData.set(null)">Remover recorte: {{ rotuloTemporal(data) }}</button>
         }
         <button type="button" class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm" (click)="limparFiltros()">Limpar filtros</button>
       </div>
@@ -159,7 +159,7 @@
           <p class="text-sm text-[var(--texto-secundario)]">Total movimentado no recorte</p>
           <p class="break-words text-xl font-semibold tabular-nums">{{ totalSelecionado() | currency: 'BRL' }}</p>
         </div>
-        <p class="text-sm tabular-nums">{{ transacoesFiltradas().length }} registro(s)</p>
+        <p class="text-sm tabular-nums">{{ transacoesFiltradas().length }} {{ transacoesFiltradas().length === 1 ? 'registro' : 'registros' }}</p>
       </div>
     </section>
 
@@ -168,6 +168,14 @@
         @for (grafico of graficos(); track grafico.chave) {
           <section class="cash-panel min-w-0 space-y-3">
             <h3 class="font-semibold">{{ grafico.titulo }}</h3>
+            @if (grafico.chave === 'data') {
+              <div class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1" role="group" aria-label="Agrupamento temporal">
+                @for (opcao of opcoesAgrupamento; track opcao.chave) {
+                  <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="agrupamento() === opcao.chave" (click)="alterarAgrupamento(opcao.chave)">{{ opcao.rotulo }}</button>
+                }
+              </div>
+              <p class="text-xs text-[var(--texto-secundario)]">Somente registros do período selecionado; semanas começam na segunda-feira.</p>
+            }
             <p class="text-xs text-[var(--texto-secundario)]">Selecione uma barra para filtrar. Selecione novamente para remover.</p>
             @if (!grafico.grupos.length) {
               <p class="text-sm text-[var(--texto-secundario)]">Nenhum registro neste recorte.</p>
@@ -176,7 +184,7 @@
               @for (grupo of grafico.grupos; track grupo.chave) {
                 <button type="button" class="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-slate-800" [attr.aria-pressed]="filtroAtual()[grafico.chave] === grupo.chave" (click)="selecionarGrupo(grafico.chave, grupo.chave)">
                   <span class="flex flex-wrap justify-between gap-x-2 text-sm">
-                    <span class="min-w-0 break-words">{{ grafico.chave === 'pagamento' ? getNomeMetodo(grupo.chave) : grafico.chave === 'data' ? (grupo.chave | date: 'dd/MM/yyyy') : grupo.chave }}</span>
+                    <span class="min-w-0 break-words">{{ grafico.chave === 'pagamento' ? getNomeMetodo(grupo.chave) : grafico.chave === 'data' ? rotuloTemporal(grupo.chave) : grupo.chave }}</span>
                     <span class="tabular-nums">{{ grupo.total | currency: 'BRL' }}</span>
                   </span>
                   <span class="mt-2 block h-2 overflow-hidden rounded bg-slate-800" aria-hidden="true">
@@ -189,7 +197,7 @@
         }
       </div>
       @if (modoVisualizacao() === 'graficos') {
-        <button type="button" class="mb-4 min-h-11 rounded-lg border border-slate-600 px-4 text-sm" (click)="modoVisualizacao.set('lista')">Ver transações ({{ transacoesFiltradas().length }})</button>
+        <button type="button" class="mb-4 min-h-11 rounded-lg border border-slate-600 px-4 text-sm" (click)="alterarModo('lista')">Ver transações ({{ transacoesFiltradas().length }})</button>
       }
     }
 

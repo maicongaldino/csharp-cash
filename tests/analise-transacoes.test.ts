@@ -4,6 +4,8 @@ import { Transacao } from '../src/app/shared/models/transacao.model';
 import {
   agruparTransacoes,
   compararDespesasMensais,
+  chaveTemporal,
+  interpretarModoVisualizacao,
   filtrarTransacoes,
   interpretarFiltroTransacoes,
   obterTransacoesRecentes,
@@ -98,4 +100,35 @@ test('seleção de cartão mantém ID válido e retorna ao primeiro após remoç
   assert.equal(resolverCartaoSelecionado([a], 'b'), a);
   assert.equal(resolverCartaoSelecionado([], 'b'), undefined);
   assert.equal(resolverCartaoSelecionado([a, b], null), a);
+});
+
+
+test('agrupa semanas na segunda-feira, inclusive na virada de ano', () => {
+  assert.equal(chaveTemporal('2027-01-01', 'semana'), '2026-12-28');
+  assert.equal(chaveTemporal('2027-01-03', 'semana'), '2026-12-28');
+  assert.equal(chaveTemporal('2027-01-04', 'semana'), '2027-01-04');
+  assert.equal(chaveTemporal('2027-01-04', 'mes'), '2027-01');
+});
+
+test('seleção temporal intersecta período principal e preserva alternativas', () => {
+  const dados = [
+    criar('a', '2026-12-31', 10),
+    criar('b', '2027-01-01', 20),
+    criar('c', '2027-01-04', 30),
+  ];
+  const filtro = { mes: '2027-01', tipo: null, data: '2026-12-28', agrupamento: 'semana' as const };
+  assert.deepEqual(filtrarTransacoes(dados, filtro), [dados[1]]);
+  assert.deepEqual(agruparTransacoes(dados, filtro, 'data'), [
+    { chave: '2026-12-28', total: 20, quantidade: 1 },
+    { chave: '2027-01-04', total: 30, quantidade: 1 },
+  ]);
+  assert.deepEqual(filtrarTransacoes(dados, { mes: null, tipo: null, data: '2027-01', agrupamento: 'mes' }), [dados[1], dados[2]]);
+});
+
+test('preferência de visualização aceita somente valores conhecidos', () => {
+  assert.equal(interpretarModoVisualizacao('lista'), 'lista');
+  assert.equal(interpretarModoVisualizacao('graficos'), 'graficos');
+  assert.equal(interpretarModoVisualizacao('combinado'), 'combinado');
+  assert.equal(interpretarModoVisualizacao('invalido'), 'combinado');
+  assert.equal(interpretarModoVisualizacao(null), 'combinado');
 });
