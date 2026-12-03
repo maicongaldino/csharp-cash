@@ -4,9 +4,19 @@
       <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">Resumo financeiro</h1>
       <p class="mt-1 text-sm text-slate-400">Acompanhe seus gastos e suas metas em um só lugar.</p>
     </div>
-    <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">
-      Novo gasto
-    </app-botao>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        class="min-h-11 rounded-lg border border-slate-600 px-4 text-sm"
+        [attr.aria-pressed]="valoresOcultos()"
+        (click)="valoresOcultos.set(!valoresOcultos())"
+      >
+        {{ valoresOcultos() ? 'Mostrar valores' : 'Ocultar valores' }}
+      </button>
+      <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">
+        Novo gasto
+      </app-botao>
+    </div>
   </div>
 
   <div class="cash-panel flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -45,13 +55,32 @@
     </div>
   </div>
 
+  @if (valoresOcultos()) {
+    <section class="cash-panel" aria-live="polite">
+      <h2 class="font-semibold">Valores ocultos</h2>
+      <p class="mt-1 text-sm text-[var(--texto-secundario)]">
+        Indicadores, gráficos, objetivos e insights foram ocultados nesta tela.
+        Isso não altera seus dados.
+      </p>
+    </section>
+  } @else {
   <div class="cash-resumo" aria-label="Indicadores financeiros">
     <article class="cash-resumo-item">
       <h2 class="text-sm font-medium text-slate-400">Despesas do período</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white" data-indicador="despesas">
         {{ totalGastosDisplay() | currency: 'BRL' }}
       </p>
-      <p class="mt-2 text-xs text-slate-400">Total de despesas registradas</p>
+      <a
+        routerLink="/transacoes"
+        [queryParams]="{ periodo: periodoTransacoes(), tipo: 'despesa' }"
+        class="mt-2 inline-block text-sm text-purple-300"
+      >Ver despesas do período</a>
+      @if (comparacaoDespesas(); as comparacao) {
+        <p class="mt-2 text-xs text-slate-400">
+          {{ comparacao.percentual | number: '1.0-1' }}% de variação sobre o mês anterior
+          (totais registrados).
+        </p>
+      }
     </article>
     <article class="cash-resumo-item">
       <h2 class="text-sm font-medium text-slate-400">Renda mensal</h2>
@@ -75,6 +104,20 @@
       <p class="mt-2 text-xs text-slate-400">{{ config.config().metaEconomiaPorcentagem }}% da renda</p>
     </article>
   </div>
+
+  @if (diferencaRenda() !== null) {
+    <section class="cash-panel flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-semibold">Renda cadastrada menos despesas</h2>
+        <p class="mt-1 text-sm text-[var(--texto-secundario)]">
+          Referência mensal atual, não saldo bancário nem economia efetivamente guardada.
+        </p>
+      </div>
+      <p class="break-words text-xl font-semibold tabular-nums">
+        {{ diferencaRenda() | currency: 'BRL' }}
+      </p>
+    </section>
+  }
 
   @if (insights().length) {
     <section class="cash-panel cash-momento" aria-labelledby="cash-momento-titulo">
@@ -155,6 +198,34 @@
   </div>
   }
 
+  @if (recentes().length) {
+    <section class="cash-panel" aria-labelledby="recentes-titulo">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="recentes-titulo" class="text-lg font-semibold">Transações recentes</h2>
+        <a
+          routerLink="/transacoes"
+          [queryParams]="{ periodo: periodoTransacoes() }"
+          class="text-sm text-purple-300"
+        >Ver histórico</a>
+      </div>
+      <ul class="mt-3 divide-y divide-slate-700">
+        @for (t of recentes(); track t.id) {
+          <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+            <div class="min-w-0">
+              <p class="break-words font-medium">{{ t.descricao }}</p>
+              <p class="text-xs text-[var(--texto-secundario)]">
+                {{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}
+              </p>
+            </div>
+            <p class="break-words font-semibold tabular-nums">
+              {{ t.tipo === 'despesa' ? '-' : '+' }} {{ t.valor | currency: 'BRL' }}
+            </p>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <app-objetivo-economia-card
     class="block min-w-0"
     [metaEconomiaPorcentagem]="config.config().metaEconomiaPorcentagem"
@@ -163,6 +234,7 @@
     [objetivoFinanceiro]="config.config().objetivoFinanceiro"
     [porcentagemConquista]="porcentagemConquista()"
   ></app-objetivo-economia-card>
+  }
 
   <app-novo-gasto-modal
     [open]="novoGastoAberto()"

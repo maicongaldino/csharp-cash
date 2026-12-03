@@ -1,6 +1,11 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { ActivatedRoute } from '@angular/router';
+import {
+  filtrarTransacoes,
+  interpretarFiltroTransacoes,
+} from '../../../shared/utils/analise-transacoes.util';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -41,6 +46,8 @@ export class TransacoesPageComponent {
   readonly salvando = signal(false);
   readonly removendo = signal(false);
 
+  private readonly rota = inject(ActivatedRoute);
+  readonly filtroTipo = signal<Transacao['tipo'] | null>(null);
   readonly filtroTodoPeriodo = signal(false);
   readonly filtroMes = signal<string>(obterAnoMesLocal());
   readonly filtroForm = this.fb.group({ mes: [obterAnoMesLocal()] });
@@ -50,6 +57,16 @@ export class TransacoesPageComponent {
       .get('mes')!
       .valueChanges.pipe(takeUntilDestroyed())
       .subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
+    this.rota.queryParamMap.pipe(takeUntilDestroyed()).subscribe((parametros) => {
+      const filtro = interpretarFiltroTransacoes(
+        parametros.get('periodo'),
+        parametros.get('tipo'),
+        obterAnoMesLocal(),
+      );
+      this.filtroTodoPeriodo.set(filtro.mes === null);
+      this.filtroForm.controls.mes.setValue(filtro.mes ?? obterAnoMesLocal());
+      this.filtroTipo.set(filtro.tipo);
+    });
   }
 
   readonly transacaoForm = criarFormularioTransacao(this.fb);
@@ -57,12 +74,12 @@ export class TransacoesPageComponent {
   readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
   readonly editandoId = signal<string | null>(null);
 
-  readonly transacoesFiltradas = computed(() => {
-    const todas = this.transacoes.transacoes();
-    if (this.filtroTodoPeriodo()) return todas;
-    const anoMes = this.filtroMes();
-    return todas.filter((t) => t.data.startsWith(anoMes));
-  });
+  readonly transacoesFiltradas = computed(() =>
+    filtrarTransacoes(this.transacoes.transacoes(), {
+      mes: this.filtroTodoPeriodo() ? null : this.filtroMes(),
+      tipo: this.filtroTipo(),
+    }),
+  );
 
   async adicionarTransacao(event: Event): Promise<void> {
     event.preventDefault();

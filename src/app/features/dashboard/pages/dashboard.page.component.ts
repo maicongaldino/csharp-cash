@@ -1,7 +1,7 @@
 import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ServicoDeInsights } from '../../../core/services/servico-de-insights.service';
@@ -20,6 +20,10 @@ import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import { CarteiraService } from '../../../core/services/carteira.service';
 import { getIconeCategoria } from '../../../shared/utils/formatacao.util';
+import {
+  compararDespesasMensais,
+  obterTransacoesRecentes,
+} from '../../../shared/utils/analise-transacoes.util';
 import { obterAnoMesLocal } from '../../../shared/utils/data.util';
 import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/enums.model';
 import { GraficoFluxoDiarioApexComponent } from '../components/grafico-fluxo-diario-apex/grafico-fluxo-diario-apex.component';
@@ -32,6 +36,8 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
   selector: 'app-dashboard-page',
   imports: [
     CurrencyPipe,
+    DatePipe,
+    DecimalPipe,
     ReactiveFormsModule,
     RouterModule,
     NovoGastoModalComponent,
@@ -54,6 +60,7 @@ export class DashboardPageComponent {
   private readonly carteira = inject(CarteiraService);
   private readonly toast = inject(ServicoDeAvisos);
 
+  readonly valoresOcultos = signal(false);
   readonly filtroTodoPeriodo = signal(false);
   readonly filtroMes = signal<string>(obterAnoMesLocal());
   private readonly fb = inject(FormBuilder);
@@ -127,6 +134,24 @@ export class DashboardPageComponent {
         .map((t) => t.valor),
     );
   });
+
+  readonly recentes = computed(() => obterTransacoesRecentes(this.transacoesFiltradas()));
+
+  readonly comparacaoDespesas = computed(() =>
+    this.filtroTodoPeriodo()
+      ? null
+      : compararDespesasMensais(this.transacoes.transacoes(), this.filtroMes()),
+  );
+
+  readonly diferencaRenda = computed(() =>
+    this.filtroTodoPeriodo()
+      ? null
+      : somarValores([this.config.config().rendaMensal, -this.totalGastosDisplay()]),
+  );
+
+  readonly periodoTransacoes = computed(() =>
+    this.filtroTodoPeriodo() ? 'historico' : this.filtroMes(),
+  );
 
   readonly porcentagemGastoRenda = computed(() => {
     const renda = this.config.config().rendaMensal;

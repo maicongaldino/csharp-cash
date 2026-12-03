@@ -104,6 +104,16 @@
         </div>
       </div>
     </div>
+    @if (filtroTipo(); as tipo) {
+      <div class="mb-3 flex flex-wrap items-center gap-3">
+        <span class="text-sm">Tipo: {{ tipo === 'despesa' ? 'Despesas' : 'Receitas' }}</span>
+        <button
+          type="button"
+          class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm"
+          (click)="filtroTipo.set(null)"
+        >Limpar filtro de tipo</button>
+      </div>
+    }
     <div class="cash-lista">
       @for (t of transacoesFiltradas(); track t.id) {
         <div
