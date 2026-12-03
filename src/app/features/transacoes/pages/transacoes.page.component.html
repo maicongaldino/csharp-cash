@@ -5,7 +5,7 @@
   </div>
   <div class="cash-transacoes-fluxo">
   <details class="cash-panel cash-formulario cash-transacoes-formulario" id="formulario-transacao" [open]="formularioAberto()" (toggle)="sincronizarFormulario($event)">
-    <summary class="cash-transacoes-resumo">{{ editandoId() ? 'Editar transação' : 'Nova movimentação' }}</summary>
+    <summary class="cash-transacoes-resumo" (keydown)="alternarFormularioComTeclado($event)">{{ editandoId() ? 'Editar transação' : 'Nova movimentação' }}</summary>
     <p class="cash-formulario-intro">Informe o que você gastou, quando e como pagou. Os valores serão registrados no seu histórico.</p>
     <form
       (ngSubmit)="adicionarTransacao($event)"

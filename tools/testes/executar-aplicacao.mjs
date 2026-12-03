@@ -249,8 +249,10 @@ try {
     // O formulário recolhível não perde rascunho e aceita ativação pelo teclado.
     await esperar(primeiro, "!!document.querySelector('#formulario-transacao summary')", 'Disclosure ausente');
     await esperar(primeiro, "!document.querySelector('#formulario-transacao').open", 'Formulário deveria iniciar recolhido');
+    await primeiro('Page.bringToFront');
     await avaliar(primeiro, "document.querySelector('#formulario-transacao summary').focus()");
-    await primeiro('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await esperar(primeiro, "document.activeElement === document.querySelector('#formulario-transacao summary')", 'Summary não recebeu foco');
+    await primeiro('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await primeiro('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await esperar(primeiro, "document.querySelector('#formulario-transacao').open", 'Teclado não abriu formulário');
     await avaliar(primeiro, "(() => { const campo = document.querySelector('#descricao-transacao'); campo.value = 'Rascunho de acessibilidade'; campo.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#formulario-transacao summary').click(); })()");
@@ -260,7 +262,8 @@ try {
     await navegar('Carteira');
     await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Controles dos cartões ausentes');
     await avaliar(primeiro, "document.querySelector('.cash-carteira-selecao button').click(); document.querySelector('.cash-carteira-selecao button').focus()");
-    await primeiro('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+    await esperar(primeiro, "document.activeElement === document.querySelector('.cash-carteira-selecao button')", 'Primeiro cartão não recebeu foco');
+    await primeiro('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
     await primeiro('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
     await esperar(primeiro, "document.querySelectorAll('.cash-carteira-selecao button')[1].getAttribute('aria-pressed') === 'true' && document.activeElement === document.querySelectorAll('.cash-carteira-selecao button')[1]", 'Seta não atualizou seleção e foco');
     await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });

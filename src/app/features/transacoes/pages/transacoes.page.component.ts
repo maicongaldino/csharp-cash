@@ -132,6 +132,12 @@ export class TransacoesPageComponent {
   readonly editandoId = signal<string | null>(null);
   readonly formularioAberto = signal(false);
 
+  alternarFormularioComTeclado(evento: KeyboardEvent): void {
+    if (evento.key !== 'Enter' && evento.key !== ' ') return;
+    evento.preventDefault();
+    if (!evento.repeat) this.formularioAberto.update((aberto) => !aberto);
+  }
+
   sincronizarFormulario(evento: Event): void {
     if (evento.target instanceof HTMLDetailsElement) {
       this.formularioAberto.set(evento.target.open);
