@@ -29,8 +29,7 @@ export function filtrarTransacoes(
 ): Transacao[] {
   return transacoes.filter(
     (t) =>
-      (!filtro.mes || t.data.startsWith(filtro.mes)) &&
-      (!filtro.tipo || t.tipo === filtro.tipo),
+      (!filtro.mes || t.data.startsWith(filtro.mes)) && (!filtro.tipo || t.tipo === filtro.tipo),
   );
 }
 
