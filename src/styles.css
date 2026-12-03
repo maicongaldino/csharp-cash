@@ -549,3 +549,35 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .cash-shell button, .cash-shell a, .cash-shell input { transition: none; }
 }
+
+/* Ajustes da primeira rodada de inspeção visual (18 capturas). */
+.cash-resumo-item p.tabular-nums { font-size: clamp(1.05rem, 2.6vw, 1.5rem); }
+.cash-resumo-item p.tabular-nums { word-break: normal; overflow-wrap: anywhere; }
+.cash-planejamento progress, app-objetivo-economia-card progress {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--borda-superficie);
+  overflow: hidden;
+}
+.cash-planejamento progress::-webkit-progress-bar, app-objetivo-economia-card progress::-webkit-progress-bar { background: var(--borda-superficie); border-radius: 999px; }
+.cash-planejamento progress::-webkit-progress-value, app-objetivo-economia-card progress::-webkit-progress-value { background: var(--acao-primaria); border-radius: 999px; }
+.cash-planejamento progress::-moz-progress-bar, app-objetivo-economia-card progress::-moz-progress-bar { background: var(--acao-primaria); border-radius: 999px; }
+.cash-dashboard button[aria-pressed='true'], .cash-cadastro button[aria-pressed='true'] { background: var(--fundo-selecao); color: var(--foco); }
+.cash-formulario-grade .cash-campo-data { grid-column: 1 / -1; }
+@media (min-width: 1024px) {
+  .cash-header-conteudo { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+  .cash-sidebar-controle { grid-column: 2; }
+  .cash-shell-compacto .cash-header-conteudo { display: flex; }
+}
+@media (max-width: 479px) {
+  .cash-resumo { grid-template-columns: minmax(0, 1fr); }
+  .cash-resumo-item:nth-child(even) { border-inline-start: 0; }
+  .cash-resumo-item + .cash-resumo-item { border-top: 1px solid var(--borda-superficie); }
+  .cash-resumo-item p.tabular-nums { font-size: 1.5rem; }
+}
+@media (min-width: 1920px) {
+  .cash-container { max-width: 144rem; margin-inline: 0 auto; padding-inline: 32px; }
+  .cash-dashboard-graficos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cash-configuracoes-grade { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+}
