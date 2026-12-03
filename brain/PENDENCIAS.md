@@ -16,3 +16,9 @@
 - PR #20 integrada em develop, eaa8937. CI pós-merge não confirmada; manter gate nas próximas PRs.
 - Validar instalação nativa, atualização entre builds distintos, revisão visual renderizada, leitores de tela, zoom e cenários específicos de CRUD/pagamento/exclusão. Redesign futuro em [DESIGN.md](../DESIGN.md).
 - Preparar pipeline controlado, sem publicar; aprovação de publicação continua necessária.
+
+## Após PR #21
+
+- PR #21 integrada em develop, d4c4d002643d0a7ccd8b2b56c9898ad8de2d2b10; CI pré-merge 46955597680 verde. Capturas fictícias representativas incluídas no README. Não comprova homologação em Pages nem CI pós-merge.
+- Redesign aprovado para planejamento em [lote CASH-0032 a CASH-0041](roadmap/lote-amethyst-graphite.md). Corrigir navegação mobile, fundo de gráficos e aproveitamento ultrawide; validar todos os estados, temas e interação.
+- Publicação CASH-0030 exige autorização específica; não executar como parte do redesign.
