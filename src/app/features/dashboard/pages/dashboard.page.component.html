@@ -65,16 +65,18 @@
     </section>
   } @else {
   <div class="cash-resumo" aria-label="Indicadores financeiros">
-    <article class="cash-resumo-item">
+    <article class="cash-resumo-item cash-resumo-principal">
       <h2 class="text-sm font-medium text-slate-400">Despesas do período</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white" data-indicador="despesas">
-        {{ totalGastosDisplay() | currency: 'BRL' }}
+        @for (valor of [totalGastosDisplay()]; track valor) {
+          <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
+        }
       </p>
       <a
         routerLink="/transacoes"
         [queryParams]="{ periodo: periodoTransacoes(), tipo: 'despesa' }"
-        class="mt-2 inline-block text-sm text-purple-300"
-      >Ver despesas do período</a>
+        class="cash-resumo-link"
+      >Ver despesas do período <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
       @if (comparacaoDespesas(); as comparacao) {
         <p class="mt-2 text-xs text-slate-400">
           {{ comparacao.percentual | number: '1.0-1' }}% de variação sobre o mês anterior
@@ -92,7 +94,9 @@
     <article class="cash-resumo-item">
       <h2 class="text-sm font-medium text-slate-400">Gastos fixos do mês</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
-        {{ totalFixos() | currency: 'BRL' }}
+        @for (valor of [totalFixos()]; track valor) {
+          <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
+        }
       </p>
       <p class="mt-2 text-xs text-slate-400">{{ mesFormatado() }}</p>
     </article>
@@ -106,7 +110,7 @@
   </div>
 
   @if (diferencaRenda() !== null) {
-    <section class="cash-panel flex flex-wrap items-center justify-between gap-3">
+    <section class="cash-panel cash-referencia-financeira flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="font-semibold">Renda cadastrada menos despesas</h2>
         <p class="mt-1 text-sm text-[var(--texto-secundario)]">
@@ -114,7 +118,9 @@
         </p>
       </div>
       <p class="break-words text-xl font-semibold tabular-nums">
-        {{ diferencaRenda() | currency: 'BRL' }}
+        @for (valor of [diferencaRenda()]; track valor) {
+          <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
+        }
       </p>
     </section>
   }
@@ -198,6 +204,7 @@
   </div>
   }
 
+  <div class="cash-dashboard-detalhes">
   @if (recentes().length) {
     <section class="cash-panel" aria-labelledby="recentes-titulo">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -234,6 +241,7 @@
     [objetivoFinanceiro]="config.config().objetivoFinanceiro"
     [porcentagemConquista]="porcentagemConquista()"
   ></app-objetivo-economia-card>
+  </div>
   }
 
   <app-novo-gasto-modal

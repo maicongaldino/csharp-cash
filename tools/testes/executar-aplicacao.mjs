@@ -214,6 +214,36 @@ try {
         await writeFile(resolve(capturas, rota + '-' + largura + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
       }
     }
+    // Interações premium no banco fictício, depois das capturas canônicas.
+    await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await navegar('Dashboard');
+    await esperar(primeiro, "!!document.querySelector('[data-indicador=despesas]')", 'Indicador premium ausente');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.textContent.trim() === 'Ocultar valores').click()");
+    await esperar(primeiro, "!document.querySelector('[data-indicador=despesas]') && !document.querySelector('app-objetivo-economia-card') && !document.querySelector('app-dashboard-page .cash-dashboard-graficos')", 'Privacidade visual não ocultou resumo, objetivo ou gráficos');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.textContent.trim() === 'Mostrar valores').click()");
+    await esperar(primeiro, "!!document.querySelector('[data-indicador=despesas]')", 'Resumo não reapareceu');
+    await avaliar(primeiro, "document.querySelector('app-dashboard-page .cash-resumo-link').click()");
+    await esperar(primeiro, "new URLSearchParams(location.search).get('tipo') === 'despesa' && !!document.querySelector('app-transacoes-page .cash-lista')", 'Navegação filtrada do Dashboard falhou');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Combinado').click()");
+    await esperar(primeiro, "!!Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed]')).find(b => b.textContent.includes('Alimentação'))", 'Barra de categoria ausente');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed]')).find(b => b.textContent.includes('Alimentação')).click()");
+    await esperar(primeiro, "document.querySelectorAll('app-transacoes-page .cash-lista-item').length === 1 && document.querySelector('app-transacoes-page .cash-lista-item').innerText.includes('Mercado exemplo')", 'Filtro gráfico não atualizou lista');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed]')).find(b => b.textContent.includes('Alimentação')).click()");
+    await esperar(primeiro, "document.querySelectorAll('app-transacoes-page .cash-lista-item').length === 4", 'Remoção da categoria não preservou filtro de despesas');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Semanal').click()");
+    await esperar(primeiro, "!!Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed]')).find(b => b.textContent.includes('Semana de'))", 'Agrupamento semanal ausente');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Gráficos').click()");
+    await recarregar(primeiro);
+    await esperar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed=true]')).some(b => b.textContent.trim() === 'Gráficos') && !document.querySelector('app-transacoes-page .cash-lista')", 'Preferência de gráficos perdida após reload');
+    await navegar('Carteira');
+    await esperar(primeiro, "!!document.querySelector('app-carteira-page .cash-cartao-premium')", 'Cartão visual ausente');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-carteira-page .cash-carteira-selecao button')).find(b => b.textContent.includes('Cartão viagens')).click()");
+    await esperar(primeiro, "document.querySelector('app-carteira-page .cash-cartao-premium').innerText.includes('Cartão viagens') && document.querySelector('app-carteira-page').innerText.includes('Transporte exemplo')", 'Seleção do cartão não atualizou atividade');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-carteira-page a')).find(a => a.textContent.trim() === 'Ver todas as transações').click()");
+    await esperar(primeiro, "new URLSearchParams(location.search).get('pagamento') === 'demo-cartao-2' && !!document.querySelector('app-transacoes-page')", 'Carteira não navegou com filtro de pagamento');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Lista').click()");
+    await esperar(primeiro, "document.querySelectorAll('app-transacoes-page .cash-lista-item').length === 1 && document.querySelector('app-transacoes-page .cash-lista-item').innerText.includes('Transporte exemplo')", 'Histórico da carteira contém registros indevidos');
+    console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log('DEMONSTRACAO_OK: capturas fictícias em ' + capturas);
   } else {
   const pronto = "!!document.querySelector('app-planejamento-page input[type=range]')";
