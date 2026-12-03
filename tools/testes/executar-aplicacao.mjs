@@ -534,9 +534,10 @@ try {
   await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('58%')", 'Mudança anterior à restauração não gravada');
   // Cria uma conquista fictícia exclusivamente pela interface, depois do backup.
   for (const [id, valor] of [['objetivoFinanceiro', '10000'], ['dinheiroGuardadoAtual', '10000']]) {
-    await avaliar(segundo, `(() => { const campo = document.getElementById('${id}'); campo.value = '${valor}'; campo.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await avaliar(segundo, `(() => { const campo = document.querySelector('app-planejamento-page input#${id}'); if (!(campo instanceof HTMLInputElement)) throw new Error('Campo monetário ausente: ${id}'); campo.value = '${valor}'; campo.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     await esperar(segundo, "document.querySelector('.cash-gravacao')?.getAttribute('data-estado') === 'salvo'", 'Planejamento não confirmou gravação');
   }
+  await esperar(segundo, "document.querySelector('app-planejamento-page progress')?.value === 100", 'Objetivo fictício não foi gravado integralmente');
   const abrirCentral = async () => {
     await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').click()");
     await esperar(segundo, "document.querySelector('.cash-central').open", 'Central indisponível');
