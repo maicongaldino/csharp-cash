@@ -116,7 +116,9 @@ export class ServicoDeNotificacoes {
 
   marcarTodosLidos(): void {
     this.registros.update((r) =>
-      r.map((i) => (i.ativa && !this.desativadas().includes(i.categoria) ? { ...i, lida: true } : i)),
+      r.map((i) =>
+        i.ativa && !this.desativadas().includes(i.categoria) ? { ...i, lida: true } : i,
+      ),
     );
     salvar(CHAVE, this.registros());
   }
