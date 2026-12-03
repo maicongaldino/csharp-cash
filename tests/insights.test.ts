@@ -79,7 +79,8 @@ test('Notificacoes_QuandoLida_DeveManterSituacaoAtiva', () => {
 test('Notificacoes_QuandoCondicaoDesaparece_DeveEncerrarEExpirar', () => {
   const inicial = reconciliarNotificacoes([], [{ chave: 'a', categoria: 'fixos' }], 1000);
   assert.equal(reconciliarNotificacoes(inicial, [], 2000)[0]?.ativa, false);
-  assert.deepEqual(reconciliarNotificacoes(inicial, [], 32 * 86400000), []);
+  const encerradas = reconciliarNotificacoes(inicial, [], 2000);
+  assert.deepEqual(reconciliarNotificacoes(encerradas, [], 32 * 86400000), []);
 });
 
 test('Notificacoes_QuandoCondicaoRetorna_DeveVoltarComoNaoLida', () => {

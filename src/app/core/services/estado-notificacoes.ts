@@ -26,8 +26,12 @@ export function reconciliarNotificacoes(
     };
   });
   const historico = [...mapa.values()]
-    .filter((item) => agora - item.ultimaOcorrencia <= RETENCAO)
-    .map((item) => ({ ...item, ativa: false }));
+    .map((item) => ({
+      ...item,
+      ativa: false,
+      ultimaOcorrencia: item.ativa ? agora : item.ultimaOcorrencia,
+    }))
+    .filter((item) => agora - item.ultimaOcorrencia <= RETENCAO);
   return [...ativos, ...historico.sort((a, b) => b.ultimaOcorrencia - a.ultimaOcorrencia)].slice(
     0,
     100,

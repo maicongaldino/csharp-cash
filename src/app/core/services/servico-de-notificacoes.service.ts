@@ -44,7 +44,9 @@ export class ServicoDeNotificacoes {
           .map((i) => i.id),
       ),
   );
-  readonly historico = computed(() => this.registros().filter((r) => !r.ativa));
+  readonly historico = computed(() =>
+    this.registros().filter((r) => !r.ativa && !this.desativadas().includes(r.categoria)),
+  );
   private revisao = 0;
 
   constructor() {
@@ -72,7 +74,7 @@ export class ServicoDeNotificacoes {
     let geracao = this.estado.geracaoDados();
     effect(() => {
       const atual = this.estado.geracaoDados();
-      const ativos = this.ativos();
+      const ativos = this.fonte.insights();
       const pronto = this.estado.pronto();
       const revisao = ++this.revisao;
       if (atual !== geracao) {
@@ -113,7 +115,9 @@ export class ServicoDeNotificacoes {
   }
 
   marcarTodosLidos(): void {
-    this.registros.update((r) => r.map((i) => (i.ativa ? { ...i, lida: true } : i)));
+    this.registros.update((r) =>
+      r.map((i) => (i.ativa && !this.desativadas().includes(i.categoria) ? { ...i, lida: true } : i)),
+    );
     salvar(CHAVE, this.registros());
   }
 

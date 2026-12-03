@@ -586,6 +586,35 @@ try {
   assert.equal(await avaliar(segundo, "document.querySelectorAll('app-dashboard-page .apexcharts-svg').length"), 4);
   assert.equal(await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"), 0);
   console.log('Quatro gráficos reais renderizados offline.');
+  // Busca global: teclado, sinônimos, foco e navegação offline.
+  await avaliar(segundo, "document.querySelector('.cash-busca-abrir').focus()");
+  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }))");
+  await esperar(segundo, "document.querySelector('#cash-busca').open && document.activeElement.id === 'cash-busca-campo'", 'Busca global não abriu com foco');
+  await avaliar(segundo, "(() => { const campo = document.querySelector('#cash-busca-campo'); campo.value = 'cartao'; campo.dispatchEvent(new Event('input', { bubbles: true })); })()");
+  await esperar(segundo, "document.querySelectorAll('#cash-busca button[data-destino]').length === 1 && document.querySelector('#cash-busca button[data-destino]').textContent.includes('Carteira')", 'Busca sem acento não encontrou Carteira');
+  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))");
+  await esperar(segundo, "!!document.querySelector('app-carteira-page') && !document.querySelector('#cash-busca').open", 'Busca não navegou para Carteira');
+  await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').focus()");
+  await avaliar(segundo, "document.activeElement.click()");
+  await esperar(segundo, "document.querySelector('.cash-central').open", 'Central não abriu offline');
+  await avaliar(segundo, "document.querySelector('.cash-central-preferencias summary').click()");
+  const preferencia = ".cash-central-preferencias input[type=checkbox]";
+  const preferenciaInicial = await avaliar(segundo, "document.querySelector('" + preferencia + "').checked");
+  await avaliar(segundo, "document.querySelector('" + preferencia + "').click()");
+  await esperar(segundo, "document.querySelector('" + preferencia + "').checked === " + !preferenciaInicial, 'Preferência não alterada');
+  await avaliar(segundo, "document.querySelector('.cash-central-cabecalho button, .cash-central .cash-busca-cabecalho button').click()");
+  await esperar(segundo, "document.activeElement.classList.contains('cash-notificacoes-abrir')", 'Central não restaurou foco');
+  await recarregar(segundo);
+  await esperar(segundo, "!!document.querySelector('.cash-notificacoes-abrir')", 'Central indisponível após reload');
+  await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').click()");
+  await esperar(segundo, "document.querySelector('.cash-central').open && document.querySelector('" + preferencia + "').checked === " + !preferenciaInicial, 'Preferência não persistiu');
+  await avaliar(segundo, "document.querySelector('.cash-central-preferencias summary').click()");
+  await avaliar(segundo, "document.querySelector('" + preferencia + "').click()");
+  await avaliar(segundo, "document.querySelector('.cash-central .cash-busca-cabecalho button').click()");
+  await navegar('Dashboard');
+  await esperar(segundo, "!!document.querySelector('app-dashboard-page')", 'Dashboard não reabriu após busca');
+  console.log('Busca global e central: navegação offline, preferência persistente e retorno de foco.');
+
   const abrirGasto = "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.textContent.trim() === 'Novo gasto')";
   await segundo('Emulation.setDeviceMetricsOverride', { width: 390, height: 640, deviceScaleFactor: 1, mobile: false });
   await esperar(segundo, 'innerWidth === 390', 'Viewport do Dashboard não aplicado');
