@@ -99,11 +99,101 @@
           </div>
         }
         <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-950 p-1" role="group" aria-label="Período">
-          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [class.bg-purple-700]="!filtroTodoPeriodo()" [attr.aria-pressed]="!filtroTodoPeriodo()" (click)="filtroTodoPeriodo.set(false)">Por mês</button>
-          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [class.bg-purple-700]="filtroTodoPeriodo()" [attr.aria-pressed]="filtroTodoPeriodo()" (click)="filtroTodoPeriodo.set(true)">Histórico</button>
+          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [class.bg-purple-700]="!filtroTodoPeriodo()" [attr.aria-pressed]="!filtroTodoPeriodo()" (click)="alterarPeriodo(false)">Por mês</button>
+          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [class.bg-purple-700]="filtroTodoPeriodo()" [attr.aria-pressed]="filtroTodoPeriodo()" (click)="alterarPeriodo(true)">Histórico</button>
         </div>
       </div>
     </div>
+    <section class="cash-panel mb-4 space-y-4" aria-label="Análise de transações">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold">Análise financeira</h2>
+          <p class="text-sm text-[var(--texto-secundario)]">Explore seus registros e refine o histórico.</p>
+        </div>
+        <div class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1" role="group" aria-label="Modo de visualização">
+          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'lista'" (click)="modoVisualizacao.set('lista')">Lista</button>
+          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'graficos'" (click)="modoVisualizacao.set('graficos')">Gráficos</button>
+          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'combinado'" (click)="modoVisualizacao.set('combinado')">Combinado</button>
+        </div>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="min-w-0 space-y-1 text-sm">
+          <span>Buscar descrição</span>
+          <input #buscaInput type="search" class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="busca()" (input)="busca.set(buscaInput.value)" placeholder="Ex.: mercado">
+        </label>
+        <label class="min-w-0 space-y-1 text-sm">
+          <span>Categoria</span>
+          <select #categoriaInput class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="filtroCategoria() ?? ''" (change)="filtroCategoria.set(categoriaInput.value || null)">
+            <option value="">Todas</option>
+            @for (categoria of categoriasFiltro(); track categoria) {
+              <option [value]="categoria">{{ categoria }}</option>
+            }
+          </select>
+        </label>
+        <label class="min-w-0 space-y-1 text-sm">
+          <span>Pagamento</span>
+          <select #pagamentoInput class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="filtroPagamento() ?? ''" (change)="filtroPagamento.set(pagamentoInput.value || null)">
+            <option value="">Todos</option>
+            @for (pagamento of pagamentosFiltro(); track pagamento) {
+              <option [value]="pagamento">{{ getNomeMetodo(pagamento) }}</option>
+            }
+          </select>
+        </label>
+        <label class="min-w-0 space-y-1 text-sm">
+          <span>Tipo</span>
+          <select #tipoInput class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="filtroTipo() ?? ''" (change)="filtroTipo.set(tipoInput.value === 'despesa' ? 'despesa' : tipoInput.value === 'receita' ? 'receita' : null)">
+            <option value="">Todos</option>
+            <option value="despesa">Despesas</option>
+            <option value="receita">Receitas</option>
+          </select>
+        </label>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        @if (filtroData(); as data) {
+          <button type="button" class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm" (click)="filtroData.set(null)">Remover dia {{ data | date: 'dd/MM/yyyy' }}</button>
+        }
+        <button type="button" class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm" (click)="limparFiltros()">Limpar filtros</button>
+      </div>
+      <div class="flex flex-wrap items-baseline justify-between gap-3 border-t border-slate-700 pt-4" aria-live="polite">
+        <div>
+          <p class="text-sm text-[var(--texto-secundario)]">Total movimentado no recorte</p>
+          <p class="break-words text-xl font-semibold tabular-nums">{{ totalSelecionado() | currency: 'BRL' }}</p>
+        </div>
+        <p class="text-sm tabular-nums">{{ transacoesFiltradas().length }} registro(s)</p>
+      </div>
+    </section>
+
+    @if (modoVisualizacao() !== 'lista') {
+      <div class="mb-4 grid min-w-0 gap-4">
+        @for (grafico of graficos(); track grafico.chave) {
+          <section class="cash-panel min-w-0 space-y-3">
+            <h3 class="font-semibold">{{ grafico.titulo }}</h3>
+            <p class="text-xs text-[var(--texto-secundario)]">Selecione uma barra para filtrar. Selecione novamente para remover.</p>
+            @if (!grafico.grupos.length) {
+              <p class="text-sm text-[var(--texto-secundario)]">Nenhum registro neste recorte.</p>
+            }
+            <div class="max-h-80 space-y-1 overflow-y-auto">
+              @for (grupo of grafico.grupos; track grupo.chave) {
+                <button type="button" class="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-slate-800" [attr.aria-pressed]="filtroAtual()[grafico.chave] === grupo.chave" (click)="selecionarGrupo(grafico.chave, grupo.chave)">
+                  <span class="flex flex-wrap justify-between gap-x-2 text-sm">
+                    <span class="min-w-0 break-words">{{ grafico.chave === 'pagamento' ? getNomeMetodo(grupo.chave) : grafico.chave === 'data' ? (grupo.chave | date: 'dd/MM/yyyy') : grupo.chave }}</span>
+                    <span class="tabular-nums">{{ grupo.total | currency: 'BRL' }}</span>
+                  </span>
+                  <span class="mt-2 block h-2 overflow-hidden rounded bg-slate-800" aria-hidden="true">
+                    <span class="block h-full rounded bg-[var(--foco)] transition-[width] duration-200 motion-reduce:transition-none" [style.width.%]="grupo.total / grafico.maximo * 100"></span>
+                  </span>
+                </button>
+              }
+            </div>
+          </section>
+        }
+      </div>
+      @if (modoVisualizacao() === 'graficos') {
+        <button type="button" class="mb-4 min-h-11 rounded-lg border border-slate-600 px-4 text-sm" (click)="modoVisualizacao.set('lista')">Ver transações ({{ transacoesFiltradas().length }})</button>
+      }
+    }
+
+    @if (modoVisualizacao() !== 'graficos') {
     @if (filtroTipo(); as tipo) {
       <div class="mb-3 flex flex-wrap items-center gap-3">
         <span class="text-sm">Tipo: {{ tipo === 'despesa' ? 'Despesas' : 'Receitas' }}</span>
@@ -170,6 +260,7 @@
     </section>
       }
     </div>
+    }
   </div>
   </div>
 </section>

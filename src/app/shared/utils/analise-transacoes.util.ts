@@ -4,6 +4,10 @@ import { Transacao } from '../models/transacao.model';
 export interface FiltroTransacoes {
   mes: string | null;
   tipo: Transacao['tipo'] | null;
+  categoria?: string | null;
+  pagamento?: string | null;
+  busca?: string;
+  data?: string | null;
 }
 
 /** Aceita somente períodos e tipos suportados; parâmetros inválidos usam o padrão local. */
@@ -27,9 +31,15 @@ export function filtrarTransacoes(
   transacoes: readonly Transacao[],
   filtro: FiltroTransacoes,
 ): Transacao[] {
+  const busca = normalizarBusca(filtro.busca ?? '');
   return transacoes.filter(
     (t) =>
-      (!filtro.mes || t.data.startsWith(filtro.mes)) && (!filtro.tipo || t.tipo === filtro.tipo),
+      (!filtro.mes || t.data.startsWith(filtro.mes)) &&
+      (!filtro.tipo || t.tipo === filtro.tipo) &&
+      (!filtro.categoria || t.categoria === filtro.categoria) &&
+      (!filtro.pagamento || t.metodoPagamento === filtro.pagamento) &&
+      (!filtro.data || t.data === filtro.data) &&
+      (!busca || normalizarBusca(t.descricao).includes(busca)),
   );
 }
 
@@ -58,4 +68,38 @@ export function compararDespesasMensais(
 
 export function obterTransacoesRecentes(transacoes: readonly Transacao[]): Transacao[] {
   return [...transacoes].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 5);
+}
+
+function normalizarBusca(texto: string): string {
+  return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+}
+
+export type DimensaoTransacoes = 'categoria' | 'pagamento' | 'data';
+
+export interface GrupoTransacoes {
+  chave: string;
+  total: number;
+  quantidade: number;
+}
+
+/** Cada dimensão ignora somente o próprio filtro; as outras permanecem aplicadas. */
+export function agruparTransacoes(
+  transacoes: readonly Transacao[],
+  filtro: FiltroTransacoes,
+  dimensao: DimensaoTransacoes,
+): GrupoTransacoes[] {
+  const grupos = new Map<string, number[]>();
+  for (const t of filtrarTransacoes(transacoes, { ...filtro, [dimensao]: null })) {
+    const chave = dimensao === 'pagamento' ? t.metodoPagamento : t[dimensao];
+    const valores = grupos.get(chave) ?? [];
+    valores.push(t.valor);
+    grupos.set(chave, valores);
+  }
+  return Array.from(grupos, ([chave, valores]) => ({
+    chave,
+    total: somarValores(valores),
+    quantidade: valores.length,
+  })).sort((a, b) =>
+    dimensao === 'data' ? a.chave.localeCompare(b.chave) : b.total - a.total,
+  );
 }

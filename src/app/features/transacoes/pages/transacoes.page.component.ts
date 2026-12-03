@@ -3,9 +3,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { ActivatedRoute } from '@angular/router';
 import {
+  agruparTransacoes,
+  DimensaoTransacoes,
   filtrarTransacoes,
   interpretarFiltroTransacoes,
 } from '../../../shared/utils/analise-transacoes.util';
+import { somarValores } from '../../../core/repositories/conversao-monetaria';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -47,6 +50,11 @@ export class TransacoesPageComponent {
   readonly removendo = signal(false);
 
   private readonly rota = inject(ActivatedRoute);
+  readonly modoVisualizacao = signal<'lista' | 'graficos' | 'combinado'>('combinado');
+  readonly filtroCategoria = signal<string | null>(null);
+  readonly filtroPagamento = signal<string | null>(null);
+  readonly filtroData = signal<string | null>(null);
+  readonly busca = signal('');
   readonly filtroTipo = signal<Transacao['tipo'] | null>(null);
   readonly filtroTodoPeriodo = signal(false);
   readonly filtroMes = signal<string>(obterAnoMesLocal());
@@ -56,7 +64,10 @@ export class TransacoesPageComponent {
     this.filtroForm
       .get('mes')!
       .valueChanges.pipe(takeUntilDestroyed())
-      .subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
+      .subscribe((v) => {
+        this.filtroMes.set(v ?? obterAnoMesLocal());
+        this.filtroData.set(null);
+      });
     this.rota.queryParamMap.pipe(takeUntilDestroyed()).subscribe((parametros) => {
       const filtro = interpretarFiltroTransacoes(
         parametros.get('periodo'),
@@ -66,6 +77,10 @@ export class TransacoesPageComponent {
       this.filtroTodoPeriodo.set(filtro.mes === null);
       this.filtroForm.controls.mes.setValue(filtro.mes ?? obterAnoMesLocal());
       this.filtroTipo.set(filtro.tipo);
+      this.filtroCategoria.set(null);
+      this.filtroPagamento.set(null);
+      this.filtroData.set(null);
+      this.busca.set('');
     });
   }
 
@@ -74,12 +89,73 @@ export class TransacoesPageComponent {
   readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
   readonly editandoId = signal<string | null>(null);
 
+  readonly filtroAtual = computed(() => ({
+    mes: this.filtroTodoPeriodo() ? null : this.filtroMes(),
+    tipo: this.filtroTipo(),
+    categoria: this.filtroCategoria(),
+    pagamento: this.filtroPagamento(),
+    data: this.filtroData(),
+    busca: this.busca(),
+  }));
+
   readonly transacoesFiltradas = computed(() =>
-    filtrarTransacoes(this.transacoes.transacoes(), {
-      mes: this.filtroTodoPeriodo() ? null : this.filtroMes(),
-      tipo: this.filtroTipo(),
+    filtrarTransacoes(this.transacoes.transacoes(), this.filtroAtual()),
+  );
+
+  readonly totalSelecionado = computed(() =>
+    somarValores(this.transacoesFiltradas().map((t) => t.valor)),
+  );
+
+  readonly dimensoes: readonly { chave: DimensaoTransacoes; titulo: string }[] = [
+    { chave: 'categoria', titulo: 'Por categoria' },
+    { chave: 'pagamento', titulo: 'Por forma de pagamento' },
+    { chave: 'data', titulo: 'Movimentação por dia' },
+  ];
+
+  readonly graficos = computed(() =>
+    this.dimensoes.map((dimensao) => {
+      const grupos = agruparTransacoes(
+        this.transacoes.transacoes(),
+        this.filtroAtual(),
+        dimensao.chave,
+      );
+      const maximo = grupos.reduce((maior, grupo) => Math.max(maior, grupo.total), 1);
+      return { ...dimensao, grupos, maximo };
     }),
   );
+
+  readonly categoriasFiltro = computed(() =>
+    [...new Set(this.transacoes.transacoes().map((t) => t.categoria))].sort(),
+  );
+
+  readonly pagamentosFiltro = computed(() =>
+    [...new Set(this.transacoes.transacoes().map((t) => t.metodoPagamento))].sort(),
+  );
+
+  selecionarGrupo(dimensao: DimensaoTransacoes, chave: string): void {
+    const filtro =
+      dimensao === 'categoria'
+        ? this.filtroCategoria
+        : dimensao === 'pagamento'
+          ? this.filtroPagamento
+          : this.filtroData;
+    filtro.update((atual) => (atual === chave ? null : chave));
+  }
+
+  alterarPeriodo(historico: boolean): void {
+    this.filtroTodoPeriodo.set(historico);
+    this.filtroData.set(null);
+  }
+
+  limparFiltros(): void {
+    this.filtroTipo.set(null);
+    this.filtroCategoria.set(null);
+    this.filtroPagamento.set(null);
+    this.filtroData.set(null);
+    this.busca.set('');
+    this.filtroTodoPeriodo.set(false);
+    this.filtroForm.controls.mes.setValue(obterAnoMesLocal());
+  }
 
   async adicionarTransacao(event: Event): Promise<void> {
     event.preventDefault();

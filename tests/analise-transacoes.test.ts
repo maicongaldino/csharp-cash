@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Transacao } from '../src/app/shared/models/transacao.model';
 import {
+  agruparTransacoes,
   compararDespesasMensais,
   filtrarTransacoes,
   interpretarFiltroTransacoes,
@@ -59,4 +60,31 @@ test('ordena recentes por data, limita cinco e preserva a origem', () => {
   );
   assert.deepEqual(obterTransacoesRecentes(dados).map((t) => t.id), ['5', '4', '3', '2', '1']);
   assert.equal(dados[0].id, '0');
+});
+
+
+test('intersecta categoria, pagamento, data e busca sem acentos', () => {
+  const dados = [
+    { ...criar('a', '2026-12-01', 420), categoria: 'Alimentação', descricao: 'Pão' },
+    { ...criar('b', '2026-12-01', 180), categoria: 'Alimentação', metodoPagamento: 'DINHEIRO' },
+    { ...criar('c', '2026-12-02', 1250), categoria: 'Moradia' },
+  ];
+  const filtro = { mes: '2026-12', tipo: null, categoria: 'Alimentação' };
+  assert.equal(filtrarTransacoes(dados, filtro).length, 2);
+  assert.deepEqual(filtrarTransacoes(dados, { ...filtro, pagamento: 'PIX', data: '2026-12-01', busca: 'pao' }), [dados[0]]);
+  assert.deepEqual(agruparTransacoes(dados, filtro, 'categoria'), [
+    { chave: 'Moradia', total: 1250, quantidade: 1 },
+    { chave: 'Alimentação', total: 600, quantidade: 2 },
+  ]);
+  assert.deepEqual(agruparTransacoes(dados, filtro, 'pagamento'), [
+    { chave: 'PIX', total: 420, quantidade: 1 },
+    { chave: 'DINHEIRO', total: 180, quantidade: 1 },
+  ]);
+});
+
+test('agrupa valores em centavos e mantém opções da dimensão selecionada', () => {
+  const dados = [criar('a', '2026-12-01', 0.1), criar('b', '2026-12-01', 0.2)];
+  assert.deepEqual(agruparTransacoes(dados, { mes: null, tipo: null, data: '2026-12-02' }, 'data'), [
+    { chave: '2026-12-01', total: 0.3, quantidade: 2 },
+  ]);
 });
