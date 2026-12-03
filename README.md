@@ -6,7 +6,7 @@ O C#ASH é um projeto de portfólio frontend que combina organização financeir
 
 ## Demonstração
 
-Capturas reais da aplicação com dados exclusivamente fictícios, geradas em ambiente isolado. As imagens incorporadas abaixo registram a versão anterior ao redesign. A versão Amethyst Graphite pode ser consultada nas [capturas geradas pela CI](https://github.com/maicongaldino/csharp-cash/actions/runs/47005632463/artifacts/15672850688) (artefato temporário).
+Capturas reais da aplicação com dados exclusivamente fictícios, geradas em ambiente isolado. As imagens incorporadas abaixo registram a versão anterior ao redesign. A versão Amethyst Graphite em revisão pode ser consultada nas [capturas geradas pela CI](https://github.com/maicongaldino/csharp-cash/actions/runs/47116309593/artifacts/15726776431) (artefato temporário; imagens anteriores ao último ajuste de composição).
 
 ![Dashboard do C#ASH em desktop](docs/screenshots/dashboard-1440.png)
 
@@ -21,9 +21,9 @@ Para reproduzir as capturas, consulte as [instruções de demonstração](docs/s
 - **Dashboard:** visão financeira, gráficos acessíveis por tabela de dados, acompanhamento de objetivos e insights baseados nos registros locais.
 - **Navegação:** busca de páginas por Ctrl/Cmd + K, atalhos e interface responsiva.
 - **Notificações:** situações financeiras identificadas localmente, leitura persistente, preferências por categoria e histórico limitado.
-- **Transações:** cadastro, edição, filtros e exportação CSV.
+- **Transações:** cadastro recolhível, edição, modos Lista/Gráficos/Combinado, filtros interativos por categoria, pagamento e período, agrupamento diário/semanal/mensal e exportação CSV do recorte.
 - **Gastos fixos:** organização de despesas recorrentes e registro de pagamentos.
-- **Carteira:** gerenciamento de cartões e limites.
+- **Carteira:** cartões personalizados, navegação por teclado e gestos, limites cadastrados e histórico de movimentações vinculadas.
 - **Planejamento:** renda, metas de economia e acompanhamento do progresso.
 - **Configurações:** backup, restauração e opções de instalação da PWA.
 

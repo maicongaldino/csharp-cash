@@ -158,7 +158,7 @@
     </section>
 
     @if (modoVisualizacao() !== 'lista') {
-      <div class="mb-4 grid min-w-0 gap-4">
+      <div class="cash-transacoes-graficos mb-4 grid min-w-0 gap-4">
         @for (grafico of graficos(); track grafico.chave) {
           <section class="cash-panel min-w-0 space-y-3">
             <h3 class="font-semibold">{{ grafico.titulo }}</h3>

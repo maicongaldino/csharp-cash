@@ -626,9 +626,10 @@ body {
 .cash-configuracoes p { max-width: 75ch; }
 @media (min-width: 1440px) {
   .cash-transacoes-fluxo:has(.cash-transacoes-formulario[open]) { grid-template-columns: minmax(20rem, 0.8fr) minmax(0, 1.3fr); }
-  .cash-transacoes-fluxo:has(.cash-transacoes-formulario:not([open])) > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .cash-transacoes-fluxo:has(.cash-transacoes-formulario:not([open])) > div { display: grid; gap: 16px; align-items: start; }
   .cash-transacoes-fluxo:has(.cash-transacoes-formulario:not([open])) > div > * { min-width: 0; margin-bottom: 0; }
-  .cash-transacoes-fluxo:has(.cash-transacoes-formulario:not([open])) > div > .cash-lista { grid-column: 1 / -1; }
+  .cash-transacoes-fluxo:has(.cash-transacoes-formulario:not([open])) .cash-transacoes-graficos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cash-transacoes-fluxo:has(.cash-transacoes-formulario:not([open])) .cash-transacoes-graficos > section:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 639px) {
   .cash-carteira-resumo, .cash-fixos-resumo, .cash-planejamento-resumo { gap: 8px; }
