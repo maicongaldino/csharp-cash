@@ -130,6 +130,13 @@ export class TransacoesPageComponent {
   readonly TipoBotaoEnum = TipoBotaoEnum;
   readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
   readonly editandoId = signal<string | null>(null);
+  readonly formularioAberto = signal(false);
+
+  sincronizarFormulario(evento: Event): void {
+    if (evento.target instanceof HTMLDetailsElement) {
+      this.formularioAberto.set(evento.target.open);
+    }
+  }
 
   readonly filtroAtual = computed(() => ({
     mes: this.filtroTodoPeriodo() ? null : this.filtroMes(),
@@ -284,6 +291,7 @@ export class TransacoesPageComponent {
   iniciarEdicaoTransacao(t: Transacao) {
     if (this.salvando() || this.removendo()) return;
     this.editandoId.set(t.id);
+    this.formularioAberto.set(true);
     this.transacaoForm.patchValue({
       descricao: t.descricao,
       valor: t.valor,

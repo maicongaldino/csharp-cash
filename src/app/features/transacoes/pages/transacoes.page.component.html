@@ -3,15 +3,9 @@
     <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Transações</h1>
     <p class="mt-1 text-sm text-slate-400">Registre e consulte suas movimentações financeiras.</p>
   </div>
-  <div class="cash-fluxo-cadastro">
-  <div class="cash-panel cash-formulario" id="formulario-transacao">
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
-      <h2
-        class="text-xl font-semibold text-white"
-      >
-        {{ editandoId() ? 'Editar transação' : 'Nova movimentação' }}
-      </h2>
-    </div>
+  <div class="cash-transacoes-fluxo">
+  <details class="cash-panel cash-formulario cash-transacoes-formulario" id="formulario-transacao" [open]="formularioAberto()" (toggle)="sincronizarFormulario($event)">
+    <summary class="cash-transacoes-resumo">{{ editandoId() ? 'Editar transação' : 'Nova movimentação' }}</summary>
     <p class="cash-formulario-intro">Informe o que você gastou, quando e como pagou. Os valores serão registrados no seu histórico.</p>
     <form
       (ngSubmit)="adicionarTransacao($event)"
@@ -79,8 +73,8 @@
         }
       </div>
     </form>
-  </div>
-  <div>
+  </details>
+  <div class="min-w-0">
     <div class="cash-panel mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <h2 class="text-lg font-semibold text-white">Histórico de transações</h2>
       <button
