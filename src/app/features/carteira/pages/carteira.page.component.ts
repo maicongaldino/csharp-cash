@@ -66,6 +66,15 @@ export class CarteiraPageComponent {
     if (cartao) this.selecionarCartao(cartao.id);
   }
 
+  navegarComTeclado(evento: KeyboardEvent): void {
+    if (evento.key !== 'ArrowLeft' && evento.key !== 'ArrowRight') return;
+    evento.preventDefault();
+    this.navegarCartao(evento.key === 'ArrowLeft' ? -1 : 1);
+    const grupo = (evento.target as HTMLElement).closest('[role=group]');
+    const botoes = grupo?.querySelectorAll<HTMLButtonElement>('button');
+    botoes?.[this.posicaoCartao()]?.focus();
+  }
+
   iniciarToque(evento: TouchEvent): void {
     const toque = evento.touches[0];
     this.inicioToque = toque ? { x: toque.clientX, y: toque.clientY } : null;

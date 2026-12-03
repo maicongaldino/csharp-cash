@@ -246,6 +246,30 @@ try {
     await esperar(primeiro, "new URLSearchParams(location.search).get('pagamento') === 'demo-cartao-2' && !!document.querySelector('app-transacoes-page')", 'Carteira não navegou com filtro de pagamento');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Lista').click()");
     await esperar(primeiro, "document.querySelectorAll('app-transacoes-page .cash-lista-item').length === 1 && document.querySelector('app-transacoes-page .cash-lista-item').innerText.includes('Transporte exemplo')", 'Histórico da carteira contém registros indevidos');
+    // O formulário recolhível não perde rascunho e aceita ativação pelo teclado.
+    await esperar(primeiro, "!!document.querySelector('#formulario-transacao summary')", 'Disclosure ausente');
+    await esperar(primeiro, "!document.querySelector('#formulario-transacao').open", 'Formulário deveria iniciar recolhido');
+    await avaliar(primeiro, "document.querySelector('#formulario-transacao summary').focus()");
+    await primeiro('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await primeiro('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await esperar(primeiro, "document.querySelector('#formulario-transacao').open", 'Teclado não abriu formulário');
+    await avaliar(primeiro, "(() => { const campo = document.querySelector('#descricao-transacao'); campo.value = 'Rascunho de acessibilidade'; campo.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#formulario-transacao summary').click(); })()");
+    await esperar(primeiro, "!document.querySelector('#formulario-transacao').open", 'Formulário não recolheu');
+    await avaliar(primeiro, "document.querySelector('#formulario-transacao summary').click()");
+    await esperar(primeiro, "document.querySelector('#formulario-transacao').open && document.querySelector('#descricao-transacao').value === 'Rascunho de acessibilidade'", 'Rascunho perdido ao recolher');
+    await navegar('Carteira');
+    await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Controles dos cartões ausentes');
+    await avaliar(primeiro, "document.querySelector('.cash-carteira-selecao button').click(); document.querySelector('.cash-carteira-selecao button').focus()");
+    await primeiro('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+    await primeiro('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+    await esperar(primeiro, "document.querySelectorAll('.cash-carteira-selecao button')[1].getAttribute('aria-pressed') === 'true' && document.activeElement === document.querySelectorAll('.cash-carteira-selecao button')[1]", 'Seta não atualizou seleção e foco');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await esperar(primeiro, "matchMedia('(prefers-reduced-motion: reduce)').matches && getComputedStyle(document.querySelector('.cash-cartao-premium')).animationName === 'none'", 'Movimento reduzido não respeitado na carteira');
+    await navegar('Dashboard');
+    await esperar(primeiro, "!!document.querySelector('.cash-valor-atualizado')", 'Indicador animado ausente');
+    assert.equal(await avaliar(primeiro, "getComputedStyle(document.querySelector('.cash-valor-atualizado')).animationName"), 'none', 'Movimento reduzido não respeitado no Dashboard');
+    await primeiro('Emulation.setEmulatedMedia', { features: [] });
+    console.log('Acessibilidade premium: teclado, foco, rascunho e movimento reduzido confirmados.');
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log('DEMONSTRACAO_OK: capturas fictícias em ' + capturas);
   } else {

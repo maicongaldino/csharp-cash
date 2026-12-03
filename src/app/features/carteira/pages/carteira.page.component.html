@@ -87,7 +87,7 @@
           }
         </div>
         @if (cartoes().length > 1) {
-          <div class="cash-carteira-selecao" role="group" aria-label="Cartões cadastrados">
+          <div class="cash-carteira-selecao" role="group" aria-label="Cartões cadastrados" (keydown)="navegarComTeclado($event)">
             @for (item of cartoes(); track item.id) {
               <button type="button" class="min-h-11 min-w-0 rounded-lg border px-3 text-left text-sm" [attr.aria-pressed]="item.id === cartao.id" (click)="selecionarCartao(item.id)">
                 <span class="flex items-center gap-2">
