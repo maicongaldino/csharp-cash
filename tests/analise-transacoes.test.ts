@@ -7,6 +7,7 @@ import {
   filtrarTransacoes,
   interpretarFiltroTransacoes,
   obterTransacoesRecentes,
+  resolverCartaoSelecionado,
 } from '../src/app/shared/utils/analise-transacoes.util';
 
 const criar = (id: string, data: string, valor: number, tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
@@ -87,4 +88,14 @@ test('agrupa valores em centavos e mantém opções da dimensão selecionada', (
   assert.deepEqual(agruparTransacoes(dados, { mes: null, tipo: null, data: '2026-12-02' }, 'data'), [
     { chave: '2026-12-01', total: 0.3, quantidade: 2 },
   ]);
+});
+
+
+test('seleção de cartão mantém ID válido e retorna ao primeiro após remoção', () => {
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  assert.equal(resolverCartaoSelecionado([a, b], 'b'), b);
+  assert.equal(resolverCartaoSelecionado([a], 'b'), a);
+  assert.equal(resolverCartaoSelecionado([], 'b'), undefined);
+  assert.equal(resolverCartaoSelecionado([a, b], null), a);
 });

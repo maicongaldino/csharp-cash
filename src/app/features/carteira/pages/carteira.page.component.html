@@ -51,37 +51,91 @@
   }
 
   <h2 class="text-lg font-semibold text-white">Meus cartões</h2>
-  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-    @for (cartao of cartoes(); track cartao.id) {
-      <article class="cash-panel min-w-0 space-y-4">
-        <div class="flex items-center gap-3">
-          <span class="h-10 w-10 shrink-0 rounded-xl border border-white/20" [style.backgroundColor]="cartao.cor" aria-hidden="true"></span>
-          <div class="min-w-0">
-            <p class="text-xs text-slate-400">Cartão cadastrado</p>
-            <h3 class="break-words text-lg font-semibold text-white">{{ cartao.nome }}</h3>
-          </div>
-        </div>
-        <div>
-          <p class="text-sm text-slate-400">Limite cadastrado</p>
-          <p class="break-words text-xl font-semibold tabular-nums">
-            {{ cartao.limite !== undefined && cartao.limite !== null ? (cartao.limite | currency: 'BRL') : 'Não informado' }}
+  @if (cartaoSelecionado(); as cartao) {
+    <div class="cash-carteira-premium">
+      <section class="cash-panel min-w-0 space-y-4" aria-label="Selecionar cartão">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm text-[var(--texto-secundario)]" aria-live="polite">
+            Cartão {{ posicaoCartao() + 1 }} de {{ cartoes().length }}
           </p>
+          @if (cartoes().length > 1) {
+            <div class="flex gap-2">
+              <button type="button" class="cash-carteira-seta" aria-label="Cartão anterior" [disabled]="posicaoCartao() === 0" (click)="navegarCartao(-1)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button type="button" class="cash-carteira-seta" aria-label="Próximo cartão" [disabled]="posicaoCartao() === cartoes().length - 1" (click)="navegarCartao(1)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+          }
         </div>
-        <div class="flex flex-wrap gap-2 border-t border-slate-700 pt-3">
-          <app-botao [tipo]="TipoBotaoEnum.Secundario" [desabilitado]="salvando() || removendo()" (aoClicar)="iniciarEdicaoCartao(cartao)">
-            Editar
-          </app-botao>
-          <app-botao [tipo]="TipoBotaoEnum.Perigo" [desabilitado]="salvando() || removendo()" (aoClicar)="removerCartao(cartao.id)">
-            Excluir
-          </app-botao>
+        <div class="cash-carteira-palco" (touchstart)="iniciarToque($event)" (touchend)="finalizarToque($event)" (touchcancel)="cancelarToque()">
+          @for (item of [cartao]; track item.id) {
+            <article class="cash-cartao-premium" [style.--cor-cartao]="corVisual(item.cor)">
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-sm font-semibold tracking-wide">C#ASH</span>
+                <svg width="35" height="25" viewBox="0 0 35 25" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="1" y="1" width="33" height="23" rx="5"/><path d="M1 8h10l5 5-5 5H1m33-10H24l-5 5 5 5h10M16 1v5m3 13v5"/></svg>
+              </div>
+              <h3 class="break-words text-xl font-semibold">{{ item.nome }}</h3>
+              <div>
+                <p class="text-xs text-white/90">Limite cadastrado</p>
+                <p class="mt-1 break-words text-2xl font-semibold tabular-nums">
+                  {{ item.limite == null ? 'Não informado' : (item.limite | currency: 'BRL') }}
+                </p>
+              </div>
+            </article>
+          }
         </div>
-      </article>
-    } @empty {
-      <div class="cash-panel cash-estado-vazio sm:col-span-2 xl:col-span-3">
-        <h3 class="font-semibold text-white">Nenhum cartão cadastrado</h3>
-        <p class="mt-1 text-sm">Adicione um cartão para utilizá-lo nas suas transações.</p>
-        <app-botao (aoClicar)="abrirNovoCartao()">Cadastrar primeiro cartão</app-botao>
-      </div>
-    }
-  </div>
+        @if (cartoes().length > 1) {
+          <div class="cash-carteira-selecao" role="group" aria-label="Cartões cadastrados">
+            @for (item of cartoes(); track item.id) {
+              <button type="button" class="min-h-11 min-w-0 rounded-lg border px-3 text-left text-sm" [attr.aria-pressed]="item.id === cartao.id" (click)="selecionarCartao(item.id)">
+                <span class="flex items-center gap-2">
+                  <span class="h-3 w-3 shrink-0 rounded-full" [style.backgroundColor]="corVisual(item.cor)" aria-hidden="true"></span>
+                  <span class="break-words">{{ item.nome }}</span>
+                </span>
+              </button>
+            }
+          </div>
+        }
+        <div class="flex flex-wrap gap-2">
+          <app-botao [tipo]="TipoBotaoEnum.Secundario" [desabilitado]="salvando() || removendo()" (aoClicar)="iniciarEdicaoCartao(cartao)">Editar</app-botao>
+          <app-botao [tipo]="TipoBotaoEnum.Perigo" [desabilitado]="salvando() || removendo()" (aoClicar)="removerCartao(cartao.id)">Excluir</app-botao>
+        </div>
+      </section>
+      <section class="cash-panel min-w-0 space-y-4" aria-labelledby="cartao-atividade">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 id="cartao-atividade" class="text-lg font-semibold">Atividade do cartão</h3>
+          <span class="text-sm text-[var(--texto-secundario)]">{{ transacoesVinculadas().length }} registro(s)</span>
+        </div>
+        <p class="text-sm text-[var(--texto-secundario)]">Movimentações registradas no C#ASH. Não é uma fatura bancária.</p>
+        @if (recentes().length) {
+          <ul class="divide-y divide-slate-700">
+            @for (t of recentes(); track t.id) {
+              <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div class="min-w-0">
+                  <p class="break-words font-medium">{{ t.descricao }}</p>
+                  <p class="text-xs text-[var(--texto-secundario)]">{{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}</p>
+                </div>
+                <p class="break-words font-semibold tabular-nums">{{ t.tipo === 'despesa' ? '-' : '+' }} {{ t.valor | currency: 'BRL' }}</p>
+              </li>
+            }
+          </ul>
+          <a routerLink="/transacoes" [queryParams]="{ periodo: 'historico', pagamento: cartao.id }" class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foco)]">Ver todas as transações</a>
+        } @else {
+          <div class="cash-estado-vazio">
+            <p class="font-semibold">Nenhuma movimentação vinculada</p>
+            <p class="text-sm">Selecione este cartão como pagamento ao registrar um gasto.</p>
+            <a routerLink="/transacoes" class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foco)]">Ir para transações</a>
+          </div>
+        }
+      </section>
+    </div>
+  } @else {
+    <div class="cash-panel cash-estado-vazio">
+      <h3 class="font-semibold text-white">Nenhum cartão cadastrado</h3>
+      <p class="mt-1 text-sm">Adicione um cartão para utilizá-lo nas suas transações.</p>
+      <app-botao (aoClicar)="abrirNovoCartao()">Cadastrar primeiro cartão</app-botao>
+    </div>
+  }
 </section>

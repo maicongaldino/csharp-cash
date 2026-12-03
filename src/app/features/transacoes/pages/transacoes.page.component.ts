@@ -78,7 +78,8 @@ export class TransacoesPageComponent {
       this.filtroForm.controls.mes.setValue(filtro.mes ?? obterAnoMesLocal());
       this.filtroTipo.set(filtro.tipo);
       this.filtroCategoria.set(null);
-      this.filtroPagamento.set(null);
+      const pagamento = parametros.get('pagamento');
+      this.filtroPagamento.set(pagamento?.trim() || null);
       this.filtroData.set(null);
       this.busca.set('');
     });

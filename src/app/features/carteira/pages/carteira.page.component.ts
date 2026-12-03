@@ -1,5 +1,11 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { RouterModule } from '@angular/router';
+import { TransacoesService } from '../../../core/services/transacoes.service';
+import {
+  obterTransacoesRecentes,
+  resolverCartaoSelecionado,
+} from '../../../shared/utils/analise-transacoes.util';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { CarteiraService } from '../../../core/services/carteira.service';
@@ -15,6 +21,7 @@ import { criarFormularioCartao } from '../forms/carteira.form';
   selector: 'app-carteira-page',
   imports: [
     CommonModule,
+    RouterModule,
     ReactiveFormsModule,
     CampoFormularioComponent,
     InputMoedaComponent,
@@ -25,6 +32,7 @@ import { criarFormularioCartao } from '../forms/carteira.form';
 })
 export class CarteiraPageComponent {
   private readonly carteira = inject(CarteiraService);
+  private readonly transacoes = inject(TransacoesService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ServicoDeAvisos);
   readonly salvando = signal(false);
@@ -34,6 +42,54 @@ export class CarteiraPageComponent {
   readonly cartaoForm = criarFormularioCartao(this.fb);
   readonly TipoBotaoEnum = TipoBotaoEnum;
   readonly editandoId = signal<string | null>(null);
+
+  readonly cartaoId = signal<string | null>(null);
+  readonly cartaoSelecionado = computed(() =>
+    resolverCartaoSelecionado(this.carteira.cartoes(), this.cartaoId()),
+  );
+  readonly posicaoCartao = computed(() =>
+    this.carteira.cartoes().findIndex((cartao) => cartao.id === this.cartaoSelecionado()?.id),
+  );
+  readonly transacoesVinculadas = computed(() => {
+    const id = this.cartaoSelecionado()?.id;
+    return id ? this.transacoes.transacoes().filter((t) => t.metodoPagamento === id) : [];
+  });
+  readonly recentes = computed(() => obterTransacoesRecentes(this.transacoesVinculadas()));
+  private inicioToque: { x: number; y: number } | null = null;
+
+  selecionarCartao(id: string): void {
+    this.cartaoId.set(id);
+  }
+
+  navegarCartao(direcao: number): void {
+    const cartao = this.carteira.cartoes()[this.posicaoCartao() + direcao];
+    if (cartao) this.selecionarCartao(cartao.id);
+  }
+
+  iniciarToque(evento: TouchEvent): void {
+    const toque = evento.touches[0];
+    this.inicioToque = toque ? { x: toque.clientX, y: toque.clientY } : null;
+  }
+
+  finalizarToque(evento: TouchEvent): void {
+    const inicio = this.inicioToque;
+    this.inicioToque = null;
+    const toque = evento.changedTouches[0];
+    if (!inicio || !toque) return;
+    const dx = toque.clientX - inicio.x;
+    const dy = toque.clientY - inicio.y;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      this.navegarCartao(dx < 0 ? 1 : -1);
+    }
+  }
+
+  cancelarToque(): void {
+    this.inicioToque = null;
+  }
+
+  corVisual(cor: string): string {
+    return /^#[0-9a-f]{6}$/i.test(cor) ? cor : '#a855f7';
+  }
 
   readonly limiteTotal = computed(() =>
     somarValores(this.carteira.cartoes().map((cartao) => cartao.limite ?? 0)),
@@ -74,6 +130,7 @@ export class CarteiraPageComponent {
           limite: valor.limite == null ? undefined : Number(valor.limite),
           cor: valor.cor ?? '#a855f7',
         });
+        this.cartaoId.set(this.carteira.cartoes()[0]?.id ?? null);
       }
       this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
       this.mostrarFormCartao.set(false);

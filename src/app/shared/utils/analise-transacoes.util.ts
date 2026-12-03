@@ -105,3 +105,11 @@ export function agruparTransacoes(
     quantidade: valores.length,
   })).sort((a, b) => (dimensao === 'data' ? a.chave.localeCompare(b.chave) : b.total - a.total));
 }
+
+/** Resolve a seleção sem depender da ordem anterior ou de um registro removido. */
+export function resolverCartaoSelecionado<T extends { id: string }>(
+  cartoes: readonly T[],
+  id: string | null,
+): T | undefined {
+  return cartoes.find((cartao) => cartao.id === id) ?? cartoes[0];
+}
