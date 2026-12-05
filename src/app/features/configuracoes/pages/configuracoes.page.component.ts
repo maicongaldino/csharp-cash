@@ -1,3 +1,4 @@
+import { TemaService } from '../../../core/services/tema.service';
 import { Component, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
@@ -22,6 +23,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
   readonly instalacao = inject(InstalacaoPwaService);
+  readonly tema = inject(TemaService);
   readonly backupOcupado = this.backup.ocupado;
   readonly restaurando = signal(false);
   readonly arquivoRestauracao = signal<File | null>(null);

@@ -834,6 +834,16 @@ try {
   await segundo('Emulation.clearDeviceMetricsOverride');
   console.log('Matriz responsiva: 36 combinações de rota e largura aprovadas.');
 
+  // A preferência visual não modifica dados financeiros e funciona offline.
+  await navegar('Configurações');
+  await esperar(segundo, "!!document.querySelector('#aparencia button')", 'Preferência de tema ausente');
+  await avaliar(segundo, "Array.from(document.querySelectorAll('#aparencia button')).find(b => b.textContent.trim() === 'Claro').click()");
+  await esperar(segundo, "document.documentElement.dataset.tema === 'claro' && getComputedStyle(document.documentElement).getPropertyValue('--fundo-aplicacao').trim() === '#f5f2fa'", 'Tema claro não aplicado');
+  await recarregar(segundo);
+  await esperar(segundo, "document.documentElement.dataset.tema === 'claro' && document.querySelector('#aparencia button[aria-pressed=true]')?.textContent.trim() === 'Claro'", 'Tema claro não persistiu');
+  await avaliar(segundo, "Array.from(document.querySelectorAll('#aparencia button')).find(b => b.textContent.trim() === 'Escuro').click()");
+  await esperar(segundo, "document.documentElement.dataset.tema === 'escuro'", 'Tema escuro não restaurado');
+
   // Publica uma segunda versão do manifesto apenas no servidor descartável.
   // Os recursos são os mesmos, mas o hash da versão muda com appData.
   // Não modifica dist, não limpa caches e não usa dados reais.

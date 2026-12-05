@@ -23,3 +23,6 @@ Componente seletor-opcoes em top layer nativa para evitar recorte ou ficar atrá
 
 ## Incremento de formulários e filtros
 Quinze seletores de filtros/ordenação migrados no commit 8049c1a. Cadastros reorganizados em grupos sem CSS de reordenação; descrição/nome em largura inteira, campos relacionados lado a lado quando há espaço, botões de largura equivalente e associação dos rótulos de filtros ao controle interno. Validação renderizada e testes ainda pendentes.
+
+## Incremento de tema claro
+TemaService inicializa e persiste somente preferência local, escuro padrão. Aparência em Configurações, tokens próprios, gráficos reagem ao tema. Smoke de alternância e persistência offline, contraste da paleta clara no teste de tema. Ruling: usar tokens e mapeamentos transitórios das classes legadas; migrar remanescentes na revisão visual. Sem execução de CI e sem inspeção renderizada do tema claro.

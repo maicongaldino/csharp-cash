@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
-const tokens = new Map([...css.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(([, nome, cor]) => [nome, cor.toLowerCase()]));
+const cssEscuro = css.match(/:root\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+const cssClaro = css.match(/:root\[data-tema="claro"\]\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+const tokens = new Map([...cssEscuro.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(([, nome, cor]) => [nome, cor.toLowerCase()]));
 
 function luminancia(cor) {
   assert.match(cor ?? '', /^#[0-9a-f]{6}$/);
@@ -56,4 +58,24 @@ test('Tema_QuandoIndicadorDeFoco_DeveContrastarComSuperficies', () => {
   for (const fundo of ['fundo-aplicacao', 'fundo-navegacao', 'superficie', 'superficie-elevada']) {
     assert.ok(contraste('foco', fundo) >= 3, fundo);
   }
+});
+
+const tokensClaro = new Map([...cssClaro.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(([, nome, cor]) => [nome, cor.toLowerCase()]));
+
+test('Tema_QuandoClaro_DevePreservarPaletaEContrasteAA', () => {
+  assert.equal(tokensClaro.get('fundo-aplicacao'), '#f5f2fa');
+  assert.equal(tokensClaro.get('superficie'), '#fdfbff');
+  assert.equal(tokensClaro.get('acao-primaria'), '#6d42cf');
+  assert.equal(tokensClaro.get('fundo-selecao'), '#eae0fc');
+  const verificar = (a, b, minimo) => {
+    const valores = [luminancia(tokensClaro.get(a)), luminancia(tokensClaro.get(b))].sort((x, y) => y - x);
+    assert.ok((valores[0] + 0.05) / (valores[1] + 0.05) >= minimo, a + '/' + b);
+  };
+  for (const fundo of ['fundo-aplicacao', 'fundo-navegacao', 'superficie', 'superficie-elevada']) {
+    verificar('texto', fundo, 4.5);
+    verificar('texto-secundario', fundo, 4.5);
+    verificar('foco', fundo, 3);
+  }
+  verificar('texto-acao-primaria', 'acao-primaria', 4.5);
+  verificar('foco', 'fundo-selecao', 4.5);
 });

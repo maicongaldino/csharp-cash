@@ -1,3 +1,4 @@
+import { TemaService } from '../../../../core/services/tema.service';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -10,6 +11,7 @@ import {
   ViewChild,
   inject,
   signal,
+  effect,
 } from '@angular/core';
 import type ApexCharts from 'apexcharts';
 import type { OpcoesGrafico } from '../../../../core/utils/graficos.util';
@@ -54,6 +56,7 @@ import type { OpcoesGrafico } from '../../../../core/utils/graficos.util';
 })
 export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy {
   private readonly zona = inject(NgZone);
+  private readonly tema = inject(TemaService);
   @Input({ required: true }) opcoes: OpcoesGrafico = {};
   @Input({ required: true }) titulo = '';
   @ViewChild('grafico', { static: true }) private elemento?: ElementRef<HTMLDivElement>;
@@ -88,6 +91,13 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   private destruido = false;
   private revisao = 0;
 
+  constructor() {
+    effect(() => {
+      this.tema.tema();
+      if (this.pronto) this.atualizar();
+    });
+  }
+
   ngAfterViewInit(): void {
     this.pronto = true;
     this.atualizar();
@@ -110,18 +120,26 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   private atualizar(): void {
     const revisao = ++this.revisao;
     const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const estilos = getComputedStyle(document.documentElement);
+    const modo = this.tema.tema() === 'claro' ? 'light' : 'dark';
     const opcoes: OpcoesGrafico = {
       ...this.opcoes,
       chart: {
         ...this.opcoes.chart,
         background: 'transparent',
-        foreColor: '#9ba7b4',
+        foreColor: estilos.getPropertyValue('--texto-secundario').trim(),
         animations: {
           enabled: !reduzir,
           speed: 220,
           animateGradually: { enabled: false },
           dynamicAnimation: { enabled: !reduzir, speed: 180 },
         },
+      },
+      theme: { ...this.opcoes.theme, mode: modo },
+      tooltip: { ...this.opcoes.tooltip, theme: modo },
+      grid: {
+        ...this.opcoes.grid,
+        borderColor: estilos.getPropertyValue('--borda-superficie').trim(),
       },
       noData: { text: 'Sem dados para este gráfico' },
     };
