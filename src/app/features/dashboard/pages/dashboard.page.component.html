@@ -13,7 +13,7 @@
       >
         {{ valoresOcultos() ? 'Mostrar valores' : 'Ocultar valores' }}
       </button>
-      @if (!valoresOcultos()) { <button type="button" class="cash-acao-secundaria" (click)="abrirFiltros()">Filtros{{ temRecorte() ? ' ativos' : '' }}</button> }
+      @if (!valoresOcultos()) { <button type="button" class="cash-acao-secundaria" (click)="abrirFiltros()">Filtros ({{ quantidadeFiltros() }})</button> }
       <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">
         Novo gasto
       </app-botao>
@@ -62,8 +62,10 @@
         <label>Descrição<input #descricaoFiltro class="cash-filtro-controle" type="search" [value]="rascunho().busca" (input)="alterarRascunho('busca', descricaoFiltro.value)" /></label>
         <label>Categoria<select #categoriaFiltro class="cash-filtro-controle" [value]="rascunho().categoria" (change)="alterarRascunho('categoria', categoriaFiltro.value)"><option value="">Todas</option>@for (categoria of categoriasDisponiveis(); track categoria) { <option [value]="categoria">{{ categoria }}</option> }</select></label>
         <label>Cartão ou pagamento<select #pagamentoFiltro class="cash-filtro-controle" [value]="rascunho().pagamento" (change)="alterarRascunho('pagamento', pagamentoFiltro.value)"><option value="">Todos</option>@for (pagamento of pagamentosFiltro(); track pagamento) { <option [value]="pagamento">{{ nomePagamento(pagamento) }}</option> }</select></label>
+        <label>Tipo<select #tipoFiltro class="cash-filtro-controle" [value]="rascunho().tipo" (change)="alterarRascunho('tipo', tipoFiltro.value)"><option value="">Todos</option><option value="despesa">Despesas</option><option value="receita">Receitas</option></select></label>
+        <label>Origem<select #origemFiltro class="cash-filtro-controle" [value]="rascunho().origem" (change)="alterarRascunho('origem', origemFiltro.value)"><option value="">Todas</option><option value="fixo">Gastos fixos</option><option value="avulso">Avulsas</option></select></label>
       </div>
-      <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="rascunho.set({ categoria: '', pagamento: '', busca: '' })">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
+      <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="rascunho.set({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' })">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
     </app-dialogo-adaptativo>
   }
   @if (valoresOcultos()) {
@@ -75,6 +77,15 @@
       </p>
     </section>
   } @else {
+  @if (temRecorte()) {
+    <div class="cash-filtros-barra" aria-label="Filtros aplicados">
+      @if (recorte().busca) { <button type="button" class="cash-filtro-chip" (click)="removerFiltro('busca')">Descrição: {{ recorte().busca }} · Remover</button> }
+      @if (recorte().categoria) { <button type="button" class="cash-filtro-chip" (click)="removerFiltro('categoria')">{{ recorte().categoria }} · Remover</button> }
+      @if (recorte().pagamento) { <button type="button" class="cash-filtro-chip" (click)="removerFiltro('pagamento')">{{ nomePagamento(recorte().pagamento) }} · Remover</button> }
+      @if (recorte().tipo) { <button type="button" class="cash-filtro-chip" (click)="removerFiltro('tipo')">{{ recorte().tipo === 'receita' ? 'Receitas' : 'Despesas' }} · Remover</button> }
+      @if (recorte().origem) { <button type="button" class="cash-filtro-chip" (click)="removerFiltro('origem')">{{ recorte().origem === 'fixo' ? 'Fixos' : 'Avulsas' }} · Remover</button> }
+    </div>
+  }
   <div class="cash-resumo" aria-label="Indicadores financeiros">
     <article class="cash-resumo-item cash-resumo-principal">
       <h2 class="text-sm font-medium text-slate-400">{{ temRecorte() ? 'Despesas do recorte' : 'Despesas do período' }}</h2>
@@ -83,11 +94,13 @@
           <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
         }
       </p>
+      @if (recorte().tipo !== 'receita') {
       <a
         routerLink="/transacoes"
         [queryParams]="{ ...parametrosHistorico(), tipo: 'despesa' }"
         class="cash-resumo-link"
       >Ver despesas do período <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+      }
       @if (comparacaoDespesas(); as comparacao) {
         <p class="mt-2 text-xs text-slate-400">
           {{ comparacao.percentual | number: '1.0-1' }}% de variação sobre o mês anterior
@@ -165,7 +178,7 @@
     <div><h2 class="text-lg font-semibold">Análise financeira</h2><p class="text-sm text-[var(--texto-secundario)]">Deslize ou use as setas para explorar.</p></div>
     <div class="flex gap-2"><button type="button" class="cash-data-icone" aria-label="Gráfico anterior" (click)="navegarGraficos(trilho, -1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="cash-data-icone" aria-label="Próximo gráfico" (click)="navegarGraficos(trilho, 1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
   </div>
-  <div #trilho class="cash-dashboard-graficos cash-trilho-graficos" tabindex="0" role="region" aria-label="Gráficos financeiros navegáveis">
+  <div #trilho class="cash-dashboard-graficos cash-trilho-graficos" tabindex="0" role="region" aria-label="Gráficos financeiros navegáveis" (keydown.arrowleft)="navegarGraficos(trilho, -1); $event.preventDefault()" (keydown.arrowright)="navegarGraficos(trilho, 1); $event.preventDefault()">
   @defer (on viewport) {
     <app-grafico-fluxo-diario-apex
       class="block min-w-0"
@@ -216,6 +229,30 @@
     ></div>
   }
 
+  <section class="cash-panel cash-grafico-interativo">
+    <h3 class="text-lg font-semibold">Por pagamento</h3><p class="text-sm text-[var(--texto-secundario)]">Selecione um grupo para filtrar a análise.</p>
+    @for (grupo of gruposPagamento(); track grupo.chave) {
+      <button type="button" class="cash-grupo-grafico" [attr.aria-pressed]="recorte().pagamento === grupo.chave" (click)="selecionarGrupo('pagamento', grupo.chave)">
+        <span>{{ nomePagamento(grupo.chave) }}</span><strong>{{ grupo.total | currency: 'BRL' }}</strong>
+      </button>
+    }
+  </section>
+  <section class="cash-panel cash-grafico-interativo">
+    <h3 class="text-lg font-semibold">Por categoria</h3><p class="text-sm text-[var(--texto-secundario)]">Selecione um grupo para filtrar a análise.</p>
+    @for (grupo of gruposCategoria(); track grupo.chave) {
+      <button type="button" class="cash-grupo-grafico" [attr.aria-pressed]="recorte().categoria === grupo.chave" (click)="selecionarGrupo('categoria', grupo.chave)">
+        <span>{{ grupo.chave }}</span><strong>{{ grupo.total | currency: 'BRL' }}</strong>
+      </button>
+    }
+  </section>
+  <section class="cash-panel cash-grafico-interativo">
+    <h3 class="text-lg font-semibold">Por origem</h3><p class="text-sm text-[var(--texto-secundario)]">Selecione um grupo para filtrar a análise.</p>
+    @for (grupo of gruposOrigem(); track grupo.chave) {
+      <button type="button" class="cash-grupo-grafico" [attr.aria-pressed]="recorte().origem === grupo.chave" (click)="selecionarGrupo('origem', grupo.chave)">
+        <span>{{ grupo.chave === 'fixo' ? 'Gastos fixos' : 'Avulsas' }}</span><strong>{{ grupo.total | currency: 'BRL' }}</strong>
+      </button>
+    }
+  </section>
   </div>
   }
 

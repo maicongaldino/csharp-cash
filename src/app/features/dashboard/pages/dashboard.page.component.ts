@@ -24,6 +24,7 @@ import { getIconeCategoria } from '../../../shared/utils/formatacao.util';
 import {
   compararDespesasMensais,
   filtrarTransacoes,
+  agruparTransacoes,
   obterTransacoesRecentes,
 } from '../../../shared/utils/analise-transacoes.util';
 import { obterAnoMesLocal } from '../../../shared/utils/data.util';
@@ -65,13 +66,32 @@ export class DashboardPageComponent {
 
   readonly valoresOcultos = signal(false);
   readonly filtrosAbertos = signal(false);
-  readonly recorte = signal({ categoria: '', pagamento: '', busca: '' });
-  readonly rascunho = signal({ categoria: '', pagamento: '', busca: '' });
+  readonly recorte = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+  readonly rascunho = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
   readonly temRecorte = computed(() => Object.values(this.recorte()).some(Boolean));
   readonly pagamentosFiltro = computed(() => [...new Set(this.transacoes.transacoes().map(t => t.metodoPagamento))].sort());
   abrirFiltros(): void { this.rascunho.set({ ...this.recorte() }); this.filtrosAbertos.set(true); }
-  alterarRascunho(chave: 'categoria' | 'pagamento' | 'busca', valor: string): void { this.rascunho.update(atual => ({ ...atual, [chave]: valor })); }
+  alterarRascunho(chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem', valor: string): void { this.rascunho.update(atual => ({ ...atual, [chave]: valor })); }
   aplicarFiltros(): void { this.recorte.set({ ...this.rascunho() }); this.filtrosAbertos.set(false); }
+  removerFiltro(chave: keyof ReturnType<typeof this.recorte>): void {
+    this.recorte.update(atual => ({ ...atual, [chave]: '' }));
+  }
+  readonly quantidadeFiltros = computed(() => Object.values(this.recorte()).filter(Boolean).length);
+  readonly filtroAnalise = computed(() => {
+    const { tipo, origem, ...recorte } = this.recorte();
+    return { ...recorte, mes: this.filtroTodoPeriodo() ? null : this.filtroMes(),
+      tipo: tipo === 'receita' ? 'receita' as const : tipo === 'despesa' ? 'despesa' as const : null,
+      origem: origem === 'fixo' ? 'fixo' as const : origem === 'avulso' ? 'avulso' as const : null };
+  });
+  readonly gruposPagamento = computed(() => agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'pagamento'));
+  readonly gruposCategoria = computed(() => agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'categoria'));
+  readonly gruposOrigem = computed(() => ['fixo', 'avulso'].map(origem => ({
+    chave: origem,
+    total: somarValores(this.transacoesFiltradas().filter(t => origem === 'fixo' ? !!t.origemFixoId : !t.origemFixoId).map(t => t.valor)),
+  })));
+  selecionarGrupo(chave: 'categoria' | 'pagamento' | 'origem', valor: string): void {
+    this.recorte.update(atual => ({ ...atual, [chave]: atual[chave] === valor ? '' : valor }));
+  }
   nomePagamento(id: string): string { return this.carteira.getNomeMetodo(id); }
   navegarGraficos(trilho: HTMLElement, direcao: number): void {
     const primeiro = trilho.firstElementChild;
@@ -141,7 +161,7 @@ export class DashboardPageComponent {
 
   readonly transacoesFiltradas = computed(() => {
     const todas = this.transacoes.transacoes();
-    return filtrarTransacoes(todas, { mes: this.filtroTodoPeriodo() ? null : this.filtroMes(), tipo: null, ...this.recorte() });
+    return filtrarTransacoes(todas, this.filtroAnalise());
   });
 
   readonly totalGastosDisplay = computed(() => {
@@ -204,7 +224,7 @@ export class DashboardPageComponent {
     }
     if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'n') {
       e.preventDefault();
-      if (!this.novoGastoAberto()) this.abrirNovoGasto();
+      if (!this.novoGastoAberto() && !document.querySelector('dialog[open]')) this.abrirNovoGasto();
     }
   }
 

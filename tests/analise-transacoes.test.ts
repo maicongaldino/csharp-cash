@@ -132,3 +132,12 @@ test('preferência de visualização aceita somente valores conhecidos', () => {
   assert.equal(interpretarModoVisualizacao('invalido'), 'combinado');
   assert.equal(interpretarModoVisualizacao(null), 'combinado');
 });
+
+
+test('combina origem fixa ou avulsa com categoria, pagamento e descrição', () => {
+  const fixo = { ...criar('a', '2026-12-01', 50), origemFixoId: 'fixo-1', descricao: 'Internet' };
+  const avulso = { ...criar('b', '2026-12-02', 25), descricao: 'Internet' };
+  const dados = [fixo, avulso];
+  assert.deepEqual(filtrarTransacoes(dados, { mes: '2026-12', tipo: 'despesa', origem: 'fixo', pagamento: 'PIX', busca: 'internet' }), [fixo]);
+  assert.deepEqual(filtrarTransacoes(dados, { mes: null, tipo: null, origem: 'avulso' }), [avulso]);
+});

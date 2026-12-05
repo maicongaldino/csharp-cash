@@ -66,9 +66,10 @@ export class TransacoesPageComponent {
 
   private lerModo(): ModoVisualizacao {
     try {
-      return interpretarModoVisualizacao(localStorage.getItem(this.chaveModo));
+      const preferencia = localStorage.getItem(this.chaveModo);
+      return preferencia === null ? 'lista' : interpretarModoVisualizacao(preferencia);
     } catch {
-      return 'combinado';
+      return 'lista';
     }
   }
 
