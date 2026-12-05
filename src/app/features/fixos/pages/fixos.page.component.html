@@ -102,7 +102,7 @@
             [tocado]="fixoForm.get('metodoPagamento')?.touched ?? false"
           ></app-pagamento-select>
         </app-campo-formulario>
-        <div class="cash-formulario-acoes">
+        <div class="cash-formulario-acoes cash-dialogo-acoes">
           <app-botao
             [tipo]="TipoBotaoEnum.Primario"
             [tamanho]="TamanhoBotaoEnum.Grande"
@@ -184,6 +184,9 @@
                 >
                   <span>Registrar pagamento</span>
                 </app-botao>
+              }
+              @if (!fixo.vigenteNoMes && fixo.vigenteAte) {
+                <button type="button" class="cash-acao-secundaria" (click)="consultarUltimaCompetencia(fixo)">Ver última competência</button>
               }
               @if (fixo.pagoEsteMes) {
                 <div

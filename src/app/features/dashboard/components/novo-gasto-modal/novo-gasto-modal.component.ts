@@ -1,3 +1,4 @@
+import { obterDataLocalISO } from '../../../../shared/utils/data.util';
 import {
   Component,
   EventEmitter,
@@ -75,7 +76,7 @@ export class NovoGastoModalComponent implements OnChanges {
       this.form.patchValue({
         descricao: this.initialValues.descricao ?? '',
         valor: this.initialValues.valor ?? null,
-        data: this.initialValues.data ?? new Date().toISOString().slice(0, 10),
+        data: this.initialValues.data ?? obterDataLocalISO(),
         categoria: this.initialValues.categoria ?? 'Geral',
         metodoPagamento: this.initialValues.metodoPagamento ?? 'DINHEIRO',
       });
@@ -95,6 +96,7 @@ export class NovoGastoModalComponent implements OnChanges {
 
   fechar() {
     if (this.salvando) return;
+    if (this.form.dirty && !window.confirm('Descartar alterações não salvas?')) return;
     this.closed.emit();
   }
 
@@ -108,7 +110,7 @@ export class NovoGastoModalComponent implements OnChanges {
     this.saved.emit({
       descricao: (descricao ?? '').trim(),
       valor: Number(valor ?? 0),
-      data: data ?? new Date().toISOString().slice(0, 10),
+      data: data ?? obterDataLocalISO(),
       categoria: (categoria ?? 'Geral').trim(),
       metodoPagamento: metodoPagamento ?? 'DINHEIRO',
     });
@@ -118,7 +120,7 @@ export class NovoGastoModalComponent implements OnChanges {
     this.form.reset({
       descricao: '',
       valor: null,
-      data: new Date().toISOString().slice(0, 10),
+      data: obterDataLocalISO(),
       categoria: 'Geral',
       metodoPagamento: 'DINHEIRO',
     });

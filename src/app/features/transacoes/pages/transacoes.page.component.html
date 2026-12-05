@@ -4,7 +4,7 @@
     <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Transações</h1>
     <p class="mt-1 text-sm text-slate-400">Registre e consulte suas movimentações financeiras.</p>
     </div>
-    <button type="button" id="abrir-transacao" class="cash-acao-principal" (click)="formularioAberto.set(true)">Nova movimentação</button>
+    <button type="button" id="abrir-transacao" class="cash-acao-principal" (click)="formularioAberto.set(true)">{{ transacaoForm.dirty ? 'Continuar rascunho' : 'Nova movimentação' }}</button>
   </div>
   <div class="cash-transacoes-fluxo">
   @if (formularioAberto()) {
@@ -56,7 +56,7 @@
           [tocado]="transacaoForm.get('metodoPagamento')?.touched ?? false"
         ></app-pagamento-select>
       </app-campo-formulario>
-      <div class="cash-formulario-acoes">
+      <div class="cash-formulario-acoes cash-dialogo-acoes">
         <app-botao
           [tipo]="TipoBotaoEnum.Primario"
           [tamanho]="TamanhoBotaoEnum.Grande"
@@ -116,11 +116,12 @@
         </div>
       </div>
       <div class="cash-filtros-barra">
+        <label class="cash-ordenacao">Ordenar <select #ordenar class="cash-filtro-controle" [value]="ordenacao()" (change)="ordenacao.set(ordenar.value === 'antigos' ? 'antigos' : ordenar.value === 'maior' ? 'maior' : ordenar.value === 'menor' ? 'menor' : 'recentes')"><option value="recentes">Mais recentes</option><option value="antigos">Mais antigas</option><option value="maior">Maior valor</option><option value="menor">Menor valor</option></select></label>
         <button type="button" class="cash-acao-secundaria" (click)="abrirFiltros()">Filtros ({{ quantidadeFiltros() }})</button>
         @if (filtroCategoria(); as categoria) { <button type="button" class="cash-filtro-chip" (click)="filtroCategoria.set(null)">{{ categoria }} · Remover</button> }
         @if (filtroPagamento(); as pagamento) { <button type="button" class="cash-filtro-chip" (click)="filtroPagamento.set(null)">{{ getNomeMetodo(pagamento) }} · Remover</button> }
-        @if (busca()) { <button type="button" class="cash-filtro-chip" (click)="busca.set('')">Descrição · Remover</button> }
-        @if (filtroOrigem()) { <button type="button" class="cash-filtro-chip" (click)="filtroOrigem.set(null)">Origem · Remover</button> }
+        @if (busca()) { <button type="button" class="cash-filtro-chip" (click)="busca.set('')">Descrição: {{ busca() }} · Remover</button> }
+        @if (filtroOrigem()) { <button type="button" class="cash-filtro-chip" (click)="filtroOrigem.set(null)">{{ filtroOrigem() === 'fixo' ? 'Fixos' : 'Avulsas' }} · Remover</button> }
       </div>
       @if (filtrosAbertos()) {
         <app-dialogo-adaptativo titulo="Filtros" variante="filtros" (fechar)="filtrosAbertos.set(false)">

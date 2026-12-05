@@ -144,6 +144,7 @@ export class TransacoesPageComponent {
   }
 
   readonly filtrosAbertos = signal(false);
+  readonly ordenacao = signal<'recentes' | 'antigos' | 'maior' | 'menor'>('recentes');
   readonly rascunho = signal({ busca: '', categoria: '', pagamento: '', tipo: '', origem: '' });
   readonly filtroOrigem = signal<'fixo' | 'avulso' | null>(null);
   readonly quantidadeFiltros = computed(() => [this.busca(), this.filtroCategoria(), this.filtroPagamento(), this.filtroTipo(), this.filtroOrigem(), this.filtroData()].filter(Boolean).length);
@@ -176,7 +177,14 @@ export class TransacoesPageComponent {
   }));
 
   readonly transacoesFiltradas = computed(() =>
-    filtrarTransacoes(this.transacoes.transacoes(), this.filtroAtual()),
+    filtrarTransacoes(this.transacoes.transacoes(), this.filtroAtual()).sort((a, b) => {
+      switch (this.ordenacao()) {
+        case 'antigos': return a.data.localeCompare(b.data);
+        case 'maior': return b.valor - a.valor;
+        case 'menor': return a.valor - b.valor;
+        default: return b.data.localeCompare(a.data);
+      }
+    }),
   );
 
   readonly totalSelecionado = computed(() =>
@@ -319,6 +327,8 @@ export class TransacoesPageComponent {
   }
   iniciarEdicaoTransacao(t: Transacao) {
     if (this.salvando() || this.removendo()) return;
+    if (this.transacaoForm.dirty && !window.confirm('Descartar o rascunho atual para editar outra transação?')) return;
+    this.transacaoForm.markAsPristine();
     this.editandoId.set(t.id);
     this.formularioAberto.set(true);
     this.transacaoForm.patchValue({

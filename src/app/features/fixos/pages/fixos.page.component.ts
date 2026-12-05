@@ -92,6 +92,12 @@ export class FixosPageComponent {
   });
 
 
+  consultarUltimaCompetencia(fixo: GastoFixo): void {
+    if (!fixo.vigenteAte) return;
+    this.limparFiltros();
+    this.filtroForm.controls.mes.setValue(fixo.vigenteAte);
+  }
+
   abrirCadastro(): void {
     this.cadastroAberto.set(true);
   }
