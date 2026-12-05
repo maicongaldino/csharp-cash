@@ -1,4 +1,11 @@
-import { Component, forwardRef, Input, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
+import {
+  Component,
+  forwardRef,
+  Input,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  inject,
+} from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { obterDataLocalISO, obterAnoMesLocal } from '../../utils/data.util';
@@ -6,7 +13,9 @@ import { obterDataLocalISO, obterAnoMesLocal } from '../../utils/data.util';
 @Component({
   selector: 'app-input-data',
   imports: [DialogoAdaptativoComponent],
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => InputDataComponent), multi: true }],
+  providers: [
+    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => InputDataComponent), multi: true },
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './input-data.component.html',
 })
@@ -24,7 +33,20 @@ export class InputDataComponent implements ControlValueAccessor {
   mes = new Date().getMonth();
   etapa: 'dia' | 'mes' | 'ano' = 'dia';
   inicioAnos = this.ano - 5;
-  readonly meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  readonly meses = [
+    'Jan',
+    'Fev',
+    'Mar',
+    'Abr',
+    'Mai',
+    'Jun',
+    'Jul',
+    'Ago',
+    'Set',
+    'Out',
+    'Nov',
+    'Dez',
+  ];
   readonly semana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   private aoMudar?: (valor: string | null) => void;
   private aoTocar?: () => void;
@@ -34,8 +56,12 @@ export class InputDataComponent implements ControlValueAccessor {
     this.sincronizarNavegacao();
     this.detector.markForCheck();
   }
-  registerOnChange(fn: (valor: string | null) => void): void { this.aoMudar = fn; }
-  registerOnTouched(fn: () => void): void { this.aoTocar = fn; }
+  registerOnChange(fn: (valor: string | null) => void): void {
+    this.aoMudar = fn;
+  }
+  registerOnTouched(fn: () => void): void {
+    this.aoTocar = fn;
+  }
   setDisabledState(disabled: boolean): void {
     this.disabled = disabled;
     if (disabled) this.aberto = false;
@@ -64,7 +90,9 @@ export class InputDataComponent implements ControlValueAccessor {
     this.aoMudar?.(valor);
     this.fechar();
   }
-  limpar(): void { if (this.opcional) this.confirmar(null); }
+  limpar(): void {
+    if (this.opcional) this.confirmar(null);
+  }
   definirValorAtual(): void {
     this.confirmar(this.modo === 'mes' ? obterAnoMesLocal() : obterDataLocalISO());
   }
@@ -72,7 +100,8 @@ export class InputDataComponent implements ControlValueAccessor {
     if (this.disabled || this.modo !== 'mes') return;
     const data = this.dataConfirmada() ?? new Date();
     data.setMonth(data.getMonth() + delta);
-    if (data.getFullYear() >= 1000 && data.getFullYear() <= 9999) this.confirmar(obterAnoMesLocal(data));
+    if (data.getFullYear() >= 1000 && data.getFullYear() <= 9999)
+      this.confirmar(obterAnoMesLocal(data));
   }
   navegar(delta: number): void {
     if (this.etapa === 'ano') {
@@ -91,8 +120,13 @@ export class InputDataComponent implements ControlValueAccessor {
     this.inicioAnos = Math.max(1000, Math.min(9988, this.ano - 5));
     this.etapa = 'ano';
   }
-  anos(): number[] { return Array.from({ length: 12 }, (_, i) => this.inicioAnos + i); }
-  selecionarAno(ano: number): void { this.ano = ano; this.etapa = 'mes'; }
+  anos(): number[] {
+    return Array.from({ length: 12 }, (_, i) => this.inicioAnos + i);
+  }
+  selecionarAno(ano: number): void {
+    this.ano = ano;
+    this.etapa = 'mes';
+  }
   selecionarMes(mes: number): void {
     this.mes = mes;
     if (this.modo === 'mes') this.confirmar(obterAnoMesLocal(new Date(this.ano, mes, 1)));
@@ -103,17 +137,27 @@ export class InputDataComponent implements ControlValueAccessor {
   }
   selecionado(dia?: number): boolean {
     const data = this.dataConfirmada();
-    return !!data && data.getFullYear() === this.ano && data.getMonth() === this.mes &&
-      (dia === undefined || data.getDate() === dia);
+    return (
+      !!data &&
+      data.getFullYear() === this.ano &&
+      data.getMonth() === this.mes &&
+      (dia === undefined || data.getDate() === dia)
+    );
   }
-  hoje(dia: number): boolean { return obterDataLocalISO(new Date(this.ano, this.mes, dia)) === obterDataLocalISO(); }
+  hoje(dia: number): boolean {
+    return obterDataLocalISO(new Date(this.ano, this.mes, dia)) === obterDataLocalISO();
+  }
   diasDoMes(): (number | null)[] {
     const inicio = new Date(this.ano, this.mes, 1).getDay();
     const total = new Date(this.ano, this.mes + 1, 0).getDate();
-    return Array.from({ length: Math.ceil((inicio + total) / 7) * 7 }, (_, i) => i < inicio || i >= inicio + total ? null : i - inicio + 1);
+    return Array.from({ length: Math.ceil((inicio + total) / 7) * 7 }, (_, i) =>
+      i < inicio || i >= inicio + total ? null : i - inicio + 1,
+    );
   }
   titulo(): string {
-    return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date(this.ano, this.mes, 1));
+    return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(
+      new Date(this.ano, this.mes, 1),
+    );
   }
   formatado(): string {
     const data = this.dataConfirmada();
@@ -123,9 +167,16 @@ export class InputDataComponent implements ControlValueAccessor {
       : new Intl.DateTimeFormat('pt-BR').format(data);
   }
   private dataConfirmada(): Date | null {
-    if (!(this.modo === 'mes' ? /^\d{4}-(0[1-9]|1[0-2])$/ : /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/).test(this.valor)) return null;
+    if (
+      !(this.modo === 'mes' ? /^\d{4}-(0[1-9]|1[0-2])$/ : /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/).test(
+        this.valor,
+      )
+    )
+      return null;
     const [ano, mes, dia = 1] = this.valor.split('-').map(Number);
     const data = new Date(ano, mes - 1, dia);
-    return data.getFullYear() === ano && data.getMonth() === mes - 1 && data.getDate() === dia ? data : null;
+    return data.getFullYear() === ano && data.getMonth() === mes - 1 && data.getDate() === dia
+      ? data
+      : null;
   }
 }

@@ -69,36 +69,76 @@ export class DashboardPageComponent {
   readonly recorte = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
   readonly rascunho = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
   readonly temRecorte = computed(() => Object.values(this.recorte()).some(Boolean));
-  readonly pagamentosFiltro = computed(() => [...new Set(this.transacoes.transacoes().map(t => t.metodoPagamento))].sort());
-  abrirFiltros(): void { this.rascunho.set({ ...this.recorte() }); this.filtrosAbertos.set(true); }
-  alterarRascunho(chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem', valor: string): void { this.rascunho.update(atual => ({ ...atual, [chave]: valor })); }
-  aplicarFiltros(): void { this.recorte.set({ ...this.rascunho() }); this.filtrosAbertos.set(false); }
+  readonly pagamentosFiltro = computed(() =>
+    [...new Set(this.transacoes.transacoes().map((t) => t.metodoPagamento))].sort(),
+  );
+  abrirFiltros(): void {
+    this.rascunho.set({ ...this.recorte() });
+    this.filtrosAbertos.set(true);
+  }
+  alterarRascunho(
+    chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem',
+    valor: string,
+  ): void {
+    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+  }
+  aplicarFiltros(): void {
+    this.recorte.set({ ...this.rascunho() });
+    this.filtrosAbertos.set(false);
+  }
   removerFiltro(chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem'): void {
-    this.recorte.update(atual => ({ ...atual, [chave]: '' }));
+    this.recorte.update((atual) => ({ ...atual, [chave]: '' }));
   }
   readonly quantidadeFiltros = computed(() => Object.values(this.recorte()).filter(Boolean).length);
   readonly filtroAnalise = computed(() => {
     const { tipo, origem, ...recorte } = this.recorte();
-    return { ...recorte, mes: this.filtroTodoPeriodo() ? null : this.filtroMes(),
-      tipo: tipo === 'receita' ? 'receita' as const : tipo === 'despesa' ? 'despesa' as const : null,
-      origem: origem === 'fixo' ? 'fixo' as const : origem === 'avulso' ? 'avulso' as const : null };
+    return {
+      ...recorte,
+      mes: this.filtroTodoPeriodo() ? null : this.filtroMes(),
+      tipo:
+        tipo === 'receita'
+          ? ('receita' as const)
+          : tipo === 'despesa'
+            ? ('despesa' as const)
+            : null,
+      origem:
+        origem === 'fixo' ? ('fixo' as const) : origem === 'avulso' ? ('avulso' as const) : null,
+    };
   });
-  readonly gruposPagamento = computed(() => agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'pagamento'));
-  readonly gruposCategoria = computed(() => agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'categoria'));
-  readonly gruposOrigem = computed(() => ['fixo', 'avulso'].map(origem => ({
-    chave: origem,
-    total: somarValores(filtrarTransacoes(this.transacoes.transacoes(), { ...this.filtroAnalise(), origem: null }).filter(t => origem === 'fixo' ? !!t.origemFixoId : !t.origemFixoId).map(t => t.valor)),
-  })));
+  readonly gruposPagamento = computed(() =>
+    agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'pagamento'),
+  );
+  readonly gruposCategoria = computed(() =>
+    agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'categoria'),
+  );
+  readonly gruposOrigem = computed(() =>
+    ['fixo', 'avulso'].map((origem) => ({
+      chave: origem,
+      total: somarValores(
+        filtrarTransacoes(this.transacoes.transacoes(), { ...this.filtroAnalise(), origem: null })
+          .filter((t) => (origem === 'fixo' ? !!t.origemFixoId : !t.origemFixoId))
+          .map((t) => t.valor),
+      ),
+    })),
+  );
   selecionarGrupo(chave: 'categoria' | 'pagamento' | 'origem', valor: string): void {
-    this.recorte.update(atual => ({ ...atual, [chave]: atual[chave] === valor ? '' : valor }));
+    this.recorte.update((atual) => ({ ...atual, [chave]: atual[chave] === valor ? '' : valor }));
   }
-  nomePagamento(id: string): string { return this.carteira.getNomeMetodo(id); }
+  nomePagamento(id: string): string {
+    return this.carteira.getNomeMetodo(id);
+  }
   navegarGraficos(trilho: HTMLElement, direcao: number): void {
     const primeiro = trilho.firstElementChild;
     const largura = primeiro?.getBoundingClientRect().width ?? trilho.clientWidth;
-    trilho.scrollBy({ left: direcao * (largura + 16), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    trilho.scrollBy({
+      left: direcao * (largura + 16),
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
   }
-  readonly parametrosHistorico = computed(() => ({ periodo: this.periodoTransacoes(), ...this.recorte() }));
+  readonly parametrosHistorico = computed(() => ({
+    periodo: this.periodoTransacoes(),
+    ...this.recorte(),
+  }));
 
   readonly filtroTodoPeriodo = signal(false);
   readonly filtroMes = signal<string>(obterAnoMesLocal());

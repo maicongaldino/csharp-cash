@@ -1,5 +1,16 @@
-import { recorrenciaEncerrada, vigenteNaCompetencia, vencimentoNaCompetencia } from '../../../shared/utils/vigencia-fixo.util';
-import { Component, computed, inject, signal, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
+import {
+  recorrenciaEncerrada,
+  vigenteNaCompetencia,
+  vencimentoNaCompetencia,
+} from '../../../shared/utils/vigencia-fixo.util';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  DestroyRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
@@ -58,39 +69,81 @@ export class FixosPageComponent {
   readonly cadastroAberto = signal(false);
   readonly filtrosAbertos = signal(false);
   readonly filtro = signal({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
-  readonly rascunho = signal({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
+  readonly rascunho = signal({
+    busca: '',
+    situacao: '',
+    categoria: '',
+    pagamento: '',
+    vigencia: '',
+  });
   readonly hoje = signal(obterDataLocalISO());
-  readonly categoriasFiltro = computed(() => [...new Set(this.fixos.fixos().map(f => f.categoria))].sort());
-  readonly pagamentosFiltro = computed(() => [...new Set(this.fixos.fixos().map(f => f.metodoPagamento))].sort());
+  readonly categoriasFiltro = computed(() =>
+    [...new Set(this.fixos.fixos().map((f) => f.categoria))].sort(),
+  );
+  readonly pagamentosFiltro = computed(() =>
+    [...new Set(this.fixos.fixos().map((f) => f.metodoPagamento))].sort(),
+  );
   readonly quantidadeFiltros = computed(() => Object.values(this.filtro()).filter(Boolean).length);
-  abrirFiltros(): void { this.rascunho.set({ ...this.filtro() }); this.filtrosAbertos.set(true); }
-  aplicarFiltros(): void { this.filtro.set({ ...this.rascunho() }); this.filtrosAbertos.set(false); }
-  alterarRascunho(chave: 'busca' | 'situacao' | 'categoria' | 'pagamento' | 'vigencia', valor: string): void {
-    this.rascunho.update(atual => ({ ...atual, [chave]: valor }));
+  abrirFiltros(): void {
+    this.rascunho.set({ ...this.filtro() });
+    this.filtrosAbertos.set(true);
   }
-  limparRascunho(): void { this.rascunho.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' }); }
-  limparFiltros(): void { this.filtro.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' }); }
+  aplicarFiltros(): void {
+    this.filtro.set({ ...this.rascunho() });
+    this.filtrosAbertos.set(false);
+  }
+  alterarRascunho(
+    chave: 'busca' | 'situacao' | 'categoria' | 'pagamento' | 'vigencia',
+    valor: string,
+  ): void {
+    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+  }
+  limparRascunho(): void {
+    this.rascunho.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
+  }
+  limparFiltros(): void {
+    this.filtro.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
+  }
   readonly lista = computed(() => {
     const competencia = this.anoMesAtual();
     const filtro = this.filtro();
-    const normalizar = (valor: string) => valor.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
-    const pagos = new Set(this.fixosComStatus().filter(f => f.pagoEsteMes).map(f => f.id));
-    return this.fixos.fixos().map(fixo => ({
-      ...fixo,
-      vigenteNoMes: vigenteNaCompetencia(fixo, competencia),
-      encerrado: recorrenciaEncerrada(fixo, this.hoje()),
-      pagoEsteMes: pagos.has(fixo.id),
-      vencimento: vencimentoNaCompetencia(fixo, competencia),
-    })).filter(fixo =>
-      (fixo.vigenteNoMes || filtro.vigencia === 'encerrado') &&
-      (!filtro.vigencia || (filtro.vigencia === 'encerrado' ? fixo.encerrado : !fixo.encerrado)) &&
-      (!filtro.situacao || (fixo.vigenteNoMes && (filtro.situacao === 'pago' ? fixo.pagoEsteMes : !fixo.pagoEsteMes))) &&
-      (!filtro.categoria || fixo.categoria === filtro.categoria) &&
-      (!filtro.pagamento || fixo.metodoPagamento === filtro.pagamento) &&
-      normalizar(fixo.descricao).includes(normalizar(filtro.busca))
-    ).sort((a, b) => Number(a.pagoEsteMes) - Number(b.pagoEsteMes) || a.diaVencimento - b.diaVencimento);
+    const normalizar = (valor: string) =>
+      valor
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLowerCase()
+        .trim();
+    const pagos = new Set(
+      this.fixosComStatus()
+        .filter((f) => f.pagoEsteMes)
+        .map((f) => f.id),
+    );
+    return this.fixos
+      .fixos()
+      .map((fixo) => ({
+        ...fixo,
+        vigenteNoMes: vigenteNaCompetencia(fixo, competencia),
+        encerrado: recorrenciaEncerrada(fixo, this.hoje()),
+        pagoEsteMes: pagos.has(fixo.id),
+        vencimento: vencimentoNaCompetencia(fixo, competencia),
+      }))
+      .filter(
+        (fixo) =>
+          (fixo.vigenteNoMes || filtro.vigencia === 'encerrado') &&
+          (!filtro.vigencia ||
+            (filtro.vigencia === 'encerrado' ? fixo.encerrado : !fixo.encerrado)) &&
+          (!filtro.situacao ||
+            (fixo.vigenteNoMes &&
+              (filtro.situacao === 'pago' ? fixo.pagoEsteMes : !fixo.pagoEsteMes))) &&
+          (!filtro.categoria || fixo.categoria === filtro.categoria) &&
+          (!filtro.pagamento || fixo.metodoPagamento === filtro.pagamento) &&
+          normalizar(fixo.descricao).includes(normalizar(filtro.busca)),
+      )
+      .sort(
+        (a, b) =>
+          Number(a.pagoEsteMes) - Number(b.pagoEsteMes) || a.diaVencimento - b.diaVencimento,
+      );
   });
-
 
   consultarUltimaCompetencia(fixo: GastoFixo): void {
     if (!fixo.vigenteAte) return;
@@ -119,7 +172,10 @@ export class FixosPageComponent {
     const intervalo = setInterval(atualizarHoje, 60_000);
     const destroy = inject(DestroyRef);
     document.addEventListener('visibilitychange', atualizarHoje);
-    destroy.onDestroy(() => { clearInterval(intervalo); document.removeEventListener('visibilitychange', atualizarHoje); });
+    destroy.onDestroy(() => {
+      clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', atualizarHoje);
+    });
     this.filtroForm
       .get('mes')!
       .valueChanges.pipe(takeUntilDestroyed())

@@ -147,21 +147,44 @@ export class TransacoesPageComponent {
   readonly ordenacao = signal<'recentes' | 'antigos' | 'maior' | 'menor'>('recentes');
   readonly rascunho = signal({ busca: '', categoria: '', pagamento: '', tipo: '', origem: '' });
   readonly filtroOrigem = signal<'fixo' | 'avulso' | null>(null);
-  readonly quantidadeFiltros = computed(() => [this.busca(), this.filtroCategoria(), this.filtroPagamento(), this.filtroTipo(), this.filtroOrigem(), this.filtroData()].filter(Boolean).length);
+  readonly quantidadeFiltros = computed(
+    () =>
+      [
+        this.busca(),
+        this.filtroCategoria(),
+        this.filtroPagamento(),
+        this.filtroTipo(),
+        this.filtroOrigem(),
+        this.filtroData(),
+      ].filter(Boolean).length,
+  );
   abrirFiltros(): void {
-    this.rascunho.set({ busca: this.busca(), categoria: this.filtroCategoria() ?? '', pagamento: this.filtroPagamento() ?? '', tipo: this.filtroTipo() ?? '', origem: this.filtroOrigem() ?? '' });
+    this.rascunho.set({
+      busca: this.busca(),
+      categoria: this.filtroCategoria() ?? '',
+      pagamento: this.filtroPagamento() ?? '',
+      tipo: this.filtroTipo() ?? '',
+      origem: this.filtroOrigem() ?? '',
+    });
     this.filtrosAbertos.set(true);
   }
-  alterarRascunho(chave: 'busca' | 'categoria' | 'pagamento' | 'tipo' | 'origem', valor: string): void {
-    this.rascunho.update(atual => ({ ...atual, [chave]: valor }));
+  alterarRascunho(
+    chave: 'busca' | 'categoria' | 'pagamento' | 'tipo' | 'origem',
+    valor: string,
+  ): void {
+    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
   }
   aplicarFiltros(): void {
     const filtro = this.rascunho();
     this.busca.set(filtro.busca);
     this.filtroCategoria.set(filtro.categoria || null);
     this.filtroPagamento.set(filtro.pagamento || null);
-    this.filtroTipo.set(filtro.tipo === 'despesa' || filtro.tipo === 'receita' ? filtro.tipo : null);
-    this.filtroOrigem.set(filtro.origem === 'fixo' || filtro.origem === 'avulso' ? filtro.origem : null);
+    this.filtroTipo.set(
+      filtro.tipo === 'despesa' || filtro.tipo === 'receita' ? filtro.tipo : null,
+    );
+    this.filtroOrigem.set(
+      filtro.origem === 'fixo' || filtro.origem === 'avulso' ? filtro.origem : null,
+    );
     this.filtrosAbertos.set(false);
   }
 
@@ -179,10 +202,14 @@ export class TransacoesPageComponent {
   readonly transacoesFiltradas = computed(() =>
     filtrarTransacoes(this.transacoes.transacoes(), this.filtroAtual()).sort((a, b) => {
       switch (this.ordenacao()) {
-        case 'antigos': return a.data.localeCompare(b.data);
-        case 'maior': return b.valor - a.valor;
-        case 'menor': return a.valor - b.valor;
-        default: return b.data.localeCompare(a.data);
+        case 'antigos':
+          return a.data.localeCompare(b.data);
+        case 'maior':
+          return b.valor - a.valor;
+        case 'menor':
+          return a.valor - b.valor;
+        default:
+          return b.data.localeCompare(a.data);
       }
     }),
   );
@@ -327,7 +354,11 @@ export class TransacoesPageComponent {
   }
   iniciarEdicaoTransacao(t: Transacao) {
     if (this.salvando() || this.removendo()) return;
-    if (this.transacaoForm.dirty && !window.confirm('Descartar o rascunho atual para editar outra transação?')) return;
+    if (
+      this.transacaoForm.dirty &&
+      !window.confirm('Descartar o rascunho atual para editar outra transação?')
+    )
+      return;
     this.transacaoForm.markAsPristine();
     this.editandoId.set(t.id);
     this.formularioAberto.set(true);
