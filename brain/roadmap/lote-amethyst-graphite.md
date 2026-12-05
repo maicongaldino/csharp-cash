@@ -26,3 +26,7 @@ Manter branch `feature/lote-amethyst-graphite` e PR #22. Ordem topológica suger
 ## Comando de continuidade
 
 > Continue o lote unificado CASH-0032 a CASH-0047 na PR #22 existente, seguindo a ordem de dependências e a especificação premium. Preserve funcionalidades e testes já implementados; não recrie o redesign anterior nem abra outra PR. Finalize refinamentos, valide, atualize Brain e screenshots reais, revise e integre somente após CI integral verde. Não publique.
+
+## Nova revisão aprovada de escopo visual
+
+Não encerrar o lote após CI antiga. A revisão solicitada pelo proprietário exige primeiro componentes compartilhados (CASH-0032/0041), calendário e overlays; depois listagens e vigência (0036/0037/0038), filtro compartilhado e gráficos fluidos do Dashboard (0035), refinamento de Planejamento/Configurações e estados vazios (0039/0040/0046), testes integrados (0047) e revisão visual (0042). Preservar IDs e funcionalidades anteriores; os novos requisitos estão no [contrato de interações adaptativas](../design-system/interacoes-adaptativas.md). Executar em lote na PR #22, sem branches por tela, sem publicar. Nenhuma tarefa se torna integrada por alteração documental.
