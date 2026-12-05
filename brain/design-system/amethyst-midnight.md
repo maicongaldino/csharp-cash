@@ -17,3 +17,6 @@ Objetivo: identidade financeira pessoal com violetas, hierarquia clara, listagem
 
 ## Revisão
 Navegador sem suporte a picker personalizável; menu dentro de modal nativo; descrição/cartão longos; datas e montantes extremos; teclado virtual e reduced-motion; preservação de rascunhos, CSV, backup e PWA. Impeccable e Superpowers consultados, launcher e subagente independente indisponíveis no ambiente GitHub-only. Validar com dados fictícios; código enviado não é homologação.
+
+## Incremento de seletores
+Componente seletor-opcoes em top layer nativa para evitar recorte ou ficar atrás de modal; ancoragem desktop e sheet mobile. Categoria e pagamento preservam CVA e identificadores, inclusive opção histórica desconhecida. Seleção, cancelamento e retorno de foco têm casos no smoke. Ruling: usar diálogo nativo em vez de overlay CDK fora da top layer; custo é gestão de posição/foco no componente. Filtros nativos permanecem com melhoria progressiva até migração. Testes red/green não executados localmente (checkout e dependências indisponíveis); CI integral em lote.

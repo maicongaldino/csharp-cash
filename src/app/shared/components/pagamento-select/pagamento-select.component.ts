@@ -9,11 +9,15 @@ import {
   inject,
 } from '@angular/core';
 
-import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+import {
+  OpcaoSeletor,
+  SeletorOpcoesComponent,
+} from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 
 @Component({
   selector: 'app-pagamento-select',
-  imports: [FormsModule],
+  imports: [SeletorOpcoesComponent],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -34,6 +38,18 @@ export class PagamentoSelectComponent implements ControlValueAccessor {
   @Input() tocado = false;
 
   opcoes: ('DINHEIRO' | 'PIX')[] = ['DINHEIRO', 'PIX'];
+
+  get opcoesSeletor(): OpcaoSeletor[] {
+    const opcoes = [
+      { valor: 'DINHEIRO', rotulo: 'Dinheiro' },
+      { valor: 'PIX', rotulo: 'Pix' },
+      ...this.cartoes.map((cartao) => ({ valor: cartao.id, rotulo: cartao.nome })),
+    ];
+    if (this.valor && !opcoes.some((opcao) => opcao.valor === this.valor)) {
+      opcoes.push({ valor: this.valor, rotulo: 'Pagamento não disponível' });
+    }
+    return opcoes;
+  }
 
   alterarValor(v: string) {
     this.valor = v;

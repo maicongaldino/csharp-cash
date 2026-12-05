@@ -1,21 +1,6 @@
-<select
-  [id]="id"
-  [ngModel]="valor"
-  [disabled]="desabilitado"
-  (ngModelChange)="alterarValor($event)"
-  (blur)="marcarTocado()"
-  class="w-full bg-slate-800 border border-slate-700 rounded-2xl px-4 py-2 text-sm text-white outline-none"
->
-  <option value="DINHEIRO">Dinheiro</option>
-  <option value="PIX">Pix</option>
-  @if (cartoes?.length) {
-    <optgroup label="Cartões de crédito">
-      @for (c of cartoes; track c.id) {
-        <option [value]="c.id">{{ c.nome }}</option>
-      }
-    </optgroup>
-  }
-</select>
+<app-seletor-opcoes [id]="id" rotulo="Forma de pagamento" [valor]="valor" [opcoes]="opcoesSeletor"
+  [desabilitado]="desabilitado" [obrigatorio]="obrigatorio" [invalido]="obrigatorio && tocado && !valor"
+  (alterado)="alterarValor($event)" (tocado)="marcarTocado()" />
 @if (obrigatorio && tocado && !valor) {
-  <p class="mt-1 text-[10px] text-red-400">Campo obrigatório</p>
+  <p class="mt-1 text-xs text-[var(--cor-erro)]">Campo obrigatório</p>
 }

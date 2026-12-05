@@ -359,6 +359,18 @@ try {
   await esperar(segundo, "!!document.querySelector('#abrir-transacao')", 'Formulário de transação indisponível após navegação');
   await avaliar(segundo, "(() => { if (!document.querySelector('#formulario-transacao')) document.querySelector('#abrir-transacao').click(); })()");
   await esperar(segundo, "!!document.querySelector('#formulario-transacao')", 'Formulário de transação não abriu');
+  // Seletor compartilhado dentro de diálogo: seleção por ID e retorno de foco.
+  const seletorPagamento = 'app-pagamento-select .cash-seletor-gatilho';
+  await avaliar(segundo, `document.querySelector('${seletorPagamento}').click()`);
+  await esperar(segundo, "!!document.querySelector('app-pagamento-select dialog[open]')", 'Seletor de pagamento não abriu');
+  await avaliar(segundo, "document.querySelector('app-pagamento-select button[data-valor=PIX]').click()");
+  await esperar(segundo, `document.querySelector('${seletorPagamento}').innerText.includes('Pix') && !document.querySelector('app-pagamento-select dialog[open]')`, 'Seleção não foi aplicada');
+  await avaliar(segundo, `document.querySelector('${seletorPagamento}').click()`);
+  await esperar(segundo, "document.querySelector('app-pagamento-select button[data-valor=PIX]')?.getAttribute('aria-pressed') === 'true'", 'Seleção não foi preservada');
+  await avaliar(segundo, "document.querySelector('app-pagamento-select dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
+  await esperar(segundo, `!document.querySelector('app-pagamento-select dialog[open]') && document.activeElement === document.querySelector('${seletorPagamento}')`, 'Escape não retornou foco ao seletor');
+  await avaliar(segundo, `document.querySelector('${seletorPagamento}').click()`);
+  await avaliar(segundo, "document.querySelector('app-pagamento-select button[data-valor=DINHEIRO]').click()");
   // Abrir o calendário real e verificar células vazias sem chaves duplicadas.
   await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]').click()");
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não abriu');

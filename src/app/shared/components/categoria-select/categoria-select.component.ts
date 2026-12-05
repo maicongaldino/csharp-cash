@@ -9,11 +9,15 @@ import {
   inject,
 } from '@angular/core';
 
-import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+import {
+  OpcaoSeletor,
+  SeletorOpcoesComponent,
+} from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 
 @Component({
   selector: 'app-categoria-select',
-  imports: [FormsModule],
+  imports: [SeletorOpcoesComponent],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -41,6 +45,17 @@ export class CategoriaSelectComponent implements ControlValueAccessor {
     { value: 'Educacao', label: 'Educação' },
     { value: 'Streaming', label: 'Streaming' },
   ];
+
+  get opcoesSeletor(): OpcaoSeletor[] {
+    const opcoes = [
+      ...this.categorias.map((categoria) => ({ valor: categoria.value, rotulo: categoria.label })),
+      { valor: 'Outros', rotulo: 'Outros' },
+    ];
+    if (this.valor && !opcoes.some((opcao) => opcao.valor === this.valor)) {
+      opcoes.push({ valor: this.valor, rotulo: this.valor });
+    }
+    return opcoes;
+  }
 
   alterarValor(v: string) {
     this.valor = v;
