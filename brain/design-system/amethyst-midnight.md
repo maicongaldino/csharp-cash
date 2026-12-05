@@ -32,3 +32,10 @@ TemaService inicializa e persiste somente preferência local, escuro padrão. Ap
 - `article[app-indicador-resumo]`: rótulo, valor já formatado, dica opcional e tom semântico; oito usos em Fixos, Carteira e Planejamento. Preserva article e CSS de grid existentes.
 - `app-acoes-filtros`: eventos limpar e aplicar independentes; quatro painéis de filtro. O rascunho e os critérios financeiros permanecem na feature.
 Evitar componente genérico para cálculos, formulários com regras distintas ou cartões bancários exclusivos. Verificação: smoke exige h1 compartilhado nas seis rotas e larguras; CI pendente. CSS e componentes enviados; sem homologação visual.
+
+## Reutilização de filtros e estados
+- `app-botao-filtros`: quantidade e evento abrir, contador semântica/visual apenas quando positivo, ícone SVG; quatro telas.
+- `app-filtro-chip`: conteúdo projetado, evento remover, nome acessível com indicação de remoção; onze usos nas quatro telas. Não modifica o recorte por conta própria.
+- `app-estado-vazio`: título, descrição e ação projetada; cinco estados nas quatro telas. Mantém mensagens específicas de domínio.
+- `app-modo-periodo`: booleano histórico e evento alterado, dois botões semânticos com aria-pressed; Dashboard e Transações. Compartilhado por comportamento idêntico, sem possuir formulário ou critérios financeiros.
+Estilos usam tokens de ambos os temas e respeitam movimento reduzido. Testes e renderização pendentes. Não criar componentes de lista genéricos que escondam regras divergentes.
