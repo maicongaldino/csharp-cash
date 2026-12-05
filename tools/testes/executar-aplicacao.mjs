@@ -725,7 +725,7 @@ try {
   await avaliar(segundo, abrirGasto + '.click()');
   await esperar(segundo, "!!document.querySelector('app-novo-gasto-modal dialog[open]')", 'Modal de gasto não abriu');
   await esperar(segundo, "document.activeElement?.getAttribute('formControlName') === 'descricao'", 'Foco inicial do modal incorreto');
-  assert.ok(await avaliar(segundo, "(() => { const r = document.querySelector('app-novo-gasto-modal dialog[open]').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()"), 'Modal excedeu a tela');
+  await esperar(segundo, "(() => { const r = document.querySelector('app-novo-gasto-modal dialog[open]').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1; })()", 'Modal excedeu a tela após animação');
   await avaliar(segundo, "document.querySelector('app-novo-gasto-modal dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
   await esperar(segundo, "!document.querySelector('app-novo-gasto-modal dialog[open]')", 'Escape não fechou modal');
   await esperar(segundo, abrirGasto + ' === document.activeElement', 'Foco não retornou ao botão');

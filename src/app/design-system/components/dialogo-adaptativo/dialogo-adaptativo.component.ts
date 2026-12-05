@@ -25,11 +25,13 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
   readonly ocupado = input(false);
   readonly fechar = output<void>();
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+  private elemento: HTMLDialogElement | null = null;
   private acionador: HTMLElement | null = null;
 
   ngAfterViewInit(): void {
     this.acionador = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const elemento = this.dialogo().nativeElement;
+    this.elemento = elemento;
     elemento.showModal();
     elemento.querySelector<HTMLElement>('[data-foco-inicial]')?.focus();
   }
@@ -44,8 +46,7 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    const elemento = this.dialogo().nativeElement;
-    if (elemento.open) elemento.close();
+    if (this.elemento?.open) this.elemento.close();
     if (this.acionador?.isConnected) this.acionador.focus();
   }
 }
