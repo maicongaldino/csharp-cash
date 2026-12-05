@@ -702,3 +702,16 @@ body:has(.cash-dialogo[open]) { overflow: hidden; }
 .cash-calendario button[aria-pressed="true"] { background: var(--acao-primaria); color: var(--texto-acao-primaria); font-weight: 650; }
 .cash-calendario-hoje:not([aria-pressed="true"]) { outline: 1px solid var(--acao-primaria); outline-offset: -2px; }
 .cash-calendario-rodape { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--borda-superficie); margin-top: 12px; padding-top: 8px; }
+
+/* Listagens, filtros e trilho de análise: controles compactos e conteúdo prioritário. */
+.cash-filtros-barra, .cash-filtros-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cash-filtros-acoes { justify-content: flex-end; margin-top: 20px; border-top: 1px solid var(--borda-superficie); padding-top: 16px; }
+.cash-acao-secundaria, .cash-filtro-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--borda-controle); border-radius: var(--raio-controle); font-size: .875rem; color: var(--texto); }
+.cash-filtro-chip { color: var(--foco); background: var(--fundo-selecao); border-color: transparent; }
+.cash-acao-secundaria:hover, .cash-filtro-chip:hover { background: var(--fundo-selecao); }
+.cash-filtros-campos { display: grid; gap: 16px; }
+.cash-filtros-campos label { display: grid; gap: 6px; font-size: .875rem; min-width: 0; }
+.cash-filtro-controle { display: block; width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--borda-controle); border-radius: var(--raio-controle); background: var(--fundo-aplicacao); color: var(--texto); padding: 8px 12px; }
+.cash-dashboard .cash-trilho-graficos { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 100%); grid-template-rows: 1fr; gap: 16px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: 10px; }
+.cash-dashboard .cash-trilho-graficos > * { min-width: 0; scroll-snap-align: start; grid-column: auto; grid-row: auto; }
+@media (min-width: 1200px) { .cash-dashboard .cash-trilho-graficos { grid-auto-columns: calc((100% - 16px) / 2); } }

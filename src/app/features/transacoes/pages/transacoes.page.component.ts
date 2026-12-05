@@ -1,3 +1,4 @@
+import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
@@ -32,6 +33,7 @@ import { gerarCsvTransacoes } from '../utils/exportacao-csv.util';
 @Component({
   selector: 'app-transacoes-page',
   imports: [
+    DialogoAdaptativoComponent,
     CommonModule,
     ReactiveFormsModule,
     CampoFormularioComponent,
@@ -118,11 +120,13 @@ export class TransacoesPageComponent {
       this.filtroTodoPeriodo.set(filtro.mes === null);
       this.filtroForm.controls.mes.setValue(filtro.mes ?? obterAnoMesLocal());
       this.filtroTipo.set(filtro.tipo);
-      this.filtroCategoria.set(null);
+      this.filtroCategoria.set(parametros.get('categoria')?.trim() || null);
+      const origem = parametros.get('origem');
+      this.filtroOrigem.set(origem === 'fixo' || origem === 'avulso' ? origem : null);
       const pagamento = parametros.get('pagamento');
       this.filtroPagamento.set(pagamento?.trim() || null);
       this.filtroData.set(null);
-      this.busca.set('');
+      this.busca.set(parametros.get('busca') ?? '');
     });
   }
 
@@ -132,16 +136,31 @@ export class TransacoesPageComponent {
   readonly editandoId = signal<string | null>(null);
   readonly formularioAberto = signal(false);
 
-  alternarFormularioComTeclado(evento: KeyboardEvent): void {
-    if (evento.key !== 'Enter' && evento.key !== ' ') return;
-    evento.preventDefault();
-    if (!evento.repeat) this.formularioAberto.update((aberto) => !aberto);
+  fecharFormulario(): void {
+    if (this.salvando()) return;
+    // O rascunho permanece no formulário até salvar ou descartar explicitamente.
+    this.formularioAberto.set(false);
   }
 
-  sincronizarFormulario(evento: Event): void {
-    if (evento.target instanceof HTMLDetailsElement) {
-      this.formularioAberto.set(evento.target.open);
-    }
+  readonly filtrosAbertos = signal(false);
+  readonly rascunho = signal({ busca: '', categoria: '', pagamento: '', tipo: '', origem: '' });
+  readonly filtroOrigem = signal<'fixo' | 'avulso' | null>(null);
+  readonly quantidadeFiltros = computed(() => [this.busca(), this.filtroCategoria(), this.filtroPagamento(), this.filtroTipo(), this.filtroOrigem(), this.filtroData()].filter(Boolean).length);
+  abrirFiltros(): void {
+    this.rascunho.set({ busca: this.busca(), categoria: this.filtroCategoria() ?? '', pagamento: this.filtroPagamento() ?? '', tipo: this.filtroTipo() ?? '', origem: this.filtroOrigem() ?? '' });
+    this.filtrosAbertos.set(true);
+  }
+  alterarRascunho(chave: 'busca' | 'categoria' | 'pagamento' | 'tipo' | 'origem', valor: string): void {
+    this.rascunho.update(atual => ({ ...atual, [chave]: valor }));
+  }
+  aplicarFiltros(): void {
+    const filtro = this.rascunho();
+    this.busca.set(filtro.busca);
+    this.filtroCategoria.set(filtro.categoria || null);
+    this.filtroPagamento.set(filtro.pagamento || null);
+    this.filtroTipo.set(filtro.tipo === 'despesa' || filtro.tipo === 'receita' ? filtro.tipo : null);
+    this.filtroOrigem.set(filtro.origem === 'fixo' || filtro.origem === 'avulso' ? filtro.origem : null);
+    this.filtrosAbertos.set(false);
   }
 
   readonly filtroAtual = computed(() => ({
@@ -152,6 +171,7 @@ export class TransacoesPageComponent {
     data: this.filtroData(),
     agrupamento: this.agrupamento(),
     busca: this.busca(),
+    origem: this.filtroOrigem(),
   }));
 
   readonly transacoesFiltradas = computed(() =>
@@ -204,6 +224,7 @@ export class TransacoesPageComponent {
   }
 
   limparFiltros(): void {
+    this.filtroOrigem.set(null);
     this.filtroTipo.set(null);
     this.filtroCategoria.set(null);
     this.filtroPagamento.set(null);
@@ -243,6 +264,7 @@ export class TransacoesPageComponent {
           metodoPagamento: valoresFormulario.metodoPagamento ?? 'DINHEIRO',
         });
       }
+      this.formularioAberto.set(false);
       this.toast.sucesso(idAtual ? 'Transação atualizada!' : 'Gasto registrado!');
       this.transacaoForm.reset({
         descricao: '',
@@ -308,6 +330,8 @@ export class TransacoesPageComponent {
   }
   cancelarEdicaoTransacao() {
     if (this.salvando() || this.removendo()) return;
+    if (this.transacaoForm.dirty && !window.confirm('Descartar alterações não salvas?')) return;
+    this.formularioAberto.set(false);
     this.editandoId.set(null);
     this.transacaoForm.reset({
       descricao: '',

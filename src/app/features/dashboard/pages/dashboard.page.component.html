@@ -13,6 +13,7 @@
       >
         {{ valoresOcultos() ? 'Mostrar valores' : 'Ocultar valores' }}
       </button>
+      @if (!valoresOcultos()) { <button type="button" class="cash-acao-secundaria" (click)="abrirFiltros()">Filtros{{ temRecorte() ? ' ativos' : '' }}</button> }
       <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">
         Novo gasto
       </app-botao>
@@ -55,6 +56,16 @@
     </div>
   </div>
 
+  @if (filtrosAbertos() && !valoresOcultos()) {
+    <app-dialogo-adaptativo titulo="Filtros financeiros" variante="filtros" (fechar)="filtrosAbertos.set(false)">
+      <div class="cash-filtros-campos">
+        <label>Descrição<input #descricaoFiltro class="cash-filtro-controle" type="search" [value]="rascunho().busca" (input)="alterarRascunho('busca', descricaoFiltro.value)" /></label>
+        <label>Categoria<select #categoriaFiltro class="cash-filtro-controle" [value]="rascunho().categoria" (change)="alterarRascunho('categoria', categoriaFiltro.value)"><option value="">Todas</option>@for (categoria of categoriasDisponiveis(); track categoria) { <option [value]="categoria">{{ categoria }}</option> }</select></label>
+        <label>Cartão ou pagamento<select #pagamentoFiltro class="cash-filtro-controle" [value]="rascunho().pagamento" (change)="alterarRascunho('pagamento', pagamentoFiltro.value)"><option value="">Todos</option>@for (pagamento of pagamentosFiltro(); track pagamento) { <option [value]="pagamento">{{ nomePagamento(pagamento) }}</option> }</select></label>
+      </div>
+      <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="rascunho.set({ categoria: '', pagamento: '', busca: '' })">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
+    </app-dialogo-adaptativo>
+  }
   @if (valoresOcultos()) {
     <section class="cash-panel" aria-live="polite">
       <h2 class="font-semibold">Valores ocultos</h2>
@@ -66,7 +77,7 @@
   } @else {
   <div class="cash-resumo" aria-label="Indicadores financeiros">
     <article class="cash-resumo-item cash-resumo-principal">
-      <h2 class="text-sm font-medium text-slate-400">Despesas do período</h2>
+      <h2 class="text-sm font-medium text-slate-400">{{ temRecorte() ? 'Despesas do recorte' : 'Despesas do período' }}</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white" data-indicador="despesas">
         @for (valor of [totalGastosDisplay()]; track valor) {
           <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
@@ -74,7 +85,7 @@
       </p>
       <a
         routerLink="/transacoes"
-        [queryParams]="{ periodo: periodoTransacoes(), tipo: 'despesa' }"
+        [queryParams]="{ ...parametrosHistorico(), tipo: 'despesa' }"
         class="cash-resumo-link"
       >Ver despesas do período <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
       @if (comparacaoDespesas(); as comparacao) {
@@ -92,7 +103,7 @@
       <a routerLink="/planejamento" class="mt-2 inline-block text-sm text-purple-300">Ajustar renda</a>
     </article>
     <article class="cash-resumo-item">
-      <h2 class="text-sm font-medium text-slate-400">Gastos fixos do mês</h2>
+      <h2 class="text-sm font-medium text-slate-400">Previsão global de gastos fixos</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
         @for (valor of [totalFixos()]; track valor) {
           <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
@@ -150,7 +161,11 @@
   }
 
   @if (transacoesFiltradas().length) {
-  <div class="cash-dashboard-graficos">
+  <div class="cash-cabecalho-listagem">
+    <div><h2 class="text-lg font-semibold">Análise financeira</h2><p class="text-sm text-[var(--texto-secundario)]">Deslize ou use as setas para explorar.</p></div>
+    <div class="flex gap-2"><button type="button" class="cash-data-icone" aria-label="Gráfico anterior" (click)="navegarGraficos(trilho, -1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="cash-data-icone" aria-label="Próximo gráfico" (click)="navegarGraficos(trilho, 1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
+  </div>
+  <div #trilho class="cash-dashboard-graficos cash-trilho-graficos" tabindex="0" role="region" aria-label="Gráficos financeiros navegáveis">
   @defer (on viewport) {
     <app-grafico-fluxo-diario-apex
       class="block min-w-0"
@@ -190,8 +205,8 @@
 
   @defer (on viewport) {
     <app-grafico-saldo-acumulado-apex
-      [valorReferencia]="filtroTodoPeriodo() ? 0 : config.config().rendaMensal"
-      [titulo]="filtroTodoPeriodo() ? 'Saldo acumulado no histórico' : 'Saldo acumulado no mês'"
+      [valorReferencia]="filtroTodoPeriodo() || temRecorte() ? 0 : config.config().rendaMensal"
+      [titulo]="temRecorte() ? 'Movimentação líquida do recorte' : filtroTodoPeriodo() ? 'Saldo acumulado no histórico' : 'Saldo acumulado no mês'"
       class="block min-w-0"
       [transacoes]="transacoesFiltradas()"
     ></app-grafico-saldo-acumulado-apex>
@@ -211,7 +226,7 @@
         <h2 id="recentes-titulo" class="text-lg font-semibold">Transações recentes</h2>
         <a
           routerLink="/transacoes"
-          [queryParams]="{ periodo: periodoTransacoes() }"
+          [queryParams]="parametrosHistorico()"
           class="text-sm text-purple-300"
         >Ver histórico</a>
       </div>

@@ -21,14 +21,12 @@
   </div>
 
   @if (mostrarFormCartao()) {
-    <div class="cash-panel cash-formulario" id="formulario-cartao">
-      <h2 class="mb-4 text-lg font-semibold text-white">
-        {{ editandoId() ? 'Editar cartão' : 'Novo cartão' }}
-      </h2>
+    <app-dialogo-adaptativo [titulo]="editandoId() ? 'Editar cartão' : 'Novo cartão'" [ocupado]="salvando()" (fechar)="cancelarEdicaoCartao()">
+      <div id="formulario-cartao">
       <p class="cash-formulario-intro">Informe um nome, o limite cadastrado e uma cor para identificar o cartão. Não precisamos do número do cartão.</p>
       <form [formGroup]="cartaoForm" class="cash-formulario-grade" (ngSubmit)="salvarCartao()">
         <app-campo-formulario rotulo="Nome do cartão" [nomeControle]="'nome'" [idInput]="'nome-cartao'" [obrigatorio]="true">
-          <input id="nome-cartao" type="text" formControlName="nome" placeholder="Ex.: Nubank"
+          <input id="nome-cartao" data-foco-inicial type="text" formControlName="nome" placeholder="Ex.: Nubank"
             class="w-full rounded-xl border border-slate-600 bg-slate-950 px-4 py-3 text-white" />
         </app-campo-formulario>
         <app-campo-formulario rotulo="Limite cadastrado (R$)" dica="Informe o limite total, não o saldo disponível." [nomeControle]="'limite'" [idInput]="'limite-cartao'" [obrigatorio]="true">
@@ -47,7 +45,8 @@
           </app-botao>
         </div>
       </form>
-    </div>
+      </div>
+    </app-dialogo-adaptativo>
   }
 
   <h2 class="text-lg font-semibold text-white">Meus cartões</h2>

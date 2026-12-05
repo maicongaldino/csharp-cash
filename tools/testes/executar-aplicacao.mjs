@@ -255,18 +255,18 @@ try {
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Lista').click()");
     await esperar(primeiro, "document.querySelectorAll('app-transacoes-page .cash-lista-item').length === 1 && document.querySelector('app-transacoes-page .cash-lista-item').innerText.includes('Transporte exemplo')", 'Histórico da carteira contém registros indevidos');
     // O formulário recolhível não perde rascunho e aceita ativação pelo teclado.
-    await esperar(primeiro, "!!document.querySelector('#formulario-transacao summary')", 'Disclosure ausente');
-    await esperar(primeiro, "!document.querySelector('#formulario-transacao').open", 'Formulário deveria iniciar recolhido');
+    await esperar(primeiro, "!!document.querySelector('#abrir-transacao')", 'Disclosure ausente');
+    await esperar(primeiro, "!!!document.querySelector('#formulario-transacao')", 'Formulário deveria iniciar recolhido');
     await primeiro('Page.bringToFront');
-    await avaliar(primeiro, "document.querySelector('#formulario-transacao summary').focus()");
-    await esperar(primeiro, "document.activeElement === document.querySelector('#formulario-transacao summary')", 'Summary não recebeu foco');
+    await avaliar(primeiro, "document.querySelector('#abrir-transacao').focus()");
+    await esperar(primeiro, "document.activeElement === document.querySelector('#abrir-transacao')", 'Summary não recebeu foco');
     await primeiro('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await primeiro('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
-    await esperar(primeiro, "document.querySelector('#formulario-transacao').open", 'Teclado não abriu formulário');
-    await avaliar(primeiro, "(() => { const campo = document.querySelector('#descricao-transacao'); campo.value = 'Rascunho de acessibilidade'; campo.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#formulario-transacao summary').click(); })()");
-    await esperar(primeiro, "!document.querySelector('#formulario-transacao').open", 'Formulário não recolheu');
-    await avaliar(primeiro, "document.querySelector('#formulario-transacao summary').click()");
-    await esperar(primeiro, "document.querySelector('#formulario-transacao').open && document.querySelector('#descricao-transacao').value === 'Rascunho de acessibilidade'", 'Rascunho perdido ao recolher');
+    await esperar(primeiro, "!!document.querySelector('#formulario-transacao')", 'Teclado não abriu formulário');
+    await avaliar(primeiro, "(() => { const campo = document.querySelector('#descricao-transacao'); campo.value = 'Rascunho de acessibilidade'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true })); })()");
+    await esperar(primeiro, "!!!document.querySelector('#formulario-transacao')", 'Formulário não recolheu');
+    await avaliar(primeiro, "document.querySelector('#abrir-transacao').click()");
+    await esperar(primeiro, "!!document.querySelector('#formulario-transacao') && document.querySelector('#descricao-transacao').value === 'Rascunho de acessibilidade'", 'Rascunho perdido ao recolher');
     await navegar('Carteira');
     await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Controles dos cartões ausentes');
     await avaliar(primeiro, "document.querySelector('.cash-carteira-selecao button').click(); document.querySelector('.cash-carteira-selecao button').focus()");
@@ -354,13 +354,13 @@ try {
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === 'Transações').click()");
   await esperar(segundo, "location.pathname === " + JSON.stringify(base + 'transacoes'), 'Menu não navegou para Transações offline');
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[placeholder]')", 'Transações não abriu offline');
-  await esperar(segundo, "!!document.querySelector('#formulario-transacao summary')", 'Formulário de transação indisponível após navegação');
-  await avaliar(segundo, "(() => { const d = document.querySelector('#formulario-transacao'); if (!d.open) d.querySelector('summary').click(); })()");
-  await esperar(segundo, "document.querySelector('#formulario-transacao').open", 'Formulário de transação não abriu');
+  await esperar(segundo, "!!document.querySelector('#abrir-transacao')", 'Formulário de transação indisponível após navegação');
+  await avaliar(segundo, "(() => { if (!document.querySelector('#formulario-transacao')) document.querySelector('#abrir-transacao').click(); })()");
+  await esperar(segundo, "!!document.querySelector('#formulario-transacao')", 'Formulário de transação não abriu');
   // Abrir o calendário real e verificar células vazias sem chaves duplicadas.
   await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]').click()");
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não abriu');
-  await avaliar(segundo, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
   await esperar(segundo, "!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não fechou com Escape');
   const preencher = (valor) => `(() => {
     const form = document.querySelector('app-transacoes-page form');
@@ -742,9 +742,9 @@ try {
   // Calendário com foco restaurado e estado expandido, em largura reduzida.
   await navegar('Transações');
   await segundo('Emulation.setDeviceMetricsOverride', { width: 320, height: 900, deviceScaleFactor: 1, mobile: false });
-  await esperar(segundo, "!!document.querySelector('#formulario-transacao summary')", 'Formulário de transação indisponível após navegação');
-  await avaliar(segundo, "(() => { const d = document.querySelector('#formulario-transacao'); if (!d.open) d.querySelector('summary').click(); })()");
-  await esperar(segundo, "document.querySelector('#formulario-transacao').open", 'Formulário de transação não abriu');
+  await esperar(segundo, "!!document.querySelector('#abrir-transacao')", 'Formulário de transação indisponível após navegação');
+  await avaliar(segundo, "(() => { if (!document.querySelector('#formulario-transacao')) document.querySelector('#abrir-transacao').click(); })()");
+  await esperar(segundo, "!!document.querySelector('#formulario-transacao')", 'Formulário de transação não abriu');
   const gatilhoData = "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]')";
   await esperar(segundo, '!!' + gatilhoData, 'Gatilho de data indisponível');
   await avaliar(segundo, gatilhoData + '.focus()');
@@ -754,7 +754,7 @@ try {
   await esperar(segundo, '!!' + painelData, 'Painel do calendário indisponível');
   assert.ok(await avaliar(segundo, "(() => { const r = " + painelData + ".getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth + 1; })()"), 'Calendário aberto excedeu largura');
   await avaliar(segundo, painelData + ".querySelector('button').focus()");
-  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
   await esperar(segundo, gatilhoData + " === document.activeElement && " + gatilhoData + ".getAttribute('aria-expanded') === 'false'", 'Calendário não restaurou foco');
   await segundo('Emulation.clearDeviceMetricsOverride');
   console.log('Calendário: painel em 320px, estado expandido, Escape e retorno de foco.');
@@ -828,9 +828,9 @@ try {
   offline = false;
   await navegar('Transações');
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[placeholder]')", 'Formulário indisponível antes da atualização');
-  await esperar(segundo, "!!document.querySelector('#formulario-transacao summary')", 'Formulário de transação indisponível após navegação');
-  await avaliar(segundo, "(() => { const d = document.querySelector('#formulario-transacao'); if (!d.open) d.querySelector('summary').click(); })()");
-  await esperar(segundo, "document.querySelector('#formulario-transacao').open", 'Formulário de transação não abriu');
+  await esperar(segundo, "!!document.querySelector('#abrir-transacao')", 'Formulário de transação indisponível após navegação');
+  await avaliar(segundo, "(() => { if (!document.querySelector('#formulario-transacao')) document.querySelector('#abrir-transacao').click(); })()");
+  await esperar(segundo, "!!document.querySelector('#formulario-transacao')", 'Formulário de transação não abriu');
   const campoDescricao = "document.querySelector('app-transacoes-page form input[placeholder]')";
   await avaliar(segundo, `(() => {
     const campo = ${campoDescricao};

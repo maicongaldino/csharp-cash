@@ -1,3 +1,4 @@
+import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { RouterModule } from '@angular/router';
@@ -20,6 +21,7 @@ import { criarFormularioCartao } from '../forms/carteira.form';
 @Component({
   selector: 'app-carteira-page',
   imports: [
+    DialogoAdaptativoComponent,
     CommonModule,
     RouterModule,
     ReactiveFormsModule,
@@ -186,6 +188,7 @@ export class CarteiraPageComponent {
 
   cancelarEdicaoCartao(): void {
     if (this.salvando() || this.removendo()) return;
+    if (this.cartaoForm.dirty && !window.confirm('Descartar alterações não salvas?')) return;
     this.editandoId.set(null);
     this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
     this.mostrarFormCartao.set(false);

@@ -7,6 +7,7 @@ export interface FiltroTransacoes {
   categoria?: string | null;
   pagamento?: string | null;
   busca?: string;
+  origem?: 'fixo' | 'avulso' | null;
   data?: string | null;
   agrupamento?: AgrupamentoTemporal;
 }
@@ -40,6 +41,7 @@ export function filtrarTransacoes(
       (!filtro.categoria || t.categoria === filtro.categoria) &&
       (!filtro.pagamento || t.metodoPagamento === filtro.pagamento) &&
       (!filtro.data || chaveTemporal(t.data, filtro.agrupamento ?? 'dia') === filtro.data) &&
+      (!filtro.origem || (filtro.origem === 'fixo' ? !!t.origemFixoId : !t.origemFixoId)) &&
       (!busca || normalizarBusca(t.descricao).includes(busca)),
   );
 }

@@ -1,11 +1,15 @@
 <section class="cash-cadastro space-y-6">
-  <div>
+  <div class="cash-cabecalho-listagem">
+    <div>
     <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Transações</h1>
     <p class="mt-1 text-sm text-slate-400">Registre e consulte suas movimentações financeiras.</p>
+    </div>
+    <button type="button" id="abrir-transacao" class="cash-acao-principal" (click)="formularioAberto.set(true)">Nova movimentação</button>
   </div>
   <div class="cash-transacoes-fluxo">
-  <details class="cash-panel cash-formulario cash-transacoes-formulario" id="formulario-transacao" [open]="formularioAberto()" (toggle)="sincronizarFormulario($event)">
-    <summary class="cash-transacoes-resumo" (keydown)="alternarFormularioComTeclado($event)">{{ editandoId() ? 'Editar transação' : 'Nova movimentação' }}</summary>
+  @if (formularioAberto()) {
+    <app-dialogo-adaptativo [titulo]="editandoId() ? 'Editar transação' : 'Nova movimentação'" [ocupado]="salvando()" (fechar)="fecharFormulario()">
+      <div id="formulario-transacao">
     <p class="cash-formulario-intro">Informe o que você gastou, quando e como pagou. Os valores serão registrados no seu histórico.</p>
     <form
       (ngSubmit)="adicionarTransacao($event)"
@@ -15,6 +19,7 @@
       <app-campo-formulario class="cash-campo-largo" rotulo="Descrição" [nomeControle]="'descricao'" idInput="descricao-transacao" [obrigatorio]="true">
         <input
           id="descricao-transacao"
+          data-foco-inicial
           type="text"
           formControlName="descricao"
           placeholder="Ex.: compras no mercado"
@@ -61,19 +66,19 @@
           [desabilitado]="removendo()"
           >{{ editandoId() ? 'Salvar edição' : 'Registrar gasto' }}</app-botao
         >
-        @if (editandoId()) {
           <app-botao
             [tipo]="TipoBotaoEnum.Texto"
             [tamanho]="TamanhoBotaoEnum.Medio"
             [desabilitado]="salvando() || removendo()"
             (aoClicar)="cancelarEdicaoTransacao()"
             [classeExtra]="'text-slate-400 hover:text-yellow-500'"
-            >Cancelar</app-botao
+            >Descartar</app-botao
           >
-        }
       </div>
     </form>
-  </details>
+    </div>
+  </app-dialogo-adaptativo>
+  }
   <div class="min-w-0">
     <div class="cash-panel mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <h2 class="text-lg font-semibold text-white">Histórico de transações</h2>
@@ -110,14 +115,23 @@
           <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'combinado'" (click)="alterarModo('combinado')">Combinado</button>
         </div>
       </div>
-      <div class="grid gap-3 sm:grid-cols-2">
+      <div class="cash-filtros-barra">
+        <button type="button" class="cash-acao-secundaria" (click)="abrirFiltros()">Filtros ({{ quantidadeFiltros() }})</button>
+        @if (filtroCategoria(); as categoria) { <button type="button" class="cash-filtro-chip" (click)="filtroCategoria.set(null)">{{ categoria }} · Remover</button> }
+        @if (filtroPagamento(); as pagamento) { <button type="button" class="cash-filtro-chip" (click)="filtroPagamento.set(null)">{{ getNomeMetodo(pagamento) }} · Remover</button> }
+        @if (busca()) { <button type="button" class="cash-filtro-chip" (click)="busca.set('')">Descrição · Remover</button> }
+        @if (filtroOrigem()) { <button type="button" class="cash-filtro-chip" (click)="filtroOrigem.set(null)">Origem · Remover</button> }
+      </div>
+      @if (filtrosAbertos()) {
+        <app-dialogo-adaptativo titulo="Filtros" variante="filtros" (fechar)="filtrosAbertos.set(false)">
+      <div class="cash-filtros-campos">
         <label class="min-w-0 space-y-1 text-sm">
           <span>Buscar descrição</span>
-          <input #buscaInput type="search" class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="busca()" (input)="busca.set(buscaInput.value)" placeholder="Ex.: mercado">
+          <input #buscaInput type="search" class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="rascunho().busca" (input)="alterarRascunho('busca', buscaInput.value)" placeholder="Ex.: mercado">
         </label>
         <label class="min-w-0 space-y-1 text-sm">
           <span>Categoria</span>
-          <select #categoriaInput class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="filtroCategoria() ?? ''" (change)="filtroCategoria.set(categoriaInput.value || null)">
+          <select #categoriaInput class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="rascunho().categoria" (change)="alterarRascunho('categoria', categoriaInput.value)">
             <option value="">Todas</option>
             @for (categoria of categoriasFiltro(); track categoria) {
               <option [value]="categoria">{{ categoria }}</option>
@@ -126,7 +140,7 @@
         </label>
         <label class="min-w-0 space-y-1 text-sm">
           <span>Pagamento</span>
-          <select #pagamentoInput class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="filtroPagamento() ?? ''" (change)="filtroPagamento.set(pagamentoInput.value || null)">
+          <select #pagamentoInput class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="rascunho().pagamento" (change)="alterarRascunho('pagamento', pagamentoInput.value)">
             <option value="">Todos</option>
             @for (pagamento of pagamentosFiltro(); track pagamento) {
               <option [value]="pagamento">{{ getNomeMetodo(pagamento) }}</option>
@@ -135,13 +149,18 @@
         </label>
         <label class="min-w-0 space-y-1 text-sm">
           <span>Tipo</span>
-          <select #tipoInput class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="filtroTipo() ?? ''" (change)="filtroTipo.set(tipoInput.value === 'despesa' ? 'despesa' : tipoInput.value === 'receita' ? 'receita' : null)">
+          <select #tipoInput class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="rascunho().tipo" (change)="alterarRascunho('tipo', tipoInput.value)">
             <option value="">Todos</option>
             <option value="despesa">Despesas</option>
             <option value="receita">Receitas</option>
           </select>
         </label>
+        <label class="min-w-0 space-y-1 text-sm"><span>Origem</span><select #origemInput class="cash-filtro-controle" [value]="rascunho().origem" (change)="alterarRascunho('origem', origemInput.value)"><option value="">Todas</option><option value="fixo">Gasto fixo</option><option value="avulso">Avulsa</option></select></label>
       </div>
+
+          <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="rascunho.set({ busca: '', categoria: '', pagamento: '', tipo: '', origem: '' })">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
+        </app-dialogo-adaptativo>
+      }
       <div class="flex flex-wrap items-center gap-2">
         @if (filtroData(); as data) {
           <button type="button" class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm" (click)="filtroData.set(null)">Remover recorte: {{ rotuloTemporal(data) }}</button>
@@ -258,7 +277,7 @@
       @if (transacoesFiltradas().length === 0) {
         <section class="cash-panel cash-estado-vazio">
       <h3 class="font-semibold">Nenhuma transação encontrada.</h3>
-      <p>Confira os filtros do histórico ou registre uma movimentação no formulário acima.</p>
+      <p>Confira os filtros do histórico ou use Nova movimentação para registrar um gasto.</p>
     </section>
       }
     </div>
