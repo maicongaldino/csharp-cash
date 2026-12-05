@@ -5,8 +5,8 @@
     </app-botao>
   </app-cabecalho-pagina>
   <div class="cash-carteira-resumo grid grid-cols-1 gap-3 sm:grid-cols-2">
-    <article app-indicador-resumo rotulo="Cartões cadastrados" [valor]="cartoes().length"></article>
-    <article app-indicador-resumo rotulo="Soma dos limites cadastrados" [valor]="limiteTotal() | currency: 'BRL'" dica="Não representa crédito disponível ou saldo da fatura."></article>
+    <app-indicador-resumo rotulo="Cartões cadastrados" [valor]="cartoes().length" />
+    <app-indicador-resumo rotulo="Soma dos limites cadastrados" [valor]="limiteTotal() | currency: 'BRL'" dica="Não representa crédito disponível ou saldo da fatura." />
   </div>
 
   @if (mostrarFormCartao()) {

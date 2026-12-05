@@ -29,7 +29,7 @@ TemaService inicializa e persiste somente preferência local, escuro padrão. Ap
 
 ## Componentes compartilhados — composição
 - `app-cabecalho-pagina`: título e descrição obrigatórios, projeção de ações da feature. Aplicado nas seis rotas; h1 único e layout adaptativo.
-- `article[app-indicador-resumo]`: rótulo, valor já formatado, dica opcional e tom semântico; oito usos em Fixos, Carteira e Planejamento. Preserva article e CSS de grid existentes.
+- `app-indicador-resumo`: rótulo, valor já formatado, dica opcional e tom semântico; oito usos em Fixos, Carteira e Planejamento. Preserva semântica de article por role e CSS de grid existentes.
 - `app-acoes-filtros`: eventos limpar e aplicar independentes; quatro painéis de filtro. O rascunho e os critérios financeiros permanecem na feature.
 Evitar componente genérico para cálculos, formulários com regras distintas ou cartões bancários exclusivos. Verificação: smoke exige h1 compartilhado nas seis rotas e larguras; CI pendente. CSS e componentes enviados; sem homologação visual.
 
@@ -41,3 +41,5 @@ Evitar componente genérico para cálculos, formulários com regras distintas ou
 Estilos usam tokens de ambos os temas e respeitam movimento reduzido. Testes e renderização pendentes. Não criar componentes de lista genéricos que escondam regras divergentes.
 
 CI 47527113096 (7f30a9e): etapas anteriores ao ESLint aprovadas; ESLint apontou tabindex no diálogo e duas formatações. Corrigidos neste incremento e protegida propagação de Escape ao diálogo externo; validação do novo HEAD pendente.
+
+CI 47527705091: ESLint detectou 15 correções de formatação e seletor de indicador incompatível com padrão do projeto. Formatação aplicada em 60c0324; indicador agora usa prefixo app como elemento e preserva semântica de article. Sem supressões. Nova validação pendente.

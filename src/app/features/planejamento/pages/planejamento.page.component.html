@@ -1,9 +1,9 @@
 <section class="cash-cadastro cash-planejamento space-y-6">
   <app-cabecalho-pagina titulo="Planejamento financeiro" descricao="Defina sua renda, organize sua economia e acompanhe seu objetivo."></app-cabecalho-pagina>
   <div class="cash-planejamento-resumo">
-    <article app-indicador-resumo rotulo="Meta de economia mensal" [valor]="metaMensal() | currency: 'BRL'"></article>
-    <article app-indicador-resumo rotulo="Total guardado" [valor]="config.config().dinheiroGuardadoAtual | currency: 'BRL'"></article>
-    <article app-indicador-resumo rotulo="Falta para o objetivo" [valor]="valorRestante() | currency: 'BRL'"></article>
+    <app-indicador-resumo rotulo="Meta de economia mensal" [valor]="metaMensal() | currency: 'BRL'" />
+    <app-indicador-resumo rotulo="Total guardado" [valor]="config.config().dinheiroGuardadoAtual | currency: 'BRL'" />
+    <app-indicador-resumo rotulo="Falta para o objetivo" [valor]="valorRestante() | currency: 'BRL'" />
   </div>
   <div class="cash-planejamento-corpo">
   <div class="cash-panel">

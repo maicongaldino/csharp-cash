@@ -6,9 +6,9 @@
     </button>
   </app-cabecalho-pagina>
   <div class="cash-fixos-resumo grid grid-cols-1 gap-3 sm:grid-cols-3">
-    <article app-indicador-resumo rotulo="Total previsto no mês" [valor]="totalFixos() | currency: 'BRL'"></article>
-    <article app-indicador-resumo rotulo="Pagamentos registrados" [valor]="resumoMensal().pagos" tom="sucesso"></article>
-    <article app-indicador-resumo rotulo="Sem pagamento registrado" [valor]="resumoMensal().pendentes"></article>
+    <app-indicador-resumo rotulo="Total previsto no mês" [valor]="totalFixos() | currency: 'BRL'" />
+    <app-indicador-resumo rotulo="Pagamentos registrados" [valor]="resumoMensal().pagos" tom="sucesso" />
+    <app-indicador-resumo rotulo="Sem pagamento registrado" [valor]="resumoMensal().pendentes" />
   </div>
   @if (cadastroAberto()) {
     <app-dialogo-adaptativo [titulo]="editandoId() ? 'Editar gasto fixo' : 'Novo gasto fixo'" [ocupado]="salvando()" (fechar)="fecharCadastro()">
