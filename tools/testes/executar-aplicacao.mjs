@@ -833,11 +833,11 @@ try {
   }));
   offline = false;
   await navegar('Transações');
-  await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[placeholder]')", 'Formulário indisponível antes da atualização');
   await esperar(segundo, "!!document.querySelector('#abrir-transacao')", 'Formulário de transação indisponível após navegação');
   await avaliar(segundo, "(() => { if (!document.querySelector('#formulario-transacao')) document.querySelector('#abrir-transacao').click(); })()");
   await esperar(segundo, "!!document.querySelector('#formulario-transacao')", 'Formulário de transação não abriu');
-  const campoDescricao = "document.querySelector('app-transacoes-page form input[placeholder]')";
+  const campoDescricao = "document.querySelector('#descricao-transacao')";
+  await esperar(segundo, "!!document.querySelector('#formulario-transacao dialog[open], app-transacoes-page dialog[open] #descricao-transacao')", 'Cadastro indisponível antes da atualização');
   await avaliar(segundo, `(() => {
     const campo = ${campoDescricao};
     campo.value = 'Rascunho não enviado';
