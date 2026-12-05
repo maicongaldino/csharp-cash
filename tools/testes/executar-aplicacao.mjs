@@ -723,11 +723,11 @@ try {
   await esperar(segundo, 'innerWidth === 390', 'Viewport do Dashboard não aplicado');
   await avaliar(segundo, abrirGasto + '.focus()');
   await avaliar(segundo, abrirGasto + '.click()');
-  await esperar(segundo, "!!document.querySelector('app-novo-gasto-modal [role=dialog]')", 'Modal de gasto não abriu');
+  await esperar(segundo, "!!document.querySelector('app-novo-gasto-modal dialog[open]')", 'Modal de gasto não abriu');
   await esperar(segundo, "document.activeElement?.getAttribute('formControlName') === 'descricao'", 'Foco inicial do modal incorreto');
-  assert.ok(await avaliar(segundo, "(() => { const r = document.querySelector('app-novo-gasto-modal [role=dialog]').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()"), 'Modal excedeu a tela');
-  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
-  await esperar(segundo, "!document.querySelector('app-novo-gasto-modal [role=dialog]')", 'Escape não fechou modal');
+  assert.ok(await avaliar(segundo, "(() => { const r = document.querySelector('app-novo-gasto-modal dialog[open]').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()"), 'Modal excedeu a tela');
+  await avaliar(segundo, "document.querySelector('app-novo-gasto-modal dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
+  await esperar(segundo, "!document.querySelector('app-novo-gasto-modal dialog[open]')", 'Escape não fechou modal');
   await esperar(segundo, abrirGasto + ' === document.activeElement', 'Foco não retornou ao botão');
   await segundo('Emulation.clearDeviceMetricsOverride');
   console.log('Modal de novo gasto: viewport pequeno, foco inicial, Escape e restauração de foco.');

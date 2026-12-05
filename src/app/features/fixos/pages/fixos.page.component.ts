@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
@@ -22,6 +23,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
   selector: 'app-fixos-page',
   imports: [
     CommonModule,
+    DialogoAdaptativoComponent,
     ReactiveFormsModule,
     CampoFormularioComponent,
     InputMoedaComponent,
@@ -52,6 +54,18 @@ export class FixosPageComponent {
 
   readonly fixoForm = criarFormularioFixos(this.fb);
   readonly editandoId = signal<string | null>(null);
+  readonly cadastroAberto = signal(false);
+
+  abrirCadastro(): void {
+    this.cadastroAberto.set(true);
+  }
+
+  fecharCadastro(): void {
+    if (this.salvando()) return;
+    if (this.fixoForm.dirty && !window.confirm('Descartar alterações não salvas?')) return;
+    this.cancelarEdicaoFixo();
+    this.cadastroAberto.set(false);
+  }
 
   readonly anoMesAtual = signal<string>(obterAnoMesLocal());
   readonly filtroForm = this.fb.group({ mes: [obterAnoMesLocal()] });
@@ -104,6 +118,7 @@ export class FixosPageComponent {
           vigenteAte: valor.vigenteAte ?? undefined,
         });
       }
+      this.cadastroAberto.set(false);
       this.toast.sucesso(idAtual ? 'Gasto fixo atualizado!' : 'Gasto fixo cadastrado!');
       this.fixoForm.reset({
         descricao: '',
@@ -188,6 +203,7 @@ export class FixosPageComponent {
   iniciarEdicaoFixo(fixo: GastoFixo) {
     if (this.salvando() || this.removendo() || this.lancando()) return;
     this.editandoId.set(fixo.id);
+    this.cadastroAberto.set(true);
     this.fixoForm.patchValue({
       descricao: fixo.descricao,
       valor: fixo.valor,
