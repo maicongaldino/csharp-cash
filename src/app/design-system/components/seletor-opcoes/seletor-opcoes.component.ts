@@ -40,7 +40,11 @@ export class SeletorOpcoesComponent {
   );
   readonly filtradas = computed(() => {
     const normalizar = (texto: string) =>
-      texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+      texto
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLowerCase()
+        .trim();
     const busca = normalizar(this.busca());
     return this.opcoes().filter((opcao) => normalizar(opcao.rotulo).includes(busca));
   });
@@ -64,7 +68,10 @@ export class SeletorOpcoesComponent {
       '--seletor-base',
       abrirAbaixo ? 'auto' : window.innerHeight - caixa.top + 6 + 'px',
     );
-    painel.style.setProperty('--seletor-altura', Math.max(120, abrirAbaixo ? abaixo : acima) + 'px');
+    painel.style.setProperty(
+      '--seletor-altura',
+      Math.max(120, abrirAbaixo ? abaixo : acima) + 'px',
+    );
     this.aberto.set(true);
     painel.showModal();
     painel.querySelector<HTMLButtonElement>('button[data-valor][aria-pressed=true]')?.focus();
@@ -81,6 +88,7 @@ export class SeletorOpcoesComponent {
 
   cancelar(evento: Event): void {
     evento.preventDefault();
+    evento.stopPropagation();
     this.fechar();
   }
 

@@ -39,3 +39,5 @@ Evitar componente genérico para cálculos, formulários com regras distintas ou
 - `app-estado-vazio`: título, descrição e ação projetada; cinco estados nas quatro telas. Mantém mensagens específicas de domínio.
 - `app-modo-periodo`: booleano histórico e evento alterado, dois botões semânticos com aria-pressed; Dashboard e Transações. Compartilhado por comportamento idêntico, sem possuir formulário ou critérios financeiros.
 Estilos usam tokens de ambos os temas e respeitam movimento reduzido. Testes e renderização pendentes. Não criar componentes de lista genéricos que escondam regras divergentes.
+
+CI 47527113096 (7f30a9e): etapas anteriores ao ESLint aprovadas; ESLint apontou tabindex no diálogo e duas formatações. Corrigidos neste incremento e protegida propagação de Escape ao diálogo externo; validação do novo HEAD pendente.
