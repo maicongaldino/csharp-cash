@@ -1,0 +1,19 @@
+# Amethyst Midnight — refinamento visual aprovado
+
+Objetivo: identidade financeira pessoal com violetas, hierarquia clara, listagem prioritária e formulários organizados por finalidade. Escopo aprovado em 2026-12-05; manter a mesma branch e PR #22. Evoluir design system existente, não trocar biblioteca ou banco.
+
+## Alternativas
+- Retocar CSS: baixo custo, insuficiente para inconsistências de controles e hierarquia.
+- Trocar biblioteca: risco e dependências desnecessários.
+- Evoluir sistema existente (aprovado): tokens, controles compartilhados, composição e evidência em lote.
+
+## Plano de execução
+- [ ] Tokens e densidade: src/styles.css, campo-formulario.component.html, tests/tema.test.mjs; conferir contraste AA e limites de leitura. Primeiro incremento enviado, validação pendente.
+- [ ] Seletor compartilhado: opções por ID estável, escolha/fechamento/foco acessíveis, navegação por teclado, lista arredondada no desktop e sheet em telas estreitas; compatível com modal nativo. Preservar categorias desconhecidas e cartões cadastrados, valor nulo e disabled. Testar Enter, Escape, setas, reabertura e persistência.
+- [ ] Reorganizar formulários por grupos sem alterar ordem de foco; controles de 44px, largura de acordo com conteúdo. Gastos fixos: descrição, valor/categoria, recorrência, pagamento; transações: descrição, valor/data, categoria/pagamento; carteira: nome, limite, cor.
+- [ ] Tema claro independente e preferência local (sem dados financeiros); contraste dos textos, controles, gráficos e estados. Não inverter por filtro CSS.
+- [ ] Layout das seis rotas: dashboard com gráfico cedo, listagens compactas, cartões e atividade, progresso/planejamento, configurações agrupadas. Validar mobile 320/390, tablet 768, desktop 1440, ultrawide 2560/3440 e zoom 200%.
+- [ ] Testes, inspeção renderizada nos dois temas, revisão técnica, atualização Brain e CI completa. Não publicar; merge só após aceite e checks.
+
+## Revisão
+Navegador sem suporte a picker personalizável; menu dentro de modal nativo; descrição/cartão longos; datas e montantes extremos; teclado virtual e reduced-motion; preservação de rascunhos, CSV, backup e PWA. Impeccable e Superpowers consultados, launcher e subagente independente indisponíveis no ambiente GitHub-only. Validar com dados fictícios; código enviado não é homologação.

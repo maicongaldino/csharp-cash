@@ -19,25 +19,31 @@ function contraste(a, b) {
   return (valores[0] + 0.05) / (valores[1] + 0.05);
 }
 
-test('Tema_QuandoAmethystGraphite_DeveRespeitarPaletaAprovada', () => {
+test('Tema_QuandoAmethystMidnight_DeveRespeitarPaletaAprovada', () => {
   const esperado = {
-    'fundo-aplicacao': '#101317',
-    'fundo-navegacao': '#16191f',
-    superficie: '#191e24',
-    'borda-superficie': '#30343d',
+    'fundo-aplicacao': '#100d19',
+    'fundo-navegacao': '#171121',
+    'superficie': '#191426',
+    'borda-superficie': '#352a49',
+    'borda-controle': '#796b91',
     'acao-primaria': '#a78bfa',
-    'texto-acao-primaria': '#191226',
-    'fundo-selecao': '#302642',
-    foco: '#c4b5fd',
+    'texto-acao-primaria': '#100d19',
+    'fundo-selecao': '#35254e',
+    'foco': '#d8b4fe',
     'cor-rosa': '#f472b6',
-    texto: '#f4f5f6',
-    'texto-secundario': '#9ba7b4',
-  };
+    'texto': '#f4edff',
+    'texto-secundario': '#b8aacb',
+    'cor-sucesso': '#6ee7b7',
+    'cor-erro': '#fda4af',
+    'cor-atencao': '#fbbf24',
+    'superficie-elevada': '#251c36',
+    'cor-turquesa': '#2dd4bf'
+};
   for (const [nome, cor] of Object.entries(esperado)) assert.equal(tokens.get(nome), cor, nome);
 });
 
 test('Tema_QuandoTextoNormal_DeveAtenderContrasteAA', () => {
-  for (const fundo of ['fundo-aplicacao', 'fundo-navegacao', 'superficie']) {
+  for (const fundo of ['fundo-aplicacao', 'fundo-navegacao', 'superficie', 'superficie-elevada']) {
     for (const texto of ['texto', 'texto-secundario']) {
       assert.ok(contraste(texto, fundo) >= 4.5, texto + '/' + fundo);
     }
@@ -47,7 +53,7 @@ test('Tema_QuandoTextoNormal_DeveAtenderContrasteAA', () => {
 });
 
 test('Tema_QuandoIndicadorDeFoco_DeveContrastarComSuperficies', () => {
-  for (const fundo of ['fundo-aplicacao', 'fundo-navegacao', 'superficie']) {
+  for (const fundo of ['fundo-aplicacao', 'fundo-navegacao', 'superficie', 'superficie-elevada']) {
     assert.ok(contraste('foco', fundo) >= 3, fundo);
   }
 });

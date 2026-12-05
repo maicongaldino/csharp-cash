@@ -1,5 +1,5 @@
-<div class="mb-3">
-  <label class="block text-xs font-bold text-slate-300 mb-1" [attr.for]="idInput">
+<div class="cash-campo-formulario">
+  <label class="block" [attr.for]="idInput">
     {{ rotulo }}
     @if (obrigatorio) {
       <span class="text-red-400"> *</span>
@@ -8,6 +8,6 @@
   <ng-content></ng-content>
   <app-mensagem-erro [control]="control" [mensagens]="mensagensErro"></app-mensagem-erro>
   @if (dica) {
-    <p class="mt-1 text-xs text-slate-400">{{ dica }}</p>
+    <p class="cash-campo-dica">{{ dica }}</p>
   }
 </div>

@@ -4,27 +4,29 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Amethyst Graphite — fonte única dos tokens semânticos. */
+/* Amethyst Midnight — tokens semânticos, tema escuro padrão. */
 :root {
   color-scheme: dark;
-  --fundo-aplicacao: #101317;
-  --fundo-navegacao: #16191f;
-  --superficie: #191e24;
-  --borda-superficie: #30343d;
-  --borda-controle: #657181;
+  --fundo-aplicacao: #100d19;
+  --fundo-navegacao: #171121;
+  --superficie: #191426;
+  --borda-superficie: #352a49;
+  --borda-controle: #796b91;
   --acao-primaria: #a78bfa;
-  --texto-acao-primaria: #191226;
-  --fundo-selecao: #302642;
-  --foco: #c4b5fd;
+  --texto-acao-primaria: #100d19;
+  --fundo-selecao: #35254e;
+  --foco: #d8b4fe;
   --cor-rosa: #f472b6;
-  --texto: #f4f5f6;
-  --texto-secundario: #9ba7b4;
+  --texto: #f4edff;
+  --texto-secundario: #b8aacb;
   --cor-sucesso: #6ee7b7;
   --cor-erro: #fda4af;
   --cor-atencao: #fbbf24;
-  --raio-painel: 12px;
-  --raio-controle: 8px;
-  --largura-conteudo: 112rem;
+  --superficie-elevada: #251c36;
+  --cor-turquesa: #2dd4bf;
+  --raio-painel: 16px;
+  --raio-controle: 12px;
+  --largura-conteudo: 100rem;
   --cor-preto: var(--fundo-aplicacao);
   --cor-preto-2: var(--fundo-navegacao);
   --cor-roxo: var(--acao-primaria);
@@ -577,7 +579,7 @@ body {
   .cash-resumo-item p.tabular-nums { font-size: 1.5rem; }
 }
 @media (min-width: 1920px) {
-  .cash-container { max-width: 144rem; margin-inline: 0 auto; padding-inline: 32px; }
+  .cash-container { max-width: var(--largura-conteudo); margin-inline: auto; padding-inline: 32px; }
   .cash-dashboard-graficos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cash-configuracoes-grade { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 }
@@ -615,7 +617,7 @@ body {
 .cash-dashboard-detalhes { display: grid; gap: 16px; min-width: 0; }
 .cash-dashboard-detalhes > * { min-width: 0; }
 @media (min-width: 1280px) { .cash-dashboard-detalhes { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
-@media (min-width: 2560px) { .cash-container { max-width: 180rem; } .cash-dashboard-graficos { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+@media (min-width: 2560px) { .cash-container { max-width: var(--largura-conteudo); } .cash-dashboard-graficos { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .cash-valor-atualizado { animation: none; } }
 
 /* Acabamento após inspeção das capturas premium em 390, 1440 e 3440 px. */
@@ -746,3 +748,48 @@ body:has(.cash-dialogo[open]) { overflow: hidden; }
 .cash-dialogo input:not([type="color"]):not([type="range"]), .cash-dialogo select { min-height: 44px; }
 @media(min-width: 1200px) { .cash-transacoes-graficos { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width: 380px) { .cash-ordenacao { width: 100%; } .cash-ordenacao .cash-filtro-controle { flex: 1; } }
+
+/* Midnight: hierarquia e densidade por conteúdo, não por largura bruta da tela. */
+.cash-container { max-width: var(--largura-conteudo); margin-inline: auto; }
+.cash-dashboard, .cash-cadastro, .cash-configuracoes { min-width: 0; }
+.cash-dashboard h1, .cash-cadastro h1, .cash-configuracoes h1 { color: var(--texto); letter-spacing: -.025em; }
+.cash-dashboard :is(.text-slate-400,.text-slate-300), .cash-cadastro :is(.text-slate-400,.text-slate-300), .cash-configuracoes :is(.text-slate-400,.text-slate-300) { color: var(--texto-secundario); }
+.cash-resumo-principal { background: var(--superficie-elevada); }
+.cash-resumo-principal h2 { color: var(--foco); }
+.cash-resumo .cash-resumo-principal p.tabular-nums { color: var(--texto); }
+.cash-cabecalho-listagem > div { min-width: 0; }
+.cash-cabecalho-listagem p, .cash-formulario-intro { max-width: 65ch; }
+.cash-formulario-grade { gap: 16px; align-items: start; }
+.cash-campo-formulario { min-width: 0; display: grid; gap: 6px; }
+.cash-campo-formulario > label { font-size: .875rem; font-weight: 600; color: var(--texto); }
+.cash-campo-formulario > p { color: var(--texto-secundario); font-size: .75rem; line-height: 1.5; }
+.cash-dialogo :is(input:not([type="range"]):not([type="color"]):not([type="checkbox"]),select), .cash-planejamento-form input:not([type="range"]) { border: 1px solid var(--borda-controle); border-radius: var(--raio-controle); background: var(--fundo-aplicacao); color: var(--texto); min-width: 0; }
+.cash-dialogo .cash-formulario-grade .cash-formulario-acoes { margin-top: 4px; }
+.cash-dialogo-cabecalho { background: var(--superficie-elevada); }
+.cash-fixos-resumo, .cash-planejamento-resumo, .cash-carteira-resumo { align-items: stretch; }
+.cash-planejamento-corpo { max-width: 82rem; }
+.cash-configuracoes-grade { max-width: 86rem; }
+.cash-carteira-premium { max-width: 92rem; }
+.cash-listagem-fixos .cash-fixo-linha { align-items: center; padding-block: 14px; }
+.cash-filtros-barra { align-items: center; }
+.cash-dialogo select, .cash-filtro-controle:is(select) { appearance: auto; }
+@supports (appearance: base-select) {
+  .cash-dialogo select, .cash-filtro-controle:is(select), app-categoria-select select, app-pagamento-select select { appearance: base-select; }
+  .cash-dialogo select::picker(select), .cash-filtro-controle:is(select)::picker(select), app-categoria-select select::picker(select), app-pagamento-select select::picker(select) {
+    appearance: base-select; margin-block: 6px; padding: 5px; border: 1px solid var(--borda-controle); border-radius: 14px; background: var(--superficie-elevada); color: var(--texto); max-height: min(50dvh, 22rem);
+  }
+  .cash-dialogo select option, .cash-filtro-controle:is(select) option, app-categoria-select option, app-pagamento-select option { padding: 10px 12px; min-height: 44px; border-radius: 9px; }
+  .cash-dialogo select option:checked, .cash-filtro-controle:is(select) option:checked, app-categoria-select option:checked, app-pagamento-select option:checked { background: var(--fundo-selecao); color: var(--foco); }
+}
+@media (max-width: 639px) {
+  .cash-container { padding-inline: 12px; }
+  .cash-dashboard.space-y-6 > :not([hidden]) ~ :not([hidden]), .cash-cadastro.space-y-6 > :not([hidden]) ~ :not([hidden]), .cash-configuracoes.space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 14px; }
+  .cash-panel { padding: 14px; }
+  .cash-cabecalho-listagem { align-items: flex-start; }
+  .cash-formulario-grade { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .cash-dialogo-cabecalho { padding-block: 8px; }
+  .cash-dialogo input:not([type="range"]):not([type="color"]):not([type="checkbox"]), .cash-dialogo select { font-size: 16px; }
+}
+@media (min-width: 1100px) {
+  .cash-carteira-premium { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+}

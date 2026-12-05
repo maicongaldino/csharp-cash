@@ -30,3 +30,6 @@ Manter branch `feature/lote-amethyst-graphite` e PR #22. Ordem topológica suger
 ## Nova revisão aprovada de escopo visual
 
 Não encerrar o lote após CI antiga. A revisão solicitada pelo proprietário exige primeiro componentes compartilhados (CASH-0032/0041), calendário e overlays; depois listagens e vigência (0036/0037/0038), filtro compartilhado e gráficos fluidos do Dashboard (0035), refinamento de Planejamento/Configurações e estados vazios (0039/0040/0046), testes integrados (0047) e revisão visual (0042). Preservar IDs e funcionalidades anteriores; os novos requisitos estão no [contrato de interações adaptativas](../design-system/interacoes-adaptativas.md). Executar em lote na PR #22, sem branches por tela, sem publicar. Nenhuma tarefa se torna integrada por alteração documental.
+
+## Refinamento visual adicional aprovado em 2026-12-05
+Evolução Amethyst Midnight: [especificação e plano](../design-system/amethyst-midnight.md). Continua na PR #22. O último CI verde anterior é 2305fde; novos incrementos requerem validação. Não encerrar tarefas por existência de código.
