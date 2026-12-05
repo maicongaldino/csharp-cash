@@ -47,6 +47,10 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.elemento?.open) this.elemento.close();
-    if (this.acionador?.isConnected) this.acionador.focus();
+    if (this.acionador?.isConnected) {
+      this.acionador.focus();
+    } else {
+      document.querySelector<HTMLElement>('.cash-cabecalho-listagem button:not([disabled])')?.focus();
+    }
   }
 }

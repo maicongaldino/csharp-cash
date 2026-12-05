@@ -33,13 +33,13 @@ export class CategoriaSelectComponent implements ControlValueAccessor {
   @Input() tocado = false;
 
   categorias = [
-    { value: 'Alimentacao', label: '🍔 Alimentação' },
-    { value: 'Transporte', label: '🚗 Transporte' },
-    { value: 'Lazer', label: '🎉 Lazer' },
-    { value: 'Saude', label: '💊 Saúde' },
-    { value: 'Casa', label: '🏠 Casa' },
-    { value: 'Educacao', label: '🎓 Educação' },
-    { value: 'Streaming', label: '📺 Streaming' },
+    { value: 'Alimentacao', label: 'Alimentação' },
+    { value: 'Transporte', label: 'Transporte' },
+    { value: 'Lazer', label: 'Lazer' },
+    { value: 'Saude', label: 'Saúde' },
+    { value: 'Casa', label: 'Casa' },
+    { value: 'Educacao', label: 'Educação' },
+    { value: 'Streaming', label: 'Streaming' },
   ];
 
   alterarValor(v: string) {

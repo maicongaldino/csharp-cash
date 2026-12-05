@@ -736,3 +736,13 @@ body:has(.cash-dialogo[open]) { overflow: hidden; }
 .cash-grupo-grafico span { min-width: 0; overflow-wrap: anywhere; }
 .cash-grupo-grafico[aria-pressed="true"] { background: var(--fundo-selecao); color: var(--foco); }
 @media(min-width: 640px) { .cash-planejamento-form { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* Ações persistentes e ordenação dos registros. */
+.cash-dialogo .cash-dialogo-acoes, .cash-dialogo .cash-filtros-acoes { position: sticky; bottom: 0; z-index: 1; background: var(--superficie); border-top: 1px solid var(--borda-superficie); padding-block: 12px; }
+.cash-dialogo .cash-dialogo-corpo { scroll-padding-bottom: 80px; }
+.cash-ordenacao { display: flex; gap: 8px; align-items: center; font-size: .875rem; color: var(--texto-secundario); }
+.cash-ordenacao .cash-filtro-controle { width: auto; }
+.cash-transacoes-fluxo { grid-template-columns: minmax(0, 1fr); }
+.cash-dialogo input:not([type="color"]):not([type="range"]), .cash-dialogo select { min-height: 44px; }
+@media(min-width: 1200px) { .cash-transacoes-graficos { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 380px) { .cash-ordenacao { width: 100%; } .cash-ordenacao .cash-filtro-controle { flex: 1; } }

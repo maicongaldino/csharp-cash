@@ -73,7 +73,7 @@ export class DashboardPageComponent {
   abrirFiltros(): void { this.rascunho.set({ ...this.recorte() }); this.filtrosAbertos.set(true); }
   alterarRascunho(chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem', valor: string): void { this.rascunho.update(atual => ({ ...atual, [chave]: valor })); }
   aplicarFiltros(): void { this.recorte.set({ ...this.rascunho() }); this.filtrosAbertos.set(false); }
-  removerFiltro(chave: keyof ReturnType<typeof this.recorte>): void {
+  removerFiltro(chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem'): void {
     this.recorte.update(atual => ({ ...atual, [chave]: '' }));
   }
   readonly quantidadeFiltros = computed(() => Object.values(this.recorte()).filter(Boolean).length);
@@ -87,7 +87,7 @@ export class DashboardPageComponent {
   readonly gruposCategoria = computed(() => agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'categoria'));
   readonly gruposOrigem = computed(() => ['fixo', 'avulso'].map(origem => ({
     chave: origem,
-    total: somarValores(this.transacoesFiltradas().filter(t => origem === 'fixo' ? !!t.origemFixoId : !t.origemFixoId).map(t => t.valor)),
+    total: somarValores(filtrarTransacoes(this.transacoes.transacoes(), { ...this.filtroAnalise(), origem: null }).filter(t => origem === 'fixo' ? !!t.origemFixoId : !t.origemFixoId).map(t => t.valor)),
   })));
   selecionarGrupo(chave: 'categoria' | 'pagamento' | 'origem', valor: string): void {
     this.recorte.update(atual => ({ ...atual, [chave]: atual[chave] === valor ? '' : valor }));

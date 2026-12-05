@@ -6,12 +6,12 @@
   (blur)="marcarTocado()"
   class="w-full bg-slate-800 border border-slate-700 rounded-2xl px-4 py-2 text-sm text-white outline-none"
 >
-  <option value="DINHEIRO">💵 Dinheiro</option>
-  <option value="PIX">💠 PIX</option>
+  <option value="DINHEIRO">Dinheiro</option>
+  <option value="PIX">Pix</option>
   @if (cartoes?.length) {
-    <optgroup label="Cartões de Crédito">
+    <optgroup label="Cartões de crédito">
       @for (c of cartoes; track c.id) {
-        <option [value]="c.id">💳 {{ c.nome }}</option>
+        <option [value]="c.id">{{ c.nome }}</option>
       }
     </optgroup>
   }

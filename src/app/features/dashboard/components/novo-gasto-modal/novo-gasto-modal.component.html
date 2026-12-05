@@ -1,6 +1,6 @@
 @if (open) {
   <app-dialogo-adaptativo titulo="Novo gasto" [ocupado]="salvando" (fechar)="fechar()">
-    <div [formGroup]="form">
+    <form [formGroup]="form" (ngSubmit)="salvar()">
       <p class="mb-4 text-sm text-slate-400">Registre uma despesa no seu histórico financeiro.</p>
       <div class="space-y-3">
         <app-campo-formulario
@@ -60,7 +60,7 @@
           ></app-pagamento-select>
         </app-campo-formulario>
       </div>
-      <div class="mt-5 grid grid-cols-2 gap-3">
+      <div class="cash-formulario-acoes cash-dialogo-acoes">
         <app-botao
           [tamanho]="TamanhoBotaoEnum.Pequeno"
           [tipo]="TipoBotaoEnum.Secundario"
@@ -74,10 +74,10 @@
           [tipo]="TipoBotaoEnum.Primario"
           [carregando]="salvando"
           [cheio]="true"
-          (aoClicar)="salvar()"
+          tipoHtml="submit"
           >Salvar</app-botao
         >
       </div>
-    </div>
+    </form>
   </app-dialogo-adaptativo>
 }

@@ -255,18 +255,20 @@ try {
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Lista').click()");
     await esperar(primeiro, "document.querySelectorAll('app-transacoes-page .cash-lista-item').length === 1 && document.querySelector('app-transacoes-page .cash-lista-item').innerText.includes('Transporte exemplo')", 'Histórico da carteira contém registros indevidos');
     // O formulário recolhível não perde rascunho e aceita ativação pelo teclado.
-    await esperar(primeiro, "!!document.querySelector('#abrir-transacao')", 'Disclosure ausente');
-    await esperar(primeiro, "!!!document.querySelector('#formulario-transacao')", 'Formulário deveria iniciar recolhido');
+    await esperar(primeiro, "!!document.querySelector('#abrir-transacao')", 'Ação de cadastro ausente');
+    await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Formulário deveria iniciar recolhido');
     await primeiro('Page.bringToFront');
     await avaliar(primeiro, "document.querySelector('#abrir-transacao').focus()");
-    await esperar(primeiro, "document.activeElement === document.querySelector('#abrir-transacao')", 'Summary não recebeu foco');
+    await esperar(primeiro, "document.activeElement === document.querySelector('#abrir-transacao')", 'Ação de cadastro não recebeu foco');
     await primeiro('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await primeiro('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await esperar(primeiro, "!!document.querySelector('#formulario-transacao')", 'Teclado não abriu formulário');
     await avaliar(primeiro, "(() => { const campo = document.querySelector('#descricao-transacao'); campo.value = 'Rascunho de acessibilidade'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true })); })()");
-    await esperar(primeiro, "!!!document.querySelector('#formulario-transacao')", 'Formulário não recolheu');
+    await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Formulário não recolheu');
     await avaliar(primeiro, "document.querySelector('#abrir-transacao').click()");
     await esperar(primeiro, "!!document.querySelector('#formulario-transacao') && document.querySelector('#descricao-transacao').value === 'Rascunho de acessibilidade'", 'Rascunho perdido ao recolher');
+    await avaliar(primeiro, "document.querySelector('#formulario-transacao').closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
+    await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Modal não fechou antes de navegar');
     await navegar('Carteira');
     await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Controles dos cartões ausentes');
     await avaliar(primeiro, "document.querySelector('.cash-carteira-selecao button').click(); document.querySelector('.cash-carteira-selecao button').focus()");
