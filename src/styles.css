@@ -921,3 +921,14 @@ app-seletor-opcoes { display: block; min-width: 0; }
 .cash-modo-periodo button[aria-pressed="true"] { background: var(--fundo-selecao); color: var(--foco); font-weight: 650; }
 @media (prefers-reduced-motion: reduce) { .cash-modo-periodo button { transition: none; } }
 @media (max-width: 639px) { .cash-modo-periodo { width: 100%; } }
+
+/* Campo de arquivo: mantém input nativo e teclado, com apresentação local em português. */
+.cash-seletor-arquivo { display: grid; gap: 8px; min-width: 0; }
+.cash-arquivo-rotulo { font-size: .875rem; font-weight: 600; color: var(--texto); }
+.cash-arquivo-controle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding: 6px; border: 1px solid var(--borda-controle); border-radius: var(--raio-controle); background: var(--fundo-aplicacao); }
+.cash-arquivo-acao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px; border-radius: 9px; color: var(--foco); background: var(--fundo-selecao); font-size: .875rem; font-weight: 600; cursor: pointer; }
+.cash-arquivo-acao svg { flex: none; }
+.cash-arquivo-controle input:focus-visible + .cash-arquivo-acao { outline: 2px solid var(--foco); outline-offset: 2px; }
+.cash-arquivo-nome { flex: 1 1 9rem; min-width: 0; padding: 6px; color: var(--texto-secundario); font-size: .875rem; overflow-wrap: anywhere; }
+.cash-arquivo-controle[data-desabilitado="true"] { opacity: .6; }
+.cash-arquivo-controle[data-desabilitado="true"] .cash-arquivo-acao { cursor: not-allowed; }

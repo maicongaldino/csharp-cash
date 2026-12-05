@@ -43,3 +43,6 @@ Estilos usam tokens de ambos os temas e respeitam movimento reduzido. Testes e r
 CI 47527113096 (7f30a9e): etapas anteriores ao ESLint aprovadas; ESLint apontou tabindex no diálogo e duas formatações. Corrigidos neste incremento e protegida propagação de Escape ao diálogo externo; validação do novo HEAD pendente.
 
 CI 47527705091: ESLint detectou 15 correções de formatação e seletor de indicador incompatível com padrão do projeto. Formatação aplicada em 60c0324; indicador agora usa prefixo app como elemento e preserva semântica de article. Sem supressões. Nova validação pendente.
+
+## Seletor de arquivos
+`app-seletor-arquivo`: input nativo local com nome, rótulo acessível, estado desabilitado, remoção e seleção repetida do mesmo arquivo; apresentação em português nos dois temas. Consumidor mantém File, validações de conteúdo, limite e confirmação de substituição. ID do input preservado para os testes CDP. A vinculação via File System Access API permanece separada por semântica distinta. CI pendente.

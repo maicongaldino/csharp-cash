@@ -1,3 +1,4 @@
+import { SeletorArquivoComponent } from '../../../design-system/components/seletor-arquivo/seletor-arquivo.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
 import { TemaService } from '../../../core/services/tema.service';
 import { Component, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@angular/core';
@@ -18,6 +19,7 @@ interface BackupPreparado {
   selector: 'app-configuracoes-page',
   imports: [
     CabecalhoPaginaComponent,
+    SeletorArquivoComponent,
     BotaoComponent,
     DestinoBackupComponent,
     CopiasSegurancaComponent,
@@ -76,9 +78,8 @@ export class ConfiguracoesPageComponent implements OnDestroy {
     void this.backup.registrarDownloadSolicitado(arquivo.nome);
   }
 
-  selecionarRestauracao(evento: Event): void {
-    const campo = evento.target as HTMLInputElement;
-    this.arquivoRestauracao.set(campo.files?.[0] ?? null);
+  selecionarRestauracao(arquivo: File | null): void {
+    this.arquivoRestauracao.set(arquivo);
     this.confirmaRestauracao.set(false);
     this.erroRestauracao.set('');
     this.mensagemRestauracao.set('');
