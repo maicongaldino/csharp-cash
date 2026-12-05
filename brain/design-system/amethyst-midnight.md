@@ -20,3 +20,6 @@ Navegador sem suporte a picker personalizável; menu dentro de modal nativo; des
 
 ## Incremento de seletores
 Componente seletor-opcoes em top layer nativa para evitar recorte ou ficar atrás de modal; ancoragem desktop e sheet mobile. Categoria e pagamento preservam CVA e identificadores, inclusive opção histórica desconhecida. Seleção, cancelamento e retorno de foco têm casos no smoke. Ruling: usar diálogo nativo em vez de overlay CDK fora da top layer; custo é gestão de posição/foco no componente. Filtros nativos permanecem com melhoria progressiva até migração. Testes red/green não executados localmente (checkout e dependências indisponíveis); CI integral em lote.
+
+## Incremento de formulários e filtros
+Quinze seletores de filtros/ordenação migrados no commit 8049c1a. Cadastros reorganizados em grupos sem CSS de reordenação; descrição/nome em largura inteira, campos relacionados lado a lado quando há espaço, botões de largura equivalente e associação dos rótulos de filtros ao controle interno. Validação renderizada e testes ainda pendentes.

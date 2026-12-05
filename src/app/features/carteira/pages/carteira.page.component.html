@@ -25,18 +25,19 @@
       <div id="formulario-cartao">
       <p class="cash-formulario-intro">Informe um nome, o limite cadastrado e uma cor para identificar o cartão. Não precisamos do número do cartão.</p>
       <form [formGroup]="cartaoForm" class="cash-formulario-grade" (ngSubmit)="salvarCartao()">
-        <app-campo-formulario rotulo="Nome do cartão" [nomeControle]="'nome'" [idInput]="'nome-cartao'" [obrigatorio]="true">
+        <h3 class="cash-formulario-grupo">Identificação e limite</h3>
+<app-campo-formulario class="cash-campo-largo" rotulo="Nome do cartão" [nomeControle]="'nome'" [idInput]="'nome-cartao'" [obrigatorio]="true">
           <input id="nome-cartao" data-foco-inicial type="text" formControlName="nome" placeholder="Ex.: Nubank"
             class="w-full rounded-xl border border-slate-600 bg-slate-950 px-4 py-3 text-white" />
         </app-campo-formulario>
-        <app-campo-formulario rotulo="Limite cadastrado (R$)" dica="Informe o limite total, não o saldo disponível." [nomeControle]="'limite'" [idInput]="'limite-cartao'" [obrigatorio]="true">
+<app-campo-formulario rotulo="Limite cadastrado (R$)" dica="Informe o limite total, não o saldo disponível." [nomeControle]="'limite'" [idInput]="'limite-cartao'" [obrigatorio]="true">
           <app-input-moeda id="limite-cartao" formControlName="limite"></app-input-moeda>
         </app-campo-formulario>
-        <app-campo-formulario rotulo="Cor do cartão" [nomeControle]="'cor'" [idInput]="'cor-cartao'" [obrigatorio]="true">
+<app-campo-formulario rotulo="Cor do cartão" [nomeControle]="'cor'" [idInput]="'cor-cartao'" [obrigatorio]="true">
           <input id="cor-cartao" type="color" formControlName="cor"
             class="h-12 w-20 cursor-pointer rounded-lg border border-slate-600 bg-slate-950 p-1" />
         </app-campo-formulario>
-        <div class="cash-formulario-acoes">
+        <div class="cash-formulario-acoes cash-dialogo-acoes">
           <app-botao tipoHtml="submit" [carregando]="salvando()" [desabilitado]="removendo()">
             {{ editandoId() ? 'Salvar edição' : 'Salvar cartão' }}
           </app-botao>
@@ -111,8 +112,8 @@
         @if (filtrosAbertos()) {
   <app-dialogo-adaptativo titulo="Filtros da atividade" variante="filtros" (fechar)="filtrosAbertos.set(false)">
     <div class="cash-filtros-campos"><div class="space-y-1"><span>Competência</span><app-input-data modo="mes" [opcional]="true" placeholder="Todo o histórico" [formControl]="mesRascunho"></app-input-data></div><label>Descrição<input type="search" #busca class="cash-filtro-controle" [value]="rascunho().busca" (input)="alterarRascunho('busca', busca.value)" /></label>
-<div class="cash-filtro-campo"><label for="carteira-filtro-categoria">Categoria</label><app-seletor-opcoes id="carteira-filtro-categoria" rotulo="Categoria" [valor]="rascunho().categoria" [opcoes]="opcoesFiltroCategoria()" (alterado)="alterarRascunho('categoria', $event)" /></div>
-<div class="cash-filtro-campo"><label for="carteira-filtro-tipo">Tipo</label><app-seletor-opcoes id="carteira-filtro-tipo" rotulo="Tipo" [valor]="rascunho().tipo" [opcoes]="[{ valor: '', rotulo: 'Todos' }, { valor: 'despesa', rotulo: 'Despesas' }, { valor: 'receita', rotulo: 'Receitas' }]" (alterado)="alterarRascunho('tipo', $event)" /></div></div>
+<div class="cash-filtro-campo"><label for="carteira-filtro-categoria">Categoria</label><app-seletor-opcoes [id]="'carteira-filtro-categoria'" rotulo="Categoria" [valor]="rascunho().categoria" [opcoes]="opcoesFiltroCategoria()" (alterado)="alterarRascunho('categoria', $event)" /></div>
+<div class="cash-filtro-campo"><label for="carteira-filtro-tipo">Tipo</label><app-seletor-opcoes [id]="'carteira-filtro-tipo'" rotulo="Tipo" [valor]="rascunho().tipo" [opcoes]="[{ valor: '', rotulo: 'Todos' }, { valor: 'despesa', rotulo: 'Despesas' }, { valor: 'receita', rotulo: 'Receitas' }]" (alterado)="alterarRascunho('tipo', $event)" /></div></div>
     <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="limparRascunho()">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
   </app-dialogo-adaptativo>
 }

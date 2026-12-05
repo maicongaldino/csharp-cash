@@ -28,8 +28,8 @@
       <div id="formulario-fixo">
       <p class="cash-formulario-intro">Cadastre despesas que se repetem. O pagamento só entra no histórico quando você o registra.</p>
       <form (ngSubmit)="adicionarGastoFixo($event)" [formGroup]="fixoForm" class="cash-formulario-grade">
-        <app-campo-formulario
-          class="cash-campo-largo"
+        <h3 class="cash-formulario-grupo">Informações do gasto</h3>
+<app-campo-formulario class="cash-campo-largo"
           rotulo="Descrição"
           [nomeControle]="'descricao'"
           [obrigatorio]="true"
@@ -44,15 +44,28 @@
             class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-purple-500 outline-none transition shadow-inner"
           />
         </app-campo-formulario>
-        <app-campo-formulario
-          rotulo="Valor (R$)"
+<app-campo-formulario
+          rotulo="Valor mensal (R$)"
           [nomeControle]="'valor'"
           [obrigatorio]="true"
           [idInput]="'valFix'"
         >
           <app-input-moeda id="valFix" formControlName="valor"></app-input-moeda>
         </app-campo-formulario>
-        <app-campo-formulario
+<app-campo-formulario
+          rotulo="Categoria"
+          [nomeControle]="'categoria'"
+          [obrigatorio]="true"
+          [mensagensErro]="{ categoriaNaoExistente: 'Categoria nova — será criada ao salvar' }"
+        >
+          <app-categoria-select
+            formControlName="categoria"
+            [obrigatorio]="true"
+            [tocado]="fixoForm.get('categoria')?.touched ?? false"
+          ></app-categoria-select>
+        </app-campo-formulario>
+<h3 class="cash-formulario-grupo">Recorrência e pagamento</h3>
+<app-campo-formulario
           rotulo="Dia de vencimento"
           dica="Dia do mês, de 1 a 31."
           [nomeControle]="'diaVencimento'"
@@ -69,8 +82,7 @@
             class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-purple-500 outline-none transition shadow-inner"
           />
         </app-campo-formulario>
-        <app-campo-formulario
-          class="cash-campo-largo"
+<app-campo-formulario
           rotulo="Última competência (opcional)"
           dica="Sem término ou até o mês escolhido, inclusive. Depois do último vencimento a recorrência é encerrada."
           [nomeControle]="'vigenteAte'"
@@ -78,19 +90,7 @@
         >
           <app-input-data [modo]="'mes'" [opcional]="true" placeholder="Sem término" formControlName="vigenteAte"></app-input-data>
         </app-campo-formulario>
-        <app-campo-formulario
-          rotulo="Categoria"
-          [nomeControle]="'categoria'"
-          [obrigatorio]="true"
-          [mensagensErro]="{ categoriaNaoExistente: 'Categoria nova — será criada ao salvar' }"
-        >
-          <app-categoria-select
-            formControlName="categoria"
-            [obrigatorio]="true"
-            [tocado]="fixoForm.get('categoria')?.touched ?? false"
-          ></app-categoria-select>
-        </app-campo-formulario>
-        <app-campo-formulario
+<app-campo-formulario class="cash-campo-largo"
           rotulo="Forma de pagamento"
           [nomeControle]="'metodoPagamento'"
           [obrigatorio]="true"
@@ -144,10 +144,10 @@
       @if (filtrosAbertos()) {
   <app-dialogo-adaptativo titulo="Filtros de gastos fixos" variante="filtros" (fechar)="filtrosAbertos.set(false)">
     <div class="cash-filtros-campos"><label>Descrição<input type="search" #busca class="cash-filtro-controle" [value]="rascunho().busca" (input)="alterarRascunho('busca', busca.value)" /></label>
-<div class="cash-filtro-campo"><label for="fixos-filtro-situacao">Pagamento</label><app-seletor-opcoes id="fixos-filtro-situacao" rotulo="Pagamento" [valor]="rascunho().situacao" [opcoes]="[{ valor: '', rotulo: 'Todos' }, { valor: 'pago', rotulo: 'Registrado' }, { valor: 'pendente', rotulo: 'Pendente' }]" (alterado)="alterarRascunho('situacao', $event)" /></div>
-<div class="cash-filtro-campo"><label for="fixos-filtro-vigencia">Vigência</label><app-seletor-opcoes id="fixos-filtro-vigencia" rotulo="Vigência" [valor]="rascunho().vigencia" [opcoes]="[{ valor: '', rotulo: 'Competência selecionada' }, { valor: 'ativo', rotulo: 'Ativos' }, { valor: 'encerrado', rotulo: 'Encerrados' }]" (alterado)="alterarRascunho('vigencia', $event)" /></div>
-<div class="cash-filtro-campo"><label for="fixos-filtro-categoria">Categoria</label><app-seletor-opcoes id="fixos-filtro-categoria" rotulo="Categoria" [valor]="rascunho().categoria" [opcoes]="opcoesFiltroCategoria()" (alterado)="alterarRascunho('categoria', $event)" /></div>
-<div class="cash-filtro-campo"><label for="fixos-filtro-pagamento">Cartão ou pagamento</label><app-seletor-opcoes id="fixos-filtro-pagamento" rotulo="Cartão ou pagamento" [valor]="rascunho().pagamento" [opcoes]="opcoesFiltroPagamento()" (alterado)="alterarRascunho('pagamento', $event)" /></div></div>
+<div class="cash-filtro-campo"><label for="fixos-filtro-situacao">Pagamento</label><app-seletor-opcoes [id]="'fixos-filtro-situacao'" rotulo="Pagamento" [valor]="rascunho().situacao" [opcoes]="[{ valor: '', rotulo: 'Todos' }, { valor: 'pago', rotulo: 'Registrado' }, { valor: 'pendente', rotulo: 'Pendente' }]" (alterado)="alterarRascunho('situacao', $event)" /></div>
+<div class="cash-filtro-campo"><label for="fixos-filtro-vigencia">Vigência</label><app-seletor-opcoes [id]="'fixos-filtro-vigencia'" rotulo="Vigência" [valor]="rascunho().vigencia" [opcoes]="[{ valor: '', rotulo: 'Competência selecionada' }, { valor: 'ativo', rotulo: 'Ativos' }, { valor: 'encerrado', rotulo: 'Encerrados' }]" (alterado)="alterarRascunho('vigencia', $event)" /></div>
+<div class="cash-filtro-campo"><label for="fixos-filtro-categoria">Categoria</label><app-seletor-opcoes [id]="'fixos-filtro-categoria'" rotulo="Categoria" [valor]="rascunho().categoria" [opcoes]="opcoesFiltroCategoria()" (alterado)="alterarRascunho('categoria', $event)" /></div>
+<div class="cash-filtro-campo"><label for="fixos-filtro-pagamento">Cartão ou pagamento</label><app-seletor-opcoes [id]="'fixos-filtro-pagamento'" rotulo="Cartão ou pagamento" [valor]="rascunho().pagamento" [opcoes]="opcoesFiltroPagamento()" (alterado)="alterarRascunho('pagamento', $event)" /></div></div>
     <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="limparRascunho()">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
   </app-dialogo-adaptativo>
 }

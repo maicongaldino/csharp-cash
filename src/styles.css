@@ -821,3 +821,20 @@ app-seletor-opcoes { display: block; min-width: 0; }
   .cash-seletor-gatilho, .cash-seletor-busca { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .cash-seletor-painel[open] { animation: none; } }
+
+/* Grupos de cadastro: ordem visual e de foco idênticas. */
+.cash-filtro-campo { display: grid; gap: 6px; min-width: 0; }
+.cash-filtro-campo > label { color: var(--texto); font-size: .875rem; font-weight: 550; }
+.cash-filtro-campo.cash-ordenacao { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cash-ordenacao app-seletor-opcoes { flex: 1; min-width: min(10rem, 100%); }
+.cash-formulario-grupo { grid-column: 1 / -1; color: var(--foco); font-size: .875rem; font-weight: 650; padding-top: 12px; border-top: 1px solid var(--borda-superficie); margin: 0; }
+.cash-formulario-grupo:first-child { border-top: 0; padding-top: 0; }
+.cash-campo-largo { grid-column: 1 / -1; }
+.cash-dialogo:not(.cash-dialogo-lateral) { width: min(42rem, calc(100% - 32px)); }
+.cash-formulario-acoes.cash-dialogo-acoes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+.cash-formulario-acoes.cash-dialogo-acoes app-botao { min-width: 0; }
+.cash-formulario-acoes.cash-dialogo-acoes app-botao button { width: 100%; min-height: 44px; }
+.cash-dialogo .cash-formulario-grade .cash-campo-formulario input:not([type="color"]) { min-height: 44px; padding-block: 10px; }
+.cash-dialogo .cash-campo-formulario input[type="color"] { border-radius: var(--raio-controle); background: var(--fundo-aplicacao); }
+@media (max-width: 767px) { .cash-dialogo:not(.cash-dialogo-lateral) { width: 100%; } }
+@media (max-width: 379px) { .cash-formulario-acoes.cash-dialogo-acoes { grid-template-columns: minmax(0, 1fr); } }

@@ -16,7 +16,8 @@
       [formGroup]="transacaoForm"
       class="cash-formulario-grade"
     >
-      <app-campo-formulario class="cash-campo-largo" rotulo="Descrição" [nomeControle]="'descricao'" idInput="descricao-transacao" [obrigatorio]="true">
+      <h3 class="cash-formulario-grupo">Informações da movimentação</h3>
+<app-campo-formulario class="cash-campo-largo" rotulo="Descrição" [nomeControle]="'descricao'" idInput="descricao-transacao" [obrigatorio]="true">
         <input
           id="descricao-transacao"
           data-foco-inicial
@@ -26,13 +27,14 @@
           class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none transition shadow-inner"
         />
       </app-campo-formulario>
-      <app-campo-formulario rotulo="Valor (R$)" idInput="valor-transacao" [nomeControle]="'valor'" [obrigatorio]="true">
+<app-campo-formulario rotulo="Valor (R$)" idInput="valor-transacao" [nomeControle]="'valor'" [obrigatorio]="true">
         <app-input-moeda id="valor-transacao" formControlName="valor"></app-input-moeda>
       </app-campo-formulario>
-      <app-campo-formulario class="cash-campo-data" rotulo="Data" [nomeControle]="'data'" [obrigatorio]="true">
+<app-campo-formulario rotulo="Data" [nomeControle]="'data'" [obrigatorio]="true">
         <app-input-data formControlName="data"></app-input-data>
       </app-campo-formulario>
-      <app-campo-formulario
+<h3 class="cash-formulario-grupo">Classificação e pagamento</h3>
+<app-campo-formulario
         rotulo="Categoria"
         [nomeControle]="'categoria'"
         [obrigatorio]="true"
@@ -44,8 +46,8 @@
           [tocado]="transacaoForm.get('categoria')?.touched ?? false"
         ></app-categoria-select>
       </app-campo-formulario>
-      <app-campo-formulario
-        rotulo="Pagamento"
+<app-campo-formulario
+        rotulo="Forma de pagamento"
         [nomeControle]="'metodoPagamento'"
         [obrigatorio]="true"
       >
@@ -116,7 +118,7 @@
         </div>
       </div>
       <div class="cash-filtros-barra">
-        <div class="cash-filtro-campo cash-ordenacao"><label for="transacoes-filtro-ordenacao">Ordenar</label><app-seletor-opcoes id="transacoes-filtro-ordenacao" rotulo="Ordenar" [valor]="ordenacao()" [opcoes]="[{ valor: 'recentes', rotulo: 'Mais recentes' }, { valor: 'antigos', rotulo: 'Mais antigas' }, { valor: 'maior', rotulo: 'Maior valor' }, { valor: 'menor', rotulo: 'Menor valor' }]" (alterado)="ordenacao.set($event === 'antigos' ? 'antigos' : $event === 'maior' ? 'maior' : $event === 'menor' ? 'menor' : 'recentes')" /></div>
+        <div class="cash-filtro-campo cash-ordenacao"><label for="transacoes-filtro-ordenacao">Ordenar</label><app-seletor-opcoes [id]="'transacoes-filtro-ordenacao'" rotulo="Ordenar" [valor]="ordenacao()" [opcoes]="[{ valor: 'recentes', rotulo: 'Mais recentes' }, { valor: 'antigos', rotulo: 'Mais antigas' }, { valor: 'maior', rotulo: 'Maior valor' }, { valor: 'menor', rotulo: 'Menor valor' }]" (alterado)="ordenacao.set($event === 'antigos' ? 'antigos' : $event === 'maior' ? 'maior' : $event === 'menor' ? 'menor' : 'recentes')" /></div>
         <button type="button" class="cash-acao-secundaria" (click)="abrirFiltros()">Filtros ({{ quantidadeFiltros() }})</button>
         @if (filtroCategoria(); as categoria) { <button type="button" class="cash-filtro-chip" (click)="filtroCategoria.set(null)">{{ categoria }} · Remover</button> }
         @if (filtroPagamento(); as pagamento) { <button type="button" class="cash-filtro-chip" (click)="filtroPagamento.set(null)">{{ getNomeMetodo(pagamento) }} · Remover</button> }
@@ -130,10 +132,10 @@
           <span>Buscar descrição</span>
           <input #buscaInput type="search" class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="rascunho().busca" (input)="alterarRascunho('busca', buscaInput.value)" placeholder="Ex.: mercado">
         </label>
-        <div class="cash-filtro-campo"><label for="transacoes-filtro-categoria">Categoria</label><app-seletor-opcoes id="transacoes-filtro-categoria" rotulo="Categoria" [valor]="rascunho().categoria" [opcoes]="opcoesFiltroCategoria()" (alterado)="alterarRascunho('categoria', $event)" /></div>
-        <div class="cash-filtro-campo"><label for="transacoes-filtro-pagamento">Pagamento</label><app-seletor-opcoes id="transacoes-filtro-pagamento" rotulo="Pagamento" [valor]="rascunho().pagamento" [opcoes]="opcoesFiltroPagamento()" (alterado)="alterarRascunho('pagamento', $event)" /></div>
-        <div class="cash-filtro-campo"><label for="transacoes-filtro-tipo">Tipo</label><app-seletor-opcoes id="transacoes-filtro-tipo" rotulo="Tipo" [valor]="rascunho().tipo" [opcoes]="[{ valor: '', rotulo: 'Todos' }, { valor: 'despesa', rotulo: 'Despesas' }, { valor: 'receita', rotulo: 'Receitas' }]" (alterado)="alterarRascunho('tipo', $event)" /></div>
-        <div class="cash-filtro-campo"><label for="transacoes-filtro-origem">Origem</label><app-seletor-opcoes id="transacoes-filtro-origem" rotulo="Origem" [valor]="rascunho().origem" [opcoes]="[{ valor: '', rotulo: 'Todas' }, { valor: 'fixo', rotulo: 'Gasto fixo' }, { valor: 'avulso', rotulo: 'Avulsa' }]" (alterado)="alterarRascunho('origem', $event)" /></div>
+        <div class="cash-filtro-campo"><label for="transacoes-filtro-categoria">Categoria</label><app-seletor-opcoes [id]="'transacoes-filtro-categoria'" rotulo="Categoria" [valor]="rascunho().categoria" [opcoes]="opcoesFiltroCategoria()" (alterado)="alterarRascunho('categoria', $event)" /></div>
+        <div class="cash-filtro-campo"><label for="transacoes-filtro-pagamento">Pagamento</label><app-seletor-opcoes [id]="'transacoes-filtro-pagamento'" rotulo="Pagamento" [valor]="rascunho().pagamento" [opcoes]="opcoesFiltroPagamento()" (alterado)="alterarRascunho('pagamento', $event)" /></div>
+        <div class="cash-filtro-campo"><label for="transacoes-filtro-tipo">Tipo</label><app-seletor-opcoes [id]="'transacoes-filtro-tipo'" rotulo="Tipo" [valor]="rascunho().tipo" [opcoes]="[{ valor: '', rotulo: 'Todos' }, { valor: 'despesa', rotulo: 'Despesas' }, { valor: 'receita', rotulo: 'Receitas' }]" (alterado)="alterarRascunho('tipo', $event)" /></div>
+        <div class="cash-filtro-campo"><label for="transacoes-filtro-origem">Origem</label><app-seletor-opcoes [id]="'transacoes-filtro-origem'" rotulo="Origem" [valor]="rascunho().origem" [opcoes]="[{ valor: '', rotulo: 'Todas' }, { valor: 'fixo', rotulo: 'Gasto fixo' }, { valor: 'avulso', rotulo: 'Avulsa' }]" (alterado)="alterarRascunho('origem', $event)" /></div>
       </div>
 
           <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="rascunho.set({ busca: '', categoria: '', pagamento: '', tipo: '', origem: '' })">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
