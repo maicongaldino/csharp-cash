@@ -1,3 +1,4 @@
+import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -34,6 +35,7 @@ import { gerarCsvTransacoes } from '../utils/exportacao-csv.util';
   selector: 'app-transacoes-page',
   imports: [
     DialogoAdaptativoComponent,
+    SeletorOpcoesComponent,
     CommonModule,
     ReactiveFormsModule,
     CampoFormularioComponent,
@@ -168,6 +170,16 @@ export class TransacoesPageComponent {
     });
     this.filtrosAbertos.set(true);
   }
+  readonly opcoesFiltroPagamento = computed(() => [
+    { valor: '', rotulo: 'Todos' },
+    ...this.pagamentosFiltro().map((valor) => ({ valor, rotulo: this.getNomeMetodo(valor) })),
+  ]);
+
+  readonly opcoesFiltroCategoria = computed(() => [
+    { valor: '', rotulo: 'Todas' },
+    ...this.categoriasFiltro().map((valor) => ({ valor, rotulo: valor })),
+  ]);
+
   alterarRascunho(
     chave: 'busca' | 'categoria' | 'pagamento' | 'tipo' | 'origem',
     valor: string,

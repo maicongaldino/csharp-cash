@@ -1,3 +1,4 @@
+import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import { filtrarTransacoes } from '../../../shared/utils/analise-transacoes.util';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
@@ -24,6 +25,7 @@ import { criarFormularioCartao } from '../forms/carteira.form';
   selector: 'app-carteira-page',
   imports: [
     DialogoAdaptativoComponent,
+    SeletorOpcoesComponent,
     InputDataComponent,
     CommonModule,
     RouterModule,
@@ -73,6 +75,11 @@ export class CarteiraPageComponent {
     this.filtro.set({ ...this.rascunho(), mes: this.mesRascunho.value ?? '' });
     this.filtrosAbertos.set(false);
   }
+  readonly opcoesFiltroCategoria = computed(() => [
+    { valor: '', rotulo: 'Todos' },
+    ...this.categoriasFiltro().map((valor) => ({ valor, rotulo: valor })),
+  ]);
+
   alterarRascunho(chave: 'categoria' | 'tipo' | 'busca', valor: string): void {
     this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
   }

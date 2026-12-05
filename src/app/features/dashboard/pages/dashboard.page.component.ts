@@ -1,3 +1,4 @@
+import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 
@@ -39,6 +40,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
   selector: 'app-dashboard-page',
   imports: [
     DialogoAdaptativoComponent,
+    SeletorOpcoesComponent,
     CurrencyPipe,
     DatePipe,
     DecimalPipe,
@@ -76,6 +78,16 @@ export class DashboardPageComponent {
     this.rascunho.set({ ...this.recorte() });
     this.filtrosAbertos.set(true);
   }
+  readonly opcoesFiltroPagamento = computed(() => [
+    { valor: '', rotulo: 'Todos' },
+    ...this.pagamentosFiltro().map((valor) => ({ valor, rotulo: this.nomePagamento(valor) })),
+  ]);
+
+  readonly opcoesFiltroCategoria = computed(() => [
+    { valor: '', rotulo: 'Todas' },
+    ...this.categoriasDisponiveis().map((valor) => ({ valor, rotulo: valor })),
+  ]);
+
   alterarRascunho(
     chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem',
     valor: string,

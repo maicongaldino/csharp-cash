@@ -1,3 +1,4 @@
+import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import {
   recorrenciaEncerrada,
   vigenteNaCompetencia,
@@ -36,6 +37,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
   imports: [
     CommonModule,
     DialogoAdaptativoComponent,
+    SeletorOpcoesComponent,
     ReactiveFormsModule,
     CampoFormularioComponent,
     InputMoedaComponent,
@@ -92,6 +94,16 @@ export class FixosPageComponent {
     this.filtro.set({ ...this.rascunho() });
     this.filtrosAbertos.set(false);
   }
+  readonly opcoesFiltroCategoria = computed(() => [
+    { valor: '', rotulo: 'Todos' },
+    ...this.categoriasFiltro().map((valor) => ({ valor, rotulo: valor })),
+  ]);
+
+  readonly opcoesFiltroPagamento = computed(() => [
+    { valor: '', rotulo: 'Todos' },
+    ...this.pagamentosFiltro().map((valor) => ({ valor, rotulo: this.getNomeMetodo(valor) })),
+  ]);
+
   alterarRascunho(
     chave: 'busca' | 'situacao' | 'categoria' | 'pagamento' | 'vigencia',
     valor: string,
