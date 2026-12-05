@@ -105,9 +105,18 @@
       <section class="cash-panel min-w-0 space-y-4" aria-labelledby="cartao-atividade">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="cartao-atividade" class="text-lg font-semibold">Atividade do cartão</h3>
-          <span class="text-sm text-[var(--texto-secundario)]">{{ transacoesVinculadas().length }} registro(s)</span>
+          <span class="text-sm text-[var(--texto-secundario)]">{{ transacoesVinculadas().length }} registro(s)</span><button type="button" class="cash-acao-secundaria" (click)="abrirFiltros()">Filtros ({{ quantidadeFiltros() }})</button>
         </div>
         <p class="text-sm text-[var(--texto-secundario)]">Movimentações registradas no C#ASH. Não é uma fatura bancária.</p>
+        @if (filtrosAbertos()) {
+  <app-dialogo-adaptativo titulo="Filtros da atividade" variante="filtros" (fechar)="filtrosAbertos.set(false)">
+    <div class="cash-filtros-campos"><label>Competência<app-input-data modo="mes" [opcional]="true" placeholder="Todo o histórico" [formControl]="mesRascunho"></app-input-data></label><label>Descrição<input type="search" #busca class="cash-filtro-controle" [value]="rascunho().busca" (input)="alterarRascunho('busca', busca.value)" /></label>
+<label>Categoria<select #categoria class="cash-filtro-controle" [value]="rascunho().categoria" (change)="alterarRascunho('categoria', categoria.value)"><option value="">Todos</option>@for (item of categoriasFiltro(); track item) { <option [value]="item">{{ item }}</option> }</select></label>
+<label>Tipo<select #tipo class="cash-filtro-controle" [value]="rascunho().tipo" (change)="alterarRascunho('tipo', tipo.value)"><option value="">Todos</option><option value="despesa">Despesas</option><option value="receita">Receitas</option></select></label></div>
+    <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="limparRascunho()">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
+  </app-dialogo-adaptativo>
+}
+        @if (quantidadeFiltros()) { <button type="button" class="cash-filtro-chip" (click)="limparFiltros()">Limpar filtros aplicados</button> }
         @if (recentes().length) {
           <ul class="divide-y divide-slate-700">
             @for (t of recentes(); track t.id) {
@@ -120,11 +129,11 @@
               </li>
             }
           </ul>
-          <a routerLink="/transacoes" [queryParams]="{ periodo: 'historico', pagamento: cartao.id }" class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foco)]">Ver todas as transações</a>
+          <a routerLink="/transacoes" [queryParams]="parametrosHistorico()" class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foco)]">Ver todas as transações</a>
         } @else {
           <div class="cash-estado-vazio">
             <p class="font-semibold">Nenhuma movimentação vinculada</p>
-            <p class="text-sm">Selecione este cartão como pagamento ao registrar um gasto.</p>
+            <p class="text-sm">{{ quantidadeFiltros() ? 'Nenhum registro corresponde aos filtros selecionados.' : 'Selecione este cartão como pagamento ao registrar um gasto.' }}</p>
             <a routerLink="/transacoes" class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foco)]">Ir para transações</a>
           </div>
         }

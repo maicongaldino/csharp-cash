@@ -715,3 +715,8 @@ body:has(.cash-dialogo[open]) { overflow: hidden; }
 .cash-dashboard .cash-trilho-graficos { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 100%); grid-template-rows: 1fr; gap: 16px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: 10px; }
 .cash-dashboard .cash-trilho-graficos > * { min-width: 0; scroll-snap-align: start; grid-column: auto; grid-row: auto; }
 @media (min-width: 1200px) { .cash-dashboard .cash-trilho-graficos { grid-auto-columns: calc((100% - 16px) / 2); } }
+
+.cash-fixo-linha { gap: 12px; }
+.cash-fixo-estado, .cash-fixo-vencido { display: inline-block; margin-top: 4px; margin-inline-end: 6px; font-size: .75rem; font-weight: 600; }
+.cash-fixo-estado { color: var(--texto-secundario); }
+.cash-fixo-vencido { color: var(--cor-atencao); }

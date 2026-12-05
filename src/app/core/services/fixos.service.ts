@@ -1,3 +1,4 @@
+import { vigenteNaCompetencia } from '../../shared/utils/vigencia-fixo.util';
 import { Injectable, signal } from '@angular/core';
 import { GastoFixo } from '../../shared/models/gasto-fixo.model';
 import { Transacao } from '../../shared/models/transacao.model';
@@ -41,7 +42,7 @@ export class FixosService {
   totalNoMes(anoMes: string): number {
     return somarValores(
       this._fixos()
-        .filter((f) => this.isAtivoNoMes(f, anoMes))
+        .filter((f) => vigenteNaCompetencia(f, anoMes))
         .map((f) => f.valor),
     );
   }
@@ -53,7 +54,7 @@ export class FixosService {
     }
     const resultado: GastoFixoStatus[] = [];
     for (const fixo of this._fixos()) {
-      if (this.isAtivoNoMes(fixo, anoMes)) {
+      if (vigenteNaCompetencia(fixo, anoMes)) {
         resultado.push({ ...fixo, pagoEsteMes: pagosPorId.has(fixo.id) });
       }
     }
@@ -62,11 +63,6 @@ export class FixosService {
 
   set(lista: GastoFixo[]) {
     this._fixos.set(lista);
-  }
-
-  private isAtivoNoMes(f: GastoFixo, anoMes: string): boolean {
-    if (!f.vigenteAte) return true;
-    return anoMes <= f.vigenteAte;
   }
 
   atualizar(id: string, parcial: Partial<Omit<GastoFixo, 'id'>>): Promise<void> {

@@ -1,3 +1,5 @@
+import { filtrarTransacoes } from '../../../shared/utils/analise-transacoes.util';
+import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
@@ -22,6 +24,7 @@ import { criarFormularioCartao } from '../forms/carteira.form';
   selector: 'app-carteira-page',
   imports: [
     DialogoAdaptativoComponent,
+    InputDataComponent,
     CommonModule,
     RouterModule,
     ReactiveFormsModule,
@@ -46,6 +49,19 @@ export class CarteiraPageComponent {
   readonly editandoId = signal<string | null>(null);
 
   readonly cartaoId = signal<string | null>(null);
+  readonly filtrosAbertos = signal(false);
+  readonly filtro = signal({ mes: '', categoria: '', tipo: '', busca: '' });
+  readonly rascunho = signal({ mes: '', categoria: '', tipo: '', busca: '' });
+  readonly mesRascunho = this.fb.control<string | null>(null);
+  readonly categoriasFiltro = computed(() => [...new Set(this.transacoes.transacoes().filter(t => t.metodoPagamento === this.cartaoSelecionado()?.id).map(t => t.categoria))].sort());
+  readonly quantidadeFiltros = computed(() => Object.values(this.filtro()).filter(Boolean).length);
+  abrirFiltros(): void { this.rascunho.set({ ...this.filtro() }); this.mesRascunho.setValue(this.filtro().mes || null); this.filtrosAbertos.set(true); }
+  aplicarFiltros(): void { this.filtro.set({ ...this.rascunho(), mes: this.mesRascunho.value ?? '' }); this.filtrosAbertos.set(false); }
+  alterarRascunho(chave: 'categoria' | 'tipo' | 'busca', valor: string): void { this.rascunho.update(atual => ({ ...atual, [chave]: valor })); }
+  limparRascunho(): void { this.rascunho.set({ mes: '', categoria: '', tipo: '', busca: '' }); this.mesRascunho.setValue(null); }
+  limparFiltros(): void { this.filtro.set({ mes: '', categoria: '', tipo: '', busca: '' }); }
+  readonly parametrosHistorico = computed(() => ({ periodo: this.filtro().mes || 'historico', pagamento: this.cartaoSelecionado()?.id, categoria: this.filtro().categoria, tipo: this.filtro().tipo, busca: this.filtro().busca }));
+
   readonly cartaoSelecionado = computed(() =>
     resolverCartaoSelecionado(this.carteira.cartoes(), this.cartaoId()),
   );
@@ -54,7 +70,8 @@ export class CarteiraPageComponent {
   );
   readonly transacoesVinculadas = computed(() => {
     const id = this.cartaoSelecionado()?.id;
-    return id ? this.transacoes.transacoes().filter((t) => t.metodoPagamento === id) : [];
+    const filtro = this.filtro();
+    return id ? filtrarTransacoes(this.transacoes.transacoes(), { mes: filtro.mes || null, pagamento: id, categoria: filtro.categoria || null, busca: filtro.busca, tipo: filtro.tipo === 'despesa' || filtro.tipo === 'receita' ? filtro.tipo : null }) : [];
   });
   readonly recentes = computed(() => obterTransacoesRecentes(this.transacoesVinculadas()));
   private inicioToque: { x: number; y: number } | null = null;
