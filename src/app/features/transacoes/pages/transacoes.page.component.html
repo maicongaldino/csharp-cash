@@ -24,7 +24,7 @@
         />
       </app-campo-formulario>
 <app-campo-formulario rotulo="Valor (R$)" idInput="valor-transacao" [nomeControle]="'valor'" [obrigatorio]="true">
-        <app-input-moeda id="valor-transacao" formControlName="valor"></app-input-moeda>
+        <app-input-moeda [id]="'valor-transacao'" formControlName="valor"></app-input-moeda>
       </app-campo-formulario>
 <app-campo-formulario rotulo="Data" [nomeControle]="'data'" [obrigatorio]="true">
         <app-input-data formControlName="data"></app-input-data>

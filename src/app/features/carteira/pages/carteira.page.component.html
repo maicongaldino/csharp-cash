@@ -20,7 +20,7 @@
             class="w-full rounded-xl border border-slate-600 bg-slate-950 px-4 py-3 text-white" />
         </app-campo-formulario>
 <app-campo-formulario rotulo="Limite cadastrado (R$)" dica="Informe o limite total, não o saldo disponível." [nomeControle]="'limite'" [idInput]="'limite-cartao'" [obrigatorio]="true">
-          <app-input-moeda id="limite-cartao" formControlName="limite"></app-input-moeda>
+          <app-input-moeda [id]="'limite-cartao'" formControlName="limite"></app-input-moeda>
         </app-campo-formulario>
 <app-campo-formulario rotulo="Cor do cartão" [nomeControle]="'cor'" [idInput]="'cor-cartao'" [obrigatorio]="true">
           <input id="cor-cartao" type="color" formControlName="cor"

@@ -325,6 +325,10 @@ try {
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
   const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
+  const arvorePlanejamento = await primeiro('Accessibility.getFullAXTree');
+  for (const rotulo of ['Renda mensal', 'Total já guardado', 'Objetivo financeiro']) {
+    assert.ok(arvorePlanejamento.nodes.some((no) => !no.ignored && no.role.value === 'textbox' && no.name?.value === rotulo), 'Campo monetário sem nome acessível: ' + rotulo);
+  }
   const manifestoPwa = await avaliar(primeiro, "(async () => { const link = document.querySelector('link[rel=manifest]'); const resposta = await fetch(link.href); if (!resposta.ok) throw new Error('Manifesto indisponível'); const manifesto = await resposta.json(); return { nome: manifesto.short_name, idioma: manifesto.lang, modo: manifesto.display, inicio: new URL(manifesto.start_url, link.href).pathname, escopo: new URL(manifesto.scope, link.href).pathname, icones: await Promise.all(manifesto.icons.map(async i => { const r = await fetch(new URL(i.src, link.href)); return { status: r.status, tipo: r.headers.get('content-type'), tamanho: (await r.arrayBuffer()).byteLength }; })) }; })()");
   assert.equal(manifestoPwa.nome, 'C#ASH');
   assert.equal(manifestoPwa.idioma, 'pt-BR');

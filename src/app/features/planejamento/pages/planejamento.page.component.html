@@ -28,7 +28,7 @@
           >Renda mensal</label
         >
         <div class="relative group">
-          <app-input-moeda id="rendaMensal" formControlName="rendaMensal"></app-input-moeda>
+          <app-input-moeda [id]="'rendaMensal'" formControlName="rendaMensal"></app-input-moeda>
           <p class="cash-campo-dica">Inclua salário e outras rendas mensais previstas.</p>
         </div>
       </div>
@@ -66,7 +66,7 @@
         >
         <div class="relative group">
           <app-input-moeda
-            id="dinheiroGuardadoAtual"
+            [id]="'dinheiroGuardadoAtual'"
             formControlName="dinheiroGuardadoAtual"
           ></app-input-moeda>
         </div>
@@ -79,7 +79,7 @@
         >
         <div class="relative group">
           <app-input-moeda
-            id="objetivoFinanceiro"
+            [id]="'objetivoFinanceiro'"
             formControlName="objetivoFinanceiro"
           ></app-input-moeda>
           <p class="cash-campo-dica">Informe o valor total que deseja alcançar.</p>
