@@ -260,7 +260,7 @@ try {
     await primeiro('Page.bringToFront');
     await avaliar(primeiro, "document.querySelector('#abrir-transacao').focus()");
     await esperar(primeiro, "document.activeElement === document.querySelector('#abrir-transacao')", 'Ação de cadastro não recebeu foco');
-    await primeiro('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await primeiro('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
     await primeiro('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await esperar(primeiro, "!!document.querySelector('#formulario-transacao')", 'Teclado não abriu formulário');
     await avaliar(primeiro, "(() => { const campo = document.querySelector('#descricao-transacao'); campo.value = 'Rascunho de acessibilidade'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true })); })()");
@@ -355,7 +355,7 @@ try {
   // pelo Repository, sem limpar os campos nem inserir uma transação.
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === 'Transações').click()");
   await esperar(segundo, "location.pathname === " + JSON.stringify(base + 'transacoes'), 'Menu não navegou para Transações offline');
-  await esperar(segundo, "!!document.querySelector('app-transacoes-page form input[placeholder]')", 'Transações não abriu offline');
+  await esperar(segundo, "!!document.querySelector('#abrir-transacao')", 'Transações não abriu offline');
   await esperar(segundo, "!!document.querySelector('#abrir-transacao')", 'Formulário de transação indisponível após navegação');
   await avaliar(segundo, "(() => { if (!document.querySelector('#formulario-transacao')) document.querySelector('#abrir-transacao').click(); })()");
   await esperar(segundo, "!!document.querySelector('#formulario-transacao')", 'Formulário de transação não abriu');
