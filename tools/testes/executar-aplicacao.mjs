@@ -385,7 +385,11 @@ try {
   await avaliar(segundo, preencher('1234'));
   await avaliar(segundo, enviar);
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Nova tentativa não gravou');
-  await esperar(segundo, "document.querySelector('app-transacoes-page input[placeholder]').value === ''", 'Formulário não limpou após confirmação');
+  await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Modal não fechou após confirmação');
+  await avaliar(segundo, "document.querySelector('#abrir-transacao').click()");
+  await esperar(segundo, "document.querySelector('#descricao-transacao')?.value === ''", 'Formulário não limpou após confirmação');
+  await avaliar(segundo, "document.querySelector('#formulario-transacao').closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
+  await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Modal não fechou antes do reload');
   await recarregar(segundo);
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Transação perdida após reload');
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Valor persistido divergente');
