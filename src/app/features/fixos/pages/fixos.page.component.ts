@@ -1,3 +1,6 @@
+import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
+import { IndicadorResumoComponent } from '../../../design-system/components/indicador-resumo/indicador-resumo.component';
+import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
 import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import {
   recorrenciaEncerrada,
@@ -34,7 +37,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
 
 @Component({
   selector: 'app-fixos-page',
-  imports: [
+  imports: [CabecalhoPaginaComponent, IndicadorResumoComponent, AcoesFiltrosComponent,
     CommonModule,
     DialogoAdaptativoComponent,
     SeletorOpcoesComponent,

@@ -1,23 +1,12 @@
 <section class="cash-cadastro space-y-6">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Carteira</h1>
-      <p class="mt-1 text-sm text-slate-400">Gerencie seus cartões e limites cadastrados.</p>
-    </div>
+  <app-cabecalho-pagina titulo="Carteira" descricao="Gerencie seus cartões e limites cadastrados.">
     <app-botao [desabilitado]="salvando() || removendo()" (aoClicar)="abrirNovoCartao()">
       Adicionar cartão
     </app-botao>
-  </div>
+  </app-cabecalho-pagina>
   <div class="cash-carteira-resumo grid grid-cols-1 gap-3 sm:grid-cols-2">
-    <article class="cash-panel">
-      <h2 class="text-sm text-slate-400">Cartões cadastrados</h2>
-      <p class="mt-2 text-2xl font-semibold tabular-nums">{{ cartoes().length }}</p>
-    </article>
-    <article class="cash-panel">
-      <h2 class="text-sm text-slate-400">Soma dos limites cadastrados</h2>
-      <p class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ limiteTotal() | currency: 'BRL' }}</p>
-      <p class="mt-2 text-xs text-slate-400">Não representa crédito disponível ou saldo da fatura.</p>
-    </article>
+    <article app-indicador-resumo rotulo="Cartões cadastrados" [valor]="cartoes().length"></article>
+    <article app-indicador-resumo rotulo="Soma dos limites cadastrados" [valor]="limiteTotal() | currency: 'BRL'" dica="Não representa crédito disponível ou saldo da fatura."></article>
   </div>
 
   @if (mostrarFormCartao()) {
@@ -114,7 +103,7 @@
     <div class="cash-filtros-campos"><div class="space-y-1"><span>Competência</span><app-input-data modo="mes" [opcional]="true" placeholder="Todo o histórico" [formControl]="mesRascunho"></app-input-data></div><label>Descrição<input type="search" #busca class="cash-filtro-controle" [value]="rascunho().busca" (input)="alterarRascunho('busca', busca.value)" /></label>
 <div class="cash-filtro-campo"><label for="carteira-filtro-categoria">Categoria</label><app-seletor-opcoes [id]="'carteira-filtro-categoria'" rotulo="Categoria" [valor]="rascunho().categoria" [opcoes]="opcoesFiltroCategoria()" (alterado)="alterarRascunho('categoria', $event)" /></div>
 <div class="cash-filtro-campo"><label for="carteira-filtro-tipo">Tipo</label><app-seletor-opcoes [id]="'carteira-filtro-tipo'" rotulo="Tipo" [valor]="rascunho().tipo" [opcoes]="[{ valor: '', rotulo: 'Todos' }, { valor: 'despesa', rotulo: 'Despesas' }, { valor: 'receita', rotulo: 'Receitas' }]" (alterado)="alterarRascunho('tipo', $event)" /></div></div>
-    <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="limparRascunho()">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
+    <app-acoes-filtros (limpar)="limparRascunho()" (aplicar)="aplicarFiltros()" />
   </app-dialogo-adaptativo>
 }
         @if (quantidadeFiltros()) { <button type="button" class="cash-filtro-chip" (click)="limparFiltros()">Limpar filtros aplicados</button> }

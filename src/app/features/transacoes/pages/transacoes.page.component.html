@@ -1,11 +1,7 @@
 <section class="cash-cadastro space-y-6">
-  <div class="cash-cabecalho-listagem">
-    <div>
-    <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Transações</h1>
-    <p class="mt-1 text-sm text-slate-400">Registre e consulte suas movimentações financeiras.</p>
-    </div>
+  <app-cabecalho-pagina titulo="Transações" descricao="Registre e consulte suas movimentações financeiras.">
     <button type="button" id="abrir-transacao" class="cash-acao-principal" (click)="formularioAberto.set(true)">{{ transacaoForm.dirty ? 'Continuar rascunho' : 'Nova movimentação' }}</button>
-  </div>
+  </app-cabecalho-pagina>
   <div class="cash-transacoes-fluxo">
   @if (formularioAberto()) {
     <app-dialogo-adaptativo [titulo]="editandoId() ? 'Editar transação' : 'Nova movimentação'" [ocupado]="salvando()" (fechar)="fecharFormulario()">
@@ -138,7 +134,7 @@
         <div class="cash-filtro-campo"><label for="transacoes-filtro-origem">Origem</label><app-seletor-opcoes [id]="'transacoes-filtro-origem'" rotulo="Origem" [valor]="rascunho().origem" [opcoes]="[{ valor: '', rotulo: 'Todas' }, { valor: 'fixo', rotulo: 'Gasto fixo' }, { valor: 'avulso', rotulo: 'Avulsa' }]" (alterado)="alterarRascunho('origem', $event)" /></div>
       </div>
 
-          <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="rascunho.set({ busca: '', categoria: '', pagamento: '', tipo: '', origem: '' })">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
+          <app-acoes-filtros (limpar)="rascunho.set({ busca: '', categoria: '', pagamento: '', tipo: '', origem: '' })" (aplicar)="aplicarFiltros()" />
         </app-dialogo-adaptativo>
       }
       <div class="flex flex-wrap items-center gap-2">

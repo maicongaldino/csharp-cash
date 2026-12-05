@@ -1,27 +1,14 @@
 <section class="cash-cadastro space-y-6">
-  <div class="cash-cabecalho-listagem">
-    <div>
-    <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Gastos fixos</h1>
-    <p class="mt-1 text-sm text-slate-400">Organize suas contas recorrentes e acompanhe os pagamentos do mês.</p>
-    </div>
+  <app-cabecalho-pagina titulo="Gastos fixos" descricao="Organize suas contas recorrentes e acompanhe os pagamentos do mês.">
     <button type="button" class="cash-acao-principal" (click)="abrirCadastro()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       Novo gasto fixo
     </button>
-  </div>
+  </app-cabecalho-pagina>
   <div class="cash-fixos-resumo grid grid-cols-1 gap-3 sm:grid-cols-3">
-    <article class="cash-panel">
-      <h2 class="text-sm text-slate-400">Total previsto no mês</h2>
-      <p class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ totalFixos() | currency: 'BRL' }}</p>
-    </article>
-    <article class="cash-panel">
-      <h2 class="text-sm text-slate-400">Pagamentos registrados</h2>
-      <p class="mt-2 text-2xl font-semibold tabular-nums text-green-400">{{ resumoMensal().pagos }}</p>
-    </article>
-    <article class="cash-panel">
-      <h2 class="text-sm text-slate-400">Sem pagamento registrado</h2>
-      <p class="mt-2 text-2xl font-semibold tabular-nums">{{ resumoMensal().pendentes }}</p>
-    </article>
+    <article app-indicador-resumo rotulo="Total previsto no mês" [valor]="totalFixos() | currency: 'BRL'"></article>
+    <article app-indicador-resumo rotulo="Pagamentos registrados" [valor]="resumoMensal().pagos" tom="sucesso"></article>
+    <article app-indicador-resumo rotulo="Sem pagamento registrado" [valor]="resumoMensal().pendentes"></article>
   </div>
   @if (cadastroAberto()) {
     <app-dialogo-adaptativo [titulo]="editandoId() ? 'Editar gasto fixo' : 'Novo gasto fixo'" [ocupado]="salvando()" (fechar)="fecharCadastro()">
@@ -148,7 +135,7 @@
 <div class="cash-filtro-campo"><label for="fixos-filtro-vigencia">Vigência</label><app-seletor-opcoes [id]="'fixos-filtro-vigencia'" rotulo="Vigência" [valor]="rascunho().vigencia" [opcoes]="[{ valor: '', rotulo: 'Competência selecionada' }, { valor: 'ativo', rotulo: 'Ativos' }, { valor: 'encerrado', rotulo: 'Encerrados' }]" (alterado)="alterarRascunho('vigencia', $event)" /></div>
 <div class="cash-filtro-campo"><label for="fixos-filtro-categoria">Categoria</label><app-seletor-opcoes [id]="'fixos-filtro-categoria'" rotulo="Categoria" [valor]="rascunho().categoria" [opcoes]="opcoesFiltroCategoria()" (alterado)="alterarRascunho('categoria', $event)" /></div>
 <div class="cash-filtro-campo"><label for="fixos-filtro-pagamento">Cartão ou pagamento</label><app-seletor-opcoes [id]="'fixos-filtro-pagamento'" rotulo="Cartão ou pagamento" [valor]="rascunho().pagamento" [opcoes]="opcoesFiltroPagamento()" (alterado)="alterarRascunho('pagamento', $event)" /></div></div>
-    <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="limparRascunho()">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
+    <app-acoes-filtros (limpar)="limparRascunho()" (aplicar)="aplicarFiltros()" />
   </app-dialogo-adaptativo>
 }
       @if (quantidadeFiltros()) { <button type="button" class="cash-filtro-chip" (click)="limparFiltros()">Limpar filtros aplicados</button> }

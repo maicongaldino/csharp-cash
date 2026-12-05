@@ -1,3 +1,5 @@
+import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
+import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
 import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
@@ -38,7 +40,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [
+  imports: [CabecalhoPaginaComponent, AcoesFiltrosComponent,
     DialogoAdaptativoComponent,
     SeletorOpcoesComponent,
     CurrencyPipe,

@@ -1,3 +1,4 @@
+import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
 import { TemaService } from '../../../core/services/tema.service';
 import { Component, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
@@ -15,7 +16,7 @@ interface BackupPreparado {
 
 @Component({
   selector: 'app-configuracoes-page',
-  imports: [BotaoComponent, DestinoBackupComponent, CopiasSegurancaComponent],
+  imports: [CabecalhoPaginaComponent,BotaoComponent, DestinoBackupComponent, CopiasSegurancaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './configuracoes.page.component.html',
 })

@@ -1,3 +1,5 @@
+import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
+import { IndicadorResumoComponent } from '../../../design-system/components/indicador-resumo/indicador-resumo.component';
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
@@ -13,7 +15,7 @@ import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 
 @Component({
   selector: 'app-planejamento-page',
-  imports: [CommonModule, ReactiveFormsModule, InputMoedaComponent],
+  imports: [CabecalhoPaginaComponent, IndicadorResumoComponent,CommonModule, ReactiveFormsModule, InputMoedaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planejamento.page.component.html',
 })

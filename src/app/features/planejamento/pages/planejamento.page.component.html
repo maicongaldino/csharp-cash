@@ -1,21 +1,9 @@
 <section class="cash-cadastro cash-planejamento space-y-6">
-  <div>
-    <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Planejamento financeiro</h1>
-    <p class="mt-1 text-sm text-slate-400">Defina sua renda, organize sua economia e acompanhe seu objetivo.</p>
-  </div>
+  <app-cabecalho-pagina titulo="Planejamento financeiro" descricao="Defina sua renda, organize sua economia e acompanhe seu objetivo."></app-cabecalho-pagina>
   <div class="cash-planejamento-resumo">
-    <article class="cash-panel">
-      <h2 class="text-sm text-slate-400">Meta de economia mensal</h2>
-      <p class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ metaMensal() | currency: 'BRL' }}</p>
-    </article>
-    <article class="cash-panel">
-      <h2 class="text-sm text-slate-400">Total guardado</h2>
-      <p class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ config.config().dinheiroGuardadoAtual | currency: 'BRL' }}</p>
-    </article>
-    <article class="cash-panel">
-      <h2 class="text-sm text-slate-400">Falta para o objetivo</h2>
-      <p class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ valorRestante() | currency: 'BRL' }}</p>
-    </article>
+    <article app-indicador-resumo rotulo="Meta de economia mensal" [valor]="metaMensal() | currency: 'BRL'"></article>
+    <article app-indicador-resumo rotulo="Total guardado" [valor]="config.config().dinheiroGuardadoAtual | currency: 'BRL'"></article>
+    <article app-indicador-resumo rotulo="Falta para o objetivo" [valor]="valorRestante() | currency: 'BRL'"></article>
   </div>
   <div class="cash-planejamento-corpo">
   <div class="cash-panel">

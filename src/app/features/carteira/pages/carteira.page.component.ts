@@ -1,3 +1,6 @@
+import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
+import { IndicadorResumoComponent } from '../../../design-system/components/indicador-resumo/indicador-resumo.component';
+import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
 import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import { filtrarTransacoes } from '../../../shared/utils/analise-transacoes.util';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
@@ -23,7 +26,7 @@ import { criarFormularioCartao } from '../forms/carteira.form';
 
 @Component({
   selector: 'app-carteira-page',
-  imports: [
+  imports: [CabecalhoPaginaComponent, IndicadorResumoComponent, AcoesFiltrosComponent,
     DialogoAdaptativoComponent,
     SeletorOpcoesComponent,
     InputDataComponent,

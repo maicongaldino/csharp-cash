@@ -1,9 +1,5 @@
 <section class="cash-dashboard space-y-6">
-  <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-    <div>
-      <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">Resumo financeiro</h1>
-      <p class="mt-1 text-sm text-slate-400">Acompanhe seus gastos e suas metas em um só lugar.</p>
-    </div>
+  <app-cabecalho-pagina titulo="Resumo financeiro" descricao="Acompanhe seus gastos e suas metas em um só lugar.">
     <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
@@ -18,7 +14,7 @@
         Novo gasto
       </app-botao>
     </div>
-  </div>
+  </app-cabecalho-pagina>
 
   <div class="cash-panel flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
     <div class="min-w-0">
@@ -65,7 +61,7 @@
         <div class="cash-filtro-campo"><label for="dashboard-filtro-tipo">Tipo</label><app-seletor-opcoes [id]="'dashboard-filtro-tipo'" rotulo="Tipo" [valor]="rascunho().tipo" [opcoes]="[{ valor: '', rotulo: 'Todos' }, { valor: 'despesa', rotulo: 'Despesas' }, { valor: 'receita', rotulo: 'Receitas' }]" (alterado)="alterarRascunho('tipo', $event)" /></div>
         <div class="cash-filtro-campo"><label for="dashboard-filtro-origem">Origem</label><app-seletor-opcoes [id]="'dashboard-filtro-origem'" rotulo="Origem" [valor]="rascunho().origem" [opcoes]="[{ valor: '', rotulo: 'Todas' }, { valor: 'fixo', rotulo: 'Gastos fixos' }, { valor: 'avulso', rotulo: 'Avulsas' }]" (alterado)="alterarRascunho('origem', $event)" /></div>
       </div>
-      <div class="cash-filtros-acoes"><button type="button" class="cash-acao-secundaria" (click)="rascunho.set({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' })">Limpar</button><button type="button" class="cash-acao-principal" (click)="aplicarFiltros()">Aplicar filtros</button></div>
+      <app-acoes-filtros (limpar)="rascunho.set({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' })" (aplicar)="aplicarFiltros()" />
     </app-dialogo-adaptativo>
   }
   @if (valoresOcultos()) {
