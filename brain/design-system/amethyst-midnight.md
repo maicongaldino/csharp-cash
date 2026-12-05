@@ -26,3 +26,9 @@ Quinze seletores de filtros/ordenação migrados no commit 8049c1a. Cadastros re
 
 ## Incremento de tema claro
 TemaService inicializa e persiste somente preferência local, escuro padrão. Aparência em Configurações, tokens próprios, gráficos reagem ao tema. Smoke de alternância e persistência offline, contraste da paleta clara no teste de tema. Ruling: usar tokens e mapeamentos transitórios das classes legadas; migrar remanescentes na revisão visual. Sem execução de CI e sem inspeção renderizada do tema claro.
+
+## Componentes compartilhados — composição
+- `app-cabecalho-pagina`: título e descrição obrigatórios, projeção de ações da feature. Aplicado nas seis rotas; h1 único e layout adaptativo.
+- `article[app-indicador-resumo]`: rótulo, valor já formatado, dica opcional e tom semântico; oito usos em Fixos, Carteira e Planejamento. Preserva article e CSS de grid existentes.
+- `app-acoes-filtros`: eventos limpar e aplicar independentes; quatro painéis de filtro. O rascunho e os critérios financeiros permanecem na feature.
+Evitar componente genérico para cálculos, formulários com regras distintas ou cartões bancários exclusivos. Verificação: smoke exige h1 compartilhado nas seis rotas e larguras; CI pendente. CSS e componentes enviados; sem homologação visual.

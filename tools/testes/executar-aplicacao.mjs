@@ -412,7 +412,7 @@ try {
   await segundo('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true });
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === 'Configurações').click()");
   await esperar(segundo, "!!document.querySelector('app-configuracoes-page button')", 'Configurações não abriu offline');
-  await avaliar(segundo, "document.querySelector('app-configuracoes-page button').click()");
+  await avaliar(segundo, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Gerar backup (.db)').click()");
   const seletorDownload = 'app-configuracoes-page a[download]';
   await esperar(segundo, `!!document.querySelector('${seletorDownload}')`, 'Backup não preparado');
   const posicao = await avaliar(segundo, `(() => {
@@ -822,6 +822,7 @@ try {
       const medida = await avaliar(segundo, "(() => ({ viewport: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, ativo: document.querySelector('nav a[aria-current=page]')?.getAttribute('aria-label'), titulo: document.querySelector('main h1')?.textContent.trim(), logo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().width, alturaLogo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().height }))()");
       assert.equal(medida.ativo, rotulo, 'Rota ativa incorreta');
       assert.ok(medida.titulo, 'Título principal ausente: ' + rotulo);
+      assert.equal(await avaliar(segundo, "document.querySelectorAll('main app-cabecalho-pagina h1').length"), 1, 'Cabeçalho compartilhado ausente ou duplicado: ' + rotulo);
       assert.ok(medida.logo >= 36 && medida.alturaLogo >= 36, 'Marca não renderizada nas dimensões esperadas: ' + JSON.stringify(medida));
       if (medida.documento > medida.viewport + 1) {
         const excedentes = await avaliar(segundo, "Array.from(document.querySelectorAll('body *')).map(e => ({ tag: e.tagName, classe: String(e.getAttribute('class') || '').slice(0, 150), direita: Math.round(e.getBoundingClientRect().right), largura: Math.round(e.getBoundingClientRect().width), larguraInterna: e.clientWidth, larguraConteudo: e.scrollWidth })).filter(e => e.largura > 0 && (e.direita > document.documentElement.clientWidth + 1 || e.larguraConteudo > e.larguraInterna + 1)).sort((a,b) => b.direita-a.direita).slice(0,15)");

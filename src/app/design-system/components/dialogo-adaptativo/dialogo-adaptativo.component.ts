@@ -82,7 +82,7 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
       this.acionador.focus();
     } else {
       document
-        .querySelector<HTMLElement>('.cash-cabecalho-listagem button:not([disabled])')
+        .querySelector<HTMLElement>('.cash-cabecalho-pagina button:not([disabled]), .cash-cabecalho-listagem button:not([disabled])')
         ?.focus();
     }
   }
