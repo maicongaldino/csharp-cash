@@ -68,19 +68,14 @@
         <label for="frequencia-backup" class="block text-sm font-medium text-white">
           Frequência
         </label>
-        <select
-          id="frequencia-backup"
-          #frequencia
-          class="w-full rounded-xl border border-slate-600 bg-slate-950 px-3 py-3 text-sm text-white focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
-          [value]="agendamento().intervaloDias"
-          [disabled]="ocupado()"
-          (change)="configurarFrequencia(frequencia.value)"
-        >
-          <option value="0">Desativado</option>
-          <option value="1" [disabled]="!autorizado()">A cada 1 dia</option>
-          <option value="7" [disabled]="!autorizado()">A cada 7 dias</option>
-          <option value="30" [disabled]="!autorizado()">A cada 30 dias</option>
-        </select>
+        <app-seletor-opcoes
+          [id]="'frequencia-backup'"
+          rotulo="Frequência do backup"
+          [valor]="frequenciaSelecionada()"
+          [opcoes]="frequencias()"
+          [desabilitado]="ocupado()"
+          (alterado)="configurarFrequencia($event)"
+        />
         @if (agendamento().proximaExecucao; as proxima) {
           <p class="text-sm text-slate-300">
             Próxima execução prevista: {{ proxima | date: 'dd/MM/yyyy HH:mm' }}.

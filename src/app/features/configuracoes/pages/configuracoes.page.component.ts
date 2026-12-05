@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { SeletorArquivoComponent } from '../../../design-system/components/seletor-arquivo/seletor-arquivo.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
 import { TemaService } from '../../../core/services/tema.service';
@@ -32,6 +33,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   private readonly estado = inject(AppStateService);
   readonly instalacao = inject(InstalacaoPwaService);
   readonly tema = inject(TemaService);
+  readonly urlConfiguracoes = inject(Location).prepareExternalUrl('/configuracoes');
   readonly backupOcupado = this.backup.ocupado;
   readonly restaurando = signal(false);
   readonly arquivoRestauracao = signal<File | null>(null);

@@ -32,6 +32,7 @@ try {
       ...suites.map((suite) => `${destino}/runner/${suite}.js`),
       'tests/tema.test.mjs',
       'tests/navegador.test.mjs',
+      'tests/confirmacao.test.mjs',
     ],
     { stdio: 'inherit' },
   );

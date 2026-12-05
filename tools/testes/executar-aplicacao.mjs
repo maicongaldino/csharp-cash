@@ -204,25 +204,53 @@ try {
     await esperar(primeiro, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Demonstração não restaurada');
     await mkdir(resolve('.test-build'), { recursive: true });
     const capturas = await mkdtemp(resolve('.test-build', 'demo-'));
-    for (const [rotulo, rota, evidencia] of [
-      ['Dashboard', 'dashboard', null],
-      ['Transações', 'transacoes', 'Mercado exemplo'],
-      ['Fixos', 'fixos', 'Moradia exemplo'],
-      ['Carteira', 'carteira', 'Cartão exemplo'],
-      ['Planejamento', 'planejamento', '20%'],
-      ['Configurações', 'configuracoes', null],
-    ]) {
-      await navegar(rotulo);
-      await esperar(primeiro, 'location.pathname === ' + JSON.stringify(base + rota), 'Rota incorreta: ' + rota);
-      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify('app-' + rota + '-page') + ')', 'Rota indisponível');
-      if (evidencia) await esperar(primeiro, 'document.querySelector("main")?.innerText.includes(' + JSON.stringify(evidencia) + ')', 'Dados fictícios ausentes: ' + rota);
-      for (const largura of [390, 1440, 3440]) {
-        await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
-        await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport não aplicado');
-        await aguardar(700);
-        assert.ok(await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'), 'Overflow na demonstração: ' + rota + '/' + largura);
-        const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-        await writeFile(resolve(capturas, rota + '-' + largura + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+    for (const [tema, texto] of [['escuro', 'Escuro'], ['claro', 'Claro']]) {
+      await navegar('Configurações');
+      await esperar(primeiro, "!!document.querySelector('#aparencia button')", 'Preferência de tema ausente');
+      await avaliar(primeiro, `[...document.querySelectorAll('#aparencia button')].find(b => b.textContent.trim() === ${JSON.stringify(texto)}).click()`);
+      await esperar(primeiro, `document.documentElement.dataset.tema === ${JSON.stringify(tema)}`, 'Tema da captura não aplicado');
+      for (const [rotulo, rota, evidencia] of [
+        ['Dashboard', 'dashboard', null],
+        ['Transações', 'transacoes', 'Mercado exemplo'],
+        ['Fixos', 'fixos', 'Moradia exemplo'],
+        ['Carteira', 'carteira', 'Cartão exemplo'],
+        ['Planejamento', 'planejamento', '20%'],
+        ['Configurações', 'configuracoes', null],
+      ]) {
+        await navegar(rotulo);
+        await esperar(primeiro, 'location.pathname === ' + JSON.stringify(base + rota), 'Rota incorreta: ' + rota);
+        await esperar(primeiro, '!!document.querySelector(' + JSON.stringify('app-' + rota + '-page') + ')', 'Rota indisponível');
+        if (evidencia) await esperar(primeiro, 'document.querySelector("main")?.innerText.includes(' + JSON.stringify(evidencia) + ')', 'Dados fictícios ausentes: ' + rota);
+        for (const largura of [390, 1440, 3440]) {
+          await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+          await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport não aplicado');
+          await aguardar(700);
+          assert.ok(await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'), 'Overflow na demonstração: ' + rota + '/' + largura);
+          const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+          await writeFile(resolve(capturas, rota + '-' + largura + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+          if (rota === 'transacoes' && largura !== 3440) {
+            const capturar = async (nome, seletor) => {
+              await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(seletor) + ')', 'Sobreposição não abriu: ' + nome);
+              await aguardar(300);
+              const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+              await writeFile(resolve(capturas, nome + '-' + largura + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+              await avaliar(primeiro, 'document.querySelector(' + JSON.stringify(seletor) + ").dispatchEvent(new Event('cancel', { cancelable: true }))");
+              await esperar(primeiro, '!document.querySelector(' + JSON.stringify(seletor) + ')', 'Sobreposição não fechou: ' + nome);
+            };
+            await avaliar(primeiro, "[...document.querySelectorAll('.cash-lista-item button')].find(b => b.textContent.trim() === 'Excluir').click()");
+            await capturar('confirmacao-exclusao', 'app-dialogo-confirmacao dialog[open]');
+            await avaliar(primeiro, 'document.querySelector("app-botao-filtros button").click()');
+            await capturar('filtros-transacoes', '.cash-dialogo-lateral[open]');
+            await avaliar(primeiro, 'document.querySelector("#abrir-transacao").click()');
+            await esperar(primeiro, '!!document.querySelector("#formulario-transacao")', 'Cadastro não abriu para captura');
+            await avaliar(primeiro, 'document.querySelector("#formulario-transacao app-pagamento-select button").click()');
+            await capturar('seletor-pagamento', 'app-pagamento-select dialog[open]');
+            await avaliar(primeiro, 'document.querySelector("#formulario-transacao app-input-data button").click()');
+            await capturar('calendario-transacao', '#formulario-transacao app-input-data dialog[open]');
+            await avaliar(primeiro, 'document.querySelector("#formulario-transacao").closest("dialog").dispatchEvent(new Event("cancel", { cancelable: true }))');
+            await esperar(primeiro, '!document.querySelector("#formulario-transacao")', 'Cadastro não fechou após captura');
+          }
+        }
       }
     }
     // Interações premium no banco fictício, depois das capturas canônicas.
@@ -243,6 +271,13 @@ try {
     await esperar(primeiro, "document.querySelectorAll('app-transacoes-page .cash-lista-item').length === 4", 'Remoção da categoria não preservou filtro de despesas');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Semanal').click()");
     await esperar(primeiro, "!!Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed]')).find(b => b.textContent.includes('Semana de'))", 'Agrupamento semanal ausente');
+    await avaliar(primeiro, "[...document.querySelectorAll('app-transacoes-page button[aria-pressed]')].find(b => b.textContent.includes('Semana de')).click()");
+    await esperar(primeiro, "document.querySelector('app-transacoes-page').innerText.includes('Remover recorte:')", 'Recorte temporal não foi aplicado');
+    await avaliar(primeiro, 'document.querySelector("app-transacoes-page app-botao-filtros button").click()');
+    await esperar(primeiro, '!!document.querySelector("app-transacoes-page .cash-dialogo-lateral[open]")', 'Filtros não abriram para limpar recorte');
+    await avaliar(primeiro, "[...document.querySelectorAll('app-acoes-filtros button')].find(b => b.textContent.trim() === 'Limpar').click()");
+    await avaliar(primeiro, "[...document.querySelectorAll('app-acoes-filtros button')].find(b => b.textContent.trim() === 'Aplicar filtros').click()");
+    await esperar(primeiro, "!document.querySelector('app-transacoes-page').innerText.includes('Remover recorte:') && document.querySelectorAll('app-transacoes-page .cash-lista-item').length === 5", 'Limpar filtros não removeu o recorte temporal');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Gráficos').click()");
     await recarregar(primeiro);
     await esperar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed=true]')).some(b => b.textContent.trim() === 'Gráficos') && !document.querySelector('app-transacoes-page .cash-lista')", 'Preferência de gráficos perdida após reload');
@@ -374,6 +409,11 @@ try {
   // Abrir o calendário real e verificar células vazias sem chaves duplicadas.
   await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]').click()");
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não abriu');
+  await esperar(segundo, "document.activeElement?.matches('.cash-calendario-dias button[aria-pressed=true]')", 'Calendário não focou a data selecionada');
+  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-label=\"Selecionar ano\"]').click()");
+  await esperar(segundo, "document.activeElement?.matches('.cash-calendario-opcoes button[aria-pressed=true]')", 'Seleção de ano perdeu o foco');
+  await avaliar(segundo, 'document.activeElement.click()');
+  await esperar(segundo, "document.activeElement?.matches('.cash-calendario-opcoes button[aria-pressed=true]') && document.activeElement.textContent.trim().length === 3", 'Seleção de mês perdeu o foco');
   await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
   await esperar(segundo, "!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não fechou com Escape');
   const preencher = (valor) => `(() => {
@@ -404,6 +444,23 @@ try {
   await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Modal não fechou antes do reload');
   await recarregar(segundo);
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Transação perdida após reload');
+
+  await avaliar(segundo, "(() => { const excluir = [...document.querySelectorAll('.cash-lista-item button')].find(b => b.textContent.trim() === 'Excluir'); excluir.focus(); excluir.click(); })()");
+  const confirmacaoExclusao = 'app-dialogo-confirmacao dialog[open]';
+  await esperar(segundo, `document.activeElement === document.querySelector('${confirmacaoExclusao} [data-foco-inicial]')`, 'A confirmação de exclusão precisa iniciar com foco em Cancelar');
+  await avaliar(segundo, `document.querySelector('${confirmacaoExclusao}').dispatchEvent(new Event('cancel', { cancelable: true }))`);
+  await esperar(segundo, `!document.querySelector('${confirmacaoExclusao}') && document.activeElement.textContent.trim() === 'Excluir' && document.body.innerText.includes('Compra fictícia smoke')`, 'Cancelar a exclusão deve preservar a transação e devolver o foco');
+  await avaliar(segundo, "document.querySelector('#abrir-transacao').click()");
+  await esperar(segundo, "!!document.querySelector('#descricao-transacao')", 'Cadastro não abriu para validar descarte');
+  await avaliar(segundo, "(() => { const campo = document.querySelector('#descricao-transacao'); campo.value = 'Rascunho descartável'; campo.dispatchEvent(new Event('input', { bubbles: true })); [...campo.closest('dialog').querySelectorAll('button')].find(b => b.textContent.trim() === 'Descartar').click(); })()");
+  await esperar(segundo, `document.querySelectorAll('dialog[open]').length === 2 && !!document.querySelector('${confirmacaoExclusao}')`, 'A confirmação precisa sobrepor o formulário');
+  await avaliar(segundo, `document.querySelector('${confirmacaoExclusao}').dispatchEvent(new Event('cancel', { cancelable: true }))`);
+  await esperar(segundo, `!document.querySelector('${confirmacaoExclusao}') && document.querySelector('#descricao-transacao')?.value === 'Rascunho descartável'`, 'Escape deve fechar só a confirmação e preservar o rascunho');
+  await avaliar(segundo, "([...document.querySelector('#formulario-transacao').querySelectorAll('button')].find(b => b.textContent.trim() === 'Descartar')).click()");
+  await esperar(segundo, `!!document.querySelector('${confirmacaoExclusao}')`, 'Confirmação de descarte não reabriu');
+  await avaliar(segundo, `document.querySelector('${confirmacaoExclusao} app-botao button').click()`);
+  await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Descarte confirmado deve fechar o formulário');
+
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Valor persistido divergente');
   console.log('Falha de valor monetário, formulário preservado, nova tentativa e reload aprovados.');
   // Confirma o download real em perfil descartável, sem depender de toast de sucesso.
@@ -490,12 +547,9 @@ try {
     externo.close();
   }
   // Agenda pela interface e torna o prazo vencido somente no perfil descartável.
-  await avaliar(segundo, `(() => {
-    const campo = document.querySelector('#frequencia-backup');
-    campo.value = '1';
-    campo.dispatchEvent(new Event('change', { bubbles: true }));
-    return true;
-  })()`);
+  await avaliar(segundo, "document.querySelector('#frequencia-backup').click()");
+  await esperar(segundo, "!!document.querySelector('#frequencia-backup-opcoes[open] [data-valor=\"1\"]:enabled')", 'Frequência autorizada não ficou disponível');
+  await avaliar(segundo, "document.querySelector('#frequencia-backup-opcoes [data-valor=\"1\"]').click()");
   await esperarDestino('Backup automático ativado.');
   const vencerAgendamento = async () => avaliar(segundo, `(async () => {
     const banco = await new Promise((resolver, rejeitar) => {
@@ -521,7 +575,7 @@ try {
   await esperarDestino('Automático — Gravado e conferido');
   await esperarDestino('Próxima execução prevista:');
   await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular arquivo' && !b.disabled)", 'Operação automática não encerrou');
-  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '1');
+  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').textContent.trim()"), 'A cada 1 dia');
   await recarregar(segundo);
   await esperarDestino('Automático — Gravado e conferido');
   assert.equal(await avaliar(segundo, "Array.from(document.querySelectorAll('app-destino-backup li')).filter(li => li.innerText.includes('Automático — Gravado e conferido')).length"), 1, 'Backup automático duplicado.');
@@ -587,7 +641,7 @@ try {
   })()`);
   await esperarDestino('Automático — Sem permissão');
   await esperarDestino('Backup automático interrompido.');
-  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '0');
+  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').textContent.trim()"), 'Desativado');
   const chamadas = await avaliar(segundo, 'window.__cashSmokeRevogacao');
   assert.ok(chamadas.consultas > 0, 'A automação não consultou a permissão simulada.');
   assert.equal(chamadas.escritas, 0, 'A automação tentou escrever sem permissão.');
@@ -601,7 +655,7 @@ try {
   await recarregar(segundo);
   await esperarDestino('Automático — Sem permissão');
   await esperarDestino('Acesso autorizado');
-  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').value"), '0');
+  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').textContent.trim()"), 'Desativado');
   console.log('Permissão revogada interrompeu automação sem escrever; desativação e histórico persistiram.');
 
   await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular arquivo' && !b.disabled)", 'Destino indisponível');
@@ -635,7 +689,12 @@ try {
   const conquista = "Array.from(document.querySelectorAll('.cash-central article')).find(a => a.textContent.includes('Você alcançou seu objetivo!'))";
   await abrirCentral();
   await esperar(segundo, conquista + "?.textContent.includes('Nova · Situação ativa')", 'Conquista não apareceu');
-  await esperar(segundo, "JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v1') || '[]').some(r => r.categoria === 'planejamento' && r.ativa)", 'Metadados da conquista não foram gravados');
+  await esperar(segundo, "JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v2') || '[]').some(r => r.categoria === 'planejamento' && r.ativa)", 'Metadados da conquista não foram gravados');
+  assert.ok(await avaliar(segundo, `(async () => {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('objetivo-alcancado'));
+    const chave = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+    return JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v2') || '[]').some(r => r.chave === chave && r.categoria === 'planejamento') && localStorage.getItem('csharp-cash-notificacoes-v1') === null;
+  })()`), 'Metadados do objetivo devem usar uma chave independente do valor');
   await avaliar(segundo, conquista + ".querySelectorAll('button')[1].click()");
   await esperar(segundo, conquista + "?.textContent.includes('Lida · Situação ativa')", 'Leitura alterou a condição ou não foi registrada');
   await fecharCentral();
@@ -646,6 +705,8 @@ try {
   await fecharCentral();
   await navegar('Configurações');
   await esperar(segundo, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
+  await avaliar(segundo, "document.querySelector('.cash-configuracoes-atalhos a[href$=\"#restaurar-dados\"]').click()");
+  await esperar(segundo, `location.pathname === ${JSON.stringify(base + 'configuracoes')} && location.hash === '#restaurar-dados' && !!document.querySelector('#arquivo-restauracao')`, 'Atalho de restauração saiu de Configurações');
   const selecionarArquivo = async (caminho) => {
     const documento = await segundo('DOM.getDocument', { depth: 0 });
     const campo = await segundo('DOM.querySelector', { nodeId: documento.root.nodeId, selector: '#arquivo-restauracao' });
@@ -669,7 +730,7 @@ try {
   await esperar(segundo, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
   await selecionarArquivo(resolve(downloads, nomeEsperado));
   await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Restauração não confirmada');
-  await esperar(segundo, "!JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v1') || '[]').some(r => r.categoria === 'planejamento')", 'Metadados da base anterior sobreviveram à restauração');
+  await esperar(segundo, "!JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v2') || '[]').some(r => r.categoria === 'planejamento')", 'Metadados da base anterior sobreviveram à restauração');
   await abrirCentral();
   await esperar(segundo, "!(" + conquista + ")", 'Conquista da base anterior permaneceu visível');
   await fecharCentral();
@@ -681,7 +742,7 @@ try {
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Signals não reidratados');
   await recarregar(segundo);
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Restauração não persistiu após reload');
-  assert.ok(await avaliar(segundo, "!JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v1') || '[]').some(r => r.categoria === 'planejamento')"), 'Notificações antigas reapareceram após reload');
+  assert.ok(await avaliar(segundo, "!JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v2') || '[]').some(r => r.categoria === 'planejamento')"), 'Notificações antigas reapareceram após reload');
   console.log('Notificações: leitura persistente, restauração inválida preserva leitura e restauração válida isola metadados.');
   console.log('Restauração inválida preservou dados; arquivo válido recuperou estado e cópia anterior, inclusive após reload.');
   // Verifica renderização dos gráficos deferidos, ainda sem acesso à rede.
@@ -810,12 +871,17 @@ try {
     ['Planejamento', 'app-planejamento-page'],
     ['Configurações', 'app-configuracoes-page'],
   ];
+  const viewports = [320, 390, 768, 1024, 1440, 1920, 2560, 3440].map((width) => ({
+    width, height: 900, deviceScaleFactor: 1, mobile: false,
+  }));
+  viewports.push({ width: 844, height: 390, deviceScaleFactor: 1, mobile: true, screenOrientation: { type: 'landscapePrimary', angle: 90 } });
   for (const [rotulo, seletor] of rotas) {
     await navegar(rotulo);
     await esperar(segundo, '!!document.querySelector(' + JSON.stringify(seletor) + ')', 'Rota indisponível: ' + rotulo);
     await esperar(segundo, "(() => { const marca = document.querySelector('app-header svg.cash-marca'); return !!marca && marca.querySelector('text')?.textContent.trim() === 'C#' && !!marca.querySelector('rect') && marca.getBoundingClientRect().width > 0; })()", 'Marca não renderizada offline: ' + rotulo);
-    for (const largura of [320, 390, 768, 1440, 2560, 3440]) {
-      await segundo('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+    for (const viewport of viewports) {
+      const largura = viewport.width;
+      await segundo('Emulation.setDeviceMetricsOverride', viewport);
       await esperar(segundo, 'innerWidth === ' + largura, 'Viewport não aplicado');
       await avaliar(segundo, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
       await esperar(segundo, `(() => { const graficos = document.querySelectorAll('app-grafico-apex .apexcharts-canvas'); return Array.from(graficos).every(g => g.getBoundingClientRect().width <= g.parentElement.clientWidth + 2); })()`, 'Gráficos não ajustaram à largura: ' + rotulo + ' / ' + largura);
@@ -833,7 +899,7 @@ try {
     }
   }
   await segundo('Emulation.clearDeviceMetricsOverride');
-  console.log('Matriz responsiva: 36 combinações de rota e largura aprovadas.');
+  console.log(`Matriz responsiva: ${rotas.length * viewports.length} combinações de rota e viewport aprovadas.`);
 
   // A preferência visual não modifica dados financeiros e funciona offline.
   await navegar('Configurações');

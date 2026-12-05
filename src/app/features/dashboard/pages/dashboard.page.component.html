@@ -126,22 +126,6 @@
     </section>
   }
 
-  @if (insights().length) {
-    <section class="cash-panel cash-momento" aria-labelledby="cash-momento-titulo">
-      <div>
-        <h2 id="cash-momento-titulo" class="text-lg font-semibold">Seu momento financeiro</h2>
-        <p class="text-sm text-[var(--texto-secundario)]">O que merece sua atenção hoje, independentemente do período selecionado.</p>
-      </div>
-      @for (insight of insights(); track insight.id) {
-        <article>
-          <h3 class="font-semibold">{{ insight.titulo }}</h3>
-          <p class="mt-1 text-sm text-[var(--texto-secundario)]">{{ insight.descricao }}</p>
-          <a [routerLink]="['/', insight.rota]">{{ insight.acao }} <span aria-hidden="true"> →</span></a>
-        </article>
-      }
-    </section>
-  }
-
   @if (!transacoesFiltradas().length) {
     <app-estado-vazio class="cash-panel" [titulo]="estadoVazio() ? 'Sua organização financeira começa aqui' : 'Nenhuma transação neste período'" [descricao]="estadoVazio() ? 'Registre seu primeiro gasto para acompanhar a movimentação do seu dinheiro.' : 'Escolha outro período ou registre um gasto para acompanhar sua evolução.'">
       <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">Registrar gasto</app-botao>
@@ -205,31 +189,53 @@
     ></div>
   }
 
-  <section class="cash-panel cash-grafico-interativo">
-    <h3 class="text-lg font-semibold">Por pagamento</h3><p class="text-sm text-[var(--texto-secundario)]">Selecione um grupo para filtrar a análise.</p>
+  <app-painel-grafico class="cash-grafico-interativo" titulo="Por pagamento" descricao="Selecione um grupo para filtrar a análise.">
+    @if (!gruposPagamento().length) {
+      <p class="text-sm text-[var(--texto-secundario)]">Nenhum registro neste recorte.</p>
+    }
     @for (grupo of gruposPagamento(); track grupo.chave) {
       <button type="button" class="cash-grupo-grafico" [attr.aria-pressed]="recorte().pagamento === grupo.chave" (click)="selecionarGrupo('pagamento', grupo.chave)">
         <span>{{ nomePagamento(grupo.chave) }}</span><strong>{{ grupo.total | currency: 'BRL' }}</strong>
       </button>
     }
-  </section>
-  <section class="cash-panel cash-grafico-interativo">
-    <h3 class="text-lg font-semibold">Por categoria</h3><p class="text-sm text-[var(--texto-secundario)]">Selecione um grupo para filtrar a análise.</p>
+  </app-painel-grafico>
+  <app-painel-grafico class="cash-grafico-interativo" titulo="Por categoria" descricao="Selecione um grupo para filtrar a análise.">
+    @if (!gruposCategoria().length) {
+      <p class="text-sm text-[var(--texto-secundario)]">Nenhum registro neste recorte.</p>
+    }
     @for (grupo of gruposCategoria(); track grupo.chave) {
       <button type="button" class="cash-grupo-grafico" [attr.aria-pressed]="recorte().categoria === grupo.chave" (click)="selecionarGrupo('categoria', grupo.chave)">
         <span>{{ grupo.chave }}</span><strong>{{ grupo.total | currency: 'BRL' }}</strong>
       </button>
     }
-  </section>
-  <section class="cash-panel cash-grafico-interativo">
-    <h3 class="text-lg font-semibold">Por origem</h3><p class="text-sm text-[var(--texto-secundario)]">Selecione um grupo para filtrar a análise.</p>
+  </app-painel-grafico>
+  <app-painel-grafico class="cash-grafico-interativo" titulo="Por origem" descricao="Selecione um grupo para filtrar a análise.">
+    @if (!gruposOrigem().length) {
+      <p class="text-sm text-[var(--texto-secundario)]">Nenhum registro neste recorte.</p>
+    }
     @for (grupo of gruposOrigem(); track grupo.chave) {
       <button type="button" class="cash-grupo-grafico" [attr.aria-pressed]="recorte().origem === grupo.chave" (click)="selecionarGrupo('origem', grupo.chave)">
         <span>{{ grupo.chave === 'fixo' ? 'Gastos fixos' : 'Avulsas' }}</span><strong>{{ grupo.total | currency: 'BRL' }}</strong>
       </button>
     }
-  </section>
+  </app-painel-grafico>
   </div>
+  }
+
+  @if (insights().length) {
+    <section class="cash-panel cash-momento" aria-labelledby="cash-momento-titulo">
+      <div>
+        <h2 id="cash-momento-titulo" class="text-lg font-semibold">Seu momento financeiro</h2>
+        <p class="text-sm text-[var(--texto-secundario)]">O que merece sua atenção hoje, independentemente do período selecionado.</p>
+      </div>
+      @for (insight of insights(); track insight.id) {
+        <article>
+          <h3 class="font-semibold">{{ insight.titulo }}</h3>
+          <p class="mt-1 text-sm text-[var(--texto-secundario)]">{{ insight.descricao }}</p>
+          <a [routerLink]="['/', insight.rota]">{{ insight.acao }} <span aria-hidden="true"> →</span></a>
+        </article>
+      }
+    </section>
   }
 
   <div class="cash-dashboard-detalhes">

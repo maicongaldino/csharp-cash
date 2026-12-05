@@ -3,7 +3,8 @@ import { ServicoDeInsights } from './servico-de-insights.service';
 import { AppStateService } from './app-state.service';
 import { reconciliarNotificacoes, type RegistroNotificacao } from './estado-notificacoes';
 
-const CHAVE = 'csharp-cash-notificacoes-v1';
+const CHAVE_ANTERIOR = 'csharp-cash-notificacoes-v1';
+const CHAVE = 'csharp-cash-notificacoes-v2';
 const PREFERENCIAS = 'csharp-cash-notificacoes-preferencias-v1';
 const CATEGORIAS = ['fixos', 'planejamento', 'transacoes'];
 
@@ -54,10 +55,13 @@ export class ServicoDeNotificacoes {
     if (Array.isArray(preferencias)) {
       this.desativadas.set(preferencias.filter((p) => CATEGORIAS.includes(p)));
     }
-    const registros = ler<unknown>(CHAVE, []);
-    if (Array.isArray(registros)) {
+    const anteriores = ler<unknown>(CHAVE_ANTERIOR, []);
+    const registros = ler<unknown>(CHAVE, null);
+    const migrando = registros === null;
+    const origem = migrando ? anteriores : registros;
+    if (Array.isArray(origem)) {
       this.registros.set(
-        registros
+        origem
           .filter(
             (r): r is RegistroNotificacao =>
               !!r &&
@@ -66,12 +70,14 @@ export class ServicoDeNotificacoes {
               typeof r.lida === 'boolean' &&
               typeof r.ativa === 'boolean' &&
               CATEGORIAS.includes(r.categoria) &&
+              (!migrando || r.categoria !== 'planejamento') &&
               Number.isFinite(r.ultimaOcorrencia),
           )
           .slice(0, 100),
       );
     }
     let geracao = this.estado.geracaoDados();
+    let objetivoAnterior: number | undefined;
     effect(() => {
       const atual = this.estado.geracaoDados();
       const ativos = this.fonte.insights();
@@ -83,7 +89,16 @@ export class ServicoDeNotificacoes {
         this.chaves.set(new Map());
         salvar(CHAVE, []);
       }
-      if (pronto) void this.sincronizar(ativos, revisao);
+      if (pronto) {
+        const objetivo = this.estado.dados().config.objetivoFinanceiro;
+        if (objetivoAnterior !== undefined && objetivo !== objetivoAnterior) {
+          this.registros.update((registros) =>
+            registros.filter((r) => r.categoria !== 'planejamento'),
+          );
+        }
+        objetivoAnterior = objetivo;
+        void this.sincronizar(ativos, revisao);
+      }
     });
   }
 
@@ -91,7 +106,8 @@ export class ServicoDeNotificacoes {
     try {
       const pares = await Promise.all(
         ativos.map(async (i) => {
-          const bytes = new TextEncoder().encode(i.id);
+          const identificador = i.rota === 'planejamento' ? i.id.split(':', 1)[0] : i.id;
+          const bytes = new TextEncoder().encode(identificador);
           const hash = await crypto.subtle.digest('SHA-256', bytes);
           const chave = Array.from(new Uint8Array(hash), (b) =>
             b.toString(16).padStart(2, '0'),
@@ -102,7 +118,8 @@ export class ServicoDeNotificacoes {
       if (revisao !== this.revisao) return;
       this.chaves.set(new Map(pares.map((p) => [p.id, p.chave])));
       this.registros.update((r) => reconciliarNotificacoes(r, pares, Date.now()));
-      salvar(CHAVE, this.registros());
+      localStorage.setItem(CHAVE, JSON.stringify(this.registros()));
+      localStorage.removeItem(CHAVE_ANTERIOR);
     } catch {
       // Sem suporte criptográfico, não gravar identificadores financeiros em claro.
     }

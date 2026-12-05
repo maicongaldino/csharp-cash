@@ -21,7 +21,7 @@
     <div class="cash-seletor-lista" role="group" [attr.aria-label]="rotulo()">
       @for (opcao of filtradas(); track opcao.valor) {
         <button type="button" class="cash-seletor-opcao" [attr.data-valor]="opcao.valor"
-          [attr.aria-pressed]="opcao.valor === valor()" (click)="escolher(opcao.valor)" (keydown)="navegar($event)">
+          [attr.aria-pressed]="opcao.valor === valor()" [disabled]="opcao.desabilitada" (click)="escolher(opcao.valor)" (keydown)="navegar($event)">
           <span>{{ opcao.rotulo }}</span>
           @if (opcao.valor === valor()) {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>

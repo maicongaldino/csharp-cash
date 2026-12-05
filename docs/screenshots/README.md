@@ -15,4 +15,4 @@ $env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 npm run demo:capturas
 ```
 
-As 18 imagens ficam no diretório `.test-build/demo-*` informado ao final da execução. Após conferir os dados fictícios, substitua os três PNGs selecionados pelos arquivos de mesmo nome. Não substitua imagens por mockups. Retire do README principal o aviso de versão anterior somente após conferir os novos PNGs. A CI 47119448303 gerou o artefato 15726394845 com o último ajuste visual aprovado; inclusão binária local reservada ao proprietário.
+As 52 imagens incluem as seis rotas em 390, 1440 e 3440 px nos dois temas e 16 exemplos de diálogos, filtros, seletores e calendários. Elas ficam no diretório `.test-build/demo-*` informado ao final da execução. Após conferir os dados fictícios, substitua os três PNGs selecionados pelos arquivos com o sufixo do tema escolhido, mantendo os nomes das três imagens incorporadas. Não substitua imagens por mockups. Retire do README principal o aviso de versão anterior somente após conferir os novos PNGs.

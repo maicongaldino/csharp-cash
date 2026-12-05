@@ -17,8 +17,10 @@ import {
   signal,
   DestroyRef,
   ChangeDetectionStrategy,
+  viewChild,
 } from '@angular/core';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
+import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
@@ -49,6 +51,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
     AcoesFiltrosComponent,
     CommonModule,
     DialogoAdaptativoComponent,
+    DialogoConfirmacaoComponent,
     SeletorOpcoesComponent,
     ReactiveFormsModule,
     CampoFormularioComponent,
@@ -63,6 +66,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
   templateUrl: './fixos.page.component.html',
 })
 export class FixosPageComponent {
+  private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly fixos = inject(FixosService);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
@@ -181,7 +185,14 @@ export class FixosPageComponent {
 
   fecharCadastro(): void {
     if (this.salvando()) return;
-    if (this.fixoForm.dirty && !window.confirm('Descartar alterações não salvas?')) return;
+    if (this.fixoForm.dirty) {
+      this.confirmacao().descartar(() => this.descartarCadastro());
+      return;
+    }
+    this.descartarCadastro();
+  }
+
+  private descartarCadastro(): void {
     this.cancelarEdicaoFixo();
     this.cadastroAberto.set(false);
   }
@@ -263,11 +274,19 @@ export class FixosPageComponent {
     }
   }
 
-  async removerGastoFixo(id: string): Promise<void> {
+  removerGastoFixo(id: string): void {
     if (this.removendo() || this.salvando() || this.lancando()) return;
-    if (!window.confirm('Excluir este gasto fixo? Os lançamentos já registrados serão mantidos.')) {
-      return;
-    }
+    this.confirmacao().abrir({
+      titulo: 'Excluir este gasto fixo?',
+      descricao: 'Os lançamentos já registrados serão mantidos.',
+      acao: 'Excluir gasto fixo',
+      destrutiva: true,
+      executar: () => this.confirmarExclusao(id),
+    });
+  }
+
+  private async confirmarExclusao(id: string): Promise<void> {
+    if (this.removendo() || this.salvando() || this.lancando()) return;
     this.removendo.set(true);
     try {
       await this.fixos.remover(id);

@@ -17,6 +17,8 @@ import {
       #dialogo
       class="cash-dialogo"
       [class.cash-dialogo-lateral]="variante() === 'filtros'"
+      [class.cash-dialogo-confirmacao]="variante() === 'confirmacao'"
+      [attr.aria-describedby]="variante() === 'confirmacao' ? 'descricao-confirmacao' : null"
       [attr.aria-label]="titulo()"
       aria-modal="true"
       (cancel)="aoCancelar($event)"
@@ -52,7 +54,7 @@ import {
 })
 export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
   readonly titulo = input.required<string>();
-  readonly variante = input<'cadastro' | 'filtros'>('cadastro');
+  readonly variante = input<'cadastro' | 'filtros' | 'confirmacao'>('cadastro');
   readonly ocupado = input(false);
   readonly fechar = output<void>();
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
@@ -69,6 +71,7 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
 
   aoCancelar(evento: Event): void {
     evento.preventDefault();
+    evento.stopPropagation();
     this.solicitarFechamento();
   }
 

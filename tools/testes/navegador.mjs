@@ -1,5 +1,5 @@
 import { accessSync, constants } from 'node:fs';
-import { join, win32 } from 'node:path';
+import { posix, win32 } from 'node:path';
 
 export function candidatosNavegador(plataforma = process.platform, ambiente = process.env) {
   const explicito = ambiente.CHROME_BIN?.trim();
@@ -27,7 +27,7 @@ export function resolverNavegador(plataforma = process.platform, ambiente = proc
   const candidatos = candidatosNavegador(plataforma, ambiente);
   const separador = plataforma === 'win32' ? ';' : ':';
   const pastas = (ambiente.PATH ?? ambiente.Path ?? '').split(separador).filter(Boolean);
-  const combinar = plataforma === 'win32' ? win32.join : join;
+  const combinar = plataforma === 'win32' ? win32.join : posix.join;
   for (const candidato of candidatos) {
     const caminhos = /[\\/]/.test(candidato) ? [candidato] : pastas.map((pasta) => combinar(pasta, candidato));
     for (const caminho of caminhos) {

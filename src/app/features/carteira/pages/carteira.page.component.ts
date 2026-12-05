@@ -8,7 +8,15 @@ import { SeletorOpcoesComponent } from '../../../design-system/components/seleto
 import { filtrarTransacoes } from '../../../shared/utils/analise-transacoes.util';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+  viewChild,
+} from '@angular/core';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { RouterModule } from '@angular/router';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -37,6 +45,7 @@ import { criarFormularioCartao } from '../forms/carteira.form';
     IndicadorResumoComponent,
     AcoesFiltrosComponent,
     DialogoAdaptativoComponent,
+    DialogoConfirmacaoComponent,
     SeletorOpcoesComponent,
     InputDataComponent,
     CommonModule,
@@ -50,6 +59,7 @@ import { criarFormularioCartao } from '../forms/carteira.form';
   templateUrl: './carteira.page.component.html',
 })
 export class CarteiraPageComponent {
+  private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly carteira = inject(CarteiraService);
   private readonly transacoes = inject(TransacoesService);
   private readonly fb = inject(FormBuilder);
@@ -227,11 +237,19 @@ export class CarteiraPageComponent {
     }
   }
 
-  async removerCartao(id: string): Promise<void> {
+  removerCartao(id: string): void {
     if (this.removendo() || this.salvando()) return;
-    if (!window.confirm('Excluir este cartão? Confirme somente se não precisar mais dele.')) {
-      return;
-    }
+    this.confirmacao().abrir({
+      titulo: 'Excluir este cartão?',
+      descricao: 'Este cartão será removido da carteira.',
+      acao: 'Excluir cartão',
+      destrutiva: true,
+      executar: () => this.confirmarExclusao(id),
+    });
+  }
+
+  private async confirmarExclusao(id: string): Promise<void> {
+    if (this.removendo() || this.salvando()) return;
     this.removendo.set(true);
     try {
       await this.carteira.remover(id);
@@ -261,7 +279,14 @@ export class CarteiraPageComponent {
 
   cancelarEdicaoCartao(): void {
     if (this.salvando() || this.removendo()) return;
-    if (this.cartaoForm.dirty && !window.confirm('Descartar alterações não salvas?')) return;
+    if (this.cartaoForm.dirty) {
+      this.confirmacao().descartar(() => this.descartarEdicao());
+      return;
+    }
+    this.descartarEdicao();
+  }
+
+  private descartarEdicao(): void {
     this.editandoId.set(null);
     this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
     this.mostrarFormCartao.set(false);

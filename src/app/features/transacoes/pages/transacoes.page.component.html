@@ -78,7 +78,7 @@
   </app-dialogo-adaptativo>
   }
   <div class="min-w-0">
-    <div class="cash-panel mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <div class="cash-panel cash-historico-controles mb-3 flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-lg font-semibold text-white">Histórico de transações</h2>
       <button
         type="button"
@@ -98,12 +98,8 @@
         <app-modo-periodo [historico]="filtroTodoPeriodo()" (alterado)="alterarPeriodo($event)" />
       </div>
     </div>
-    <section class="cash-panel mb-4 space-y-4" aria-label="Análise de transações">
+    <section class="cash-panel cash-analise-transacoes mb-3 space-y-3" aria-label="Controles do histórico">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-semibold">Análise financeira</h2>
-          <p class="text-sm text-[var(--texto-secundario)]">Explore seus registros e refine o histórico.</p>
-        </div>
         <div class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1" role="group" aria-label="Modo de visualização">
           <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'lista'" (click)="alterarModo('lista')">Lista</button>
           <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'graficos'" (click)="alterarModo('graficos')">Gráficos</button>
@@ -131,14 +127,19 @@
         <div class="cash-filtro-campo"><label for="transacoes-filtro-origem">Origem</label><app-seletor-opcoes [id]="'transacoes-filtro-origem'" rotulo="Origem" [valor]="rascunho().origem" [opcoes]="[{ valor: '', rotulo: 'Todas' }, { valor: 'fixo', rotulo: 'Gasto fixo' }, { valor: 'avulso', rotulo: 'Avulsa' }]" (alterado)="alterarRascunho('origem', $event)" /></div>
       </div>
 
-          <app-acoes-filtros (limpar)="rascunho.set({ busca: '', categoria: '', pagamento: '', tipo: '', origem: '' })" (aplicar)="aplicarFiltros()" />
+          <app-acoes-filtros (limpar)="limparRascunho()" (aplicar)="aplicarFiltros()" />
         </app-dialogo-adaptativo>
       }
       <div class="flex flex-wrap items-center gap-2">
+        @if (filtroTipo(); as tipo) {
+          <app-filtro-chip (remover)="filtroTipo.set(null)">{{ tipo === 'despesa' ? 'Despesas' : 'Receitas' }}</app-filtro-chip>
+        }
         @if (filtroData(); as data) {
           <button type="button" class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm" (click)="filtroData.set(null)">Remover recorte: {{ rotuloTemporal(data) }}</button>
         }
-        <button type="button" class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm" (click)="limparFiltros()">Limpar filtros</button>
+        @if (quantidadeFiltros() || filtroData() || filtroTipo()) {
+          <button type="button" class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm" (click)="limparFiltros()">Limpar filtros</button>
+        }
       </div>
       <div class="flex flex-wrap items-baseline justify-between gap-3 border-t border-slate-700 pt-4" aria-live="polite">
         <div>
@@ -152,8 +153,7 @@
     @if (modoVisualizacao() !== 'lista') {
       <div class="cash-transacoes-graficos mb-4 grid min-w-0 gap-4">
         @for (grafico of graficos(); track grafico.chave) {
-          <section class="cash-panel min-w-0 space-y-3">
-            <h3 class="font-semibold">{{ grafico.titulo }}</h3>
+          <app-painel-grafico class="block space-y-3" [titulo]="grafico.titulo" descricao="Selecione uma barra para filtrar. Selecione novamente para remover.">
             @if (grafico.chave === 'data') {
               <div class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1" role="group" aria-label="Agrupamento temporal">
                 @for (opcao of opcoesAgrupamento; track opcao.chave) {
@@ -162,7 +162,6 @@
               </div>
               <p class="text-xs text-[var(--texto-secundario)]">Somente registros do período selecionado; semanas começam na segunda-feira.</p>
             }
-            <p class="text-xs text-[var(--texto-secundario)]">Selecione uma barra para filtrar. Selecione novamente para remover.</p>
             @if (!grafico.grupos.length) {
               <p class="text-sm text-[var(--texto-secundario)]">Nenhum registro neste recorte.</p>
             }
@@ -179,7 +178,7 @@
                 </button>
               }
             </div>
-          </section>
+          </app-painel-grafico>
         }
       </div>
       @if (modoVisualizacao() === 'graficos') {
@@ -188,16 +187,6 @@
     }
 
     @if (modoVisualizacao() !== 'graficos') {
-    @if (filtroTipo(); as tipo) {
-      <div class="mb-3 flex flex-wrap items-center gap-3">
-        <span class="text-sm">Tipo: {{ tipo === 'despesa' ? 'Despesas' : 'Receitas' }}</span>
-        <button
-          type="button"
-          class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm"
-          (click)="filtroTipo.set(null)"
-        >Limpar filtro de tipo</button>
-      </div>
-    }
     <div class="cash-lista">
       @for (t of transacoesFiltradas(); track t.id) {
         <div
@@ -255,3 +244,5 @@
   </div>
   </div>
 </section>
+
+<app-dialogo-confirmacao />

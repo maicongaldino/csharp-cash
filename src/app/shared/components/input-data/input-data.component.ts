@@ -5,6 +5,10 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   inject,
+  afterNextRender,
+  ElementRef,
+  Injector,
+  viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
@@ -21,6 +25,8 @@ import { obterDataLocalISO, obterAnoMesLocal } from '../../utils/data.util';
 })
 export class InputDataComponent implements ControlValueAccessor {
   private readonly detector = inject(ChangeDetectorRef);
+  private readonly injector = inject(Injector);
+  private readonly calendario = viewChild<ElementRef<HTMLElement>>('calendario');
   @Input() id = '';
   @Input() disabled = false;
   @Input() modo: 'data' | 'mes' = 'data';
@@ -78,6 +84,7 @@ export class InputDataComponent implements ControlValueAccessor {
     if (this.disabled) return;
     this.sincronizarNavegacao();
     this.aberto = true;
+    this.focarOpcao();
   }
   fechar(): void {
     this.aberto = false;
@@ -119,18 +126,39 @@ export class InputDataComponent implements ControlValueAccessor {
   abrirAnos(): void {
     this.inicioAnos = Math.max(1000, Math.min(9988, this.ano - 5));
     this.etapa = 'ano';
+    this.focarOpcao();
+  }
+  abrirMeses(): void {
+    this.etapa = 'mes';
+    this.focarOpcao();
+  }
+  private focarOpcao(): void {
+    afterNextRender(
+      () => {
+        const calendario = this.calendario()?.nativeElement;
+        const selecionada =
+          calendario?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ??
+          calendario?.querySelector<HTMLButtonElement>('button.cash-calendario-hoje');
+        const primeira = calendario?.querySelector<HTMLButtonElement>('button[aria-pressed]');
+        (selecionada ?? primeira)?.focus();
+      },
+      { injector: this.injector },
+    );
   }
   anos(): number[] {
     return Array.from({ length: 12 }, (_, i) => this.inicioAnos + i);
   }
   selecionarAno(ano: number): void {
     this.ano = ano;
-    this.etapa = 'mes';
+    this.abrirMeses();
   }
   selecionarMes(mes: number): void {
     this.mes = mes;
     if (this.modo === 'mes') this.confirmar(obterAnoMesLocal(new Date(this.ano, mes, 1)));
-    else this.etapa = 'dia';
+    else {
+      this.etapa = 'dia';
+      this.focarOpcao();
+    }
   }
   selecionarDia(dia: number): void {
     this.confirmar(obterDataLocalISO(new Date(this.ano, this.mes, dia)));

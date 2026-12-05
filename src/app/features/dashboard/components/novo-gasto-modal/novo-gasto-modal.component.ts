@@ -9,9 +9,11 @@ import {
   SimpleChanges,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  viewChild,
 } from '@angular/core';
 
 import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
+import { DialogoConfirmacaoComponent } from '../../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { CategoriaSelectComponent } from '../../../../shared/components/categoria-select/categoria-select.component';
@@ -30,6 +32,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../../design-system/model
   selector: 'app-novo-gasto-modal',
   imports: [
     DialogoAdaptativoComponent,
+    DialogoConfirmacaoComponent,
     ReactiveFormsModule,
     CategoriaSelectComponent,
     PagamentoSelectComponent,
@@ -42,6 +45,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../../design-system/model
   templateUrl: './novo-gasto-modal.component.html',
 })
 export class NovoGastoModalComponent implements OnChanges {
+  private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly detector = inject(ChangeDetectorRef);
   private readonly fb = inject(FormBuilder);
   private readonly carteira = inject(CarteiraService);
@@ -96,7 +100,14 @@ export class NovoGastoModalComponent implements OnChanges {
 
   fechar() {
     if (this.salvando) return;
-    if (this.form.dirty && !window.confirm('Descartar alterações não salvas?')) return;
+    if (this.form.dirty) {
+      this.confirmacao().descartar(() => this.fecharModal());
+      return;
+    }
+    this.fecharModal();
+  }
+
+  private fecharModal(): void {
     this.closed.emit();
   }
 

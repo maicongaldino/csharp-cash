@@ -12,6 +12,7 @@ import {
 export interface OpcaoSeletor {
   valor: string;
   rotulo: string;
+  desabilitada?: boolean;
 }
 
 /** Seletor em top layer: não fica atrás de um diálogo de cadastro. */
@@ -74,7 +75,10 @@ export class SeletorOpcoesComponent {
     );
     this.aberto.set(true);
     painel.showModal();
-    painel.querySelector<HTMLButtonElement>('button[data-valor][aria-pressed=true]')?.focus();
+    const selecionada = painel.querySelector<HTMLButtonElement>(
+      'button[data-valor][aria-pressed=true]:enabled',
+    );
+    (selecionada ?? painel.querySelector<HTMLButtonElement>('button[data-valor]:enabled'))?.focus();
   }
 
   fechar(): void {
@@ -97,14 +101,18 @@ export class SeletorOpcoesComponent {
   }
 
   escolher(valor: string): void {
-    if (this.desabilitado()) return;
+    if (
+      this.desabilitado() ||
+      !this.opcoes().some((opcao) => opcao.valor === valor && !opcao.desabilitada)
+    )
+      return;
     this.alterado.emit(valor);
     this.fechar();
   }
 
   navegar(evento: KeyboardEvent): void {
     const botoes = Array.from(
-      this.painel().nativeElement.querySelectorAll<HTMLButtonElement>('button[data-valor]'),
+      this.painel().nativeElement.querySelectorAll<HTMLButtonElement>('button[data-valor]:enabled'),
     );
     const indice = botoes.indexOf(evento.currentTarget as HTMLButtonElement);
     let proximo: number;

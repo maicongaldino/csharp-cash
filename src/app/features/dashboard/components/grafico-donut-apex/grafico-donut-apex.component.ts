@@ -1,3 +1,4 @@
+import { PainelGraficoComponent } from '../../../../design-system/components/painel-grafico/painel-grafico.component';
 import { ChangeDetectionStrategy, Component, Input, OnChanges, inject } from '@angular/core';
 import {
   CORES_APEX,
@@ -11,13 +12,12 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
 @Component({
   selector: 'app-grafico-donut-apex',
-  imports: [GraficoApexComponent],
+  imports: [GraficoApexComponent, PainelGraficoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="cash-panel h-full min-h-[320px] min-w-0">
-      <h3 class="text-lg font-bold mb-4 text-white">{{ titulo }}</h3>
+    <app-painel-grafico class="flex h-full min-h-[320px] flex-col gap-3" [titulo]="titulo">
       <app-grafico-apex [opcoes]="opcoes" [titulo]="titulo" />
-    </div>
+    </app-painel-grafico>
   `,
 })
 export class GraficoDonutApexComponent implements OnChanges {
