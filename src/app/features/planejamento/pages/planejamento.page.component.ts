@@ -15,7 +15,13 @@ import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 
 @Component({
   selector: 'app-planejamento-page',
-  imports: [CabecalhoPaginaComponent, IndicadorResumoComponent,CommonModule, ReactiveFormsModule, InputMoedaComponent],
+  imports: [
+    CabecalhoPaginaComponent,
+    IndicadorResumoComponent,
+    CommonModule,
+    ReactiveFormsModule,
+    InputMoedaComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planejamento.page.component.html',
 })

@@ -43,7 +43,10 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
   imports: [
     BotaoFiltrosComponent,
     FiltroChipComponent,
-    EstadoVazioComponent,CabecalhoPaginaComponent, IndicadorResumoComponent, AcoesFiltrosComponent,
+    EstadoVazioComponent,
+    CabecalhoPaginaComponent,
+    IndicadorResumoComponent,
+    AcoesFiltrosComponent,
     CommonModule,
     DialogoAdaptativoComponent,
     SeletorOpcoesComponent,

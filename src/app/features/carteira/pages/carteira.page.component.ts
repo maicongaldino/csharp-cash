@@ -32,7 +32,10 @@ import { criarFormularioCartao } from '../forms/carteira.form';
   imports: [
     BotaoFiltrosComponent,
     FiltroChipComponent,
-    EstadoVazioComponent,CabecalhoPaginaComponent, IndicadorResumoComponent, AcoesFiltrosComponent,
+    EstadoVazioComponent,
+    CabecalhoPaginaComponent,
+    IndicadorResumoComponent,
+    AcoesFiltrosComponent,
     DialogoAdaptativoComponent,
     SeletorOpcoesComponent,
     InputDataComponent,

@@ -6,8 +6,16 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   host: { class: 'cash-botao-filtros' },
   template: `
     <button type="button" class="cash-acao-secundaria" (click)="abrir.emit()">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
         <path d="M4 7h16M7 12h10m-7 5h4" />
       </svg>
       Filtros

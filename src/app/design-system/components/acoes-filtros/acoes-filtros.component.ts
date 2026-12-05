@@ -7,7 +7,9 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
   host: { class: 'cash-filtros-acoes' },
   template: `
     <button type="button" class="cash-acao-secundaria" (click)="limpar.emit()">Limpar</button>
-    <button type="button" class="cash-acao-principal" (click)="aplicar.emit()">Aplicar filtros</button>
+    <button type="button" class="cash-acao-principal" (click)="aplicar.emit()">
+      Aplicar filtros
+    </button>
   `,
 })
 export class AcoesFiltrosComponent {

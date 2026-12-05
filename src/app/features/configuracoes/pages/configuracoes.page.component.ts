@@ -16,7 +16,12 @@ interface BackupPreparado {
 
 @Component({
   selector: 'app-configuracoes-page',
-  imports: [CabecalhoPaginaComponent,BotaoComponent, DestinoBackupComponent, CopiasSegurancaComponent],
+  imports: [
+    CabecalhoPaginaComponent,
+    BotaoComponent,
+    DestinoBackupComponent,
+    CopiasSegurancaComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './configuracoes.page.component.html',
 })
