@@ -76,7 +76,7 @@
           [nomeControle]="'vigenteAte'"
           [obrigatorio]="false"
         >
-          <app-input-data [modo]="'mes'" formControlName="vigenteAte"></app-input-data>
+          <app-input-data [modo]="'mes'" [opcional]="true" placeholder="Sem término" formControlName="vigenteAte"></app-input-data>
         </app-campo-formulario>
         <app-campo-formulario
           rotulo="Categoria"

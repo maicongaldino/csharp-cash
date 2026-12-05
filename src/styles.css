@@ -681,3 +681,24 @@ body:has(.cash-dialogo[open]) { overflow: hidden; }
   .cash-dialogo-corpo { padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { .cash-dialogo[open], .cash-dialogo-lateral[open] { animation: none; } }
+
+/* Calendário compartilhado — usa a top layer também dentro de cadastros. */
+.cash-data-campo { display: flex; align-items: center; min-width: 0; gap: 2px; background: var(--fundo-aplicacao); border: 1px solid var(--borda-controle); border-radius: var(--raio-controle); }
+.cash-data-gatilho { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 10px; text-align: left; font-size: .875rem; color: var(--texto); }
+.cash-data-gatilho svg { flex: none; color: var(--texto-secundario); }
+.cash-data-gatilho span { overflow-wrap: anywhere; }
+.cash-data-icone { display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; border-radius: var(--raio-controle); color: var(--texto-secundario); }
+.cash-data-atalho { min-height: 44px; padding: 0 12px; color: var(--foco); font-weight: 600; font-size: .875rem; border-radius: var(--raio-controle); }
+.cash-data-icone:hover, .cash-data-atalho:hover, .cash-calendario-periodo button:hover, .cash-calendario button:not([aria-pressed="true"]):hover { background: var(--fundo-selecao); color: var(--foco); }
+.cash-data-campo button:disabled { opacity: .5; }
+.cash-calendario { max-width: 22rem; margin-inline: auto; }
+.cash-calendario-topo { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 12px; }
+.cash-calendario-periodo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; font-weight: 600; }
+.cash-calendario-periodo button { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border-radius: var(--raio-controle); }
+.cash-calendario-opcoes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.cash-calendario-semana, .cash-calendario-dias { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; text-align: center; }
+.cash-calendario-semana { color: var(--texto-secundario); font-size: .75rem; padding-block: 8px; }
+.cash-calendario-opcoes button, .cash-calendario-dias button { min-height: 44px; min-width: 0; border-radius: var(--raio-controle); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.cash-calendario button[aria-pressed="true"] { background: var(--acao-primaria); color: var(--texto-acao-primaria); font-weight: 650; }
+.cash-calendario-hoje:not([aria-pressed="true"]) { outline: 1px solid var(--acao-primaria); outline-offset: -2px; }
+.cash-calendario-rodape { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--borda-superficie); margin-top: 12px; padding-top: 8px; }

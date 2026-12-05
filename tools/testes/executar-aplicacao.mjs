@@ -358,7 +358,7 @@ try {
   await avaliar(segundo, "(() => { const d = document.querySelector('#formulario-transacao'); if (!d.open) d.querySelector('summary').click(); })()");
   await esperar(segundo, "document.querySelector('#formulario-transacao').open", 'Formulário de transação não abriu');
   // Abrir o calendário real e verificar células vazias sem chaves duplicadas.
-  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button:nth-of-type(2)').click()");
+  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]').click()");
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não abriu');
   await avaliar(segundo, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await esperar(segundo, "!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não fechou com Escape');
