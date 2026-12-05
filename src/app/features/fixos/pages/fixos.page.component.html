@@ -122,7 +122,7 @@
           <div class="text-sm font-normal text-slate-400">
             Total: {{ totalFixos() | currency: 'BRL' }}
           </div>
-          <button type="button" class="cash-acao-secundaria" (click)="abrirFiltros()">Filtros ({{ quantidadeFiltros() }})</button>
+          <app-botao-filtros [quantidade]="quantidadeFiltros()" (abrir)="abrirFiltros()" />
           <div [formGroup]="filtroForm" class="w-full sm:w-auto">
             <app-input-data [modo]="'mes'" formControlName="mes"></app-input-data>
           </div>
@@ -138,7 +138,7 @@
     <app-acoes-filtros (limpar)="limparRascunho()" (aplicar)="aplicarFiltros()" />
   </app-dialogo-adaptativo>
 }
-      @if (quantidadeFiltros()) { <button type="button" class="cash-filtro-chip" (click)="limparFiltros()">Limpar filtros aplicados</button> }
+      @if (quantidadeFiltros()) { <app-filtro-chip (remover)="limparFiltros()">Limpar filtros aplicados</app-filtro-chip> }
       @for (fixo of lista(); track fixo.id) {
         <div
           class="cash-lista-item cash-fixo-linha"
@@ -209,11 +209,7 @@
         </div>
       }
       @if (lista().length === 0) {
-        <div
-          class="cash-panel py-10 text-center text-slate-400"
-        >
-          Nenhuma conta neste recorte. Altere os filtros, consulte outra competência ou cadastre uma conta.
-        </div>
+        <app-estado-vazio class="cash-panel" titulo="Nenhuma conta neste recorte" descricao="Altere os filtros, consulte outra competência ou cadastre uma conta." />
       }
     </div>
   </div>

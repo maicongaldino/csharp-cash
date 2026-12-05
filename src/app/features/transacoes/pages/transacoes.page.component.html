@@ -95,10 +95,7 @@
             <app-input-data [modo]="'mes'" formControlName="mes" [acoesRapidas]="true"></app-input-data>
           </div>
         }
-        <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-950 p-1" role="group" aria-label="Período">
-          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [class.bg-purple-700]="!filtroTodoPeriodo()" [attr.aria-pressed]="!filtroTodoPeriodo()" (click)="alterarPeriodo(false)">Por mês</button>
-          <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [class.bg-purple-700]="filtroTodoPeriodo()" [attr.aria-pressed]="filtroTodoPeriodo()" (click)="alterarPeriodo(true)">Histórico</button>
-        </div>
+        <app-modo-periodo [historico]="filtroTodoPeriodo()" (alterado)="alterarPeriodo($event)" />
       </div>
     </div>
     <section class="cash-panel mb-4 space-y-4" aria-label="Análise de transações">
@@ -115,11 +112,11 @@
       </div>
       <div class="cash-filtros-barra">
         <div class="cash-filtro-campo cash-ordenacao"><label for="transacoes-filtro-ordenacao">Ordenar</label><app-seletor-opcoes [id]="'transacoes-filtro-ordenacao'" rotulo="Ordenar" [valor]="ordenacao()" [opcoes]="[{ valor: 'recentes', rotulo: 'Mais recentes' }, { valor: 'antigos', rotulo: 'Mais antigas' }, { valor: 'maior', rotulo: 'Maior valor' }, { valor: 'menor', rotulo: 'Menor valor' }]" (alterado)="ordenacao.set($event === 'antigos' ? 'antigos' : $event === 'maior' ? 'maior' : $event === 'menor' ? 'menor' : 'recentes')" /></div>
-        <button type="button" class="cash-acao-secundaria" (click)="abrirFiltros()">Filtros ({{ quantidadeFiltros() }})</button>
-        @if (filtroCategoria(); as categoria) { <button type="button" class="cash-filtro-chip" (click)="filtroCategoria.set(null)">{{ categoria }} · Remover</button> }
-        @if (filtroPagamento(); as pagamento) { <button type="button" class="cash-filtro-chip" (click)="filtroPagamento.set(null)">{{ getNomeMetodo(pagamento) }} · Remover</button> }
-        @if (busca()) { <button type="button" class="cash-filtro-chip" (click)="busca.set('')">Descrição: {{ busca() }} · Remover</button> }
-        @if (filtroOrigem()) { <button type="button" class="cash-filtro-chip" (click)="filtroOrigem.set(null)">{{ filtroOrigem() === 'fixo' ? 'Fixos' : 'Avulsas' }} · Remover</button> }
+        <app-botao-filtros [quantidade]="quantidadeFiltros()" (abrir)="abrirFiltros()" />
+        @if (filtroCategoria(); as categoria) { <app-filtro-chip (remover)="filtroCategoria.set(null)">{{ categoria }}</app-filtro-chip> }
+        @if (filtroPagamento(); as pagamento) { <app-filtro-chip (remover)="filtroPagamento.set(null)">{{ getNomeMetodo(pagamento) }}</app-filtro-chip> }
+        @if (busca()) { <app-filtro-chip (remover)="busca.set('')">Descrição: {{ busca() }}</app-filtro-chip> }
+        @if (filtroOrigem()) { <app-filtro-chip (remover)="filtroOrigem.set(null)">{{ filtroOrigem() === 'fixo' ? 'Fixos' : 'Avulsas' }}</app-filtro-chip> }
       </div>
       @if (filtrosAbertos()) {
         <app-dialogo-adaptativo titulo="Filtros" variante="filtros" (fechar)="filtrosAbertos.set(false)">
@@ -251,10 +248,7 @@
         </div>
       }
       @if (transacoesFiltradas().length === 0) {
-        <section class="cash-panel cash-estado-vazio">
-      <h3 class="font-semibold">Nenhuma transação encontrada.</h3>
-      <p>Confira os filtros do histórico ou use Nova movimentação para registrar um gasto.</p>
-    </section>
+        <app-estado-vazio class="cash-panel" titulo="Nenhuma transação encontrada." descricao="Confira os filtros do histórico ou use Nova movimentação para registrar um gasto." />
       }
     </div>
     }

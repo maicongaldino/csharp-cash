@@ -1,3 +1,7 @@
+import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
+import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
+import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
+import { ModoPeriodoComponent } from '../../../design-system/components/modo-periodo/modo-periodo.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
 import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
 import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
@@ -40,7 +44,11 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [CabecalhoPaginaComponent, AcoesFiltrosComponent,
+  imports: [
+    BotaoFiltrosComponent,
+    FiltroChipComponent,
+    EstadoVazioComponent,
+    ModoPeriodoComponent,CabecalhoPaginaComponent, AcoesFiltrosComponent,
     DialogoAdaptativoComponent,
     SeletorOpcoesComponent,
     CurrencyPipe,

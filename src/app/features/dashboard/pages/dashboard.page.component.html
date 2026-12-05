@@ -9,7 +9,7 @@
       >
         {{ valoresOcultos() ? 'Mostrar valores' : 'Ocultar valores' }}
       </button>
-      @if (!valoresOcultos()) { <button type="button" class="cash-acao-secundaria" (click)="abrirFiltros()">Filtros ({{ quantidadeFiltros() }})</button> }
+      @if (!valoresOcultos()) { <app-botao-filtros [quantidade]="quantidadeFiltros()" (abrir)="abrirFiltros()" /> }
       <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">
         Novo gasto
       </app-botao>
@@ -29,26 +29,7 @@
           <app-input-data [modo]="'mes'" formControlName="mes"></app-input-data>
         </div>
       }
-      <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-950 p-1" role="group" aria-label="Período">
-        <button
-          type="button"
-          class="min-h-11 rounded-lg px-3 text-sm font-medium"
-          [class.bg-purple-700]="!filtroTodoPeriodo()"
-          [attr.aria-pressed]="!filtroTodoPeriodo()"
-          (click)="filtroTodoPeriodo.set(false)"
-        >
-          Por mês
-        </button>
-        <button
-          type="button"
-          class="min-h-11 rounded-lg px-3 text-sm font-medium"
-          [class.bg-purple-700]="filtroTodoPeriodo()"
-          [attr.aria-pressed]="filtroTodoPeriodo()"
-          (click)="filtroTodoPeriodo.set(true)"
-        >
-          Histórico
-        </button>
-      </div>
+      <app-modo-periodo [historico]="filtroTodoPeriodo()" (alterado)="filtroTodoPeriodo.set($event)" />
     </div>
   </div>
 
@@ -75,11 +56,11 @@
   } @else {
   @if (temRecorte()) {
     <div class="cash-filtros-barra" aria-label="Filtros aplicados">
-      @if (recorte().busca) { <button type="button" class="cash-filtro-chip" (click)="removerFiltro('busca')">Descrição: {{ recorte().busca }} · Remover</button> }
-      @if (recorte().categoria) { <button type="button" class="cash-filtro-chip" (click)="removerFiltro('categoria')">{{ recorte().categoria }} · Remover</button> }
-      @if (recorte().pagamento) { <button type="button" class="cash-filtro-chip" (click)="removerFiltro('pagamento')">{{ nomePagamento(recorte().pagamento) }} · Remover</button> }
-      @if (recorte().tipo) { <button type="button" class="cash-filtro-chip" (click)="removerFiltro('tipo')">{{ recorte().tipo === 'receita' ? 'Receitas' : 'Despesas' }} · Remover</button> }
-      @if (recorte().origem) { <button type="button" class="cash-filtro-chip" (click)="removerFiltro('origem')">{{ recorte().origem === 'fixo' ? 'Fixos' : 'Avulsas' }} · Remover</button> }
+      @if (recorte().busca) { <app-filtro-chip (remover)="removerFiltro('busca')">Descrição: {{ recorte().busca }}</app-filtro-chip> }
+      @if (recorte().categoria) { <app-filtro-chip (remover)="removerFiltro('categoria')">{{ recorte().categoria }}</app-filtro-chip> }
+      @if (recorte().pagamento) { <app-filtro-chip (remover)="removerFiltro('pagamento')">{{ nomePagamento(recorte().pagamento) }}</app-filtro-chip> }
+      @if (recorte().tipo) { <app-filtro-chip (remover)="removerFiltro('tipo')">{{ recorte().tipo === 'receita' ? 'Receitas' : 'Despesas' }}</app-filtro-chip> }
+      @if (recorte().origem) { <app-filtro-chip (remover)="removerFiltro('origem')">{{ recorte().origem === 'fixo' ? 'Fixos' : 'Avulsas' }}</app-filtro-chip> }
     </div>
   }
   <div class="cash-resumo" aria-label="Indicadores financeiros">
@@ -162,11 +143,10 @@
   }
 
   @if (!transacoesFiltradas().length) {
-    <section class="cash-panel cash-estado-vazio">
-      <h2 class="font-semibold">{{ estadoVazio() ? "Sua organização financeira começa aqui" : "Nenhuma transação neste período" }}</h2>
-      <p>{{ estadoVazio() ? "Registre seu primeiro gasto para acompanhar a movimentação do seu dinheiro." : "Escolha outro período ou registre um gasto para acompanhar sua evolução." }}</p>
+    <app-estado-vazio class="cash-panel" [titulo]="estadoVazio() ? 'Sua organização financeira começa aqui' : 'Nenhuma transação neste período'" [descricao]="estadoVazio() ? 'Registre seu primeiro gasto para acompanhar a movimentação do seu dinheiro.' : 'Escolha outro período ou registre um gasto para acompanhar sua evolução.'">
       <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">Registrar gasto</app-botao>
-    </section>
+    
+    </app-estado-vazio>
   }
 
   @if (transacoesFiltradas().length || temRecorte()) {
