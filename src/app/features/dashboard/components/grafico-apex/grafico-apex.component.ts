@@ -146,7 +146,10 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
       }),
       ...(this.opcoes.chart?.type === 'donut'
         ? {
-            stroke: { ...this.opcoes.stroke, colors: [estilos.getPropertyValue('--superficie').trim()] },
+            stroke: {
+              ...this.opcoes.stroke,
+              colors: [estilos.getPropertyValue('--superficie').trim()],
+            },
           }
         : {}),
       theme: { ...this.opcoes.theme, mode: modo },
