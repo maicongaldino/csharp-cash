@@ -85,7 +85,9 @@ jobs:
         run: npm run test:smoke
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs
+        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs
+      - name: Incorporar identidade do build
+        run: node tools/publicacao/metadados-build.mjs
       - name: Build de produção
         id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -197,6 +199,8 @@ jobs:
           cache: npm
       - name: Instalar dependências
         run: npm ci --strict-peer-deps --strict-allow-scripts
+      - name: Incorporar identidade do build
+        run: node tools/publicacao/metadados-build.mjs
       - name: Build para hospedagem em subdiretório
         id: build-subdiretorio
         run: npm run build -- --configuration production,subdiretorio
@@ -328,6 +332,7 @@ jobs:
           conferir dashboard "$dir/index.html"
           conferir ngsw.json "$dir/ngsw.json"
           conferir manifest.webmanifest "$dir/manifest.webmanifest"
+          conferir metadados-build.json "$dir/metadados-build.json"
           conferir "${wasm#"$dir"/}" "$wasm"
           {
             echo "### Homologação publicada e verificada"

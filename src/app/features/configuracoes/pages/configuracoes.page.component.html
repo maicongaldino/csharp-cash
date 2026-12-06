@@ -121,6 +121,24 @@
     <div class="cash-panel space-y-2">
       <h2 class="text-lg font-semibold">Sobre o C#ASH</h2>
       <p class="text-sm text-[var(--texto-secundario)]">Versão <strong data-versao>v{{ versao }}</strong></p>
+      @if (build.commit; as commit) {
+        <dl class="cash-build-detalhes text-sm">
+          <div>
+            <dt>Commit</dt>
+            <dd [attr.data-build-commit]="commit">{{ commit }}</dd>
+          </div>
+          <div>
+            <dt>Build</dt>
+            <dd [attr.data-build-execucao]="build.execucao">#{{ build.execucao }}.{{ build.tentativa }}</dd>
+          </div>
+          <div>
+            <dt>Compilado em (UTC)</dt>
+            <dd>{{ dataBuild }}</dd>
+          </div>
+        </dl>
+      } @else {
+        <p class="text-sm text-[var(--texto-secundario)]">Build local</p>
+      }
       <p class="text-sm text-[var(--texto-secundario)]">Seus dados financeiros ficam neste dispositivo. Guarde um backup fora do navegador.</p>
       <p class="text-sm text-[var(--texto-secundario)]">Licença a definir.</p>
     </div>

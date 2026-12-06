@@ -11,6 +11,7 @@
           "/index.csr.html",
           "/index.html",
           "/manifest.webmanifest",
+          "/metadados-build.json",
           "/assets/favicon.svg",
           "/icons/*.svg",
           "/*.css",

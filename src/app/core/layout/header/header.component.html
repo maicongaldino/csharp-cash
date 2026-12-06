@@ -252,7 +252,14 @@
       <a routerLink="/configuracoes" fragment="aparencia" (click)="perfil.hidePopover()"
         >Configurações</a
       >
-      <p class="cash-perfil-versao">Versão {{ versao }}</p>
+      <p class="cash-perfil-versao">
+        Versão {{ versao }}
+        @if (build.commit; as commit) {
+          <span [attr.data-build-commit]="commit"> · {{ commit.slice(0, 7) }}</span>
+        } @else {
+          <span> · Build local</span>
+        }
+      </p>
       <a routerLink="/configuracoes" fragment="sobre" (click)="perfil.hidePopover()"
         >Sobre o C#ASH</a
       >

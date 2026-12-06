@@ -32,6 +32,13 @@ const verificarCabecalho = `(() => {
 const subdiretorio = process.argv.includes('--subdiretorio');
 const base = subdiretorio ? '/csharp-cash/' : '/';
 const pasta = resolve(subdiretorio ? 'dist/csharp-cash-subdiretorio' : 'dist/csharp-cash');
+const buildEsperado = JSON.parse(await readFile(resolve(pasta, 'metadados-build.json'), 'utf8'));
+if (process.env.GITHUB_ACTIONS === 'true') {
+  assert.equal(buildEsperado.commit, process.env.GITHUB_SHA, 'SHA do build incorreto');
+  assert.equal(buildEsperado.execucao, process.env.GITHUB_RUN_ID, 'Execução do build incorreta');
+  assert.match(buildEsperado.tentativa, /^[1-9]\d*$/);
+  assert.ok(Number.isFinite(Date.parse(buildEsperado.compiladoEm)), 'Data do build inválida');
+}
 const perfil = await mkdtemp(resolve(tmpdir(), 'cash-app-'));
 const tipos = {
   '.html': 'text/html; charset=utf-8',
@@ -280,6 +287,9 @@ try {
           const r = document.querySelector('#cash-rodape-${painel}').getBoundingClientRect();
           return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= document.querySelector('.cash-rodape').getBoundingClientRect().top;
         })()`), 'Popover do rodapé encobre barra de estado');
+        if (painel === 'versao') {
+          assert.equal(await avaliar(primeiro, "document.querySelector('#cash-rodape-versao [data-build-commit]')?.getAttribute('data-build-commit') ?? null"), buildEsperado.commit);
+        }
         const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
         await writeFile(resolve(capturas, 'rodape-' + painel + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
         await avaliar(primeiro, `document.querySelector('#cash-rodape-${painel}').hidePopover()`);
@@ -413,6 +423,8 @@ try {
               await esperar(primeiro, `document.querySelector('#${aba}')?.checkVisibility() && ['backup-dados', 'restaurar-dados', 'sobre'].filter(id => document.getElementById(id)?.checkVisibility()).length === 1`, 'Mais de uma seção de Ajustes visível: ' + aba);
               if (aba === 'sobre') {
                 assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-versao]').textContent.trim()"), versaoEsperada);
+                assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-build-commit]')?.getAttribute('data-build-commit') ?? null"), buildEsperado.commit);
+                assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-build-execucao]')?.getAttribute('data-build-execucao') ?? null"), buildEsperado.execucao);
               }
               if (aba !== 'backup-dados') {
                 const captura = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
@@ -1246,8 +1258,14 @@ try {
   await esperar(segundo, "!!document.querySelector('.cash-configuracoes-abas')", 'Ajustes indisponível');
   assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-configuracoes-abas a').length"), 4);
   assert.equal(await avaliar(segundo, "!!document.querySelector('app-configuracoes-page #aparencia')?.getClientRects().length"), false);
+  await avaliar(segundo, "document.querySelector('.cash-configuracoes-abas a[href$=sobre]').click()");
+  await esperar(segundo, "document.querySelector('#sobre')?.checkVisibility()", 'Sobre indisponível offline');
+  assert.equal(await avaliar(segundo, "document.querySelector('#sobre [data-versao]').textContent.trim()"), versaoEsperada);
+  assert.equal(await avaliar(segundo, "document.querySelector('#sobre [data-build-commit]')?.getAttribute('data-build-commit') ?? null"), buildEsperado.commit);
+  console.log('Identidade do build disponível offline.');
   await avaliar(segundo, "document.querySelector('.cash-perfil-abrir').focus(); document.querySelector('.cash-perfil-abrir').click()");
   await esperar(segundo, "!!document.querySelector('#cash-perfil:popover-open a') && !document.querySelector(':modal')", 'Perfil local não abriu');
+  assert.equal(await avaliar(segundo, "document.querySelector('#cash-perfil [data-build-commit]')?.getAttribute('data-build-commit') ?? null"), buildEsperado.commit);
   await segundo('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await segundo('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await esperar(segundo, "document.activeElement === document.querySelector('.cash-perfil-abrir')", 'Perfil não devolveu foco ao cabeçalho');
