@@ -1,8 +1,15 @@
-import { Location } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { SeletorArquivoComponent } from '../../../design-system/components/seletor-arquivo/seletor-arquivo.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
-import { TemaService } from '../../../core/services/tema.service';
-import { Component, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+  computed,
+} from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { AppStateService } from '../../../core/services/app-state.service';
@@ -20,6 +27,7 @@ interface BackupPreparado {
   selector: 'app-configuracoes-page',
   imports: [
     CabecalhoPaginaComponent,
+    RouterLink,
     SeletorArquivoComponent,
     BotaoComponent,
     DestinoBackupComponent,
@@ -32,8 +40,17 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
   readonly instalacao = inject(InstalacaoPwaService);
-  readonly tema = inject(TemaService);
-  readonly urlConfiguracoes = inject(Location).prepareExternalUrl('/configuracoes');
+  readonly secoes = [
+    { id: 'backup-dados', nome: 'Backup' },
+    { id: 'restaurar-dados', nome: 'Restaurar' },
+    { id: 'sobre', nome: 'Sobre' },
+  ] as const;
+  private readonly fragmento = toSignal(inject(ActivatedRoute).fragment);
+  readonly secaoAtiva = computed(
+    () =>
+      this.secoes.find((secao) => secao.id === this.fragmento())?.id ??
+      (this.fragmento() === 'instalar-aplicativo' ? 'sobre' : 'backup-dados'),
+  );
   readonly backupOcupado = this.backup.ocupado;
   readonly restaurando = signal(false);
   readonly arquivoRestauracao = signal<File | null>(null);

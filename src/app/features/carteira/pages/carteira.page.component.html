@@ -1,13 +1,10 @@
-<section class="cash-cadastro space-y-6">
-  <app-cabecalho-pagina titulo="Carteira" descricao="Gerencie seus cartões e limites cadastrados.">
+<section class="cash-cadastro cash-carteira space-y-6">
+  <app-cabecalho-pagina [compacto]="true" titulo="Carteira">
     <app-botao [desabilitado]="salvando() || removendo()" (aoClicar)="abrirNovoCartao()">
       Adicionar cartão
     </app-botao>
   </app-cabecalho-pagina>
-  <div class="cash-carteira-resumo grid grid-cols-1 gap-3 sm:grid-cols-2">
-    <app-indicador-resumo rotulo="Cartões cadastrados" [valor]="cartoes().length" />
-    <app-indicador-resumo rotulo="Soma dos limites cadastrados" [valor]="limiteTotal() | currency: 'BRL'" dica="Não representa crédito disponível ou saldo da fatura." />
-  </div>
+
 
   @if (mostrarFormCartao()) {
     <app-dialogo-adaptativo [titulo]="editandoId() ? 'Editar cartão' : 'Novo cartão'" [ocupado]="salvando()" (fechar)="cancelarEdicaoCartao()">
@@ -39,11 +36,10 @@
     </app-dialogo-adaptativo>
   }
 
-  <h2 class="text-lg font-semibold text-white">Meus cartões</h2>
   @if (cartaoSelecionado(); as cartao) {
     <div class="cash-carteira-premium">
       <section class="cash-panel min-w-0 space-y-4" aria-label="Selecionar cartão">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="cash-carteira-navegacao flex flex-wrap items-center justify-between gap-2">
           <p class="text-sm text-[var(--texto-secundario)]" aria-live="polite">
             Cartão {{ posicaoCartao() + 1 }} de {{ cartoes().length }}
           </p>
@@ -128,10 +124,17 @@
         }
       </section>
     </div>
+    <details class="cash-detalhes">
+      <summary>Limites da carteira</summary>
+      <div class="cash-detalhes-corpo">
+  <div class="cash-carteira-resumo grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <app-indicador-resumo rotulo="Cartões cadastrados" [valor]="cartoes().length" />
+    <app-indicador-resumo rotulo="Soma dos limites cadastrados" [valor]="limiteTotal() | currency: 'BRL'" dica="Não representa crédito disponível ou saldo da fatura." />
+  </div>
+      </div>
+    </details>
   } @else {
-    <app-estado-vazio class="cash-panel" titulo="Nenhum cartão cadastrado" descricao="Adicione um cartão para utilizá-lo nas suas transações.">
-      <app-botao (aoClicar)="abrirNovoCartao()">Cadastrar primeiro cartão</app-botao>
-    
+    <app-estado-vazio class="cash-panel" titulo="Nenhum cartão cadastrado" descricao="Use Adicionar cartão para vinculá-lo às movimentações.">
     </app-estado-vazio>
   }
 </section>

@@ -2,7 +2,6 @@ import { BotaoFiltrosComponent } from '../../../design-system/components/botao-f
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
 import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
-import { IndicadorResumoComponent } from '../../../design-system/components/indicador-resumo/indicador-resumo.component';
 import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
 import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import {
@@ -21,15 +20,18 @@ import {
 } from '@angular/core';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import { CarteiraService } from '../../../core/services/carteira.service';
 import { GastoFixo } from '../../../shared/models/gasto-fixo.model';
-import { obterAnoMesLocal, obterDataLocalISO } from '../../../shared/utils/data.util';
+import {
+  formatarCompetencia,
+  obterAnoMesLocal,
+  obterDataLocalISO,
+} from '../../../shared/utils/data.util';
 import { CampoFormularioComponent } from '../../../shared/components/campo-formulario/campo-formulario.component';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { CategoriaSelectComponent } from '../../../shared/components/categoria-select/categoria-select.component';
@@ -38,7 +40,7 @@ import { InputDataComponent } from '../../../shared/components/input-data/input-
 import { criarFormularioFixos } from '../forms/fixos.form';
 import { SomenteNumerosDirective } from '../../../shared/directives/somente-numeros.directive';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
-import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/enums.model';
+import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 
 @Component({
   selector: 'app-fixos-page',
@@ -47,7 +49,6 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
     FiltroChipComponent,
     EstadoVazioComponent,
     CabecalhoPaginaComponent,
-    IndicadorResumoComponent,
     AcoesFiltrosComponent,
     CommonModule,
     DialogoAdaptativoComponent,
@@ -101,12 +102,18 @@ export class FixosPageComponent {
   readonly pagamentosFiltro = computed(() =>
     [...new Set(this.fixos.fixos().map((f) => f.metodoPagamento))].sort(),
   );
-  readonly quantidadeFiltros = computed(() => Object.values(this.filtro()).filter(Boolean).length);
+  readonly quantidadeFiltros = computed(
+    () =>
+      Object.values(this.filtro()).filter(Boolean).length +
+      Number(this.anoMesAtual() !== obterAnoMesLocal()),
+  );
   abrirFiltros(): void {
+    this.mesRascunho.setValue(this.anoMesAtual());
     this.rascunho.set({ ...this.filtro() });
     this.filtrosAbertos.set(true);
   }
   aplicarFiltros(): void {
+    this.anoMesAtual.set(this.mesRascunho.value);
     this.filtro.set({ ...this.rascunho() });
     this.filtrosAbertos.set(false);
   }
@@ -127,9 +134,11 @@ export class FixosPageComponent {
     this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
   }
   limparRascunho(): void {
+    this.mesRascunho.setValue(obterAnoMesLocal());
     this.rascunho.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
   }
   limparFiltros(): void {
+    this.anoMesAtual.set(obterAnoMesLocal());
     this.filtro.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
   }
   readonly lista = computed(() => {
@@ -176,7 +185,7 @@ export class FixosPageComponent {
   consultarUltimaCompetencia(fixo: GastoFixo): void {
     if (!fixo.vigenteAte) return;
     this.limparFiltros();
-    this.filtroForm.controls.mes.setValue(fixo.vigenteAte);
+    this.anoMesAtual.set(fixo.vigenteAte);
   }
 
   abrirCadastro(): void {
@@ -198,9 +207,9 @@ export class FixosPageComponent {
   }
 
   readonly anoMesAtual = signal<string>(obterAnoMesLocal());
-  readonly filtroForm = this.fb.group({ mes: [obterAnoMesLocal()] });
+  readonly periodoFormatado = computed(() => formatarCompetencia(this.anoMesAtual()));
+  readonly mesRascunho = new FormControl(obterAnoMesLocal(), { nonNullable: true });
   readonly TipoBotaoEnum = TipoBotaoEnum;
-  readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
 
   constructor() {
     const atualizarHoje = () => this.hoje.set(obterDataLocalISO());
@@ -211,10 +220,6 @@ export class FixosPageComponent {
       clearInterval(intervalo);
       document.removeEventListener('visibilitychange', atualizarHoje);
     });
-    this.filtroForm
-      .get('mes')!
-      .valueChanges.pipe(takeUntilDestroyed())
-      .subscribe((v) => this.anoMesAtual.set(v ?? obterAnoMesLocal()));
   }
 
   readonly fixosComStatus = computed(() => {

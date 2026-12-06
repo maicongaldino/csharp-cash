@@ -1,5 +1,4 @@
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
-import { IndicadorResumoComponent } from '../../../design-system/components/indicador-resumo/indicador-resumo.component';
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
@@ -15,13 +14,7 @@ import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 
 @Component({
   selector: 'app-planejamento-page',
-  imports: [
-    CabecalhoPaginaComponent,
-    IndicadorResumoComponent,
-    CommonModule,
-    ReactiveFormsModule,
-    InputMoedaComponent,
-  ],
+  imports: [CabecalhoPaginaComponent, CommonModule, ReactiveFormsModule, InputMoedaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planejamento.page.component.html',
 })
@@ -31,7 +24,8 @@ export class PlanejamentoPageComponent {
   private readonly toast = inject(ServicoDeAvisos);
   readonly planejamentoForm = criarFormularioPlanejamento(this.fb, this.config.config());
 
-  readonly estadoGravacao = signal<'salvo' | 'salvando' | 'invalido' | 'erro'>('salvo');
+  readonly edicaoAberta = signal(false);
+  readonly estadoGravacao = signal<'pronto' | 'salvo' | 'salvando' | 'invalido' | 'erro'>('pronto');
   private revisao = 0;
   readonly metaMensal = computed(() => {
     const atual = this.config.config();

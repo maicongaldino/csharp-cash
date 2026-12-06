@@ -4,16 +4,22 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'app-cabecalho-pagina',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'cash-cabecalho-pagina' },
+  host: {
+    class: 'cash-cabecalho-pagina',
+    '[class.cash-cabecalho-compacto]': 'compacto()',
+  },
   template: `
     <div class="cash-cabecalho-texto">
       <h1>{{ titulo() }}</h1>
-      <p>{{ descricao() }}</p>
+      @if (descricao()) {
+        <p>{{ descricao() }}</p>
+      }
     </div>
     <div class="cash-cabecalho-acoes"><ng-content /></div>
   `,
 })
 export class CabecalhoPaginaComponent {
   readonly titulo = input.required<string>();
-  readonly descricao = input.required<string>();
+  readonly descricao = input<string>();
+  readonly compacto = input(false);
 }

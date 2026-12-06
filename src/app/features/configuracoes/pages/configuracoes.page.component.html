@@ -1,32 +1,28 @@
 <section class="cash-configuracoes space-y-6">
-  <app-cabecalho-pagina titulo="Configurações" descricao="Gerencie seus backups, permissões e recuperação de dados financeiros."></app-cabecalho-pagina>
+  <app-cabecalho-pagina titulo="Configurações"></app-cabecalho-pagina>
 
-  <aside class="cash-panel space-y-2" aria-label="Armazenamento local">
-    <h2 class="font-semibold text-white">Seus dados ficam neste dispositivo</h2>
-    <p class="text-sm leading-relaxed text-slate-300">O C#ASH usa armazenamento local do navegador. Limpar os dados do site ou trocar de dispositivo pode exigir a restauração de um backup. Mantenha uma cópia fora do navegador.</p>
-  </aside>
-
-  <nav class="cash-configuracoes-atalhos" aria-label="Seções de configurações"><a [href]="urlConfiguracoes + '#backup-dados'">Backup</a><a [href]="urlConfiguracoes + '#restaurar-dados'">Restauração</a><a [href]="urlConfiguracoes + '#instalar-aplicativo'">Aplicativo</a><a [href]="urlConfiguracoes + '#aparencia'">Aparência</a></nav>
-  <div class="cash-configuracoes-grade">
-  <div class="cash-configuracoes-coluna">
-  <h2 class="cash-configuracoes-titulo">Proteção dos dados</h2>
+  <nav class="cash-configuracoes-abas" aria-label="Seções de configurações">
+    @for (secao of secoes; track secao.id) {
+      <a routerLink="/configuracoes" [fragment]="secao.id"
+        [attr.aria-current]="secaoAtiva() === secao.id ? 'location' : null">{{ secao.nome }}</a>
+    }
+  </nav>
+  <div class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'backup-dados'">
   <section class="cash-panel space-y-4" id="backup-dados">
     <div class="space-y-2">
       <h2 class="text-lg font-semibold text-white">Backup dos seus dados</h2>
       <p class="text-sm leading-relaxed text-slate-300">
-        Baixe uma cópia completa do banco SQLite (.db). Guarde o arquivo em um local seguro, fora
-        do navegador.
+        Guarde uma cópia dos dados em um arquivo .db fora do navegador.
       </p>
       <p class="cash-orientacao cash-orientacao-atencao">
-        O arquivo contém seus dados financeiros e não é criptografado. Evite compartilhá-lo.
+        O backup não é criptografado. Evite compartilhar o arquivo.
       </p>
     </div>
 
+    <div class="flex flex-wrap items-center gap-2">
     <app-botao
       [carregando]="preparando()"
       [desabilitado]="restaurando() || backupOcupado()"
-      [cheio]="true"
-      classeExtra="sm:w-auto min-h-11 focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
       (aoClicar)="prepararBackup()"
     >
       {{ preparando() ? 'Gerando backup...' : 'Gerar backup (.db)' }}
@@ -37,11 +33,12 @@
         [href]="copia.url"
         [attr.download]="copia.nome"
         (click)="informarDownloadSolicitado()"
-        class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-purple-400 px-4 py-2 text-sm font-semibold text-purple-200 hover:bg-purple-900/40 focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
+        class="cash-acao-secundaria"
       >
         Baixar arquivo (.db)
       </a>
     }
+    </div>
 
     <div role="status" aria-live="polite" class="break-words text-sm text-slate-200">
       {{ mensagem() }}
@@ -56,8 +53,7 @@
   }
 
   </div>
-  <div class="cash-configuracoes-coluna">
-  <h2 class="cash-configuracoes-titulo">Recuperação e aplicativo</h2>
+  <div class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'restaurar-dados'">
   <section class="cash-panel space-y-4" id="restaurar-dados">
     <h2 class="text-lg font-semibold text-white">Restaurar dados</h2>
     <p class="cash-orientacao cash-orientacao-perigo">
@@ -103,9 +99,15 @@
     <app-copias-seguranca />
   }
 
+  </div>
+  <section id="sobre" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'sobre'" aria-label="Sobre o C#ASH">
+    <div class="cash-panel space-y-2">
+      <h2 class="text-lg font-semibold">Sobre o C#ASH</h2>
+      <p class="text-sm text-[var(--texto-secundario)]">Seus dados financeiros ficam neste dispositivo. Guarde um backup fora do navegador.</p>
+      <p class="text-sm text-[var(--texto-secundario)]">Licença a definir.</p>
+    </div>
   <section class="cash-panel space-y-3" id="instalar-aplicativo">
     <h2 class="text-lg font-semibold text-white">Instalar o C#ASH</h2>
-    <p class="text-sm text-slate-300">Abra a aplicação como um aplicativo, sem precisar procurar a aba do navegador.</p>
     @if (instalacao.instalado()) {
       <p class="text-sm text-emerald-300">Aplicação instalada ou aberta em modo aplicativo.</p>
     } @else if (instalacao.disponivel() || instalacao.ocupado()) {
@@ -117,20 +119,5 @@
     }
     <p role="status" class="text-sm text-slate-300">{{ instalacao.mensagem() }}</p>
   </section>
-  <section id="aparencia" class="cash-panel space-y-3">
-    <h2 class="text-lg font-semibold">Aparência</h2>
-    <p class="text-sm text-[var(--texto-secundario)]">Escolha o tema do aplicativo. A preferência fica neste dispositivo.</p>
-    <div class="cash-escolha-tema" role="group" aria-label="Tema da interface">
-      <button type="button" [attr.aria-pressed]="tema.tema() === 'escuro'" (click)="tema.alterar('escuro')">
-        <span class="cash-amostra-tema cash-amostra-escura" aria-hidden="true"><span></span><span></span></span>
-        <span>Escuro</span>
-      </button>
-      <button type="button" [attr.aria-pressed]="tema.tema() === 'claro'" (click)="tema.alterar('claro')">
-        <span class="cash-amostra-tema cash-amostra-clara" aria-hidden="true"><span></span><span></span></span>
-        <span>Claro</span>
-      </button>
-    </div>
   </section>
-  </div>
-  </div>
 </section>

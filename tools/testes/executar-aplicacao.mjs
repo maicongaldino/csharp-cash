@@ -192,7 +192,9 @@ try {
       await avaliar(primeiro, `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`);
     };
     await navegar('Configurações');
-    await esperar(primeiro, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
+    await esperar(primeiro, "!!document.querySelector('.cash-configuracoes-abas')", 'Ajustes indisponível');
+    await avaliar(primeiro, "document.querySelector('.cash-configuracoes-abas a[href$=restaurar-dados]').click()");
+    await esperar(primeiro, "document.querySelector('#arquivo-restauracao')?.checkVisibility()", 'Restauração indisponível');
     const documento = await primeiro('DOM.getDocument', { depth: 0 });
     const campo = await primeiro('DOM.querySelector', { nodeId: documento.root.nodeId, selector: '#arquivo-restauracao' });
     assert.ok(campo.nodeId);
@@ -204,10 +206,8 @@ try {
     await esperar(primeiro, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Demonstração não restaurada');
     await mkdir(resolve('.test-build'), { recursive: true });
     const capturas = await mkdtemp(resolve('.test-build', 'demo-'));
-    for (const [tema, texto] of [['escuro', 'Escuro'], ['claro', 'Claro']]) {
-      await navegar('Configurações');
-      await esperar(primeiro, "!!document.querySelector('#aparencia button')", 'Preferência de tema ausente');
-      await avaliar(primeiro, `[...document.querySelectorAll('#aparencia button')].find(b => b.textContent.trim() === ${JSON.stringify(texto)}).click()`);
+    for (const tema of ['escuro', 'claro']) {
+      await avaliar(primeiro, `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) document.querySelector('.cash-tema-alternar').click()`);
       await esperar(primeiro, `document.documentElement.dataset.tema === ${JSON.stringify(tema)}`, 'Tema da captura não aplicado');
       for (const [rotulo, rota, evidencia] of [
         ['Dashboard', 'dashboard', null],
@@ -221,14 +221,121 @@ try {
         await esperar(primeiro, 'location.pathname === ' + JSON.stringify(base + rota), 'Rota incorreta: ' + rota);
         await esperar(primeiro, '!!document.querySelector(' + JSON.stringify('app-' + rota + '-page') + ')', 'Rota indisponível');
         if (evidencia) await esperar(primeiro, 'document.querySelector("main")?.innerText.includes(' + JSON.stringify(evidencia) + ')', 'Dados fictícios ausentes: ' + rota);
-        for (const largura of [390, 1440, 3440]) {
+        for (const largura of [320, 390, 768, 1440, 3440]) {
           await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
           await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport não aplicado');
           await aguardar(700);
           assert.ok(await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'), 'Overflow na demonstração: ' + rota + '/' + largura);
+          assert.ok(await avaliar(primeiro, `(() => {
+            const cabecalho = document.querySelector('header.cash-header');
+            const rodape = document.querySelector('footer.cash-rodape');
+            const principal = document.querySelector('main');
+            const acoes = [...cabecalho.querySelectorAll('.cash-header-acoes button')];
+            const rodapeCorreto = innerWidth < 768
+              ? !rodape.checkVisibility()
+              : rodape.getBoundingClientRect().top >= principal.getBoundingClientRect().bottom - 1;
+            return rodapeCorreto &&
+              acoes.every((botao) => {
+                const r = botao.getBoundingClientRect();
+                return r.width >= 44 && r.height >= 44 && r.right <= document.documentElement.clientWidth + 1;
+              });
+          })()`), 'Cabeçalho ou rodapé fora da estrutura: ' + rota + '/' + largura);
+          const medidas = await avaliar(primeiro, `(() => {
+            const main = document.querySelector('main');
+            const pagina = main.querySelector('app-' + ${JSON.stringify(rota)} + '-page > section');
+            const limite = main.getBoundingClientRect();
+            const quadro = pagina.getBoundingClientRect();
+            const botoes = [...pagina.querySelectorAll('.cash-botao, .cash-acao-principal, .cash-acao-secundaria')]
+              .filter((botao) => botao.checkVisibility())
+              .map((botao) => [botao.getBoundingClientRect().height, getComputedStyle(botao).fontSize]);
+            return {
+              botoes,
+              desalinhamento: Math.abs((quadro.left - limite.left) - (limite.right - quadro.right)),
+              larguraPagina: quadro.width,
+              margemMain: Math.abs(parseFloat(getComputedStyle(main).marginLeft) - parseFloat(getComputedStyle(main).marginRight)),
+            };
+          })()`);
+          assert.ok(medidas.botoes.every(([altura, fonte]) => altura >= 44 && fonte === '14px'), 'Botão fora do padrão: ' + rota + '/' + largura);
+          if (largura === 3440) {
+            assert.ok(medidas.margemMain <= 2 && medidas.desalinhamento <= 2, 'Área de leitura desalinhada: ' + rota);
+            assert.ok(medidas.larguraPagina <= 1440, 'Área de leitura larga demais: ' + rota);
+          }
+          if (largura <= 390) {
+            if (['transacoes', 'carteira', 'fixos', 'planejamento'].includes(rota)) {
+              assert.ok(await avaliar(primeiro, `(() => {
+                const cabecalho = document.querySelector('.cash-cabecalho-compacto');
+                const titulo = cabecalho.querySelector('h1').getBoundingClientRect();
+                const acao = cabecalho.querySelector('button').getBoundingClientRect();
+                return titulo.right <= acao.left && Math.abs((titulo.top + titulo.bottom) - (acao.top + acao.bottom)) <= 2 && acao.height >= 44;
+              })()`), 'Título e ação fora da linha em ' + rota + '/' + largura);
+            }
+            const seletor = {
+              dashboard: '.cash-recentes li',
+              transacoes: '.cash-lista-item',
+              planejamento: 'progress',
+            }[rota];
+            if (seletor) {
+              await avaliar(primeiro, 'window.scrollTo(0, 0)');
+              const limite = rota === 'transacoes' ? 550 : 760;
+              const posicao = await avaliar(primeiro, `(() => {
+                const item = document.querySelector(${JSON.stringify(seletor)});
+                return item?.getBoundingClientRect().top ?? null;
+              })()`);
+              assert.ok(posicao > 0 && posicao <= limite, 'Conteúdo principal abaixo do limite: ' + rota + '/' + largura + ' (' + posicao + ' px)');
+            }
+          }
           const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
           await writeFile(resolve(capturas, rota + '-' + largura + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
-          if (rota === 'transacoes' && largura !== 3440) {
+          if (rota === 'planejamento' && largura === 390) {
+            await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
+            await esperar(primeiro, "document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'true'", 'Edição de metas não foi exibida');
+            const capturaEdicao = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+            await writeFile(resolve(capturas, 'planejamento-edicao-390-' + tema + '.png'), Buffer.from(capturaEdicao.data, 'base64'), { flag: 'wx' });
+            await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
+            await esperar(primeiro, "!document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'false'", 'Edição de metas não recolheu');
+          }
+          if (largura === 390 && ['transacoes', 'fixos'].includes(rota)) {
+            const periodo = "document.querySelector('.cash-periodo-aplicado').textContent.trim()";
+            const inicial = await avaliar(primeiro, periodo);
+            const abrir = "document.querySelector('app-botao-filtros button').click()";
+            const aplicar = "document.querySelector('.cash-dialogo-rodape .cash-acao-principal').click()";
+            await avaliar(primeiro, abrir);
+            await esperar(primeiro, "!!document.querySelector('.cash-filtro-periodo app-input-data')", 'Mês ausente nos filtros: ' + rota);
+            await avaliar(primeiro, "document.querySelector('.cash-filtro-periodo button[aria-label=\"Mês anterior\"]').click()");
+            assert.equal(await avaliar(primeiro, periodo), inicial, 'Período publicado durante edição: ' + rota);
+            await avaliar(primeiro, aplicar);
+            await esperar(primeiro, periodo + ' !== ' + JSON.stringify(inicial), 'Mês anterior não aplicado: ' + rota);
+            await avaliar(primeiro, abrir);
+            await esperar(primeiro, "!!document.querySelector('.cash-dialogo-rodape .cash-acao-secundaria')", 'Limpar indisponível: ' + rota);
+            await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape .cash-acao-secundaria').click()");
+            await avaliar(primeiro, aplicar);
+            await esperar(primeiro, periodo + ' === ' + JSON.stringify(inicial), 'Mês atual não restaurado: ' + rota);
+          }
+          if (rota === 'configuracoes' && largura === 390) {
+            for (const aba of ['restaurar-dados', 'sobre', 'backup-dados']) {
+              await avaliar(primeiro, `document.querySelector('.cash-configuracoes-abas a[href$=${aba}]').click()`);
+              await esperar(primeiro, `document.querySelector('#${aba}')?.checkVisibility() && ['backup-dados', 'restaurar-dados', 'sobre'].filter(id => document.getElementById(id)?.checkVisibility()).length === 1`, 'Mais de uma seção de Ajustes visível: ' + aba);
+              if (aba !== 'backup-dados') {
+                const captura = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+                await writeFile(resolve(capturas, 'configuracoes-' + aba + '-390-' + tema + '.png'), Buffer.from(captura.data, 'base64'), { flag: 'wx' });
+              }
+            }
+          }
+          if (rota === 'dashboard' && [390, 1440].includes(largura)) {
+            await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=analise]').click()");
+            await esperar(primeiro, "!!document.querySelector('.cash-dashboard-analise .apexcharts-svg') && !document.querySelector('.cash-recentes')", 'Análise não apareceu no lugar das movimentações');
+            assert.ok(await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'), 'Análise excedeu a largura em ' + largura);
+            assert.ok(await avaliar(primeiro, `(() => {
+              const trilho = document.querySelector('.cash-trilho-graficos');
+              const larguraEsperada = innerWidth < 1200 ? trilho.clientWidth : (trilho.clientWidth - 16) / 2;
+              return Math.abs(trilho.firstElementChild.getBoundingClientRect().width - larguraEsperada) <= 2;
+            })()`), 'Gráfico comprimido no trilho em ' + largura);
+            const capturaAnalise = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+            await writeFile(resolve(capturas, 'dashboard-analise-' + largura + '-' + tema + '.png'), Buffer.from(capturaAnalise.data, 'base64'), { flag: 'wx' });
+            await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=lista]').click()");
+            await esperar(primeiro, "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')", 'Lista não reapareceu após a captura');
+          }
+          if (rota === 'transacoes' && [320, 390, 1440].includes(largura)) {
             const capturar = async (nome, seletor) => {
               await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(seletor) + ')', 'Sobreposição não abriu: ' + nome);
               await aguardar(300);
@@ -239,7 +346,39 @@ try {
             };
             await avaliar(primeiro, "[...document.querySelectorAll('.cash-lista-item button')].find(b => b.textContent.trim() === 'Excluir').click()");
             await capturar('confirmacao-exclusao', 'app-dialogo-confirmacao dialog[open]');
-            await avaliar(primeiro, 'document.querySelector("app-botao-filtros button").click()');
+            const botaoFiltros = 'document.querySelector("app-botao-filtros button")';
+            await avaliar(primeiro, botaoFiltros + '.focus(); ' + botaoFiltros + '.click()');
+            await esperar(primeiro, "!!document.querySelector('.cash-dialogo-rodape app-acoes-filtros')", 'Ações dos filtros ausentes no rodapé');
+            await aguardar(300);
+            assert.ok(await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape button:last-child').getBoundingClientRect().bottom <= innerHeight"), 'Aplicar filtros ficou fora da tela');
+            const campoFiltro = "document.querySelector('.cash-dialogo-lateral input[type=search]')";
+            const dentro = await avaliar(primeiro, `(() => {
+              const campo = ${campoFiltro};
+              campo.value = 'rascunho descartável';
+              campo.dispatchEvent(new Event('input', { bubbles: true }));
+              const r = campo.getBoundingClientRect();
+              return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+            })()`);
+            for (const [type, x, y] of [
+              ['mousePressed', dentro.x, dentro.y],
+              ['mouseReleased', 4, 4],
+            ]) {
+              await primeiro('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+            }
+            assert.ok(await avaliar(primeiro, "!!document.querySelector('.cash-dialogo-lateral[open]')"), 'Arraste para fora fechou os filtros');
+            if (largura <= 390) {
+              await primeiro('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 4, y: 4 }] });
+              await primeiro('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            } else {
+              for (const type of ['mousePressed', 'mouseReleased']) {
+                await primeiro('Input.dispatchMouseEvent', { type, x: 4, y: 4, button: 'left', clickCount: 1 });
+              }
+            }
+            await esperar(primeiro, "!document.querySelector('.cash-dialogo-lateral[open]')", 'Clique fora não fechou filtros');
+            await esperar(primeiro, 'document.activeElement === ' + botaoFiltros, 'Foco não voltou ao botão de filtros');
+            await avaliar(primeiro, botaoFiltros + '.click()');
+            await esperar(primeiro, `${campoFiltro}?.value === ''`, 'Clique fora aplicou o rascunho');
+            await esperar(primeiro, "!!document.querySelector('.cash-filtro-periodo app-input-data') && !document.querySelector('.cash-analise-transacoes > app-input-data')", 'Período fora dos filtros de Transações');
             await capturar('filtros-transacoes', '.cash-dialogo-lateral[open]');
             await avaliar(primeiro, 'document.querySelector("#abrir-transacao").click()');
             await esperar(primeiro, '!!document.querySelector("#formulario-transacao")', 'Cadastro não abriu para captura');
@@ -257,9 +396,33 @@ try {
     await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await navegar('Dashboard');
     await esperar(primeiro, "!!document.querySelector('[data-indicador=despesas]')", 'Indicador premium ausente');
-    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.textContent.trim() === 'Ocultar valores').click()");
+    const periodoAplicado = "document.querySelector('.cash-periodo-aplicado')?.textContent.trim()";
+    const periodoInicial = await avaliar(primeiro, periodoAplicado);
+    const abrirFiltrosInicio = "document.querySelector('app-dashboard-page app-botao-filtros button').click()";
+    const selecionarHistorico = "document.querySelector('.cash-filtro-periodo app-modo-periodo button:last-child').click()";
+    assert.ok(periodoInicial && periodoInicial !== 'Todo o histórico');
+    assert.equal(await avaliar(primeiro, "!!document.querySelector('app-dashboard-page app-modo-periodo')"), false);
+    await avaliar(primeiro, abrirFiltrosInicio);
+    await esperar(primeiro, "!!document.querySelector('.cash-filtro-periodo app-modo-periodo')", 'Período ausente nos filtros');
+    await avaliar(primeiro, selecionarHistorico);
+    assert.equal(await avaliar(primeiro, periodoAplicado), periodoInicial, 'Período mudou antes de aplicar');
+    await avaliar(primeiro, "document.querySelector('.cash-dialogo-lateral').dispatchEvent(new Event('cancel', { cancelable: true }))");
+    await esperar(primeiro, "!document.querySelector('.cash-dialogo-lateral[open]')", 'Filtro não fechou ao cancelar o período');
+    await avaliar(primeiro, abrirFiltrosInicio);
+    await esperar(primeiro, "!!document.querySelector('.cash-filtro-periodo app-input-data')", 'Período cancelado reapareceu ao abrir os filtros');
+    await avaliar(primeiro, selecionarHistorico);
+    await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape .cash-acao-principal').click()");
+    await esperar(primeiro, periodoAplicado + " === 'Todo o histórico'", 'Histórico não foi aplicado');
+    await avaliar(primeiro, abrirFiltrosInicio);
+    await esperar(primeiro, "!!document.querySelector('.cash-dialogo-rodape .cash-acao-secundaria')", 'Limpar filtros indisponível');
+    await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape .cash-acao-secundaria').click()");
+    await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape .cash-acao-principal').click()");
+    await esperar(primeiro, periodoAplicado + ' === ' + JSON.stringify(periodoInicial), 'Limpar não restaurou o mês atual');
+    await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=analise]').click()");
+    await esperar(primeiro, "!!document.querySelector('.cash-dashboard-analise .cash-trilho-graficos')", 'Gráficos indisponíveis antes do teste de privacidade');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.getAttribute('aria-label') === 'Ocultar valores').click()");
     await esperar(primeiro, "!document.querySelector('[data-indicador=despesas]') && !document.querySelector('app-objetivo-economia-card') && !document.querySelector('app-dashboard-page .cash-dashboard-graficos')", 'Privacidade visual não ocultou resumo, objetivo ou gráficos');
-    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.textContent.trim() === 'Mostrar valores').click()");
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.getAttribute('aria-label') === 'Mostrar valores').click()");
     await esperar(primeiro, "!!document.querySelector('[data-indicador=despesas]')", 'Resumo não reapareceu');
     await avaliar(primeiro, "document.querySelector('app-dashboard-page .cash-resumo-link').click()");
     await esperar(primeiro, "new URLSearchParams(location.search).get('tipo') === 'despesa' && !!document.querySelector('app-transacoes-page .cash-lista')", 'Navegação filtrada do Dashboard falhou');
@@ -325,6 +488,10 @@ try {
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
   const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
+  const abrirMetas = "document.querySelector('#editar-planejamento[aria-expanded=false]')?.click()";
+  await esperar(primeiro, "!!document.querySelector('#editar-planejamento[aria-expanded=false][aria-controls=edicao-planejamento]') && !document.querySelector('#edicao-planejamento')?.checkVisibility()", 'Edição de metas deveria iniciar recolhida');
+  await avaliar(primeiro, abrirMetas);
+  await esperar(primeiro, "!!document.querySelector('#editar-planejamento[aria-expanded=true]') && document.querySelector('#edicao-planejamento')?.checkVisibility()", 'Botão não abriu a edição de metas');
   const arvorePlanejamento = await primeiro('Accessibility.getFullAXTree');
   for (const rotulo of ['Renda mensal', 'Total já guardado', 'Objetivo financeiro']) {
     assert.ok(arvorePlanejamento.nodes.some((no) => !no.ignored && no.role.value === 'textbox' && no.name?.value === rotulo), 'Campo monetário sem nome acessível: ' + rotulo);
@@ -354,6 +521,7 @@ try {
   assert.equal(await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle').getAttribute('aria-expanded')"), 'false');
   await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle').click()");
   await primeiro('Emulation.clearDeviceMetricsOverride');
+  await avaliar(primeiro, abrirMetas);
   await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '37'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
   await esperar(primeiro, confirmada, 'Configuração não confirmada pela interface');
   console.log('Gravação da configuração confirmada pela interface.');
@@ -386,6 +554,7 @@ try {
   await recarregar(segundo);
   await esperar(segundo, pronto, 'Aplicação não abriu offline');
   await esperar(segundo, meta, 'Configuração perdida offline');
+  await avaliar(segundo, abrirMetas);
   await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
   await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('42%')", 'Gravação offline não confirmada');
   await recarregar(segundo);
@@ -677,6 +846,7 @@ try {
   const navegar = (rotulo) => avaliar(segundo, `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`);
   await navegar('Planejamento');
   await esperar(segundo, pronto, 'Planejamento não abriu antes de restaurar');
+  await avaliar(segundo, abrirMetas);
   await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '58'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
   await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('58%')", 'Mudança anterior à restauração não gravada');
   // Cria uma conquista fictícia exclusivamente pela interface, depois do backup.
@@ -709,7 +879,7 @@ try {
   await fecharCentral();
   await navegar('Configurações');
   await esperar(segundo, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
-  await avaliar(segundo, "document.querySelector('.cash-configuracoes-atalhos a[href$=\"#restaurar-dados\"]').click()");
+  await avaliar(segundo, "document.querySelector('.cash-configuracoes-abas a[href$=\"#restaurar-dados\"]').click()");
   await esperar(segundo, `location.pathname === ${JSON.stringify(base + 'configuracoes')} && location.hash === '#restaurar-dados' && !!document.querySelector('#arquivo-restauracao')`, 'Atalho de restauração saiu de Configurações');
   const selecionarArquivo = async (caminho) => {
     const documento = await segundo('DOM.getDocument', { depth: 0 });
@@ -731,7 +901,9 @@ try {
   await navegar('Planejamento');
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '58'", 'Restauração inválida alterou dados');
   await navegar('Configurações');
-  await esperar(segundo, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
+  await esperar(segundo, "!!document.querySelector('.cash-configuracoes-abas')", 'Ajustes indisponível');
+  await avaliar(segundo, "document.querySelector('.cash-configuracoes-abas a[href$=restaurar-dados]').click()");
+  await esperar(segundo, "document.querySelector('#arquivo-restauracao')?.checkVisibility()", 'Restauração indisponível');
   await selecionarArquivo(resolve(downloads, nomeEsperado));
   await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Restauração não confirmada');
   await esperar(segundo, "!JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v2') || '[]').some(r => r.categoria === 'planejamento')", 'Metadados da base anterior sobreviveram à restauração');
@@ -752,6 +924,10 @@ try {
   // Verifica renderização dos gráficos deferidos, ainda sem acesso à rede.
   await navegar('Dashboard');
   await esperar(segundo, "!!document.querySelector('app-dashboard-page')", 'Dashboard não abriu');
+  await esperar(segundo, "document.querySelector('[data-dashboard-modo=lista]').getAttribute('aria-pressed') === 'true' && !!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')", 'Início não abriu nas movimentações');
+  const resumoAntesDaTroca = await avaliar(segundo, "document.querySelector('[data-indicador=despesas]').textContent.trim()");
+  await avaliar(segundo, "document.querySelector('[data-dashboard-modo=analise]').click()");
+  await esperar(segundo, "document.querySelector('[data-dashboard-modo=analise]').getAttribute('aria-pressed') === 'true' && !document.querySelector('.cash-dashboard-lista')", 'Análise não substituiu a lista');
   const graficos = [
     'app-grafico-fluxo-diario-apex',
     'app-top-categorias-apex',
@@ -771,6 +947,9 @@ try {
   }
   assert.equal(await avaliar(segundo, "document.querySelectorAll('app-dashboard-page .apexcharts-svg').length"), 4);
   assert.equal(await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"), 0);
+  assert.equal(await avaliar(segundo, "document.querySelector('[data-indicador=despesas]').textContent.trim()"), resumoAntesDaTroca);
+  await avaliar(segundo, "document.querySelector('[data-dashboard-modo=lista]').click()");
+  await esperar(segundo, "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')", 'Movimentações não substituíram a análise');
   console.log('Quatro gráficos reais renderizados offline.');
   // Busca global: teclado, sinônimos, foco e navegação offline.
   await avaliar(segundo, "document.querySelector('.cash-busca-abrir').focus()");
@@ -843,10 +1022,17 @@ try {
   console.log('Calendário: painel em 320px, estado expandido, Escape e retorno de foco.');
 
   await navegar('Dashboard');
+  await esperar(segundo, "!!document.querySelector('[data-dashboard-modo=analise]')", 'Modos do resumo indisponíveis');
+  await avaliar(segundo, "document.querySelector('[data-dashboard-modo=analise]').click()");
+  await esperar(segundo, "!!document.querySelector('.cash-dashboard-analise a[href*=indicadores]')", 'Atalho de indicadores indisponível');
+  await avaliar(segundo, "document.querySelector('.cash-dashboard-analise a[href*=indicadores]').click()");
+  await esperar(segundo, "new URLSearchParams(location.search).get('visao') === 'indicadores' && !document.querySelector('.cash-dashboard-modos')", 'Indicadores não abriram em vista separada');
   await esperar(segundo, "document.querySelector('app-objetivo-economia-card')?.innerText.includes('Defina um objetivo financeiro')", 'Estado sem objetivo incorreto');
 
   // Simula somente o evento do navegador; não instala aplicativo no sistema.
   await navegar('Configurações');
+  await esperar(segundo, "!!document.querySelector('.cash-configuracoes-abas')", 'Ajustes indisponível');
+  await avaliar(segundo, "document.querySelector('.cash-configuracoes-abas a[href$=sobre]').click()");
   await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Instalar o C#ASH')", 'Orientação de instalação ausente');
   await avaliar(segundo, `(() => {
     const evento = new Event('beforeinstallprompt', { cancelable: true });
@@ -907,12 +1093,18 @@ try {
 
   // A preferência visual não modifica dados financeiros e funciona offline.
   await navegar('Configurações');
-  await esperar(segundo, "!!document.querySelector('#aparencia button')", 'Preferência de tema ausente');
-  await avaliar(segundo, "Array.from(document.querySelectorAll('#aparencia button')).find(b => b.textContent.trim() === 'Claro').click()");
+  await esperar(segundo, "!!document.querySelector('.cash-configuracoes-abas')", 'Ajustes indisponível');
+  assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-configuracoes-abas a').length"), 3);
+  assert.equal(await avaliar(segundo, "!!document.querySelector('app-configuracoes-page #aparencia')"), false);
+  await avaliar(segundo, "document.querySelector('.cash-perfil-abrir').focus(); document.querySelector('.cash-perfil-abrir').click()");
+  await esperar(segundo, "!!document.querySelector('dialog[open][aria-label=\"Perfil local\"] a')", 'Perfil local não abriu');
+  await avaliar(segundo, "document.querySelector('dialog[open][aria-label=\"Perfil local\"]').dispatchEvent(new Event('cancel', { cancelable: true }))");
+  await esperar(segundo, "document.activeElement === document.querySelector('.cash-perfil-abrir')", 'Perfil não devolveu foco ao cabeçalho');
+  await avaliar(segundo, "document.querySelector('.cash-tema-alternar').click()");
   await esperar(segundo, "document.documentElement.dataset.tema === 'claro' && getComputedStyle(document.documentElement).getPropertyValue('--fundo-aplicacao').trim() === '#f5f2fa'", 'Tema claro não aplicado');
   await recarregar(segundo);
-  await esperar(segundo, "document.documentElement.dataset.tema === 'claro' && document.querySelector('#aparencia button[aria-pressed=true]')?.textContent.trim() === 'Claro'", 'Tema claro não persistiu');
-  await avaliar(segundo, "Array.from(document.querySelectorAll('#aparencia button')).find(b => b.textContent.trim() === 'Escuro').click()");
+  await esperar(segundo, "document.documentElement.dataset.tema === 'claro' && document.querySelector('.cash-tema-alternar').getAttribute('aria-label') === 'Ativar tema escuro'", 'Tema claro não persistiu');
+  await avaliar(segundo, "document.querySelector('.cash-tema-alternar').click()");
   await esperar(segundo, "document.documentElement.dataset.tema === 'escuro'", 'Tema escuro não restaurado');
 
   // Publica uma segunda versão do manifesto apenas no servidor descartável.

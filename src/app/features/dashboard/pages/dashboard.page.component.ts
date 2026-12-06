@@ -9,10 +9,10 @@ import { SeletorOpcoesComponent } from '../../../design-system/components/seleto
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ReactiveFormsModule, FormControl } from '@angular/forms';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ServicoDeInsights } from '../../../core/services/servico-de-insights.service';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
@@ -35,8 +35,8 @@ import {
   agruparTransacoes,
   obterTransacoesRecentes,
 } from '../../../shared/utils/analise-transacoes.util';
-import { obterAnoMesLocal } from '../../../shared/utils/data.util';
-import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/enums.model';
+import { formatarCompetencia, obterAnoMesLocal } from '../../../shared/utils/data.util';
+import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { GraficoFluxoDiarioApexComponent } from '../components/grafico-fluxo-diario-apex/grafico-fluxo-diario-apex.component';
 import { GraficoSaldoAcumuladoApexComponent } from '../components/grafico-saldo-acumulado-apex/grafico-saldo-acumulado-apex.component';
 import { GraficoDonutApexComponent } from '../components/grafico-donut-apex/grafico-donut-apex.component';
@@ -81,6 +81,11 @@ export class DashboardPageComponent {
   private readonly toast = inject(ServicoDeAvisos);
 
   readonly valoresOcultos = signal(false);
+  private readonly parametrosDaRota = toSignal(inject(ActivatedRoute).queryParamMap);
+  readonly mostrandoIndicadores = computed(
+    () => this.parametrosDaRota()?.get('visao') === 'indicadores',
+  );
+  readonly visualizacao = signal<'lista' | 'analise'>('lista');
   readonly filtrosAbertos = signal(false);
   readonly recorte = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
   readonly rascunho = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
@@ -90,6 +95,8 @@ export class DashboardPageComponent {
   );
   abrirFiltros(): void {
     this.rascunho.set({ ...this.recorte() });
+    this.historicoRascunho.set(this.filtroTodoPeriodo());
+    this.mesRascunho.setValue(this.filtroMes());
     this.filtrosAbertos.set(true);
   }
   readonly opcoesFiltroPagamento = computed(() => [
@@ -110,12 +117,23 @@ export class DashboardPageComponent {
   }
   aplicarFiltros(): void {
     this.recorte.set({ ...this.rascunho() });
+    this.filtroTodoPeriodo.set(this.historicoRascunho());
+    this.filtroMes.set(this.mesRascunho.value);
     this.filtrosAbertos.set(false);
+  }
+  limparRascunho(): void {
+    this.rascunho.set({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+    this.historicoRascunho.set(false);
+    this.mesRascunho.setValue(obterAnoMesLocal());
   }
   removerFiltro(chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem'): void {
     this.recorte.update((atual) => ({ ...atual, [chave]: '' }));
   }
-  readonly quantidadeFiltros = computed(() => Object.values(this.recorte()).filter(Boolean).length);
+  readonly quantidadeFiltros = computed(
+    () =>
+      Object.values(this.recorte()).filter(Boolean).length +
+      Number(this.filtroTodoPeriodo() || this.filtroMes() !== obterAnoMesLocal()),
+  );
   readonly filtroAnalise = computed(() => {
     const { tipo, origem, ...recorte } = this.recorte();
     return {
@@ -168,21 +186,11 @@ export class DashboardPageComponent {
 
   readonly filtroTodoPeriodo = signal(false);
   readonly filtroMes = signal<string>(obterAnoMesLocal());
-  private readonly fb = inject(FormBuilder);
-  readonly filtroForm = this.fb.group({
-    mes: [obterAnoMesLocal()],
-  });
+  readonly historicoRascunho = signal(false);
+  readonly mesRascunho = new FormControl(obterAnoMesLocal(), { nonNullable: true });
 
   readonly novoGastoAberto = signal(false);
   readonly TipoBotaoEnum = TipoBotaoEnum;
-  readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
-
-  constructor() {
-    this.filtroForm
-      .get('mes')!
-      .valueChanges.pipe(takeUntilDestroyed())
-      .subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
-  }
 
   abrirNovoGasto() {
     this.novoGastoAberto.set(true);
@@ -207,11 +215,7 @@ export class DashboardPageComponent {
     }
   }
 
-  readonly mesFormatado = computed(() => {
-    const [ano, mes] = this.filtroMes().split('-');
-    const data = new Date(Number(ano), Number(mes) - 1, 1);
-    return data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-  });
+  readonly mesFormatado = computed(() => formatarCompetencia(this.filtroMes()));
 
   readonly tituloFluxoDiario = computed(() =>
     this.filtroTodoPeriodo()

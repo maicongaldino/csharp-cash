@@ -4,6 +4,13 @@
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
     <router-outlet></router-outlet>
   </main>
+  <footer class="cash-rodape">
+    <div class="cash-rodape-conteudo">
+      <strong>C#ASH</strong>
+      <span>Dados neste dispositivo</span>
+      <a routerLink="/configuracoes" fragment="sobre">Sobre o C#ASH</a>
+    </div>
+  </footer>
   <dialog #busca id="cash-busca" class="cash-busca" aria-labelledby="cash-busca-titulo" (close)="fecharBusca()">
     <div class="cash-busca-cabecalho">
       <h2 id="cash-busca-titulo">O que você procura?</h2>

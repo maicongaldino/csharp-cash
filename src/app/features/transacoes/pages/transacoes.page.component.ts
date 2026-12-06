@@ -30,11 +30,15 @@ import {
 } from '../../../shared/utils/analise-transacoes.util';
 import { somarValores } from '../../../core/repositories/conversao-monetaria';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import { CarteiraService } from '../../../core/services/carteira.service';
 import { getIconeCategoria } from '../../../shared/utils/formatacao.util';
-import { obterDataLocalISO, obterAnoMesLocal } from '../../../shared/utils/data.util';
+import {
+  formatarCompetencia,
+  obterDataLocalISO,
+  obterAnoMesLocal,
+} from '../../../shared/utils/data.util';
 import { CampoFormularioComponent } from '../../../shared/components/campo-formulario/campo-formulario.component';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { CategoriaSelectComponent } from '../../../shared/components/categoria-select/categoria-select.component';
@@ -42,7 +46,7 @@ import { PagamentoSelectComponent } from '../../../shared/components/pagamento-s
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { criarFormularioTransacao } from '../forms/transacoes.form';
-import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/enums.model';
+import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { Transacao } from '../../../shared/models/transacao.model';
 import { gerarCsvTransacoes } from '../utils/exportacao-csv.util';
 
@@ -128,16 +132,14 @@ export class TransacoesPageComponent {
   readonly filtroTipo = signal<Transacao['tipo'] | null>(null);
   readonly filtroTodoPeriodo = signal(false);
   readonly filtroMes = signal<string>(obterAnoMesLocal());
-  readonly filtroForm = this.fb.group({ mes: [obterAnoMesLocal()] });
+  readonly mesRascunho = new FormControl(obterAnoMesLocal(), { nonNullable: true });
+
+  readonly historicoRascunho = signal(false);
+  readonly periodoFormatado = computed(() =>
+    this.filtroTodoPeriodo() ? 'Todo o histórico' : formatarCompetencia(this.filtroMes()),
+  );
 
   constructor() {
-    this.filtroForm
-      .get('mes')!
-      .valueChanges.pipe(takeUntilDestroyed())
-      .subscribe((v) => {
-        this.filtroMes.set(v ?? obterAnoMesLocal());
-        this.filtroData.set(null);
-      });
     this.rota.queryParamMap.pipe(takeUntilDestroyed()).subscribe((parametros) => {
       const filtro = interpretarFiltroTransacoes(
         parametros.get('periodo'),
@@ -145,7 +147,7 @@ export class TransacoesPageComponent {
         obterAnoMesLocal(),
       );
       this.filtroTodoPeriodo.set(filtro.mes === null);
-      this.filtroForm.controls.mes.setValue(filtro.mes ?? obterAnoMesLocal());
+      this.filtroMes.set(filtro.mes ?? obterAnoMesLocal());
       this.filtroTipo.set(filtro.tipo);
       this.filtroCategoria.set(parametros.get('categoria')?.trim() || null);
       const origem = parametros.get('origem');
@@ -159,7 +161,6 @@ export class TransacoesPageComponent {
 
   readonly transacaoForm = criarFormularioTransacao(this.fb);
   readonly TipoBotaoEnum = TipoBotaoEnum;
-  readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
   readonly editandoId = signal<string | null>(null);
   readonly formularioAberto = signal(false);
 
@@ -171,6 +172,12 @@ export class TransacoesPageComponent {
 
   readonly filtrosAbertos = signal(false);
   readonly ordenacao = signal<'recentes' | 'antigos' | 'maior' | 'menor'>('recentes');
+  readonly opcoesOrdenacao = [
+    { valor: 'recentes', rotulo: 'Mais recentes' },
+    { valor: 'antigos', rotulo: 'Mais antigas' },
+    { valor: 'maior', rotulo: 'Maior valor' },
+    { valor: 'menor', rotulo: 'Menor valor' },
+  ] as const;
   private readonly filtrosVazios = {
     busca: '',
     categoria: '',
@@ -178,10 +185,13 @@ export class TransacoesPageComponent {
     tipo: '',
     origem: '',
     data: '',
+    ordenacao: 'recentes',
   };
   readonly rascunho = signal(this.filtrosVazios);
   limparRascunho(): void {
     this.rascunho.set(this.filtrosVazios);
+    this.historicoRascunho.set(false);
+    this.mesRascunho.setValue(obterAnoMesLocal());
   }
   readonly filtroOrigem = signal<'fixo' | 'avulso' | null>(null);
   readonly quantidadeFiltros = computed(
@@ -193,9 +203,12 @@ export class TransacoesPageComponent {
         this.filtroTipo(),
         this.filtroOrigem(),
         this.filtroData(),
-      ].filter(Boolean).length,
+      ].filter(Boolean).length +
+      Number(this.filtroTodoPeriodo() || this.filtroMes() !== obterAnoMesLocal()),
   );
   abrirFiltros(): void {
+    this.historicoRascunho.set(this.filtroTodoPeriodo());
+    this.mesRascunho.setValue(this.filtroMes());
     this.rascunho.set({
       busca: this.busca(),
       categoria: this.filtroCategoria() ?? '',
@@ -203,6 +216,7 @@ export class TransacoesPageComponent {
       tipo: this.filtroTipo() ?? '',
       origem: this.filtroOrigem() ?? '',
       data: this.filtroData() ?? '',
+      ordenacao: this.ordenacao(),
     });
     this.filtrosAbertos.set(true);
   }
@@ -217,7 +231,7 @@ export class TransacoesPageComponent {
   ]);
 
   alterarRascunho(
-    chave: 'busca' | 'categoria' | 'pagamento' | 'tipo' | 'origem',
+    chave: 'busca' | 'categoria' | 'pagamento' | 'tipo' | 'origem' | 'ordenacao',
     valor: string,
   ): void {
     this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
@@ -225,7 +239,15 @@ export class TransacoesPageComponent {
   aplicarFiltros(): void {
     const filtro = this.rascunho();
     this.busca.set(filtro.busca);
-    this.filtroData.set(filtro.data || null);
+    this.ordenacao.set(
+      this.opcoesOrdenacao.find((opcao) => opcao.valor === filtro.ordenacao)?.valor ?? 'recentes',
+    );
+    const periodoMudou =
+      this.filtroTodoPeriodo() !== this.historicoRascunho() ||
+      (!this.historicoRascunho() && this.filtroMes() !== this.mesRascunho.value);
+    this.filtroTodoPeriodo.set(this.historicoRascunho());
+    this.filtroMes.set(this.mesRascunho.value);
+    this.filtroData.set(periodoMudou ? null : filtro.data || null);
     this.filtroCategoria.set(filtro.categoria || null);
     this.filtroPagamento.set(filtro.pagamento || null);
     this.filtroTipo.set(
@@ -303,11 +325,6 @@ export class TransacoesPageComponent {
     filtro.update((atual) => (atual === chave ? null : chave));
   }
 
-  alterarPeriodo(historico: boolean): void {
-    this.filtroTodoPeriodo.set(historico);
-    this.filtroData.set(null);
-  }
-
   limparFiltros(): void {
     this.filtroOrigem.set(null);
     this.filtroTipo.set(null);
@@ -316,7 +333,7 @@ export class TransacoesPageComponent {
     this.filtroData.set(null);
     this.busca.set('');
     this.filtroTodoPeriodo.set(false);
-    this.filtroForm.controls.mes.setValue(obterAnoMesLocal());
+    this.filtroMes.set(obterAnoMesLocal());
   }
 
   async adicionarTransacao(event: Event): Promise<void> {

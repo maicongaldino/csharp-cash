@@ -1,6 +1,6 @@
-<section class="cash-cadastro space-y-6">
-  <app-cabecalho-pagina titulo="Transações" descricao="Registre e consulte suas movimentações financeiras.">
-    <button type="button" id="abrir-transacao" class="cash-acao-principal" (click)="formularioAberto.set(true)">{{ transacaoForm.dirty ? 'Continuar rascunho' : 'Nova movimentação' }}</button>
+<section class="cash-cadastro cash-transacoes space-y-6">
+  <app-cabecalho-pagina [compacto]="true" titulo="Transações">
+    <button type="button" id="abrir-transacao" class="cash-acao-principal" (click)="formularioAberto.set(true)">{{ transacaoForm.dirty ? 'Continuar rascunho' : 'Nova transação' }}</button>
   </app-cabecalho-pagina>
   <div class="cash-transacoes-fluxo">
   @if (formularioAberto()) {
@@ -57,7 +57,6 @@
       <div class="cash-formulario-acoes cash-dialogo-acoes">
         <app-botao
           [tipo]="TipoBotaoEnum.Primario"
-          [tamanho]="TamanhoBotaoEnum.Grande"
           [cheio]="true"
           tipoHtml="submit"
           [carregando]="salvando()"
@@ -66,7 +65,6 @@
         >
           <app-botao
             [tipo]="TipoBotaoEnum.Texto"
-            [tamanho]="TamanhoBotaoEnum.Medio"
             [desabilitado]="salvando() || removendo()"
             (aoClicar)="cancelarEdicaoTransacao()"
             [classeExtra]="'text-slate-400 hover:text-yellow-500'"
@@ -78,37 +76,27 @@
   </app-dialogo-adaptativo>
   }
   <div class="min-w-0">
-    <div class="cash-panel cash-historico-controles mb-3 flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-lg font-semibold text-white">Histórico de transações</h2>
-      <button
-        type="button"
-        (click)="exportarCSV()"
-        class="min-h-11 rounded-xl border border-slate-600 px-4 text-sm font-medium text-white hover:bg-slate-800"
-        [disabled]="!transacoesFiltradas().length"
-      >
-        Exportar CSV
-      </button>
-
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-        @if (!filtroTodoPeriodo()) {
-          <div [formGroup]="filtroForm">
-            <app-input-data [modo]="'mes'" formControlName="mes" [acoesRapidas]="true"></app-input-data>
-          </div>
-        }
-        <app-modo-periodo [historico]="filtroTodoPeriodo()" (alterado)="alterarPeriodo($event)" />
-      </div>
-    </div>
-    <section class="cash-panel cash-analise-transacoes mb-3 space-y-3" aria-label="Controles do histórico">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <section class="cash-analise-transacoes mb-3 space-y-2" aria-label="Controles do histórico">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <app-botao-filtros [quantidade]="quantidadeFiltros()" (abrir)="abrirFiltros()" />
+        <details class="cash-opcoes-historico">
+          <summary class="cash-acao-secundaria">Exibição e CSV</summary>
         <div class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1" role="group" aria-label="Modo de visualização">
           <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'lista'" (click)="alterarModo('lista')">Lista</button>
           <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'graficos'" (click)="alterarModo('graficos')">Gráficos</button>
           <button type="button" class="min-h-11 rounded-lg px-3 text-sm" [attr.aria-pressed]="modoVisualizacao() === 'combinado'" (click)="alterarModo('combinado')">Combinado</button>
         </div>
+          <button
+        type="button"
+        (click)="exportarCSV()"
+        class="cash-acao-secundaria"
+        [disabled]="!transacoesFiltradas().length"
+      >
+        Exportar CSV
+      </button>
+        </details>
       </div>
-      <div class="cash-filtros-barra">
-        <div class="cash-filtro-campo cash-ordenacao"><label for="transacoes-filtro-ordenacao">Ordenar</label><app-seletor-opcoes [id]="'transacoes-filtro-ordenacao'" rotulo="Ordenar" [valor]="ordenacao()" [opcoes]="[{ valor: 'recentes', rotulo: 'Mais recentes' }, { valor: 'antigos', rotulo: 'Mais antigas' }, { valor: 'maior', rotulo: 'Maior valor' }, { valor: 'menor', rotulo: 'Menor valor' }]" (alterado)="ordenacao.set($event === 'antigos' ? 'antigos' : $event === 'maior' ? 'maior' : $event === 'menor' ? 'menor' : 'recentes')" /></div>
-        <app-botao-filtros [quantidade]="quantidadeFiltros()" (abrir)="abrirFiltros()" />
+      <div class="cash-filtros-barra empty:hidden">
         @if (filtroCategoria(); as categoria) { <app-filtro-chip (remover)="filtroCategoria.set(null)">{{ categoria }}</app-filtro-chip> }
         @if (filtroPagamento(); as pagamento) { <app-filtro-chip (remover)="filtroPagamento.set(null)">{{ getNomeMetodo(pagamento) }}</app-filtro-chip> }
         @if (busca()) { <app-filtro-chip (remover)="busca.set('')">Descrição: {{ busca() }}</app-filtro-chip> }
@@ -117,6 +105,18 @@
       @if (filtrosAbertos()) {
         <app-dialogo-adaptativo titulo="Filtros" variante="filtros" (fechar)="filtrosAbertos.set(false)">
       <div class="cash-filtros-campos">
+        <fieldset class="cash-filtro-periodo">
+          <legend>Período</legend>
+          <app-modo-periodo [historico]="historicoRascunho()" (alterado)="historicoRascunho.set($event)" />
+          @if (!historicoRascunho()) {
+            <app-input-data modo="mes" [formControl]="mesRascunho" [acoesRapidas]="true" />
+          }
+        </fieldset>
+        <div class="cash-filtro-campo">
+          <label for="transacoes-filtro-ordenacao">Ordenar</label>
+          <app-seletor-opcoes id="transacoes-filtro-ordenacao" rotulo="Ordenar" [valor]="rascunho().ordenacao" [opcoes]="opcoesOrdenacao" (alterado)="alterarRascunho('ordenacao', $event)" />
+        </div>
+
         <label class="min-w-0 space-y-1 text-sm">
           <span>Buscar descrição</span>
           <input #buscaInput type="search" class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3" [value]="rascunho().busca" (input)="alterarRascunho('busca', buscaInput.value)" placeholder="Ex.: mercado">
@@ -141,13 +141,12 @@
           <button type="button" class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm" (click)="limparFiltros()">Limpar filtros</button>
         }
       </div>
-      <div class="flex flex-wrap items-baseline justify-between gap-3 border-t border-slate-700 pt-4" aria-live="polite">
-        <div>
-          <p class="text-sm text-[var(--texto-secundario)]">Total movimentado no recorte</p>
-          <p class="break-words text-xl font-semibold tabular-nums">{{ totalSelecionado() | currency: 'BRL' }}</p>
-        </div>
-        <p class="text-sm tabular-nums">{{ transacoesFiltradas().length }} {{ transacoesFiltradas().length === 1 ? 'registro' : 'registros' }}</p>
-      </div>
+      <p class="cash-resumo-linha" aria-live="polite">
+        <span class="cash-periodo-aplicado">{{ periodoFormatado() }}</span><span aria-hidden="true">·</span>
+        {{ transacoesFiltradas().length }} {{ transacoesFiltradas().length === 1 ? 'registro' : 'registros' }}
+        <span aria-hidden="true">·</span>
+        <strong>{{ totalSelecionado() | currency: 'BRL' }}</strong>
+      </p>
     </section>
 
     @if (modoVisualizacao() !== 'lista') {
@@ -190,14 +189,14 @@
     <div class="cash-lista">
       @for (t of transacoesFiltradas(); track t.id) {
         <div
-          class="cash-lista-item"
+          class="cash-lista-item cash-transacao-linha"
         >
           <div class="flex min-w-0 items-center gap-3">
             <div class="cash-lista-icone" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg></div>
             <div>
               <p class="break-words font-medium text-white">{{ t.descricao }}</p>
-              <p class="text-xs text-[var(--texto-secundario)] flex flex-wrap items-center gap-1">
-                <span>{{ t.categoria }}</span> · <span>{{ t.data | date: 'dd/MM/yyyy' }}</span> •
+              <p class="cash-transacao-metadados text-[var(--texto-secundario)] flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>{{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}</span>
                 <span
                   class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] uppercase font-bold tracking-wide"
                   >{{ getNomeMetodo(t.metodoPagamento) }}</span
@@ -211,14 +210,13 @@
               </p>
             </div>
           </div>
-          <div class="text-right w-full sm:w-auto">
-            <p class="break-words font-bold tabular-nums" [class.text-red-400]="t.tipo === 'despesa'" [class.text-green-400]="t.tipo !== 'despesa'">
+          <div class="cash-transacao-detalhes text-right w-full sm:w-auto">
+            <p class="cash-transacao-valor break-words font-bold tabular-nums" [class.text-red-400]="t.tipo === 'despesa'" [class.text-green-400]="t.tipo !== 'despesa'">
               {{ t.tipo === 'despesa' ? '-' : '+' }} {{ t.valor | currency: 'BRL' }}
             </p>
-            <div class="flex items-center justify-end gap-2 mt-2">
+            <div class="cash-transacao-acoes flex items-center justify-end gap-2 mt-2">
               <app-botao
                 [tipo]="TipoBotaoEnum.Texto"
-                [tamanho]="TamanhoBotaoEnum.Pequeno"
                 [desabilitado]="salvando() || removendo()"
                 (aoClicar)="iniciarEdicaoTransacao(t)"
                 [classeExtra]="'text-slate-400 hover:text-yellow-500'"
@@ -226,7 +224,6 @@
               >
               <app-botao
                 [tipo]="TipoBotaoEnum.Texto"
-                [tamanho]="TamanhoBotaoEnum.Pequeno"
                 [desabilitado]="salvando() || removendo()"
                 (aoClicar)="removerTransacao(t.id)"
                 [classeExtra]="'text-slate-400 hover:text-red-500'"

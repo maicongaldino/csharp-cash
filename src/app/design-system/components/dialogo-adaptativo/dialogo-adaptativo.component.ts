@@ -22,6 +22,7 @@ import {
       [attr.aria-label]="titulo()"
       aria-modal="true"
       (cancel)="aoCancelar($event)"
+      (pointerdown)="aoPressionar($event)"
     >
       <div class="cash-dialogo-estrutura">
         <header class="cash-dialogo-cabecalho">
@@ -48,6 +49,11 @@ import {
           </button>
         </header>
         <div class="cash-dialogo-corpo"><ng-content /></div>
+        @if (variante() === 'filtros') {
+          <footer class="cash-dialogo-rodape">
+            <ng-content select="app-acoes-filtros" />
+          </footer>
+        }
       </div>
     </dialog>
   `,
@@ -60,11 +66,15 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   private elemento: HTMLDialogElement | null = null;
   private acionador: HTMLElement | null = null;
+  private pressionouFora = false;
+  private fechando = false;
 
   ngAfterViewInit(): void {
     this.acionador = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const elemento = this.dialogo().nativeElement;
     this.elemento = elemento;
+    // O fundo só recebe clique de ponteiro. Por teclado, o dialog oferece Escape e Fechar.
+    elemento.addEventListener('click', this.aoClicarNoFundo);
     elemento.showModal();
     elemento.querySelector<HTMLElement>('[data-foco-inicial]')?.focus();
   }
@@ -75,12 +85,55 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
     this.solicitarFechamento();
   }
 
+  aoPressionar(evento: PointerEvent): void {
+    this.pressionouFora =
+      this.variante() === 'filtros' &&
+      evento.isPrimary &&
+      evento.button === 0 &&
+      this.clicouFora(evento);
+  }
+
+  private readonly aoClicarNoFundo = (evento: MouseEvent): void => {
+    const descartar = this.pressionouFora && evento.detail > 0 && this.clicouFora(evento);
+    this.pressionouFora = false;
+    if (descartar) this.solicitarFechamento();
+  };
+
+  private clicouFora(evento: MouseEvent): boolean {
+    if (!this.elemento || evento.target !== this.elemento) return false;
+    const { left, right, top, bottom } = this.elemento.getBoundingClientRect();
+    return (
+      evento.clientX < left ||
+      evento.clientX >= right ||
+      evento.clientY < top ||
+      evento.clientY >= bottom
+    );
+  }
+
   solicitarFechamento(): void {
-    if (!this.ocupado()) this.fechar.emit();
+    if (this.ocupado() || this.fechando) return;
+    const elemento = this.elemento;
+    if (this.variante() !== 'filtros' || !elemento) {
+      this.fechar.emit();
+      return;
+    }
+    this.fechando = true;
+    elemento.classList.add('cash-dialogo-saindo');
+    const concluir = () => {
+      if (this.elemento === elemento) this.fechar.emit();
+    };
+    const animacoes = elemento.getAnimations();
+    if (!animacoes.length) {
+      concluir();
+      return;
+    }
+    void Promise.allSettled(animacoes.map((animacao) => animacao.finished)).then(concluir);
   }
 
   ngOnDestroy(): void {
+    this.elemento?.removeEventListener('click', this.aoClicarNoFundo);
     if (this.elemento?.open) this.elemento.close();
+    this.elemento = null;
     if (this.acionador?.isConnected) {
       this.acionador.focus();
     } else {

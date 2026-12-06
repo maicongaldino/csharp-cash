@@ -1,4 +1,4 @@
-<div class="cash-data-campo">
+<div class="cash-data-campo" [class.cash-data-campo-mes]="modo === 'mes' && !opcional">
   @if (modo === 'mes' && !opcional) {
     <button type="button" class="cash-data-icone" aria-label="Mês anterior" [disabled]="disabled" (click)="navegarPeriodo(-1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
   }

@@ -42,3 +42,21 @@ Análises: evolução de despesas, categorias, formas de pagamento/cartões e di
 - Verificar tema claro/escuro, contraste e estados de controles, nenhuma dependência remota ou publicação. Code review, CI completa e inspeção renderizada agrupada; homologação física e leitor de tela registrados separadamente. Não integrar com problemas visuais conhecidos.
 
 Impeccable: referências shape/operate/adapt/animate consultadas nas revisões; launcher e detector não disponíveis na sessão. Contrato não equivale a auditoria independente ou implementação.
+
+## Fechamento, legibilidade e movimento dos filtros
+
+Filtros de Início, Transações, Fixos e Carteira fecham por toque ou clique no fundo, pelo botão Fechar e por Escape. O gesto deve começar e terminar fora do painel. Fechar descarta o rascunho e devolve foco ao acionador. Cadastros e confirmações exigem ação explícita e conservam suas proteções. O rodapé de filtros permanece visível enquanto os campos rolam.
+
+O painel entra com deslocamento curto e saída de 150 ms. A direção acompanha o painel lateral ou a folha inferior. A preferência de movimento reduzido desativa as animações do diálogo. Em Transações, descrição e valor dividem a primeira linha quando há espaço e os metadados ganharam tamanho e espaçamento.
+
+## Botões e composição responsiva
+
+Ações textuais compartilham altura mínima de 44 CSS px, fonte de 14 CSS px, padding e raio. As variantes indicam importância ou risco pela aparência. O botão pode crescer quando o texto quebra. Em telas estreitas, cabeçalhos usam largura de acordo com o rótulo. Formulários e rodapés distribuem espaço quando isso ajuda o toque.
+
+A área das páginas fica centralizada no espaço ao lado da navegação, inclusive em ultrawide. Início e Carteira recebem largura maior para painéis em paralelo. Transações, Fixos e Configurações têm largura moderada. Planejamento tem largura menor para leitura e edição. Em Início, despesas e recentes ficam lado a lado a partir de 1024 px com registros e empilhados em telas estreitas.
+
+## Cabeçalho, rodapé e hierarquia de ações
+
+O cabeçalho global reúne marca, busca, notificações, perfil local e alternância de tema. O perfil dá acesso às configurações do dispositivo. A preferência de tema usa o serviço existente e é persistida no navegador. Navegação lateral no desktop e inferior no celular. O rodapé fica no fluxo depois do conteúdo e reserva um espaço para a licença do projeto, a definir pelo proprietário.
+
+A leitura em telas largas parte da marca e utilidades no topo, passa pelo título e contexto da página e encontra a ação primária na extremidade direita do cabeçalho da página. Em telas estreitas, título, ações e conteúdo seguem em ordem vertical. Ações primárias usam preenchimento violeta, secundárias usam contorno e texto em verde-azulado e terciárias usam texto neutro. Estados de sucesso, erro e atenção conservam cores semânticas próprias.

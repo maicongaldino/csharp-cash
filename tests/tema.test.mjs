@@ -46,7 +46,7 @@ test('Tema_QuandoAmethystMidnight_DeveRespeitarPaletaAprovada', () => {
 
 test('Tema_QuandoTextoNormal_DeveAtenderContrasteAA', () => {
   for (const fundo of ['fundo-aplicacao', 'fundo-navegacao', 'superficie', 'superficie-elevada']) {
-    for (const texto of ['texto', 'texto-secundario']) {
+    for (const texto of ['texto', 'texto-secundario', 'texto-acao-secundaria']) {
       assert.ok(contraste(texto, fundo) >= 4.5, texto + '/' + fundo);
     }
   }
@@ -74,6 +74,7 @@ test('Tema_QuandoClaro_DevePreservarPaletaEContrasteAA', () => {
   for (const fundo of ['fundo-aplicacao', 'fundo-navegacao', 'superficie', 'superficie-elevada']) {
     verificar('texto', fundo, 4.5);
     verificar('texto-secundario', fundo, 4.5);
+    verificar('texto-acao-secundaria', fundo, 4.5);
     verificar('foco', fundo, 3);
   }
   verificar('texto-acao-primaria', 'acao-primaria', 4.5);

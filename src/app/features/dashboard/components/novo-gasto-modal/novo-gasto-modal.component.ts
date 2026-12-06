@@ -26,7 +26,7 @@ import { criarFormularioNovoGasto } from '../../forms/novo-gasto.form';
 import { NovoGastoPayload } from '../../models/novo-gasto-payload.model';
 import { criarValidadorAssincronoCategoria } from '../../../../shared/validators/categoria-existe.validator';
 import { CarteiraService } from '../../../../core/services/carteira.service';
-import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../../design-system/models/enums.model';
+import { TipoBotaoEnum } from '../../../../design-system/models/enums.model';
 
 @Component({
   selector: 'app-novo-gasto-modal',
@@ -62,7 +62,6 @@ export class NovoGastoModalComponent implements OnChanges {
   idValor = 'val-' + Math.random().toString(36).slice(2, 9);
   idData = 'date-' + Math.random().toString(36).slice(2, 9);
   readonly TipoBotaoEnum = TipoBotaoEnum;
-  readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
 
   readonly form = criarFormularioNovoGasto(this.fb);
 
