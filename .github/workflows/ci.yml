@@ -5,8 +5,13 @@ on:
     branches: [develop]
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [develop]
+    branches: [develop, feature/lote-amethyst-graphite]
   workflow_dispatch:
+    inputs:
+      publicar_homologacao:
+        description: Publicar o build aprovado no endereço público de homologação
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,6 +19,9 @@ permissions:
 jobs:
   validar-aplicacao:
     name: Validação da aplicação
+    if: >-
+      github.event_name != 'push' || github.ref == 'refs/heads/develop' ||
+      vars.CASH_DEPLOY_HOMOLOGACAO == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -110,3 +118,75 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
+
+
+      - name: Arquivar build para homologação Cloudflare
+        if: >-
+          success() &&
+          vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
+          (github.ref == 'refs/heads/develop' ||
+           github.ref == 'refs/heads/feature/lote-amethyst-graphite') &&
+          (github.event_name == 'push' ||
+           (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao))
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-cloudflare-${{ github.sha }}
+          path: dist/csharp-cash/
+          if-no-files-found: error
+          retention-days: 7
+
+  publicar-homologacao-cloudflare:
+    name: Publicação de homologação na Cloudflare
+    needs: validar-aplicacao
+    if: >-
+      vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
+      (github.ref == 'refs/heads/develop' ||
+       github.ref == 'refs/heads/feature/lote-amethyst-graphite') &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: cash-cloudflare-homologacao
+      cancel-in-progress: false
+    steps:
+      - name: Obter configuração do deploy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/publicacao/cloudflare
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Baixar artefato da CI deste commit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-cloudflare-${{ github.sha }}
+          path: dist/csharp-cash
+      - name: Conferir conteúdo e preparar CLI
+        shell: bash
+        run: |
+          dir=dist/csharp-cash
+          test -f "$dir/index.html"
+          test -f "$dir/manifest.webmanifest"
+          test -f "$dir/ngsw.json"
+          test -f "$dir/ngsw-worker.js"
+          grep -q '<base href="/">' "$dir/index.html"
+          test -n "$(find "$dir" -type f -name '*.wasm' -print -quit)"
+          test -z "$(find "$dir" -type f \( -iname '*.db*' -o -iname '*.sqlite*' -o -iname '*.map' -o -iname '.env*' \) -print -quit)"
+          npm ci --prefix tools/publicacao/cloudflare --ignore-scripts --no-fund --no-audit
+          npm --prefix tools/publicacao/cloudflare audit --audit-level=low
+          cd tools/publicacao/cloudflare
+          ./node_modules/.bin/cf deploy "../../../$dir" --dry-run --no-provision
+      - name: Publicar arquivos estáticos em workers.dev
+        shell: bash
+        working-directory: tools/publicacao/cloudflare
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Configure o ID da conta em Actions secrets}"
+          : "${CLOUDFLARE_API_TOKEN:?Configure o token de homologação em Actions secrets}"
+          ./node_modules/.bin/cf deploy ../../../dist/csharp-cash --no-provision --tag "$GITHUB_SHA"

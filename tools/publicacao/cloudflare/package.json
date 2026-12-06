@@ -1,0 +1,13 @@
+{
+  "name": "cash-deploy-cloudflare",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "cf": "1.0.0-rc.7"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.1"
+    }
+  }
+}
