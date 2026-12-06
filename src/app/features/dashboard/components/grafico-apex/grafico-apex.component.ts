@@ -14,7 +14,11 @@ import {
   effect,
 } from '@angular/core';
 import type ApexCharts from 'apexcharts';
-import type { OpcoesGrafico } from '../../../../core/utils/graficos.util';
+import {
+  CORES_APEX,
+  CORES_APEX_CLARO,
+  type OpcoesGrafico,
+} from '../../../../core/utils/graficos.util';
 
 @Component({
   selector: 'app-grafico-apex',
@@ -135,6 +139,16 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
           dynamicAnimation: { enabled: !reduzir, speed: 180 },
         },
       },
+      colors: this.opcoes.colors?.map((cor: unknown) => {
+        if (modo !== 'light' || typeof cor !== 'string') return cor;
+        const indice = CORES_APEX.indexOf(cor);
+        return indice < 0 ? cor : CORES_APEX_CLARO[indice];
+      }),
+      ...(this.opcoes.chart?.type === 'donut'
+        ? {
+            stroke: { ...this.opcoes.stroke, colors: [estilos.getPropertyValue('--superficie').trim()] },
+          }
+        : {}),
       theme: { ...this.opcoes.theme, mode: modo },
       tooltip: { ...this.opcoes.tooltip, theme: modo },
       grid: {

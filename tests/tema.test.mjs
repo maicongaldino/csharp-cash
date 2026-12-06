@@ -21,24 +21,24 @@ function contraste(a, b) {
   return (valores[0] + 0.05) / (valores[1] + 0.05);
 }
 
-test('Tema_QuandoAmethystMidnight_DeveRespeitarPaletaAprovada', () => {
+test('Tema_QuandoObsidianViolet_DeveRespeitarPaletaAprovada', () => {
   const esperado = {
-    'fundo-aplicacao': '#100d19',
-    'fundo-navegacao': '#171121',
-    'superficie': '#191426',
-    'borda-superficie': '#352a49',
-    'borda-controle': '#796b91',
-    'acao-primaria': '#a78bfa',
-    'texto-acao-primaria': '#100d19',
-    'fundo-selecao': '#35254e',
-    'foco': '#d8b4fe',
-    'cor-rosa': '#f472b6',
-    'texto': '#f4edff',
-    'texto-secundario': '#b8aacb',
+    'fundo-aplicacao': '#121214',
+    'fundo-navegacao': '#19191c',
+    'superficie': '#202024',
+    'borda-superficie': '#333338',
+    'borda-controle': '#777780',
+    'acao-primaria': '#b69af7',
+    'texto-acao-primaria': '#20152f',
+    'fundo-selecao': '#30283e',
+    'foco': '#b69af7',
+    'cor-rosa': '#dfa0c1',
+    'texto': '#f3f3f5',
+    'texto-secundario': '#a6a6af',
     'cor-sucesso': '#6ee7b7',
     'cor-erro': '#fda4af',
     'cor-atencao': '#fbbf24',
-    'superficie-elevada': '#251c36',
+    'superficie-elevada': '#29292e',
     'cor-turquesa': '#2dd4bf'
 };
   for (const [nome, cor] of Object.entries(esperado)) assert.equal(tokens.get(nome), cor, nome);
@@ -57,16 +57,26 @@ test('Tema_QuandoTextoNormal_DeveAtenderContrasteAA', () => {
 test('Tema_QuandoIndicadorDeFoco_DeveContrastarComSuperficies', () => {
   for (const fundo of ['fundo-aplicacao', 'fundo-navegacao', 'superficie', 'superficie-elevada']) {
     assert.ok(contraste('foco', fundo) >= 3, fundo);
+    assert.ok(contraste('borda-controle', fundo) >= 3, 'borda/' + fundo);
   }
 });
 
 const tokensClaro = new Map([...cssClaro.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(([, nome, cor]) => [nome, cor.toLowerCase()]));
 
 test('Tema_QuandoClaro_DevePreservarPaletaEContrasteAA', () => {
-  assert.equal(tokensClaro.get('fundo-aplicacao'), '#f5f2fa');
-  assert.equal(tokensClaro.get('superficie'), '#fdfbff');
-  assert.equal(tokensClaro.get('acao-primaria'), '#6d42cf');
-  assert.equal(tokensClaro.get('fundo-selecao'), '#eae0fc');
+  assert.equal(tokensClaro.get('fundo-aplicacao'), '#f6f6f7');
+  assert.equal(tokensClaro.get('fundo-navegacao'), '#fafafb');
+  assert.equal(tokensClaro.get('superficie'), '#ffffff');
+  assert.equal(tokensClaro.get('borda-superficie'), '#e2e2e6');
+  assert.equal(tokensClaro.get('borda-controle'), '#85858f');
+  assert.equal(tokensClaro.get('acao-primaria'), '#7045c4');
+  assert.equal(tokensClaro.get('texto-acao-primaria'), '#ffffff');
+  assert.equal(tokensClaro.get('fundo-selecao'), '#eee8f7');
+  assert.equal(tokensClaro.get('foco'), '#7045c4');
+  assert.equal(tokensClaro.get('cor-rosa'), '#b34e85');
+  assert.equal(tokensClaro.get('texto'), '#222226');
+  assert.equal(tokensClaro.get('texto-secundario'), '#65656e');
+  assert.equal(tokensClaro.get('superficie-elevada'), '#f0f0f2');
   const verificar = (a, b, minimo) => {
     const valores = [luminancia(tokensClaro.get(a)), luminancia(tokensClaro.get(b))].sort((x, y) => y - x);
     assert.ok((valores[0] + 0.05) / (valores[1] + 0.05) >= minimo, a + '/' + b);
@@ -76,6 +86,7 @@ test('Tema_QuandoClaro_DevePreservarPaletaEContrasteAA', () => {
     verificar('texto-secundario', fundo, 4.5);
     verificar('texto-acao-secundaria', fundo, 4.5);
     verificar('foco', fundo, 3);
+    verificar('borda-controle', fundo, 3);
   }
   verificar('texto-acao-primaria', 'acao-primaria', 4.5);
   verificar('foco', 'fundo-selecao', 4.5);

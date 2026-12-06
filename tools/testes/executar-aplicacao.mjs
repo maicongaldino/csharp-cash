@@ -225,6 +225,19 @@ try {
     for (const tema of ['escuro', 'claro']) {
       await avaliar(primeiro, `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) { document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click(); }`);
       await esperar(primeiro, `document.documentElement.dataset.tema === ${JSON.stringify(tema)}`, 'Tema da captura não aplicado');
+      const coresTema = tema === 'claro'
+        ? { fundo: 'rgb(246, 246, 247)', cabecalho: 'rgb(250, 250, 251)', superficie: '#ffffff', acao: '#7045c4', selecao: '#eee8f7', chrome: '#f6f6f7' }
+        : { fundo: 'rgb(18, 18, 20)', cabecalho: 'rgb(25, 25, 28)', superficie: '#202024', acao: '#b69af7', selecao: '#30283e', chrome: '#121214' };
+      assert.ok(await avaliar(primeiro, `(() => {
+        const cores = ${JSON.stringify(coresTema)};
+        const estilo = getComputedStyle(document.documentElement);
+        return getComputedStyle(document.body).backgroundColor === cores.fundo &&
+          getComputedStyle(document.querySelector('.cash-header')).backgroundColor === cores.cabecalho &&
+          estilo.getPropertyValue('--superficie').trim() === cores.superficie &&
+          estilo.getPropertyValue('--acao-primaria').trim() === cores.acao &&
+          estilo.getPropertyValue('--fundo-selecao').trim() === cores.selecao &&
+          document.querySelector('meta[name="theme-color"]').content === cores.chrome;
+      })()`), 'Contrato de cores Obsidian Violet: ' + tema);
       await navegar('Configurações');
       await esperar(primeiro, `!!document.querySelector('a[href$="#aparencia"]')`, 'Aparência indisponível');
       await avaliar(primeiro, `document.querySelector('a[href$="#aparencia"]').click(); document.querySelector('#navegacao-dock').click()`);
@@ -1221,7 +1234,7 @@ try {
   await segundo('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await esperar(segundo, "document.activeElement === document.querySelector('.cash-perfil-abrir')", 'Perfil não devolveu foco ao cabeçalho');
   await avaliar(segundo, "document.querySelector('.cash-perfil-abrir').focus(); document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click()");
-  await esperar(segundo, "document.documentElement.dataset.tema === 'claro' && getComputedStyle(document.documentElement).getPropertyValue('--fundo-aplicacao').trim() === '#f5f2fa'", 'Tema claro não aplicado');
+  await esperar(segundo, "document.documentElement.dataset.tema === 'claro' && getComputedStyle(document.documentElement).getPropertyValue('--fundo-aplicacao').trim() === '#f6f6f7'", 'Tema claro não aplicado');
   await recarregar(segundo);
   await esperar(segundo, "document.documentElement.dataset.tema === 'claro' && document.querySelector('.cash-tema-alternar').getAttribute('aria-label') === 'Ativar tema escuro'", 'Tema claro não persistiu');
   await avaliar(segundo, "document.querySelector('.cash-perfil-abrir').focus(); document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click()");

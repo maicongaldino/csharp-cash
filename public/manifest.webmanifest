@@ -1,8 +1,8 @@
 {
   "name": "C#ASH — Controle financeiro",
   "short_name": "C#ASH",
-  "theme_color": "#8b5cf6",
-  "background_color": "#0b1220",
+  "theme_color": "#121214",
+  "background_color": "#121214",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
