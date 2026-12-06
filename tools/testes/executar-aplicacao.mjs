@@ -260,6 +260,16 @@ try {
             assert.ok(medidas.margemMain <= 2 && medidas.desalinhamento <= 2, 'Área de leitura desalinhada: ' + rota);
             assert.ok(medidas.larguraPagina <= 1440, 'Área de leitura larga demais: ' + rota);
           }
+          if (rota === 'dashboard') {
+            assert.ok(await avaliar(primeiro, `(() => {
+              const quadro = document.querySelector('.cash-resumo-inicial').getBoundingClientRect();
+              const resumo = document.querySelector('.cash-resumo-principal').getBoundingClientRect();
+              const modos = document.querySelector('.cash-dashboard-modos').getBoundingClientRect();
+              const lista = document.querySelector('.cash-dashboard-lista').getBoundingClientRect();
+              return resumo.bottom <= modos.top + 1 && modos.bottom <= lista.top + 1 &&
+                [resumo, modos, lista].every(r => Math.abs(r.left - quadro.left) <= 2 && Math.abs(r.right - quadro.right) <= 2);
+            })()`), 'Resumo, modos e movimentações devem ocupar linhas consecutivas: ' + largura + '/' + tema);
+          }
           if (largura <= 390) {
             if (['transacoes', 'carteira', 'fixos', 'planejamento'].includes(rota)) {
               assert.ok(await avaliar(primeiro, `(() => {
