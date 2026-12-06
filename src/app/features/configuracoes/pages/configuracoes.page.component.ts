@@ -1,4 +1,5 @@
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { VERSAO_APLICACAO } from '../../../core/versao-aplicacao';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { SeletorArquivoComponent } from '../../../design-system/components/seletor-arquivo/seletor-arquivo.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
@@ -37,6 +38,7 @@ interface BackupPreparado {
   templateUrl: './configuracoes.page.component.html',
 })
 export class ConfiguracoesPageComponent implements OnDestroy {
+  readonly versao = VERSAO_APLICACAO;
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
   readonly instalacao = inject(InstalacaoPwaService);

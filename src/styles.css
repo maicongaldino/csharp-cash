@@ -278,7 +278,15 @@ body {
   }
   .cash-header { grid-area: 1 / 1 / 2 / -1; }
   .cash-container { grid-area: 2 / 2; }
-  .cash-rodape { grid-area: 3 / 2; }
+  .cash-rodape {
+    grid-area: 3 / 2;
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 20;
+    background: var(--fundo-aplicacao);
+  }
+  .cash-rodape-conteudo { padding-block: 8px; }
+  html { scroll-padding-block-end: 64px; }
   .cash-nav {
     grid-area: 2 / 1 / 4 / 2;
     position: sticky;

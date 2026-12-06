@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { HeaderComponent } from '../header/header.component';
+import { VERSAO_APLICACAO } from '../../versao-aplicacao';
 import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
 
 import { ServicoDeNotificacoes } from '../../services/servico-de-notificacoes.service';
@@ -23,6 +24,7 @@ const CHAVE_SIDEBAR = 'csharp-cash-ui-sidebar-compacta';
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {
+  readonly versao = VERSAO_APLICACAO;
   readonly toast = inject(ServicoDeAvisos);
   readonly central = inject(ServicoDeNotificacoes);
   readonly insights = this.central.ativos;

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
 import { setTimeout as aguardar } from 'node:timers/promises';
 
+const versaoEsperada = 'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const demonstracao = process.argv.includes('--demonstracao');
 const subdiretorio = process.argv.includes('--subdiretorio');
 const base = subdiretorio ? '/csharp-cash/' : '/';
@@ -229,11 +230,12 @@ try {
           assert.ok(await avaliar(primeiro, `(() => {
             const cabecalho = document.querySelector('header.cash-header');
             const rodape = document.querySelector('footer.cash-rodape');
-            const principal = document.querySelector('main');
             const acoes = [...cabecalho.querySelectorAll('.cash-header-acoes button')];
+            const limiteRodape = rodape.getBoundingClientRect();
             const rodapeCorreto = innerWidth < 768
               ? !rodape.checkVisibility()
-              : rodape.getBoundingClientRect().top >= principal.getBoundingClientRect().bottom - 1;
+              : rodape.checkVisibility() && limiteRodape.top >= 0 && limiteRodape.bottom <= innerHeight + 1 &&
+                rodape.querySelector('[data-versao]').textContent.trim() === ${JSON.stringify(versaoEsperada)};
             return rodapeCorreto &&
               acoes.every((botao) => {
                 const r = botao.getBoundingClientRect();
@@ -259,6 +261,16 @@ try {
           if (largura === 3440) {
             assert.ok(medidas.margemMain <= 2 && medidas.desalinhamento <= 2, 'Área de leitura desalinhada: ' + rota);
             assert.ok(medidas.larguraPagina <= 1440, 'Área de leitura larga demais: ' + rota);
+          }
+          if (rota === 'carteira' && largura === 1440) {
+            await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 768, deviceScaleFactor: 1, mobile: false });
+            await avaliar(primeiro, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
+            await avaliar(primeiro, 'window.scrollTo(0, 0)');
+            assert.ok(await avaliar(primeiro, "document.querySelector('.cash-rodape').getBoundingClientRect().bottom <= innerHeight + 1"), 'Rodapé da Carteira não visível no desktop de 768px de altura');
+            await avaliar(primeiro, 'window.scrollTo(0, document.documentElement.scrollHeight)');
+            assert.ok(await avaliar(primeiro, "document.querySelector('.cash-rodape').getBoundingClientRect().top >= document.querySelector('main').getBoundingClientRect().bottom - 1"), 'Rodapé encobre conteúdo final da Carteira');
+            await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+            await avaliar(primeiro, 'window.scrollTo(0, 0)');
           }
           if (rota === 'dashboard') {
             assert.ok(await avaliar(primeiro, `(() => {
@@ -325,6 +337,9 @@ try {
             for (const aba of ['restaurar-dados', 'sobre', 'backup-dados']) {
               await avaliar(primeiro, `document.querySelector('.cash-configuracoes-abas a[href$=${aba}]').click()`);
               await esperar(primeiro, `document.querySelector('#${aba}')?.checkVisibility() && ['backup-dados', 'restaurar-dados', 'sobre'].filter(id => document.getElementById(id)?.checkVisibility()).length === 1`, 'Mais de uma seção de Ajustes visível: ' + aba);
+              if (aba === 'sobre') {
+                assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-versao]').textContent.trim()"), versaoEsperada);
+              }
               if (aba !== 'backup-dados') {
                 const captura = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
                 await writeFile(resolve(capturas, 'configuracoes-' + aba + '-390-' + tema + '.png'), Buffer.from(captura.data, 'base64'), { flag: 'wx' });
