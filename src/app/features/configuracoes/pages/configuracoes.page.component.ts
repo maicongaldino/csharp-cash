@@ -1,3 +1,4 @@
+import { NavegacaoDesktopService } from '../../../core/services/navegacao-desktop.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { VERSAO_APLICACAO } from '../../../core/versao-aplicacao';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -41,10 +42,12 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   readonly versao = VERSAO_APLICACAO;
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
+  readonly navegacaoDesktop = inject(NavegacaoDesktopService);
   readonly instalacao = inject(InstalacaoPwaService);
   readonly secoes = [
     { id: 'backup-dados', nome: 'Backup' },
     { id: 'restaurar-dados', nome: 'Restaurar' },
+    { id: 'aparencia', nome: 'Aparência' },
     { id: 'sobre', nome: 'Sobre' },
   ] as const;
   private readonly fragmento = toSignal(inject(ActivatedRoute).fragment);

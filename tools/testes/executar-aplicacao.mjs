@@ -11,6 +11,21 @@ import { setTimeout as aguardar } from 'node:timers/promises';
 
 const versaoEsperada = 'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const demonstracao = process.argv.includes('--demonstracao');
+const verificarCabecalho = `(() => {
+  const marca = document.querySelector('.cash-marca-link').getBoundingClientRect();
+  const nav = document.querySelector('.cash-nav');
+  const destinos = nav.getBoundingClientRect();
+  const acoes = document.querySelector('.cash-header-acoes').getBoundingClientRect();
+  const dock = getComputedStyle(nav).position === 'fixed' && innerWidth >= 768;
+  const superior = !dock && innerWidth >= 768;
+  const largura = document.documentElement.clientWidth;
+  return marca.left >= 0 && marca.right <= acoes.left && acoes.right <= largura &&
+    Math.abs((marca.top + marca.bottom) - (acoes.top + acoes.bottom)) <= 2 &&
+    (!superior || (marca.right <= destinos.left && destinos.right <= acoes.left &&
+      Math.abs((destinos.left + destinos.right) - largura) <= 2)) &&
+    (!dock || document.querySelector('.cash-rodape').getBoundingClientRect().bottom <= destinos.top) &&
+    document.documentElement.scrollWidth <= largura + 1;
+})()`;
 const subdiretorio = process.argv.includes('--subdiretorio');
 const base = subdiretorio ? '/csharp-cash/' : '/';
 const pasta = resolve(subdiretorio ? 'dist/csharp-cash-subdiretorio' : 'dist/csharp-cash');
@@ -208,8 +223,41 @@ try {
     await mkdir(resolve('.test-build'), { recursive: true });
     const capturas = await mkdtemp(resolve('.test-build', 'demo-'));
     for (const tema of ['escuro', 'claro']) {
-      await avaliar(primeiro, `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) document.querySelector('.cash-tema-alternar').click()`);
+      await avaliar(primeiro, `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) { document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click(); }`);
       await esperar(primeiro, `document.documentElement.dataset.tema === ${JSON.stringify(tema)}`, 'Tema da captura não aplicado');
+      await navegar('Configurações');
+      await esperar(primeiro, `!!document.querySelector('a[href$="#aparencia"]')`, 'Aparência indisponível');
+      await avaliar(primeiro, `document.querySelector('a[href$="#aparencia"]').click(); document.querySelector('#navegacao-dock').click()`);
+      await esperar(primeiro, "document.querySelector('.cash-shell').dataset.navegacaoDesktop === 'dock'", 'Dock indisponível na demonstração');
+      await navegar('Dashboard');
+      await esperar(primeiro, "!!document.querySelector('app-dashboard-page')", 'Início indisponível para captura');
+      for (const largura of [768, 1440, 3440]) {
+        await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+        await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport do Dock não aplicado');
+        await aguardar(260);
+        assert.ok(await avaliar(primeiro, verificarCabecalho), 'Dock inválido na demonstração');
+        const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+        await writeFile(resolve(capturas, 'dock-' + largura + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+      }
+      await navegar('Configurações');
+      await esperar(primeiro, `!!document.querySelector('a[href$="#aparencia"]')`, 'Aparência indisponível');
+      await avaliar(primeiro, `document.querySelector('a[href$="#aparencia"]').click(); document.querySelector('#navegacao-superior').click()`);
+      await esperar(primeiro, "document.querySelector('.cash-shell').dataset.navegacaoDesktop === 'superior'", 'Menu superior indisponível');
+      await navegar('Dashboard');
+      await esperar(primeiro, "!!document.querySelector('app-dashboard-page')", 'Início indisponível para captura');
+      for (const largura of [390, 1440]) {
+        await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+        await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport do popover não aplicado');
+        for (const painel of ['busca', 'perfil']) {
+          const seletor = JSON.stringify('.cash-' + painel + '-abrir');
+          await avaliar(primeiro, `document.querySelector(${seletor}).focus(); document.querySelector(${seletor}).click()`);
+          await esperar(primeiro, `!!document.querySelector('#cash-${painel}:popover-open')`, 'Popover indisponível');
+          await aguardar(200);
+          const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+          await writeFile(resolve(capturas, painel + '-' + largura + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+          await avaliar(primeiro, `document.querySelector('#cash-${painel}').hidePopover()`);
+        }
+      }
       for (const [rotulo, rota, evidencia] of [
         ['Dashboard', 'dashboard', null],
         ['Transações', 'transacoes', 'Mercado exemplo'],
@@ -532,22 +580,38 @@ try {
   assert.equal(manifestoPwa.escopo, base);
   assert.ok(manifestoPwa.icones.length >= 2 && manifestoPwa.icones.every(i => i.status === 200 && i.tipo === 'image/svg+xml' && i.tamanho > 0), 'Ícones PWA inválidos');
   console.log('Manifesto PWA, escopo, URL inicial e ícones confirmados.');
-  for (const largura of [320, 390, 768, 1440, 2560, 3440]) {
+  for (const largura of [320, 390, 768, 1024, 1280, 1440, 2560, 3440]) {
     await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
     await esperar(primeiro, "innerWidth === " + largura, 'Viewport não aplicado');
     const medidas = await avaliar(primeiro, "(() => ({ largura: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, links: [...document.querySelectorAll('nav a')].map(a => ({ altura: a.getBoundingClientRect().height, esquerda: a.getBoundingClientRect().left, direita: a.getBoundingClientRect().right })), ativo: document.querySelector('nav a[aria-current=page]')?.getAttribute('aria-label') }))()");
+    assert.ok(await avaliar(primeiro, verificarCabecalho), 'Zonas do cabeçalho se sobrepõem: ' + largura);
     assert.equal(medidas.links.length, 6);
     assert.equal(medidas.ativo, 'Planejamento');
     assert.ok(medidas.links.every(link => link.altura >= 44 && link.esquerda >= 0 && link.direita <= medidas.largura + 1), 'Navegação fora do viewport: ' + largura);
     console.log('Navegação responsiva validada em ' + largura + ' px; largura do documento: ' + medidas.documento);
   }
   await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle').click()");
-  assert.equal(await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle').getAttribute('aria-expanded')"), 'false');
+  assert.equal(await avaliar(primeiro, "document.querySelector('.cash-shell').dataset.navegacaoDesktop"), 'superior');
+  assert.equal(await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle') === null"), true);
+  await avaliar(primeiro, "document.querySelector('nav a[aria-label=Configurações]').click()");
+  await esperar(primeiro, `!!document.querySelector('a[href$="#aparencia"]')`, 'Aparência indisponível');
+  await avaliar(primeiro, `document.querySelector('a[href$="#aparencia"]').click()`);
+  await esperar(primeiro, "!!document.querySelector('#navegacao-dock')?.getClientRects().length", 'Escolha de Dock indisponível');
+  await avaliar(primeiro, "document.querySelector('#navegacao-dock').click()");
   await recarregar(primeiro);
-  await esperar(primeiro, pronto, 'Planejamento não abriu após alteração da sidebar');
-  assert.equal(await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle').getAttribute('aria-expanded')"), 'false');
-  await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle').click()");
+  await esperar(primeiro, "document.querySelector('.cash-shell')?.dataset.navegacaoDesktop === 'dock' && document.querySelector('#navegacao-dock')?.checked", 'Dock não persistiu');
+  for (const largura of [768, 1024, 1280, 1440, 2560, 3440]) {
+    await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+    await esperar(primeiro, "innerWidth === " + largura, 'Viewport do Dock não aplicado');
+    await esperar(primeiro, verificarCabecalho, 'Dock invade o rodapé ou cabeçalho em ' + largura);
+  }
+  await primeiro('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: false });
+  await esperar(primeiro, "innerWidth === 390 && document.querySelectorAll('.cash-nav a').length === 6 && document.querySelector('.cash-nav').getBoundingClientRect().bottom === innerHeight", 'Menu mobile mudou com Dock');
+  await avaliar(primeiro, "localStorage.setItem('csharp-cash-ui-navegacao-desktop', 'invalido')");
+  await recarregar(primeiro);
+  await esperar(primeiro, "document.querySelector('.cash-shell')?.dataset.navegacaoDesktop === 'superior'", 'Preferência inválida não voltou ao padrão');
+  await avaliar(primeiro, "document.querySelector('nav a[aria-label=Planejamento]').click()");
+  await esperar(primeiro, pronto, 'Planejamento não reabriu');
   await primeiro('Emulation.clearDeviceMetricsOverride');
   await avaliar(primeiro, abrirMetas);
   await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '37'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
@@ -980,16 +1044,43 @@ try {
   await esperar(segundo, "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')", 'Movimentações não substituíram a análise');
   console.log('Quatro gráficos reais renderizados offline.');
   // Busca global: teclado, sinônimos, foco e navegação offline.
-  await avaliar(segundo, "document.querySelector('.cash-busca-abrir').focus()");
+  await segundo('Page.bringToFront');
+  await avaliar(segundo, "document.querySelector('.cash-marca-link').focus()");
   await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }))");
-  await esperar(segundo, "document.querySelector('#cash-busca').open && document.activeElement.id === 'cash-busca-campo'", 'Busca global não abriu com foco');
+  await esperar(segundo, "document.querySelector('#cash-busca').matches(':popover-open') && !document.querySelector(':modal') && document.activeElement.id === 'cash-busca-campo'", 'Busca global não abriu com foco');
+  const selecaoInicial = await avaliar(segundo, "document.activeElement.getAttribute('aria-activedescendant')");
+  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))");
+  assert.notEqual(await avaliar(segundo, "document.activeElement.getAttribute('aria-activedescendant')"), selecaoInicial);
+  await avaliar(segundo, `(() => { const campo = document.querySelector('#cash-busca-campo');
+    campo.value = 'sem resultado xyz';
+    campo.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await esperar(segundo, "!!document.querySelector('#cash-busca [role=status]')", 'Busca vazia sem mensagem');
+  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
+  assert.equal(await avaliar(segundo, "document.querySelector('#cash-busca').matches(':popover-open')"), true);
+  await segundo('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await segundo('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await esperar(segundo, "document.activeElement.matches('.cash-marca-link') && !document.querySelector('#cash-busca').matches(':popover-open')", 'Busca não restaurou foco');
+  await avaliar(segundo, "document.querySelector('.cash-busca-abrir').focus(); document.querySelector('.cash-busca-abrir').click()");
+  await esperar(segundo, "document.activeElement.id === 'cash-busca-campo'", 'Lupa não focou a busca');
+  const pontoMarca = await avaliar(segundo, `(() => {
+    const r = document.querySelector('.cash-marca-link').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  })()`);
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await segundo('Input.dispatchMouseEvent', { type, ...pontoMarca, button: 'left', clickCount: 1 });
+  }
+  await esperar(segundo, "document.activeElement.matches('.cash-marca-link') && !document.querySelector('#cash-busca').matches(':popover-open')", 'Clique externo não fechou a busca ou perdeu foco');
+  await avaliar(segundo, "document.querySelector('.cash-busca-abrir').click()");
+  await esperar(segundo, "document.activeElement.id === 'cash-busca-campo'", 'Lupa não reabriu a busca');
   await avaliar(segundo, "(() => { const campo = document.querySelector('#cash-busca-campo'); campo.value = 'cartao'; campo.dispatchEvent(new Event('input', { bubbles: true })); })()");
-  await esperar(segundo, "document.querySelectorAll('#cash-busca button[data-destino]').length === 1 && document.querySelector('#cash-busca button[data-destino]').textContent.includes('Carteira')", 'Busca sem acento não encontrou Carteira');
+  await esperar(segundo, "document.querySelectorAll('#cash-busca [data-destino]').length === 1 && document.querySelector('#cash-busca [data-destino]').textContent.includes('Carteira')", 'Busca sem acento não encontrou Carteira');
   await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))");
-  await esperar(segundo, "!!document.querySelector('app-carteira-page') && !document.querySelector('#cash-busca').open", 'Busca não navegou para Carteira');
+  await esperar(segundo, "!!document.querySelector('app-carteira-page') && !document.querySelector('#cash-busca').matches(':popover-open')", 'Busca não navegou para Carteira');
   await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').focus()");
   await avaliar(segundo, "document.activeElement.click()");
   await esperar(segundo, "document.querySelector('.cash-central').open", 'Central não abriu offline');
+  await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }))");
+  assert.equal(await avaliar(segundo, "document.querySelector('#cash-busca').matches(':popover-open')"), false);
   await avaliar(segundo, "document.querySelector('.cash-central-preferencias summary').click()");
   const preferencia = ".cash-central-preferencias input[type=checkbox]";
   const preferenciaInicial = await avaliar(segundo, "document.querySelector('" + preferencia + "').checked");
@@ -1122,17 +1213,18 @@ try {
   // A preferência visual não modifica dados financeiros e funciona offline.
   await navegar('Configurações');
   await esperar(segundo, "!!document.querySelector('.cash-configuracoes-abas')", 'Ajustes indisponível');
-  assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-configuracoes-abas a').length"), 3);
-  assert.equal(await avaliar(segundo, "!!document.querySelector('app-configuracoes-page #aparencia')"), false);
+  assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-configuracoes-abas a').length"), 4);
+  assert.equal(await avaliar(segundo, "!!document.querySelector('app-configuracoes-page #aparencia')?.getClientRects().length"), false);
   await avaliar(segundo, "document.querySelector('.cash-perfil-abrir').focus(); document.querySelector('.cash-perfil-abrir').click()");
-  await esperar(segundo, "!!document.querySelector('dialog[open][aria-label=\"Perfil local\"] a')", 'Perfil local não abriu');
-  await avaliar(segundo, "document.querySelector('dialog[open][aria-label=\"Perfil local\"]').dispatchEvent(new Event('cancel', { cancelable: true }))");
+  await esperar(segundo, "!!document.querySelector('#cash-perfil:popover-open a') && !document.querySelector(':modal')", 'Perfil local não abriu');
+  await segundo('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await segundo('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await esperar(segundo, "document.activeElement === document.querySelector('.cash-perfil-abrir')", 'Perfil não devolveu foco ao cabeçalho');
-  await avaliar(segundo, "document.querySelector('.cash-tema-alternar').click()");
+  await avaliar(segundo, "document.querySelector('.cash-perfil-abrir').focus(); document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click()");
   await esperar(segundo, "document.documentElement.dataset.tema === 'claro' && getComputedStyle(document.documentElement).getPropertyValue('--fundo-aplicacao').trim() === '#f5f2fa'", 'Tema claro não aplicado');
   await recarregar(segundo);
   await esperar(segundo, "document.documentElement.dataset.tema === 'claro' && document.querySelector('.cash-tema-alternar').getAttribute('aria-label') === 'Ativar tema escuro'", 'Tema claro não persistiu');
-  await avaliar(segundo, "document.querySelector('.cash-tema-alternar').click()");
+  await avaliar(segundo, "document.querySelector('.cash-perfil-abrir').focus(); document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click()");
   await esperar(segundo, "document.documentElement.dataset.tema === 'escuro'", 'Tema escuro não restaurado');
 
   // Publica uma segunda versão do manifesto apenas no servidor descartável.

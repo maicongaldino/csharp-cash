@@ -100,6 +100,23 @@
   }
 
   </div>
+  <section id="aparencia" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'aparencia'" aria-label="Aparência">
+    <fieldset class="cash-painel cash-navegacao-preferencia">
+      <legend class="text-lg font-semibold">Navegação no desktop</legend>
+      <p>No celular, o menu continua na parte inferior.</p>
+      <label>
+        <input type="radio" name="navegacao-desktop" id="navegacao-superior"
+          [checked]="navegacaoDesktop.estilo() === 'superior'" (change)="navegacaoDesktop.alterar('superior')" />
+        Superior
+      </label>
+      <label>
+        <input type="radio" name="navegacao-desktop" id="navegacao-dock"
+          [checked]="navegacaoDesktop.estilo() === 'dock'" (change)="navegacaoDesktop.alterar('dock')" />
+        Dock flutuante
+      </label>
+    </fieldset>
+  </section>
+
   <section id="sobre" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'sobre'" aria-label="Sobre o C#ASH">
     <div class="cash-panel space-y-2">
       <h2 class="text-lg font-semibold">Sobre o C#ASH</h2>
