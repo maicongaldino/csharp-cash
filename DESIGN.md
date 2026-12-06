@@ -52,3 +52,6 @@ A implementação reúne os seis links em um único menu adaptativo. No desktop,
 
 ## Identidade aprovada — Obsidian Violet (2026-12-06)
 A [especificação Obsidian Violet](brain/design-system/obsidian-violet.md) prevalece exclusivamente nas decisões cromáticas sobre Graphite e Midnight. Preservar composição e navegação integrada na PR #22. [CASH-0048](brain/tarefas/CASH-0048.md) · [Plano](docs/superpowers/plans/2026-12-06-obsidian-violet.md). Direção aprovada, implementação pendente.
+
+## Refinamento aprovado — rodapé funcional
+Adotar barra de estado compacta descrita em [Obsidian Violet](brain/design-system/obsidian-violet.md#barra-de-estado-aprovada), sem alterar navegação ou dados. Mobile permanece sem rodapé; informações no perfil e configurações.

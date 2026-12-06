@@ -31,3 +31,6 @@ Tokens complementares propostos pelo planejamento, sujeitos a ajuste por contras
 
 ## Aceite
 Comparar capturas antes/depois nas seis rotas, ambos temas, 390/1440/3440px; executar matriz existente 320–3440px, paisagem e zoom 200%, superior e Dock, popovers, formulários e estados semânticos. Verificar contraste computado, gráficos, legibilidade, PWA/offline, tema após reload. Até duas rodadas de revisão visual com Impeccable, code review e CI completos. Dados fictícios; homologação humana separada. Não declarar aprovação visual sem evidência.
+
+## Barra de estado aprovada
+Rodapé desktop compacto, fundo neutro, dados locais, estado de backup baseado no histórico real, conectividade reportada pelo navegador, atalhos e versão em popovers não modais. Preservar posição acima do Dock e esconder no mobile; versão e Sobre acessíveis no perfil. Sem indicadores de segurança/backup atualizados sem evidência, sem release notes fictícias. Preservar todas as rotas, avisos, foco e responsividade.

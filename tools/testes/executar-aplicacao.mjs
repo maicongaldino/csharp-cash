@@ -271,6 +271,30 @@ try {
           await avaliar(primeiro, `document.querySelector('#cash-${painel}').hidePopover()`);
         }
       }
+      assert.ok(await avaliar(primeiro, `(() => {
+        const rodape = document.querySelector('.cash-rodape');
+        const estado = rodape.querySelector('[data-conexao]');
+        return rodape.checkVisibility() && rodape.getBoundingClientRect().height <= 44 &&
+          estado.dataset.conexao === (navigator.onLine ? 'online' : 'offline') &&
+          !!rodape.querySelector('a[href$="#backup-dados"]');
+      })()`), 'Barra de estado fora do contrato');
+      await avaliar(primeiro, "Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }); window.dispatchEvent(new Event('offline'))");
+      await esperar(primeiro, "document.querySelector('[data-conexao]').dataset.conexao === 'offline'", 'Rodapé não indicou offline');
+      await avaliar(primeiro, "Object.defineProperty(navigator, 'onLine', { configurable: true, value: true }); window.dispatchEvent(new Event('online'))");
+      await esperar(primeiro, "document.querySelector('[data-conexao]').dataset.conexao === 'online'", 'Rodapé não indicou online');
+      await avaliar(primeiro, "delete navigator.onLine; window.dispatchEvent(new Event(navigator.onLine ? 'online' : 'offline'))");
+      for (const painel of ['atalhos', 'versao']) {
+        await avaliar(primeiro, `document.querySelector('[popovertarget="cash-rodape-${painel}"]').focus(); document.querySelector('[popovertarget="cash-rodape-${painel}"]').click()`);
+        await esperar(primeiro, `!!document.querySelector('#cash-rodape-${painel}:popover-open')`, 'Popover do rodapé indisponível');
+        await aguardar(200);
+        assert.ok(await avaliar(primeiro, `(() => {
+          const r = document.querySelector('#cash-rodape-${painel}').getBoundingClientRect();
+          return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= document.querySelector('.cash-rodape').getBoundingClientRect().top;
+        })()`), 'Popover do rodapé encobre barra de estado');
+        const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+        await writeFile(resolve(capturas, 'rodape-' + painel + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+        await avaliar(primeiro, `document.querySelector('#cash-rodape-${painel}').hidePopover()`);
+      }
       for (const [rotulo, rota, evidencia] of [
         ['Dashboard', 'dashboard', null],
         ['Transações', 'transacoes', 'Mercado exemplo'],

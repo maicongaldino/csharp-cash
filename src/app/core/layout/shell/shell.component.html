@@ -4,13 +4,64 @@
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
     <router-outlet></router-outlet>
   </main>
-  <footer class="cash-rodape">
+  <footer class="cash-rodape" aria-label="Estado da aplicação">
     <div class="cash-rodape-conteudo">
-      <strong>C#ASH</strong>
-      <span class="cash-versao" data-versao>v{{ versao }}</span>
-      <span>Dados neste dispositivo</span>
-      <a routerLink="/configuracoes" fragment="sobre">Sobre o C#ASH</a>
+      <div class="cash-rodape-grupo">
+        <span class="cash-rodape-item" title="Dados financeiros armazenados neste dispositivo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>
+          </svg>
+          Dados locais
+        </span>
+        <a class="cash-rodape-item cash-rodape-acao" routerLink="/configuracoes" fragment="backup-dados"
+           [attr.data-atencao]="situacaoBackup().atencao" title="Consultar histórico e opções de backup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4"/>
+          </svg>
+          <span data-backup>{{ situacaoBackup().texto }}</span>
+        </a>
+      </div>
+      <div class="cash-rodape-grupo cash-rodape-grupo-final">
+        <span class="cash-rodape-item cash-rodape-conexao" [attr.data-conexao]="online() ? 'online' : 'offline'"
+              title="Estado da conexão informado pelo navegador; os dados continuam locais" role="status">
+          <span class="cash-rodape-ponto" aria-hidden="true"></span>
+          {{ online() ? 'Online' : 'Modo offline' }}
+        </span>
+        <span class="cash-rodape-separador" aria-hidden="true"></span>
+        <button type="button" class="cash-rodape-item cash-rodape-acao" popovertarget="cash-rodape-atalhos"
+                aria-label="Atalhos de teclado" title="Atalhos de teclado">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h.01M12 9h.01M17 9h.01M7 12h.01M12 12h.01M17 12h.01M8 16h8"/>
+          </svg>
+          <span class="cash-rodape-atalho-texto">Atalhos</span>
+        </button>
+        <button type="button" class="cash-rodape-item cash-rodape-acao" popovertarget="cash-rodape-versao"
+                aria-label="Sobre o C#ASH, versão {{ versao }}" title="Informações da versão">
+          <span class="cash-versao" data-versao>v{{ versao }}</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>
+          </svg>
+        </button>
+      </div>
     </div>
+    <section id="cash-rodape-atalhos" popover="auto" role="dialog" aria-labelledby="cash-rodape-atalhos-titulo" class="cash-rodape-popover">
+      <h2 id="cash-rodape-atalhos-titulo">Atalhos de teclado</h2>
+      <p class="cash-rodape-comando"><span>Buscar páginas</span><kbd>Ctrl / ⌘ + K</kbd></p>
+      <p class="cash-rodape-comando"><span>Navegar na busca</span><kbd>↑ ↓</kbd></p>
+      <p class="cash-rodape-comando"><span>Abrir resultado</span><kbd>Enter</kbd></p>
+      <p class="cash-rodape-comando"><span>Fechar busca</span><kbd>Esc</kbd></p>
+    </section>
+    <section id="cash-rodape-versao" popover="auto" role="dialog" aria-labelledby="cash-rodape-versao-titulo" class="cash-rodape-popover">
+      <div class="cash-rodape-identidade">
+        <span class="cash-rodape-marca" aria-hidden="true">C#</span>
+        <div>
+          <h2 id="cash-rodape-versao-titulo">C#ASH</h2>
+          <p>Versão {{ versao }}</p>
+        </div>
+      </div>
+      <p>Seus dados ficam neste dispositivo. Guarde uma cópia de backup fora do navegador.</p>
+      <a routerLink="/configuracoes" fragment="sobre" (click)="fecharRodape('cash-rodape-versao')">Sobre o C#ASH</a>
+    </section>
   </footer>
   <dialog #centralDialogo class="cash-busca cash-central" aria-labelledby="cash-central-titulo" (close)="restaurarFocoNotificacoes()">
     <div class="cash-busca-cabecalho">
