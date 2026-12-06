@@ -22,4 +22,4 @@ O proprietário aprovou agrupar implementações relacionadas e revisões em lot
 
 ## Lote ativo
 
-O redesign CASH-0032 a CASH-0047 foi integrado na PR #22 (cbd8254). CASH-0048 integrado na PR #24 (6fd250c), CI pós-merge aprovado. Executar [CASH-0049 — Simplificar navegação desktop](brain/tarefas/CASH-0049.md) na branch refactor/CASH-0049. Preservar menu superior, mobile e dados. Não iniciar CASH-0030 nem publicar produção sem aprovação específica. Homologação visual antes de merge.
+O redesign CASH-0032 a CASH-0047 foi integrado na PR #22 (cbd8254). CASH-0048 integrado na PR #24 (6fd250c), CI pós-merge aprovado. CASH-0049 integrado na PR #25 (f957adc), CI pós-merge aprovado. Executar [lote CASH-0050 a CASH-0059](brain/roadmap/lote-ci-cd.md) em refactor/CASH-0050. Preservar checks, dados locais, endereço de homologação e produção intacta. Homologação pela develop autorizada após checks; não iniciar CASH-0030 nem publicar produção sem aprovação específica.

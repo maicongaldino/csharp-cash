@@ -130,3 +130,6 @@ Cadastre o valor do token nos [Actions Secrets](https://github.com/maicongaldino
 4. Se houver necessidade de recuperar dados, preserve a cópia atual e use o fluxo de [Backup e recuperação](backup-e-recuperacao.md).
 
 [Rollback na Cloudflare](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) · [CI/CD do projeto](ci-cd.md)
+
+## Revisão do fluxo — CASH-0050 a CASH-0059
+Após a integração e o CI do novo workflow, somente develop poderá publicar homologação. A variável CASH_HOMOLOGACAO_BRANCH será ignorada e poderá ser removida administrativamente; CASH_DEPLOY_HOMOLOGACAO=true continua habilitando a publicação. Candidato cash-cloudflare-<SHA> inclui pasta csharp-cash e SHA256SUMS.txt como arquivo irmão, fora do conteúdo publicado. O artefato é arquivado mesmo em PR sem deploy; validação visual e publicação revalidam todos os arquivos. Compatibilidade integral Pages passa a ser obrigatória em PR de release e opcional em execução manual. O restante do guia de operação permanece válido, salvo referências à branch anterior. Migração Wrangler e publicação de produção continuam pendentes.

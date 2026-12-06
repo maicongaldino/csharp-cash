@@ -5,23 +5,28 @@ on:
     branches: [develop, master, main]
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [develop, feature/lote-amethyst-graphite]
+    branches: [develop]
   workflow_dispatch:
     inputs:
       publicar_homologacao:
         description: Publicar o build aprovado no endereço público de homologação
         type: boolean
         default: false
+      validar_portabilidade:
+        description: Validar também hospedagem em subdiretório (GitHub Pages)
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  validar-aplicacao:
-    name: Validação da aplicação
-    if: >-
-      github.event_name != 'push' || github.ref == 'refs/heads/develop' ||
-      vars.CASH_DEPLOY_HOMOLOGACAO == 'true'
+  validar-build:
+    name: Qualidade, build e testes funcionais
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -69,15 +74,18 @@ jobs:
       - name: Testar schema e migrations SQLite
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --test tests/sqlite-migrations.test.mjs
-      - name: Testar SQLite WASM e OPFS no Chrome
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:smoke
       - name: Verificar tipagem TypeScript
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
       - name: Verificar código com ESLint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
+      - name: Testar SQLite WASM e OPFS no Chrome
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:smoke
+      - name: Testar integridade e regras de release
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs
       - name: Build de produção
         id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -98,12 +106,64 @@ jobs:
           cd tools/publicacao/cloudflare
           ./node_modules/.bin/cf deploy "../../../$dir" --dry-run --no-provision
 
+      - name: Gerar manifesto de integridade antes dos testes funcionais
+        run: node tools/publicacao/integridade-candidato.mjs gerar dist/csharp-cash dist/SHA256SUMS.txt
       - name: Testar aplicação compilada no Chrome
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run test:app
+      - name: Testar preparação de artefatos Pages e versão
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:pages
+      - name: Verificar integridade após testes funcionais
+        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+      - name: Registrar tamanho e identidade do candidato
+        shell: bash
+        run: |
+          {
+            echo "### Candidato Cloudflare"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Versão: $(node -p 'require("./package.json").version')"
+            echo "- Tamanho: $(du -sh dist/csharp-cash | cut -f1)"
+            echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Arquivar candidato Cloudflare
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-cloudflare-${{ github.sha }}
+          path: |
+            dist/csharp-cash/
+            dist/SHA256SUMS.txt
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  validar-visual:
+    name: Validação visual e responsividade
+    needs: validar-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci --strict-peer-deps --strict-allow-scripts
+      - name: Baixar candidato do mesmo commit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-cloudflare-${{ github.sha }}
+          path: dist
+      - name: Verificar integridade do candidato
+        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
       - name: Validar demonstração fictícia e gerar capturas
         id: demonstracao
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run demo:capturas
       - name: Arquivar capturas fictícias para revisão
         if: ${{ !cancelled() && steps.demonstracao.outcome == 'success' }}
@@ -113,58 +173,84 @@ jobs:
           path: .test-build/demo-*/*.png
           include-hidden-files: true
           if-no-files-found: error
+          overwrite: true
           retention-days: 7
-      - name: Medir tamanho dos artefatos
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: |
-          du -sh dist/csharp-cash
-          du -ah dist/csharp-cash | sort -hr | head -30
+      - name: Verificar integridade após demonstração
+        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+
+  validar-portabilidade:
+    name: Compatibilidade com GitHub Pages
+    if: >-
+      (github.event_name == 'pull_request' && (github.base_ref == 'master' || github.base_ref == 'main')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.validar_portabilidade)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci --strict-peer-deps --strict-allow-scripts
       - name: Build para hospedagem em subdiretório
         id: build-subdiretorio
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run build -- --configuration production,subdiretorio
       - name: Preparar artefato de hospedagem estática
         id: preparar-pages
-        if: ${{ !cancelled() && steps.build-subdiretorio.outcome == 'success' }}
         run: node tools/publicacao/preparar-pages.mjs
       - name: Testar aplicação em subdiretório com fallback 404
-        if: ${{ !cancelled() && steps.preparar-pages.outcome == 'success' }}
         run: npm run test:app -- --subdiretorio
 
-      - name: Testar preparação de artefatos Pages
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:pages
-      - name: Arquivar candidato validado
-        if: ${{ success() }}
+      - name: Arquivar candidato Pages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cash-pages-${{ github.sha }}
           path: dist/csharp-cash-subdiretorio/
           include-hidden-files: true
           if-no-files-found: error
+          overwrite: true
           retention-days: 30
 
-      - name: Arquivar build para homologação Cloudflare
-        if: >-
-          success() &&
-          vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
-          github.ref_name == (vars.CASH_HOMOLOGACAO_BRANCH || 'feature/lote-amethyst-graphite') &&
-          (github.event_name == 'push' ||
-           (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao))
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: cash-cloudflare-${{ github.sha }}
-          path: dist/csharp-cash/
-          if-no-files-found: error
-          retention-days: 7
+  validar-aplicacao:
+    name: Validação da aplicação
+    needs: [validar-build, validar-visual, validar-portabilidade]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consolidar checks obrigatórios
+        env:
+          BUILD: ${{ needs.validar-build.result }}
+          VISUAL: ${{ needs.validar-visual.result }}
+          PORTABILIDADE: ${{ needs.validar-portabilidade.result }}
+          EXIGIR_PORTABILIDADE: ${{ (github.event_name == 'pull_request' && (github.base_ref == 'master' || github.base_ref == 'main')) || (github.event_name == 'workflow_dispatch' && inputs.validar_portabilidade) }}
+        shell: bash
+        run: |
+          {
+            echo "### Resultado das validações"
+            echo "- Qualidade, build e testes: $BUILD"
+            echo "- Validação visual: $VISUAL"
+            echo "- Portabilidade: $PORTABILIDADE"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$BUILD" = success
+          test "$VISUAL" = success
+          if [[ "$EXIGIR_PORTABILIDADE" == true ]]; then
+            test "$PORTABILIDADE" = success
+          else
+            test "$PORTABILIDADE" = skipped
+          fi
 
   publicar-homologacao-cloudflare:
     name: Publicação de homologação na Cloudflare
     needs: validar-aplicacao
     if: >-
       vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
-      github.ref_name == (vars.CASH_HOMOLOGACAO_BRANCH || 'feature/lote-amethyst-graphite') &&
-      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/feature/lote-amethyst-graphite') &&
+      github.ref == 'refs/heads/develop' &&
       (github.event_name == 'push' ||
        (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao))
     runs-on: ubuntu-latest
@@ -177,7 +263,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          sparse-checkout: tools/publicacao/cloudflare
+          sparse-checkout: tools/publicacao
       - name: Configurar Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -187,7 +273,9 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cash-cloudflare-${{ github.sha }}
-          path: dist/csharp-cash
+          path: dist
+      - name: Verificar integridade do candidato
+        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
       - name: Instalar CLI fixado para publicação
         run: npm ci --prefix tools/publicacao/cloudflare --ignore-scripts --no-fund --no-audit
       - name: Conferir se o commit ainda é a ponta da branch
@@ -241,4 +329,9 @@ jobs:
           conferir ngsw.json "$dir/ngsw.json"
           conferir manifest.webmanifest "$dir/manifest.webmanifest"
           conferir "${wasm#"$dir"/}" "$wasm"
-          echo "Homologação verificada: $url" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Homologação publicada e verificada"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Endereço: $url"
+            echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"

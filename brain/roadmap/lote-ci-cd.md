@@ -1,0 +1,19 @@
+# Lote — CI/CD profissional e versionamento
+
+Aprovado pelo proprietário em 2026-12-06. Base: develop f957adc. Cloudflare Workers Static Assets permanece como destino; preservar endereço e banco local. Produção oficial, renomeação de branch e alterações administrativas não executadas automaticamente.
+
+## Plano
+- [ ] [CASH-0050 — Arquitetura profissional de CI/CD](../tarefas/CASH-0050.md): Registrar arquitetura aprovada, escopo, gates e plano de migração sem ativar produção.
+- [ ] [CASH-0051 — Otimização de jobs e artefatos](../tarefas/CASH-0051.md): Preservar check agregado, validar build de raiz, capturas em job próprio, cancelar PRs obsoletas, portabilidade opcional ou obrigatória na release. Medir CI real antes de alegar ganho.
+- [ ] [CASH-0052 — Migrar para Wrangler estável](../tarefas/CASH-0052.md): Gerar lockfile confiável no registry, auditar e comparar dry run/configuração e publicação com CLI atual; preservar Worker e origem.
+- [ ] [CASH-0053 — Homologação automática pela develop](../tarefas/CASH-0053.md): Deploy somente de develop após todos os checks, artefato íntegro e SHA atual. Gate administrativo CASH_DEPLOY_HOMOLOGACAO preservado; validar publicação HTTPS.
+- [ ] [CASH-0054 — Cache, PWA e verificação pós-deploy](../tarefas/CASH-0054.md): Validar headers, recursos WASM, Service Worker e atualização voluntária no mesmo endereço, inclusive cliente com versão anterior.
+- [ ] [CASH-0055 — SemVer e metadados de build](../tarefas/CASH-0055.md): Calcular incremento Gitmoji com revisão de ambiguidades; manter manifesto/lockfile sincronizados e exibir metadados offline sem recompilar para promover candidato.
+- [ ] [CASH-0056 — Preparação automatizada de releases](../tarefas/CASH-0056.md): Preparar PR de release, incremento escolhido, changelog e candidato identificável; primeiro release com baseline explícito. Não publicar.
+- [ ] [CASH-0057 — GitHub Releases e publicação controlada](../tarefas/CASH-0057.md): Validar permissões e migração master/main; promover artefato exato homologado, tag/release idempotente, ambiente e credenciais isolados. Sem produção até autorização.
+- [ ] [CASH-0058 — Rastreabilidade e rollback](../tarefas/CASH-0058.md): Resumos, SHA, digest, logs e histórico de deploy. Rollback compatível com SQLite e PWA; sem perda de dados.
+- [ ] [CASH-0059 — Auditoria consolidada CI/CD](../tarefas/CASH-0059.md): Executar matriz completa, simular falhas, validar segurança, regressões, permissões e documentação; revisão independente e aceite de homologação.
+
+## Estratégia de execução
+Um lote numerado, PR para develop, CI completo e squash após revisão. Primeira implementação mantém CLI cf fixado e gate explícito de homologação, elimina dependência da branch antiga, arquiva raiz com manifesto independente do deploy, conserva testes essenciais e check agregado. Capturas usam o candidato baixado; Pages completo opcional e obrigatório em PR de produção. Scripts de portabilidade continuam no repo. Reexecutar e verificar cada etapa antes de promover.
+Bloqueio: checkout local e registry npm indisponíveis por DNS. Não inventar lockfile Wrangler. Usar próximo ciclo CI para validar mudanças e executar migração em ambiente com registry.
