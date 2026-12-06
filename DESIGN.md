@@ -55,3 +55,6 @@ A [especificação Obsidian Violet](brain/design-system/obsidian-violet.md) prev
 
 ## Refinamento aprovado — rodapé funcional
 Adotar barra de estado compacta descrita em [Obsidian Violet](brain/design-system/obsidian-violet.md#barra-de-estado-aprovada), sem alterar navegação ou dados. Mobile permanece sem rodapé; informações no perfil e configurações.
+
+## Navegação desktop única — decisão de 2026-12-06
+CASH-0049 substitui a escolha de estilos de navegação: exclusivamente menu superior no desktop, inferior no mobile. Dock e preferências removidos; valores legados ignorados. Aparência mantém apenas seleção de tema. Preservar footer, busca e indicador ativo.

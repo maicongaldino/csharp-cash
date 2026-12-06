@@ -22,4 +22,4 @@ O proprietário aprovou agrupar implementações relacionadas e revisões em lot
 
 ## Lote ativo
 
-O redesign CASH-0032 a CASH-0047 foi integrado na PR #22 (cbd8254). Executar [CASH-0048 — Obsidian Violet](brain/tarefas/CASH-0048.md) na branch refactor/CASH-0048 conforme [especificação aprovada](brain/design-system/obsidian-violet.md). Preservar navegação e comportamento. Não iniciar CASH-0030 nem publicar produção sem aprovação específica. Homologação visual antes de merge.
+O redesign CASH-0032 a CASH-0047 foi integrado na PR #22 (cbd8254). CASH-0048 integrado na PR #24 (6fd250c), CI pós-merge aprovado. Executar [CASH-0049 — Simplificar navegação desktop](brain/tarefas/CASH-0049.md) na branch refactor/CASH-0049. Preservar menu superior, mobile e dados. Não iniciar CASH-0030 nem publicar produção sem aprovação específica. Homologação visual antes de merge.

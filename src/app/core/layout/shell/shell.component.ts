@@ -13,7 +13,6 @@ import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
 
 import { ServicoDeNotificacoes } from '../../services/servico-de-notificacoes.service';
 import type { InsightFinanceiro } from '../../services/insights-financeiros';
-import { NavegacaoDesktopService } from '../../services/navegacao-desktop.service';
 import { BackupService } from '../../services/backup.service';
 
 @Component({
@@ -90,7 +89,6 @@ export class ShellComponent {
   }
 
   private readonly router = inject(Router);
-  readonly navegacaoDesktop = inject(NavegacaoDesktopService);
   private retornoFoco?: HTMLElement;
 
   restaurarFocoNotificacoes(): void {

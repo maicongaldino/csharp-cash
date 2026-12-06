@@ -1,4 +1,4 @@
-<div class="cash-shell font-sans" [attr.data-navegacao-desktop]="navegacaoDesktop.estilo()">
+<div class="cash-shell font-sans">
   <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
   <app-header [tabs]="tabs" [totalNaoLidos]="naoLidos().length" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">

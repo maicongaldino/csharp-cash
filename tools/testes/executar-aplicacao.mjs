@@ -16,14 +16,17 @@ const verificarCabecalho = `(() => {
   const nav = document.querySelector('.cash-nav');
   const destinos = nav.getBoundingClientRect();
   const acoes = document.querySelector('.cash-header-acoes').getBoundingClientRect();
-  const dock = getComputedStyle(nav).position === 'fixed' && innerWidth >= 768;
-  const superior = !dock && innerWidth >= 768;
+  const superior = innerWidth >= 768;
+  const cabecalho = document.querySelector('.cash-header').getBoundingClientRect();
   const largura = document.documentElement.clientWidth;
   return marca.left >= 0 && marca.right <= acoes.left && acoes.right <= largura &&
     Math.abs((marca.top + marca.bottom) - (acoes.top + acoes.bottom)) <= 2 &&
-    (!superior || (marca.right <= destinos.left && destinos.right <= acoes.left &&
-      Math.abs((destinos.left + destinos.right) - largura) <= 2)) &&
-    (!dock || document.querySelector('.cash-rodape').getBoundingClientRect().bottom <= destinos.top) &&
+    (superior
+      ? getComputedStyle(nav).position === 'relative' &&
+        destinos.top >= cabecalho.top && destinos.bottom <= cabecalho.bottom + 1 &&
+        marca.right <= destinos.left && destinos.right <= acoes.left &&
+        Math.abs((destinos.left + destinos.right) - largura) <= 2
+      : getComputedStyle(nav).position === 'fixed' && Math.abs(destinos.bottom - innerHeight) <= 1) &&
     document.documentElement.scrollWidth <= largura + 1;
 })()`;
 const subdiretorio = process.argv.includes('--subdiretorio');
@@ -240,22 +243,8 @@ try {
       })()`), 'Contrato de cores Obsidian Violet: ' + tema);
       await navegar('Configurações');
       await esperar(primeiro, `!!document.querySelector('a[href$="#aparencia"]')`, 'Aparência indisponível');
-      await avaliar(primeiro, `document.querySelector('a[href$="#aparencia"]').click(); document.querySelector('#navegacao-dock').click()`);
-      await esperar(primeiro, "document.querySelector('.cash-shell').dataset.navegacaoDesktop === 'dock'", 'Dock indisponível na demonstração');
-      await navegar('Dashboard');
-      await esperar(primeiro, "!!document.querySelector('app-dashboard-page')", 'Início indisponível para captura');
-      for (const largura of [768, 1440, 3440]) {
-        await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
-        await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport do Dock não aplicado');
-        await aguardar(260);
-        assert.ok(await avaliar(primeiro, verificarCabecalho), 'Dock inválido na demonstração');
-        const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-        await writeFile(resolve(capturas, 'dock-' + largura + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
-      }
-      await navegar('Configurações');
-      await esperar(primeiro, `!!document.querySelector('a[href$="#aparencia"]')`, 'Aparência indisponível');
-      await avaliar(primeiro, `document.querySelector('a[href$="#aparencia"]').click(); document.querySelector('#navegacao-superior').click()`);
-      await esperar(primeiro, "document.querySelector('.cash-shell').dataset.navegacaoDesktop === 'superior'", 'Menu superior indisponível');
+      await avaliar(primeiro, `document.querySelector('a[href$="#aparencia"]').click()`);
+      await esperar(primeiro, `document.querySelector('#tema-${tema}')?.checked && !document.querySelector('#navegacao-dock')`, 'Aparência não reflete tema atual');
       await navegar('Dashboard');
       await esperar(primeiro, "!!document.querySelector('app-dashboard-page')", 'Início indisponível para captura');
       for (const largura of [390, 1440]) {
@@ -628,25 +617,30 @@ try {
     console.log('Navegação responsiva validada em ' + largura + ' px; largura do documento: ' + medidas.documento);
   }
   await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  assert.equal(await avaliar(primeiro, "document.querySelector('.cash-shell').dataset.navegacaoDesktop"), 'superior');
+  assert.ok(await avaliar(primeiro, verificarCabecalho), 'Menu superior indisponível');
   assert.equal(await avaliar(primeiro, "document.querySelector('.cash-sidebar-controle') === null"), true);
   await avaliar(primeiro, "document.querySelector('nav a[aria-label=Configurações]').click()");
   await esperar(primeiro, `!!document.querySelector('a[href$="#aparencia"]')`, 'Aparência indisponível');
   await avaliar(primeiro, `document.querySelector('a[href$="#aparencia"]').click()`);
-  await esperar(primeiro, "!!document.querySelector('#navegacao-dock')?.getClientRects().length", 'Escolha de Dock indisponível');
-  await avaliar(primeiro, "document.querySelector('#navegacao-dock').click()");
-  await recarregar(primeiro);
-  await esperar(primeiro, "document.querySelector('.cash-shell')?.dataset.navegacaoDesktop === 'dock' && document.querySelector('#navegacao-dock')?.checked", 'Dock não persistiu');
+  await esperar(primeiro, "document.querySelector('#aparencia')?.checkVisibility() && !!document.querySelector('#tema-escuro') && !document.querySelector('[name=navegacao-desktop]')", 'Preferência removida ainda aparece');
+  await avaliar(primeiro, "document.querySelector('#tema-claro').click()");
+  await esperar(primeiro, "document.documentElement.dataset.tema === 'claro'", 'Tema claro não aplicado pelas configurações');
+  await avaliar(primeiro, "document.querySelector('#tema-escuro').click()");
+  await esperar(primeiro, "document.documentElement.dataset.tema === 'escuro'", 'Tema escuro não aplicado pelas configurações');
+  for (const preferenciaAntiga of ['dock', 'invalido', 'superior']) {
+    await avaliar(primeiro, `localStorage.setItem('csharp-cash-ui-navegacao-desktop', ${JSON.stringify(preferenciaAntiga)})`);
+    await recarregar(primeiro);
+    await esperar(primeiro, verificarCabecalho, 'Preferência antiga interferiu na navegação: ' + preferenciaAntiga);
+    assert.equal(await avaliar(primeiro, "document.querySelector('.cash-shell').hasAttribute('data-navegacao-desktop')"), false);
+  }
   for (const largura of [768, 1024, 1280, 1440, 2560, 3440]) {
     await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
-    await esperar(primeiro, "innerWidth === " + largura, 'Viewport do Dock não aplicado');
-    await esperar(primeiro, verificarCabecalho, 'Dock invade o rodapé ou cabeçalho em ' + largura);
+    await esperar(primeiro, "innerWidth === " + largura, 'Viewport não aplicado');
+    await esperar(primeiro, verificarCabecalho, 'Menu superior inválido em ' + largura);
   }
   await primeiro('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: false });
-  await esperar(primeiro, "innerWidth === 390 && document.querySelectorAll('.cash-nav a').length === 6 && document.querySelector('.cash-nav').getBoundingClientRect().bottom === innerHeight", 'Menu mobile mudou com Dock');
-  await avaliar(primeiro, "localStorage.setItem('csharp-cash-ui-navegacao-desktop', 'invalido')");
-  await recarregar(primeiro);
-  await esperar(primeiro, "document.querySelector('.cash-shell')?.dataset.navegacaoDesktop === 'superior'", 'Preferência inválida não voltou ao padrão');
+  await esperar(primeiro, "innerWidth === 390 && document.querySelectorAll('.cash-nav a').length === 6 && document.querySelector('.cash-nav').getBoundingClientRect().bottom === innerHeight", 'Menu mobile mudou');
+  console.log('Navegação única: preferências antigas ignoradas, temas preservados e menu inferior mobile intacto.');
   await avaliar(primeiro, "document.querySelector('nav a[aria-label=Planejamento]').click()");
   await esperar(primeiro, pronto, 'Planejamento não reabriu');
   await primeiro('Emulation.clearDeviceMetricsOverride');

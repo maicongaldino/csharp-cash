@@ -101,18 +101,18 @@
 
   </div>
   <section id="aparencia" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'aparencia'" aria-label="Aparência">
-    <fieldset class="cash-painel cash-navegacao-preferencia">
-      <legend class="text-lg font-semibold">Navegação no desktop</legend>
-      <p>No celular, o menu continua na parte inferior.</p>
+    <fieldset class="cash-painel cash-tema-preferencia">
+      <legend class="text-lg font-semibold">Tema da aplicação</legend>
+      <p>Escolha a aparência que prefere usar neste dispositivo.</p>
       <label>
-        <input type="radio" name="navegacao-desktop" id="navegacao-superior"
-          [checked]="navegacaoDesktop.estilo() === 'superior'" (change)="navegacaoDesktop.alterar('superior')" />
-        Superior
+        <input type="radio" name="tema-aplicacao" id="tema-escuro"
+          [checked]="tema.tema() === 'escuro'" (change)="tema.alterar('escuro')" />
+        Escuro
       </label>
       <label>
-        <input type="radio" name="navegacao-desktop" id="navegacao-dock"
-          [checked]="navegacaoDesktop.estilo() === 'dock'" (change)="navegacaoDesktop.alterar('dock')" />
-        Dock flutuante
+        <input type="radio" name="tema-aplicacao" id="tema-claro"
+          [checked]="tema.tema() === 'claro'" (change)="tema.alterar('claro')" />
+        Claro
       </label>
     </fieldset>
   </section>
