@@ -1,9 +1,19 @@
+import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
+import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
+import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
+import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
+import { ModoPeriodoComponent } from '../../../design-system/components/modo-periodo/modo-periodo.component';
+import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
+import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
+import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
+import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CurrencyPipe } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { ReactiveFormsModule, FormControl } from '@angular/forms';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ServicoDeInsights } from '../../../core/services/servico-de-insights.service';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
@@ -19,8 +29,14 @@ import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import { CarteiraService } from '../../../core/services/carteira.service';
 import { getIconeCategoria } from '../../../shared/utils/formatacao.util';
-import { obterAnoMesLocal } from '../../../shared/utils/data.util';
-import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/enums.model';
+import {
+  compararDespesasMensais,
+  filtrarTransacoes,
+  agruparTransacoes,
+  obterTransacoesRecentes,
+} from '../../../shared/utils/analise-transacoes.util';
+import { formatarCompetencia, obterAnoMesLocal } from '../../../shared/utils/data.util';
+import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { GraficoFluxoDiarioApexComponent } from '../components/grafico-fluxo-diario-apex/grafico-fluxo-diario-apex.component';
 import { GraficoSaldoAcumuladoApexComponent } from '../components/grafico-saldo-acumulado-apex/grafico-saldo-acumulado-apex.component';
 import { GraficoDonutApexComponent } from '../components/grafico-donut-apex/grafico-donut-apex.component';
@@ -30,7 +46,18 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    PainelGraficoComponent,
+    BotaoFiltrosComponent,
+    FiltroChipComponent,
+    EstadoVazioComponent,
+    ModoPeriodoComponent,
+    CabecalhoPaginaComponent,
+    AcoesFiltrosComponent,
+    DialogoAdaptativoComponent,
+    SeletorOpcoesComponent,
     CurrencyPipe,
+    DatePipe,
+    DecimalPipe,
     ReactiveFormsModule,
     RouterModule,
     NovoGastoModalComponent,
@@ -47,28 +74,123 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 })
 export class DashboardPageComponent {
   readonly config = inject(ConfigService);
+  readonly insights = inject(ServicoDeInsights).insights;
   private readonly fixos = inject(FixosService);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
   private readonly toast = inject(ServicoDeAvisos);
 
+  readonly valoresOcultos = signal(false);
+  private readonly parametrosDaRota = toSignal(inject(ActivatedRoute).queryParamMap);
+  readonly mostrandoIndicadores = computed(
+    () => this.parametrosDaRota()?.get('visao') === 'indicadores',
+  );
+  readonly visualizacao = signal<'lista' | 'analise'>('lista');
+  readonly filtrosAbertos = signal(false);
+  readonly recorte = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+  readonly rascunho = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+  readonly temRecorte = computed(() => Object.values(this.recorte()).some(Boolean));
+  readonly pagamentosFiltro = computed(() =>
+    [...new Set(this.transacoes.transacoes().map((t) => t.metodoPagamento))].sort(),
+  );
+  abrirFiltros(): void {
+    this.rascunho.set({ ...this.recorte() });
+    this.historicoRascunho.set(this.filtroTodoPeriodo());
+    this.mesRascunho.setValue(this.filtroMes());
+    this.filtrosAbertos.set(true);
+  }
+  readonly opcoesFiltroPagamento = computed(() => [
+    { valor: '', rotulo: 'Todos' },
+    ...this.pagamentosFiltro().map((valor) => ({ valor, rotulo: this.nomePagamento(valor) })),
+  ]);
+
+  readonly opcoesFiltroCategoria = computed(() => [
+    { valor: '', rotulo: 'Todas' },
+    ...this.categoriasDisponiveis().map((valor) => ({ valor, rotulo: valor })),
+  ]);
+
+  alterarRascunho(
+    chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem',
+    valor: string,
+  ): void {
+    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+  }
+  aplicarFiltros(): void {
+    this.recorte.set({ ...this.rascunho() });
+    this.filtroTodoPeriodo.set(this.historicoRascunho());
+    this.filtroMes.set(this.mesRascunho.value);
+    this.filtrosAbertos.set(false);
+  }
+  limparRascunho(): void {
+    this.rascunho.set({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+    this.historicoRascunho.set(false);
+    this.mesRascunho.setValue(obterAnoMesLocal());
+  }
+  removerFiltro(chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem'): void {
+    this.recorte.update((atual) => ({ ...atual, [chave]: '' }));
+  }
+  readonly quantidadeFiltros = computed(
+    () =>
+      Object.values(this.recorte()).filter(Boolean).length +
+      Number(this.filtroTodoPeriodo() || this.filtroMes() !== obterAnoMesLocal()),
+  );
+  readonly filtroAnalise = computed(() => {
+    const { tipo, origem, ...recorte } = this.recorte();
+    return {
+      ...recorte,
+      mes: this.filtroTodoPeriodo() ? null : this.filtroMes(),
+      tipo:
+        tipo === 'receita'
+          ? ('receita' as const)
+          : tipo === 'despesa'
+            ? ('despesa' as const)
+            : null,
+      origem:
+        origem === 'fixo' ? ('fixo' as const) : origem === 'avulso' ? ('avulso' as const) : null,
+    };
+  });
+  readonly gruposPagamento = computed(() =>
+    agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'pagamento'),
+  );
+  readonly gruposCategoria = computed(() =>
+    agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'categoria'),
+  );
+  readonly gruposOrigem = computed(() =>
+    ['fixo', 'avulso'].map((origem) => ({
+      chave: origem,
+      total: somarValores(
+        filtrarTransacoes(this.transacoes.transacoes(), { ...this.filtroAnalise(), origem: null })
+          .filter((t) => (origem === 'fixo' ? !!t.origemFixoId : !t.origemFixoId))
+          .map((t) => t.valor),
+      ),
+    })),
+  );
+  selecionarGrupo(chave: 'categoria' | 'pagamento' | 'origem', valor: string): void {
+    this.recorte.update((atual) => ({ ...atual, [chave]: atual[chave] === valor ? '' : valor }));
+  }
+  nomePagamento(id: string): string {
+    return this.carteira.getNomeMetodo(id);
+  }
+  navegarGraficos(trilho: HTMLElement, direcao: number): void {
+    const primeiro = trilho.firstElementChild;
+    const largura = primeiro?.getBoundingClientRect().width ?? trilho.clientWidth;
+    trilho.scrollBy({
+      left: direcao * (largura + 16),
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
+  readonly parametrosHistorico = computed(() => ({
+    periodo: this.periodoTransacoes(),
+    ...this.recorte(),
+  }));
+
   readonly filtroTodoPeriodo = signal(false);
   readonly filtroMes = signal<string>(obterAnoMesLocal());
-  private readonly fb = inject(FormBuilder);
-  readonly filtroForm = this.fb.group({
-    mes: [obterAnoMesLocal()],
-  });
+  readonly historicoRascunho = signal(false);
+  readonly mesRascunho = new FormControl(obterAnoMesLocal(), { nonNullable: true });
 
   readonly novoGastoAberto = signal(false);
   readonly TipoBotaoEnum = TipoBotaoEnum;
-  readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
-
-  constructor() {
-    this.filtroForm
-      .get('mes')!
-      .valueChanges.pipe(takeUntilDestroyed())
-      .subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
-  }
 
   abrirNovoGasto() {
     this.novoGastoAberto.set(true);
@@ -84,7 +206,7 @@ export class DashboardPageComponent {
     this.salvandoGasto.set(true);
     try {
       await this.transacoes.adicionar(payload);
-      this.toast.sucesso('Gasto adicionado');
+      this.toast.sucesso('Gasto registrado! Seu resumo financeiro foi atualizado.');
       this.novoGastoAberto.set(false);
     } catch {
       this.toast.erro('Não foi possível salvar o gasto. Tente novamente.');
@@ -93,11 +215,7 @@ export class DashboardPageComponent {
     }
   }
 
-  readonly mesFormatado = computed(() => {
-    const [ano, mes] = this.filtroMes().split('-');
-    const data = new Date(Number(ano), Number(mes) - 1, 1);
-    return data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-  });
+  readonly mesFormatado = computed(() => formatarCompetencia(this.filtroMes()));
 
   readonly tituloFluxoDiario = computed(() =>
     this.filtroTodoPeriodo()
@@ -113,9 +231,7 @@ export class DashboardPageComponent {
 
   readonly transacoesFiltradas = computed(() => {
     const todas = this.transacoes.transacoes();
-    if (this.filtroTodoPeriodo()) return todas;
-    const anoMes = this.filtroMes();
-    return todas.filter((t) => t.data.startsWith(anoMes));
+    return filtrarTransacoes(todas, this.filtroAnalise());
   });
 
   readonly totalGastosDisplay = computed(() => {
@@ -125,6 +241,24 @@ export class DashboardPageComponent {
         .map((t) => t.valor),
     );
   });
+
+  readonly recentes = computed(() => obterTransacoesRecentes(this.transacoesFiltradas()));
+
+  readonly comparacaoDespesas = computed(() =>
+    this.filtroTodoPeriodo() || this.temRecorte()
+      ? null
+      : compararDespesasMensais(this.transacoes.transacoes(), this.filtroMes()),
+  );
+
+  readonly diferencaRenda = computed(() =>
+    this.filtroTodoPeriodo() || this.temRecorte()
+      ? null
+      : somarValores([this.config.config().rendaMensal, -this.totalGastosDisplay()]),
+  );
+
+  readonly periodoTransacoes = computed(() =>
+    this.filtroTodoPeriodo() ? 'historico' : this.filtroMes(),
+  );
 
   readonly porcentagemGastoRenda = computed(() => {
     const renda = this.config.config().rendaMensal;
@@ -160,7 +294,7 @@ export class DashboardPageComponent {
     }
     if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'n') {
       e.preventDefault();
-      if (!this.novoGastoAberto()) this.abrirNovoGasto();
+      if (!this.novoGastoAberto() && !document.querySelector('dialog[open]')) this.abrirNovoGasto();
     }
   }
 

@@ -1,4 +1,17 @@
-import { Component, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { NavegacaoDesktopService } from '../../../core/services/navegacao-desktop.service';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { VERSAO_APLICACAO } from '../../../core/versao-aplicacao';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { SeletorArquivoComponent } from '../../../design-system/components/seletor-arquivo/seletor-arquivo.component';
+import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
+import {
+  Component,
+  OnDestroy,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+  computed,
+} from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { AppStateService } from '../../../core/services/app-state.service';
@@ -14,14 +27,35 @@ interface BackupPreparado {
 
 @Component({
   selector: 'app-configuracoes-page',
-  imports: [BotaoComponent, DestinoBackupComponent, CopiasSegurancaComponent],
+  imports: [
+    CabecalhoPaginaComponent,
+    RouterLink,
+    SeletorArquivoComponent,
+    BotaoComponent,
+    DestinoBackupComponent,
+    CopiasSegurancaComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './configuracoes.page.component.html',
 })
 export class ConfiguracoesPageComponent implements OnDestroy {
+  readonly versao = VERSAO_APLICACAO;
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
+  readonly navegacaoDesktop = inject(NavegacaoDesktopService);
   readonly instalacao = inject(InstalacaoPwaService);
+  readonly secoes = [
+    { id: 'backup-dados', nome: 'Backup' },
+    { id: 'restaurar-dados', nome: 'Restaurar' },
+    { id: 'aparencia', nome: 'Aparência' },
+    { id: 'sobre', nome: 'Sobre' },
+  ] as const;
+  private readonly fragmento = toSignal(inject(ActivatedRoute).fragment);
+  readonly secaoAtiva = computed(
+    () =>
+      this.secoes.find((secao) => secao.id === this.fragmento())?.id ??
+      (this.fragmento() === 'instalar-aplicativo' ? 'sobre' : 'backup-dados'),
+  );
   readonly backupOcupado = this.backup.ocupado;
   readonly restaurando = signal(false);
   readonly arquivoRestauracao = signal<File | null>(null);
@@ -68,9 +102,8 @@ export class ConfiguracoesPageComponent implements OnDestroy {
     void this.backup.registrarDownloadSolicitado(arquivo.nome);
   }
 
-  selecionarRestauracao(evento: Event): void {
-    const campo = evento.target as HTMLInputElement;
-    this.arquivoRestauracao.set(campo.files?.[0] ?? null);
+  selecionarRestauracao(arquivo: File | null): void {
+    this.arquivoRestauracao.set(arquivo);
     this.confirmaRestauracao.set(false);
     this.erroRestauracao.set('');
     this.mensagemRestauracao.set('');

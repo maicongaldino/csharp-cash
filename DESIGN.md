@@ -1,6 +1,6 @@
 # C#ASH — Amethyst Graphite
 
-Proposta aprovada pelo proprietário para o próximo lote CASH-0032 a CASH-0041 após a integração do portfólio. Implementação ainda não iniciada; não representa a interface vigente. Interface de operação financeira pessoal, local-first, com prioridade para leitura, confiança e agilidade. Não é uma landing page.
+Proposta aprovada pelo proprietário para o próximo lote CASH-0032 a CASH-0047 após a integração do portfólio. A implementação inicial está na PR #22; esta direção premium é a referência definitiva dos refinamentos, não descrição de tudo já entregue. Interface de operação financeira pessoal, local-first, com prioridade para leitura, confiança e agilidade. Não é uma landing page.
 
 ## Sistema visual
 - Fundo #101317, navegação #16191f, superfície #191e24, separadores #30343d.
@@ -29,4 +29,23 @@ Inspeção renderizada em desktop e mobile; matriz 320–3440px, foco, teclado, 
 - Tema claro equivalente, turquesa #2dd4bf como destaque de dados quando necessário; sem confundir cor de categoria com semântica de sucesso.
 - Transições curtas e intencionais, prefers-reduced-motion e alternativa acessível para gestos e gráficos.
 
-Detalhes, exemplos, estados, regras de interação e aceite em [Amethyst Graphite](brain/design-system/amethyst-graphite.md). Sequência e contrato em [lote CASH-0032–0041](brain/roadmap/lote-amethyst-graphite.md). As imagens conceituais não são evidências de implementação.
+Detalhes, exemplos, estados, regras de interação e aceite em [Amethyst Graphite](brain/design-system/amethyst-graphite.md). Sequência e contrato em [lote CASH-0032–0047](brain/roadmap/lote-amethyst-graphite.md). As imagens conceituais não são evidências de implementação.
+
+## Experiência viva e comunicação inteligente
+Requisitos aprovados para planejamento: gráficos modernos com finalidade explícita, tooltips e alternativas textuais, contraste, legenda, atualização localizada; manter ApexCharts inicialmente. Não inventar séries, não esconder dados por carregamento e não atrasar ações artificialmente. Skeleton apenas quando necessário, progresso real em backup/restauração, confirmar escrita antes de sucesso. Interface comunica fatos e próximos passos, sem julgamento.
+Formulários com rótulos permanentes, agrupamento lógico, leitura em Z somente quando apropriada, ordem DOM/tab natural, uma coluna no mobile, validação inline e preservação de campos em falhas. Toque desejável 44px, zoom 200%, contraste WCAG AA, foco e movimento reduzido. Mobile com navegação compacta e ações essenciais; ultrawide com composição útil sem esticar formulários. Sem alteração financeira ou publicação.
+Consultar [comunicação inteligente](brain/design-system/comunicacao-inteligente.md) e [tarefas](brain/tarefas/INDEX.md). Preferir arquitetura existente a novas dependências. Impeccable shape/operate/clarify/delight/harden/animate consultados; Superpowers brainstorming consultado. Launcher/detector não executados neste ambiente; evidências renderizadas do redesign pendentes.
+
+Em conflitos de composição, prevalece a especificação premium; preservar comportamento e evidências anteriores.
+
+## Revisão estrutural solicitada pelo proprietário — listagem primeiro
+
+As capturas reais rejeitadas pelo proprietário são evidência de insuficiência visual; CI sem overflow não equivale a aprovação do design. Em conflito com descrições anteriores, prevalece: listagens como conteúdo principal em Fixos, Transações e Carteira, cadastro/edição em diálogo central no desktop e bottom sheet no mobile, filtros em painel lateral direito no desktop e bottom sheet no mobile. Componentes compartilhados, foco restaurado, rolagem interna, ações acessíveis com teclado virtual, safe-area, transições 220–300 ms e alternativa reduced-motion. Calendário compartilhado com SVG, seleção direta de dia/mês/ano, limpeza de campos opcionais e posicionamento adaptativo. Dashboard com composição horizontal fluida, gráficos navegáveis por gesto e botões/teclado, sem autoplay, filtros por período, categoria, descrição, tipo/origem e método de pagamento/cartão cadastrado. Usar [contrato de interação](brain/design-system/interacoes-adaptativas.md). Preservar histórico e dados; vigência de fixos conforme regra detalhada em [CASH-0037](brain/tarefas/CASH-0037.md). A homologação anterior não autoriza merge/publicação deste redesign.
+
+## Evolução aprovada — Amethyst Midnight
+Em 2026-12-05 o proprietário aprovou a evolução para superfícies violetas, controles arredondados, distribuição de campos por finalidade e layouts adaptativos. Prevalece sobre a paleta anterior. Escuro padrão: fundo #100d19, navegação #171121, superfície #191426, elevação #251c36, borda #352a49, roxo #a78bfa, lavanda #d8b4fe, rosa #f472b6, turquesa #2dd4bf, texto #f4edff e secundário #b8aacb. Tema claro proposto: #f5f2fa, #fdfbff, #6d42cf e #eae0fc; implementação e escolha persistente ainda pendentes. Controles 12px, painéis 16px, conteúdo máximo 100rem, formulários e atividades limitados conforme finalidade. Preservar dados, comportamento offline e preferências. A proposta de selects compartilhados e acessíveis exige revisão da top layer de diálogos, teclado, toque e fallback. O primeiro incremento usa picker CSS nativo personalizável quando suportado; não equivale ao componente compartilhado final. Ver [plano Midnight](brain/design-system/amethyst-midnight.md).
+
+## Refinamento de navegação aprovado — 2026-12-06
+A composição desktop descrita anteriormente como sidebar é substituída pelo [contrato de navegação adaptativa](docs/superpowers/specs/2026-12-06-navegacao-desktop-design.md): menu superior agrupado padrão, Dock opcional, lupa com popover não modal e tema dentro do perfil. Mobile inferior e telas existentes preservados. [Plano](docs/superpowers/plans/2026-12-06-navegacao-desktop.md). Implementação ainda pendente; não representa evidência visual.
+
+A implementação reúne os seis links em um único menu adaptativo. No desktop, o indicador acompanha a rota ativa. O Dock reserva espaço abaixo do conteúdo quando selecionado. Busca e perfil usam popovers não modais e mantêm o vínculo com as ações do cabeçalho. Em movimento reduzido, as mudanças de estilo, seleção e visibilidade são imediatas.

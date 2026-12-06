@@ -20,6 +20,6 @@ Revisar nomenclatura, responsabilidades, arquitetura, tipagem e formatação dos
 ## Execução em lotes
 O proprietário aprovou agrupar implementações relacionadas e revisões em lotes maiores, com um CI completo após o lote e squash merge por lote após checks e critérios satisfeitos. Evitar solicitar confirmação a cada incremento. Manter uma branch e uma PR por lote coerente de tarefas, com critérios e evidências separados por tarefa, respeitar dependências e registrar limitações reais; não flexibilizar validações para acelerar. Só interromper por bloqueio real, decisão fora do escopo ou necessidade de novo ciclo de CI.
 
-## Próximo lote aprovado para planejamento
+## Lote ativo
 
-Redesign Amethyst Graphite: [CASH-0032 a CASH-0041](brain/roadmap/lote-amethyst-graphite.md), com referência em [DESIGN.md](DESIGN.md) e [especificação funcional](brain/design-system/amethyst-graphite.md). Ao receber o comando de execução, usar uma branch de implementação e uma PR, sem confirmações intermediárias salvo bloqueios reais. Não iniciar publicação CASH-0030 sem autorização específica. Documentação do lote não equivale a execução.
+Continuar o [redesign unificado CASH-0032 a CASH-0047](brain/roadmap/lote-amethyst-graphite.md) na branch feature/lote-amethyst-graphite e PR #22. A [especificação premium](brain/design-system/amethyst-graphite.md) prevalece em decisões visuais; preservar funcionalidades, testes e histórico anteriores. Executar por dependências sem confirmações intermediárias salvo bloqueios reais. Não iniciar CASH-0030 sem aprovação específica. Não declarar implementação ou homologação sem evidência.

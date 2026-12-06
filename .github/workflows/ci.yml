@@ -2,11 +2,16 @@ name: CI — Qualidade e Build
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, master, main]
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [develop]
+    branches: [develop, feature/lote-amethyst-graphite]
   workflow_dispatch:
+    inputs:
+      publicar_homologacao:
+        description: Publicar o build aprovado no endereço público de homologação
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,15 +19,19 @@ permissions:
 jobs:
   validar-aplicacao:
     name: Validação da aplicação
+    if: >-
+      github.event_name != 'push' || github.ref == 'refs/heads/develop' ||
+      vars.CASH_DEPLOY_HOMOLOGACAO == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Obter código-fonte
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Configurar Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24.22.2'
           cache: npm
@@ -35,6 +44,14 @@ jobs:
         run: npm ci --strict-peer-deps --strict-allow-scripts
       - name: Versões instaladas
         run: npx --no-install ng version
+      - name: Validar versão da aplicação
+        run: npm run version:check
+      - name: Exigir incremento na release de produção
+        if: github.event_name == 'pull_request' && (github.base_ref == 'master' || github.base_ref == 'main')
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git show "$BASE_SHA:package.json" | npm run version:check -- --release
       - name: Diagnosticar vulnerabilidades das dependências
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
@@ -65,6 +82,22 @@ jobs:
         id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build -- --configuration production
+      - name: Validar pacote de homologação sem credenciais
+        shell: bash
+        run: |
+          dir=dist/csharp-cash
+          test -f "$dir/index.html"
+          test -f "$dir/manifest.webmanifest"
+          test -f "$dir/ngsw.json"
+          test -f "$dir/ngsw-worker.js"
+          grep -q '<base href="/">' "$dir/index.html"
+          test -n "$(find "$dir" -type f -name '*.wasm' -print -quit)"
+          test -z "$(find "$dir" -type f \( -iname '*.db*' -o -iname '*.sqlite*' -o -iname '*.map' -o -iname '.env*' \) -print -quit)"
+          npm ci --prefix tools/publicacao/cloudflare --ignore-scripts --no-fund --no-audit
+          npm --prefix tools/publicacao/cloudflare audit --audit-level=low
+          cd tools/publicacao/cloudflare
+          ./node_modules/.bin/cf deploy "../../../$dir" --dry-run --no-provision
+
       - name: Testar aplicação compilada no Chrome
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run test:app
@@ -74,7 +107,7 @@ jobs:
         run: npm run demo:capturas
       - name: Arquivar capturas fictícias para revisão
         if: ${{ !cancelled() && steps.demonstracao.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cash-demo-${{ github.sha }}
           path: .test-build/demo-*/*.png
@@ -103,10 +136,109 @@ jobs:
         run: npm run test:pages
       - name: Arquivar candidato validado
         if: ${{ success() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cash-pages-${{ github.sha }}
           path: dist/csharp-cash-subdiretorio/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
+
+      - name: Arquivar build para homologação Cloudflare
+        if: >-
+          success() &&
+          vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
+          github.ref_name == (vars.CASH_HOMOLOGACAO_BRANCH || 'feature/lote-amethyst-graphite') &&
+          (github.event_name == 'push' ||
+           (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao))
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-cloudflare-${{ github.sha }}
+          path: dist/csharp-cash/
+          if-no-files-found: error
+          retention-days: 7
+
+  publicar-homologacao-cloudflare:
+    name: Publicação de homologação na Cloudflare
+    needs: validar-aplicacao
+    if: >-
+      vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
+      github.ref_name == (vars.CASH_HOMOLOGACAO_BRANCH || 'feature/lote-amethyst-graphite') &&
+      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/feature/lote-amethyst-graphite') &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: cash-cloudflare-homologacao
+      cancel-in-progress: false
+    steps:
+      - name: Obter configuração do deploy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/publicacao/cloudflare
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Baixar artefato da CI deste commit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-cloudflare-${{ github.sha }}
+          path: dist/csharp-cash
+      - name: Instalar CLI fixado para publicação
+        run: npm ci --prefix tools/publicacao/cloudflare --ignore-scripts --no-fund --no-audit
+      - name: Conferir se o commit ainda é a ponta da branch
+        id: ponta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          atual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')"
+          if [[ "$atual" == "$GITHUB_SHA" ]]; then
+            echo 'publicar=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Deploy ignorado porque a branch já avançou."
+          fi
+      - name: Publicar arquivos estáticos em workers.dev
+        if: steps.ponta.outputs.publicar == 'true'
+        shell: bash
+        working-directory: tools/publicacao/cloudflare
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_HOMOLOGACAO }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Configure o ID da conta em Actions secrets}"
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN_HOMOLOGACAO em Actions secrets}"
+          ./node_modules/.bin/cf deploy ../../../dist/csharp-cash --no-provision --tag "$GITHUB_SHA"
+      - name: Verificar HTTPS e integridade dos arquivos publicados
+        if: steps.ponta.outputs.publicar == 'true'
+        shell: bash
+        env:
+          CASH_HOMOLOGACAO_SUBDOMINIO: ${{ vars.CASH_HOMOLOGACAO_SUBDOMINIO || 'baseweb' }}
+        run: |
+          [[ "$CASH_HOMOLOGACAO_SUBDOMINIO" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+          url="https://csharp-cash-homologacao.$CASH_HOMOLOGACAO_SUBDOMINIO.workers.dev"
+          dir=dist/csharp-cash
+          wasm="$(find "$dir" -type f -name '*.wasm' -print -quit)"
+          conferir() {
+            for tentativa in {1..6}; do
+              if curl --fail --silent --show-error --max-time 10 \
+                --header 'Cache-Control: no-cache' --user-agent 'CASH-GitHub-Actions/1.0' \
+                --output "$RUNNER_TEMP/cash-verificacao" "$url/$1" &&
+                cmp -s "$2" "$RUNNER_TEMP/cash-verificacao"; then
+                return 0
+              fi
+              sleep 3
+            done
+            echo "::error::O conteúdo publicado em /$1 diverge do artefato validado."
+            return 1
+          }
+          conferir '' "$dir/index.html"
+          conferir dashboard "$dir/index.html"
+          conferir ngsw.json "$dir/ngsw.json"
+          conferir manifest.webmanifest "$dir/manifest.webmanifest"
+          conferir "${wasm#"$dir"/}" "$wasm"
+          echo "Homologação verificada: $url" >> "$GITHUB_STEP_SUMMARY"

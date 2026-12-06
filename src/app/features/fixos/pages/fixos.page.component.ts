@@ -1,13 +1,37 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
+import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
+import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
+import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
+import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
+import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
+import {
+  recorrenciaEncerrada,
+  vigenteNaCompetencia,
+  vencimentoNaCompetencia,
+} from '../../../shared/utils/vigencia-fixo.util';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  DestroyRef,
+  ChangeDetectionStrategy,
+  viewChild,
+} from '@angular/core';
+import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
+import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import { CarteiraService } from '../../../core/services/carteira.service';
 import { GastoFixo } from '../../../shared/models/gasto-fixo.model';
-import { obterAnoMesLocal } from '../../../shared/utils/data.util';
+import {
+  formatarCompetencia,
+  obterAnoMesLocal,
+  obterDataLocalISO,
+} from '../../../shared/utils/data.util';
 import { CampoFormularioComponent } from '../../../shared/components/campo-formulario/campo-formulario.component';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { CategoriaSelectComponent } from '../../../shared/components/categoria-select/categoria-select.component';
@@ -16,12 +40,20 @@ import { InputDataComponent } from '../../../shared/components/input-data/input-
 import { criarFormularioFixos } from '../forms/fixos.form';
 import { SomenteNumerosDirective } from '../../../shared/directives/somente-numeros.directive';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
-import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/enums.model';
+import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 
 @Component({
   selector: 'app-fixos-page',
   imports: [
+    BotaoFiltrosComponent,
+    FiltroChipComponent,
+    EstadoVazioComponent,
+    CabecalhoPaginaComponent,
+    AcoesFiltrosComponent,
     CommonModule,
+    DialogoAdaptativoComponent,
+    DialogoConfirmacaoComponent,
+    SeletorOpcoesComponent,
     ReactiveFormsModule,
     CampoFormularioComponent,
     InputMoedaComponent,
@@ -35,6 +67,7 @@ import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/e
   templateUrl: './fixos.page.component.html',
 })
 export class FixosPageComponent {
+  private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly fixos = inject(FixosService);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
@@ -52,17 +85,141 @@ export class FixosPageComponent {
 
   readonly fixoForm = criarFormularioFixos(this.fb);
   readonly editandoId = signal<string | null>(null);
+  readonly cadastroAberto = signal(false);
+  readonly filtrosAbertos = signal(false);
+  readonly filtro = signal({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
+  readonly rascunho = signal({
+    busca: '',
+    situacao: '',
+    categoria: '',
+    pagamento: '',
+    vigencia: '',
+  });
+  readonly hoje = signal(obterDataLocalISO());
+  readonly categoriasFiltro = computed(() =>
+    [...new Set(this.fixos.fixos().map((f) => f.categoria))].sort(),
+  );
+  readonly pagamentosFiltro = computed(() =>
+    [...new Set(this.fixos.fixos().map((f) => f.metodoPagamento))].sort(),
+  );
+  readonly quantidadeFiltros = computed(
+    () =>
+      Object.values(this.filtro()).filter(Boolean).length +
+      Number(this.anoMesAtual() !== obterAnoMesLocal()),
+  );
+  abrirFiltros(): void {
+    this.mesRascunho.setValue(this.anoMesAtual());
+    this.rascunho.set({ ...this.filtro() });
+    this.filtrosAbertos.set(true);
+  }
+  aplicarFiltros(): void {
+    this.anoMesAtual.set(this.mesRascunho.value);
+    this.filtro.set({ ...this.rascunho() });
+    this.filtrosAbertos.set(false);
+  }
+  readonly opcoesFiltroCategoria = computed(() => [
+    { valor: '', rotulo: 'Todos' },
+    ...this.categoriasFiltro().map((valor) => ({ valor, rotulo: valor })),
+  ]);
+
+  readonly opcoesFiltroPagamento = computed(() => [
+    { valor: '', rotulo: 'Todos' },
+    ...this.pagamentosFiltro().map((valor) => ({ valor, rotulo: this.getNomeMetodo(valor) })),
+  ]);
+
+  alterarRascunho(
+    chave: 'busca' | 'situacao' | 'categoria' | 'pagamento' | 'vigencia',
+    valor: string,
+  ): void {
+    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+  }
+  limparRascunho(): void {
+    this.mesRascunho.setValue(obterAnoMesLocal());
+    this.rascunho.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
+  }
+  limparFiltros(): void {
+    this.anoMesAtual.set(obterAnoMesLocal());
+    this.filtro.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
+  }
+  readonly lista = computed(() => {
+    const competencia = this.anoMesAtual();
+    const filtro = this.filtro();
+    const normalizar = (valor: string) =>
+      valor
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLowerCase()
+        .trim();
+    const pagos = new Set(
+      this.fixosComStatus()
+        .filter((f) => f.pagoEsteMes)
+        .map((f) => f.id),
+    );
+    return this.fixos
+      .fixos()
+      .map((fixo) => ({
+        ...fixo,
+        vigenteNoMes: vigenteNaCompetencia(fixo, competencia),
+        encerrado: recorrenciaEncerrada(fixo, this.hoje()),
+        pagoEsteMes: pagos.has(fixo.id),
+        vencimento: vencimentoNaCompetencia(fixo, competencia),
+      }))
+      .filter(
+        (fixo) =>
+          (fixo.vigenteNoMes || filtro.vigencia === 'encerrado') &&
+          (!filtro.vigencia ||
+            (filtro.vigencia === 'encerrado' ? fixo.encerrado : !fixo.encerrado)) &&
+          (!filtro.situacao ||
+            (fixo.vigenteNoMes &&
+              (filtro.situacao === 'pago' ? fixo.pagoEsteMes : !fixo.pagoEsteMes))) &&
+          (!filtro.categoria || fixo.categoria === filtro.categoria) &&
+          (!filtro.pagamento || fixo.metodoPagamento === filtro.pagamento) &&
+          normalizar(fixo.descricao).includes(normalizar(filtro.busca)),
+      )
+      .sort(
+        (a, b) =>
+          Number(a.pagoEsteMes) - Number(b.pagoEsteMes) || a.diaVencimento - b.diaVencimento,
+      );
+  });
+
+  consultarUltimaCompetencia(fixo: GastoFixo): void {
+    if (!fixo.vigenteAte) return;
+    this.limparFiltros();
+    this.anoMesAtual.set(fixo.vigenteAte);
+  }
+
+  abrirCadastro(): void {
+    this.cadastroAberto.set(true);
+  }
+
+  fecharCadastro(): void {
+    if (this.salvando()) return;
+    if (this.fixoForm.dirty) {
+      this.confirmacao().descartar(() => this.descartarCadastro());
+      return;
+    }
+    this.descartarCadastro();
+  }
+
+  private descartarCadastro(): void {
+    this.cancelarEdicaoFixo();
+    this.cadastroAberto.set(false);
+  }
 
   readonly anoMesAtual = signal<string>(obterAnoMesLocal());
-  readonly filtroForm = this.fb.group({ mes: [obterAnoMesLocal()] });
+  readonly periodoFormatado = computed(() => formatarCompetencia(this.anoMesAtual()));
+  readonly mesRascunho = new FormControl(obterAnoMesLocal(), { nonNullable: true });
   readonly TipoBotaoEnum = TipoBotaoEnum;
-  readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
 
   constructor() {
-    this.filtroForm
-      .get('mes')!
-      .valueChanges.pipe(takeUntilDestroyed())
-      .subscribe((v) => this.anoMesAtual.set(v ?? obterAnoMesLocal()));
+    const atualizarHoje = () => this.hoje.set(obterDataLocalISO());
+    const intervalo = setInterval(atualizarHoje, 60_000);
+    const destroy = inject(DestroyRef);
+    document.addEventListener('visibilitychange', atualizarHoje);
+    destroy.onDestroy(() => {
+      clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', atualizarHoje);
+    });
   }
 
   readonly fixosComStatus = computed(() => {
@@ -104,6 +261,8 @@ export class FixosPageComponent {
           vigenteAte: valor.vigenteAte ?? undefined,
         });
       }
+      this.cadastroAberto.set(false);
+      this.toast.sucesso(idAtual ? 'Gasto fixo atualizado!' : 'Gasto fixo cadastrado!');
       this.fixoForm.reset({
         descricao: '',
         valor: null,
@@ -113,18 +272,26 @@ export class FixosPageComponent {
         vigenteAte: null,
       });
     } catch {
-      this.toast.erro('Não foi possível salvar. Tente novamente.');
+      this.toast.erro('Não foi possível salvar. Seus dados continuam no formulário.');
     } finally {
       this.fixoForm.enable({ emitEvent: false });
       this.salvando.set(false);
     }
   }
 
-  async removerGastoFixo(id: string): Promise<void> {
+  removerGastoFixo(id: string): void {
     if (this.removendo() || this.salvando() || this.lancando()) return;
-    if (!window.confirm('Excluir este gasto fixo? Os lançamentos já registrados serão mantidos.')) {
-      return;
-    }
+    this.confirmacao().abrir({
+      titulo: 'Excluir este gasto fixo?',
+      descricao: 'Os lançamentos já registrados serão mantidos.',
+      acao: 'Excluir gasto fixo',
+      destrutiva: true,
+      executar: () => this.confirmarExclusao(id),
+    });
+  }
+
+  private async confirmarExclusao(id: string): Promise<void> {
+    if (this.removendo() || this.salvando() || this.lancando()) return;
     this.removendo.set(true);
     try {
       await this.fixos.remover(id);
@@ -152,10 +319,7 @@ export class FixosPageComponent {
     if (!this.fixosComStatus().some((item) => item.id === fixo.id && !item.pagoEsteMes)) return;
     this.lancando.set(true);
     try {
-      const [ano, mes] = this.anoMesAtual().split('-').map(Number);
-      const ultimoDia = new Date(ano, mes, 0).getDate();
-      const dia = String(Math.min(ultimoDia, fixo.diaVencimento)).padStart(2, '0');
-      const data = `${this.anoMesAtual()}-${dia}`;
+      const data = vencimentoNaCompetencia(fixo, this.anoMesAtual());
       await this.transacoes.adicionar({
         descricao: fixo.descricao,
         valor: fixo.valor,
@@ -164,7 +328,7 @@ export class FixosPageComponent {
         metodoPagamento: fixo.metodoPagamento,
         origemFixoId: fixo.id,
       });
-      this.toast.sucesso('Pagamento registrado no histórico.');
+      this.toast.sucesso('Pagamento registrado! O histórico foi atualizado.');
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
     } finally {
@@ -187,6 +351,7 @@ export class FixosPageComponent {
   iniciarEdicaoFixo(fixo: GastoFixo) {
     if (this.salvando() || this.removendo() || this.lancando()) return;
     this.editandoId.set(fixo.id);
+    this.cadastroAberto.set(true);
     this.fixoForm.patchValue({
       descricao: fixo.descricao,
       valor: fixo.valor,

@@ -1,27 +1,10 @@
 @if (open) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
-    <div
-      class="absolute inset-0 bg-black/60"
-      role="button"
-      aria-label="Fechar novo gasto"
-      tabindex="-1"
-      (click)="fechar()"
-      (keyup.enter)="fechar()"
-    ></div>
-    <div
-      class="cash-panel relative max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto shadow-2xl"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-novo-gasto"
-      cdkTrapFocus
-      [cdkTrapFocusAutoCapture]="true"
-      (keydown.escape)="fechar()"
-      [formGroup]="form"
-    >
-      <h3 id="titulo-novo-gasto" class="mb-1 text-xl font-semibold text-white">Novo gasto</h3>
-      <p class="mb-4 text-sm text-slate-400">Registre uma despesa no seu histórico financeiro.</p>
-      <div class="space-y-3">
-        <app-campo-formulario
+  <app-dialogo-adaptativo titulo="Novo gasto" [ocupado]="salvando" (fechar)="fechar()">
+    <form [formGroup]="form" (ngSubmit)="salvar()">
+      <p class="cash-formulario-intro">Registre uma despesa no seu histórico financeiro.</p>
+      <div class="cash-formulario-grade">
+        <h3 class="cash-formulario-grupo">Informações do gasto</h3>
+        <app-campo-formulario class="cash-campo-largo"
           rotulo="Descrição"
           [nomeControle]="'descricao'"
           [idInput]="idDescricao"
@@ -29,7 +12,7 @@
         >
           <input
             [id]="idDescricao"
-            cdkFocusInitial
+            data-foco-inicial
             type="text"
             formControlName="descricao"
             class="w-full bg-slate-800 border border-slate-700 rounded-2xl px-4 py-2 text-sm text-white outline-none"
@@ -43,8 +26,7 @@
         >
           <app-input-moeda [id]="idValor" formControlName="valor"></app-input-moeda>
         </app-campo-formulario>
-        <div class="space-y-3">
-          <app-campo-formulario
+        <app-campo-formulario
             rotulo="Data"
             [nomeControle]="'data'"
             [idInput]="idData"
@@ -52,6 +34,7 @@
           >
             <app-input-data [id]="idData" formControlName="data"></app-input-data>
           </app-campo-formulario>
+          <h3 class="cash-formulario-grupo">Classificação e pagamento</h3>
           <app-campo-formulario
             rotulo="Categoria"
             [nomeControle]="'categoria'"
@@ -64,9 +47,8 @@
               [tocado]="form.get('categoria')?.touched ?? false"
             ></app-categoria-select>
           </app-campo-formulario>
-        </div>
         <app-campo-formulario
-          rotulo="Pagamento"
+          rotulo="Forma de pagamento"
           [nomeControle]="'metodoPagamento'"
           [obrigatorio]="true"
         >
@@ -78,9 +60,8 @@
           ></app-pagamento-select>
         </app-campo-formulario>
       </div>
-      <div class="mt-5 grid grid-cols-2 gap-3">
+      <div class="cash-formulario-acoes cash-dialogo-acoes">
         <app-botao
-          [tamanho]="TamanhoBotaoEnum.Pequeno"
           [tipo]="TipoBotaoEnum.Secundario"
           [desabilitado]="salvando"
           [cheio]="true"
@@ -88,14 +69,15 @@
           >Cancelar</app-botao
         >
         <app-botao
-          [tamanho]="TamanhoBotaoEnum.Pequeno"
           [tipo]="TipoBotaoEnum.Primario"
           [carregando]="salvando"
           [cheio]="true"
-          (aoClicar)="salvar()"
+          tipoHtml="submit"
           >Salvar</app-botao
         >
       </div>
-    </div>
-  </div>
+    </form>
+  </app-dialogo-adaptativo>
 }
+
+<app-dialogo-confirmacao />

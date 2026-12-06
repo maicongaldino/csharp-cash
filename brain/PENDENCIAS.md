@@ -17,8 +17,17 @@
 - Validar instalação nativa, atualização entre builds distintos, revisão visual renderizada, leitores de tela, zoom e cenários específicos de CRUD/pagamento/exclusão. Redesign futuro em [DESIGN.md](../DESIGN.md).
 - Preparar pipeline controlado, sem publicar; aprovação de publicação continua necessária.
 
-## Após PR #21
+## Lote portfólio e redesign
+- PR #21 integrada em develop (d4c4d00), CI pré e pós-merge aprovadas. Pipeline sem deploy, demonstração e README integrados.
+- Redesign CASH-0032 a CASH-0047 planejado; feedback inteligente local, acessibilidade e revisão renderizada em cada tarefa. Homologação humana, matriz real de navegadores e publicação permanecem pendentes.
 
-- PR #21 integrada em develop, d4c4d002643d0a7ccd8b2b56c9898ad8de2d2b10; CI pré-merge 46955597680 verde. Capturas fictícias representativas incluídas no README. Não comprova homologação em Pages nem CI pós-merge.
-- Redesign aprovado para planejamento em [lote CASH-0032 a CASH-0041](roadmap/lote-amethyst-graphite.md). Corrigir navegação mobile, fundo de gráficos e aproveitamento ultrawide; validar todos os estados, temas e interação.
-- Publicação CASH-0030 exige autorização específica; não executar como parte do redesign.
+## Conciliação do redesign
+
+- PR #23 integrada em develop no commit 5c93949; CI 47023737868 aprovada. Preservar IDs originais da PR #22 e incorporar requisitos premium, sem entregar duas interfaces intermediárias.
+- Validar apenas a composição definitiva e as pendências funcionais. Ver [lote unificado](roadmap/lote-amethyst-graphite.md).
+
+## Encerramento Amethyst Graphite
+
+- CI 47119448303 aprovada no HEAD 08d93c2; 72 combinações de responsividade, acessibilidade automatizada, SQLite/PWA e interações premium. PNGs do README serão substituídos pelo proprietário; artefato 15726394845 disponível temporariamente. Ver CASH-0042.
+- Detecção do navegador de testes multiplataforma preparada; validar CI e execução real Windows. Revisão de tema claro renderizado, zoom 200%, leitor de tela, toque físico e homologação humana ainda não comprovadas.
+- Revisar critérios individuais, registrar integração somente após merge real. CASH-0030/publicação permanece condicionada à autorização específica.

@@ -5,12 +5,6 @@ export enum TipoBotaoEnum {
   Texto = 'texto',
 }
 
-export enum TamanhoBotaoEnum {
-  Pequeno = 'pequeno',
-  Medio = 'medio',
-  Grande = 'grande',
-}
-
 export enum VarianteInputEnum {
   Preenchido = 'preenchido',
   Borda = 'borda',

@@ -6,4 +6,7 @@
 - [responsividade](responsividade.md)
 - [acessibilidade](acessibilidade.md)
 - [qualidade-ux-ui](qualidade-ux-ui.md)
-- [Amethyst Graphite — especificação aprovada](amethyst-graphite.md)
+- [comunicação inteligente](comunicacao-inteligente.md)
+- [Amethyst Graphite — especificação premium](amethyst-graphite.md)
+
+- [Interações adaptativas — listagens, cadastros, filtros, calendário e gráficos](interacoes-adaptativas.md)

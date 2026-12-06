@@ -1,15 +1,17 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 
-const destino = '.test-build';
-const suites = ['aplicacao.test', 'backup.test', 'sqlite-client.test'];
+mkdirSync('.test-build', { recursive: true });
+const destino = mkdtempSync('.test-build/unit-');
+const suites = ['aplicacao.test', 'backup.test', 'sqlite-client.test', 'avisos.test', 'insights.test', 'analise-transacoes.test', 'vigencia-fixo.test'];
 
 try {
-  mkdirSync(destino, { recursive: true });
-  execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.test.json'], {
-    stdio: 'inherit',
-  });
+  execFileSync(
+    process.execPath,
+    ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.test.json', '--outDir', destino],
+    { stdio: 'inherit' },
+  );
   writeFileSync(destino + '/package.json', '{"type":"module"}\n');
 
   // O compilador mantém os imports sem extensão usados pelo Angular.
@@ -30,6 +32,9 @@ try {
       '--test',
       ...(process.argv.includes('--coverage') ? ['--experimental-test-coverage'] : []),
       ...suites.map((suite) => `${destino}/runner/${suite}.js`),
+      'tests/tema.test.mjs',
+      'tests/navegador.test.mjs',
+      'tests/confirmacao.test.mjs',
     ],
     { stdio: 'inherit' },
   );

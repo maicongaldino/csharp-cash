@@ -2,11 +2,12 @@ import type ApexCharts from 'apexcharts';
 
 export type OpcoesGrafico = ApexCharts.ApexOptions;
 
-export const CORES_APEX = ['#a855f7', '#ec4899', '#6366f1', '#f472b6', '#22d3ee', '#f59e0b'];
+export const CORES_APEX = ['#a78bfa', '#f472b6', '#818cf8', '#c4b5fd', '#67e8f9', '#fbbf24'];
 
 export const TEMA_APEX: NonNullable<OpcoesGrafico['theme']> = { mode: 'dark' };
 
 export const GRID_APEX: NonNullable<OpcoesGrafico['grid']> = {
+  borderColor: '#30343d',
   strokeDashArray: 3,
   padding: { left: 6, right: 6 },
 };

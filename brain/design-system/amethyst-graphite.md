@@ -1,6 +1,6 @@
 # Amethyst Graphite — especificação funcional e visual aprovada
 
-Referência canônica de comportamento para o redesign planejado. A proposta visual aprovada é conceitual, não captura do produto. Preservar identidade C#ASH, português brasileiro, PWA local-first/offline-first, SQLite WASM/OPFS, arquitetura Angular standalone feature-first e precisão em centavos. Consultar [DESIGN.md](../../DESIGN.md) para tokens e [lote](../roadmap/lote-amethyst-graphite.md) para execução. As seis rotas existentes permanecem; não criar Relatórios separado, múltiplas metas, renda transacional, sincronização bancária ou autenticação só porque aparecem em mockups.
+Referência canônica de comportamento para o redesign planejado. A proposta visual aprovada é conceitual, não captura do produto. Preservar identidade C#ASH, português brasileiro, PWA local-first/offline-first, SQLite WASM/OPFS, arquitetura Angular standalone feature-first e precisão em centavos. Consultar [comunicação inteligente](comunicacao-inteligente.md) e [DESIGN.md](../../DESIGN.md) para tokens e [lote](../roadmap/lote-amethyst-graphite.md) para execução. A proposta premium prevalece em composição; preservar serviços, comunicação inteligente e testes úteis da PR #22. As seis rotas existentes permanecem; não criar Relatórios separado, múltiplas metas, renda transacional, sincronização bancária ou autenticação só porque aparecem em mockups.
 
 ## Hierarquia e navegação
 
@@ -40,3 +40,7 @@ Movimento comunica ação e continuidade, não decoração permanente. Valores 3
 ## Aceite transversal
 
 Tema claro e escuro, contraste verificável, navegação por teclado, nomes acessíveis, foco visível, alternativa a gráficos clicáveis, leitura com zoom e toque. Testar 320, 390, 768, 1440, 2560 e 3440 px, sem overflow global; tabela pode ter região rolável identificada quando indispensável. Estados vazio, erro, carregamento, sucesso, dados extremos, labels longas, offline e reload. Preservar dados existentes e gates de CI; sem logs de dados reais. Capturas fictícias renderizadas em 390/1440/3440 px; comparação visual com proposta, não falsificar screenshots. Impeccable: referências shape/animate/operate consultadas; launcher e detector não executados neste ambiente, PRODUCT.md inexistente em develop na consulta. Executar auditoria real quando disponível e registrar resultados, sem declarar aprovação antecipada.
+
+## Revisão estrutural de operação
+
+Prevalece sobre a proposta anterior de cadastro em painel lateral permanente: consultar primeiro, editar em diálogo central (desktop) ou bottom sheet (mobile). Filtros em drawer à direita no desktop e bottom sheet no mobile, estado aplicado separado do rascunho, contador e chips removíveis. Dashboard com trilho horizontal de gráficos e navegação equivalente por botões/teclado, composição adaptada e sem rolagem horizontal global. A [especificação de interações adaptativas](interacoes-adaptativas.md) estabelece critérios concretos, inclusive vigência inclusiva por competência, estado encerrado derivado e histórico preservado. Reabrir critérios visuais; evidências de CI anteriores não comprovam esta revisão.

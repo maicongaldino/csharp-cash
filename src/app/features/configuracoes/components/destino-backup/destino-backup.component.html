@@ -2,8 +2,7 @@
   <div class="space-y-2">
     <h2 class="text-lg font-semibold text-white">Arquivo de backup vinculado</h2>
     <p class="text-sm leading-relaxed text-slate-300">
-      Escolha um arquivo exclusivo para o C#ASH. Ao gravar um novo backup, o conteúdo desse arquivo
-      será substituído pela cópia atual do banco.
+      Use um arquivo exclusivo. Cada gravação substitui o conteúdo do arquivo vinculado.
     </p>
   </div>
 
@@ -19,11 +18,10 @@
       }
     </div>
 
-    <div class="flex flex-col flex-wrap gap-2 sm:flex-row">
+    <div class="flex flex-wrap gap-2">
       <app-botao
         tipo="secundario"
         [desabilitado]="ocupado()"
-        classeExtra="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
         (aoClicar)="selecionar()"
       >
         {{ destino() ? 'Trocar arquivo' : 'Escolher arquivo (.db)' }}
@@ -32,7 +30,6 @@
         @if (!autorizado()) {
           <app-botao
             [desabilitado]="ocupado()"
-            classeExtra="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
             (aoClicar)="autorizar()"
           >
             Autorizar acesso
@@ -40,7 +37,6 @@
         } @else {
           <app-botao
             [desabilitado]="ocupado()"
-            classeExtra="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
             (aoClicar)="gravar()"
           >
             Gravar backup agora
@@ -50,7 +46,6 @@
         <app-botao
           tipo="texto"
           [desabilitado]="ocupado()"
-          classeExtra="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
           (aoClicar)="desvincular()"
         >
           Desvincular arquivo
@@ -68,19 +63,14 @@
         <label for="frequencia-backup" class="block text-sm font-medium text-white">
           Frequência
         </label>
-        <select
-          id="frequencia-backup"
-          #frequencia
-          class="w-full rounded-xl border border-slate-600 bg-slate-950 px-3 py-3 text-sm text-white focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
-          [value]="agendamento().intervaloDias"
-          [disabled]="ocupado()"
-          (change)="configurarFrequencia(frequencia.value)"
-        >
-          <option value="0">Desativado</option>
-          <option value="1" [disabled]="!autorizado()">A cada 1 dia</option>
-          <option value="7" [disabled]="!autorizado()">A cada 7 dias</option>
-          <option value="30" [disabled]="!autorizado()">A cada 30 dias</option>
-        </select>
+        <app-seletor-opcoes
+          [id]="'frequencia-backup'"
+          rotulo="Frequência do backup"
+          [valor]="frequenciaSelecionada()"
+          [opcoes]="frequencias()"
+          [desabilitado]="ocupado()"
+          (alterado)="configurarFrequencia($event)"
+        />
         @if (agendamento().proximaExecucao; as proxima) {
           <p class="text-sm text-slate-300">
             Próxima execução prevista: {{ proxima | date: 'dd/MM/yyyy HH:mm' }}.
@@ -105,12 +95,10 @@
   }
 </section>
 
+@if (historico().length) {
 <section class="mt-6 cash-panel space-y-4">
   <h2 class="text-lg font-semibold text-white">Histórico de backups</h2>
   <p class="text-sm text-slate-300">Últimas 20 operações. Download solicitado não confirma gravação.</p>
-  @if (historico().length === 0) {
-    <p class="text-sm text-slate-300">Nenhuma operação registrada.</p>
-  } @else {
     <ul class="divide-y divide-slate-700">
       @for (evento of historico(); track $index) {
         <li class="flex flex-col gap-1 py-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -128,5 +116,5 @@
         </li>
       }
     </ul>
-  }
 </section>
+}

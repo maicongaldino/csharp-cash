@@ -1,31 +1,28 @@
-<section class="mx-auto max-w-4xl space-y-6 animate-fade-in">
-  <header>
-    <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Configurações</h1>
-    <p class="mt-1 text-sm text-slate-300">Gerencie seus backups, permissões e recuperação de dados financeiros.</p>
-  </header>
+<section class="cash-configuracoes space-y-6">
+  <app-cabecalho-pagina titulo="Configurações"></app-cabecalho-pagina>
 
-  <aside class="cash-panel space-y-2" aria-label="Armazenamento local">
-    <h2 class="font-semibold text-white">Seus dados ficam neste dispositivo</h2>
-    <p class="text-sm leading-relaxed text-slate-300">O C#ASH usa armazenamento local do navegador. Limpar os dados do site ou trocar de dispositivo pode exigir a restauração de um backup. Mantenha uma cópia fora do navegador.</p>
-  </aside>
-
-  <section class="cash-panel space-y-4">
+  <nav class="cash-configuracoes-abas" aria-label="Seções de configurações">
+    @for (secao of secoes; track secao.id) {
+      <a routerLink="/configuracoes" [fragment]="secao.id"
+        [attr.aria-current]="secaoAtiva() === secao.id ? 'location' : null">{{ secao.nome }}</a>
+    }
+  </nav>
+  <div class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'backup-dados'">
+  <section class="cash-panel space-y-4" id="backup-dados">
     <div class="space-y-2">
       <h2 class="text-lg font-semibold text-white">Backup dos seus dados</h2>
       <p class="text-sm leading-relaxed text-slate-300">
-        Baixe uma cópia completa do banco SQLite (.db). Guarde o arquivo em um local seguro, fora
-        do navegador.
+        Guarde uma cópia dos dados em um arquivo .db fora do navegador.
       </p>
-      <p class="rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-sm leading-relaxed text-amber-200">
-        O arquivo contém seus dados financeiros e não é criptografado. Evite compartilhá-lo.
+      <p class="cash-orientacao cash-orientacao-atencao">
+        O backup não é criptografado. Evite compartilhar o arquivo.
       </p>
     </div>
 
+    <div class="flex flex-wrap items-center gap-2">
     <app-botao
       [carregando]="preparando()"
       [desabilitado]="restaurando() || backupOcupado()"
-      [cheio]="true"
-      classeExtra="sm:w-auto min-h-11 focus-visible:ring-2 focus-visible:ring-purple-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
       (aoClicar)="prepararBackup()"
     >
       {{ preparando() ? 'Gerando backup...' : 'Gerar backup (.db)' }}
@@ -36,11 +33,12 @@
         [href]="copia.url"
         [attr.download]="copia.nome"
         (click)="informarDownloadSolicitado()"
-        class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-purple-400 px-4 py-2 text-sm font-semibold text-purple-200 hover:bg-purple-900/40 focus-visible:ring-2 focus-visible:ring-purple-300 sm:w-auto"
+        class="cash-acao-secundaria"
       >
         Baixar arquivo (.db)
       </a>
     }
+    </div>
 
     <div role="status" aria-live="polite" class="break-words text-sm text-slate-200">
       {{ mensagem() }}
@@ -54,25 +52,23 @@
     <app-destino-backup />
   }
 
-  <section class="cash-panel space-y-4">
+  </div>
+  <div class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'restaurar-dados'">
+  <section class="cash-panel space-y-4" id="restaurar-dados">
     <h2 class="text-lg font-semibold text-white">Restaurar dados</h2>
-    <p class="rounded-xl border border-red-800 bg-red-950/30 p-3 text-sm leading-relaxed text-red-200">
+    <p class="cash-orientacao cash-orientacao-perigo">
       Restaure uma cópia .db de até 32 MiB. Os registros financeiros atuais serão substituídos.
       Uma cópia de segurança local será criada antes da alteração.
     </p>
-    <label for="arquivo-restauracao" class="block text-sm font-medium text-white">
-      Arquivo de backup
-    </label>
-    <input
-      id="arquivo-restauracao"
-      type="file"
-      accept=".db,application/octet-stream"
-      class="block min-w-0 w-full max-w-full text-sm text-slate-200 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:text-slate-100"
-      [disabled]="restaurando()"
-      (change)="selecionarRestauracao($event)"
+    <app-seletor-arquivo
+      idCampo="arquivo-restauracao"
+      rotulo="Arquivo de backup"
+      aceita=".db,application/octet-stream"
+      [arquivo]="arquivoRestauracao()"
+      [desabilitado]="restaurando()"
+      (alterado)="selecionarRestauracao($event)"
     />
-    @if (arquivoRestauracao(); as arquivo) {
-      <p class="break-all text-sm text-slate-300">{{ arquivo.name }}</p>
+    @if (arquivoRestauracao()) {
       <label class="flex items-start gap-3 text-sm text-white">
         <input
           class="mt-1 h-5 w-5 shrink-0 accent-purple-500"
@@ -93,7 +89,7 @@
     >
       Restaurar backup
     </app-botao>
-    <p role="status" class="break-all text-sm text-slate-200">{{ mensagemRestauracao() }}</p>
+    <p role="status" class="break-words text-sm text-slate-200">{{ mensagemRestauracao() }}</p>
     @if (erroRestauracao()) {
       <p role="alert" class="text-sm text-red-300">{{ erroRestauracao() }}</p>
     }
@@ -103,9 +99,33 @@
     <app-copias-seguranca />
   }
 
-  <section class="cash-panel space-y-3">
+  </div>
+  <section id="aparencia" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'aparencia'" aria-label="Aparência">
+    <fieldset class="cash-painel cash-navegacao-preferencia">
+      <legend class="text-lg font-semibold">Navegação no desktop</legend>
+      <p>No celular, o menu continua na parte inferior.</p>
+      <label>
+        <input type="radio" name="navegacao-desktop" id="navegacao-superior"
+          [checked]="navegacaoDesktop.estilo() === 'superior'" (change)="navegacaoDesktop.alterar('superior')" />
+        Superior
+      </label>
+      <label>
+        <input type="radio" name="navegacao-desktop" id="navegacao-dock"
+          [checked]="navegacaoDesktop.estilo() === 'dock'" (change)="navegacaoDesktop.alterar('dock')" />
+        Dock flutuante
+      </label>
+    </fieldset>
+  </section>
+
+  <section id="sobre" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'sobre'" aria-label="Sobre o C#ASH">
+    <div class="cash-panel space-y-2">
+      <h2 class="text-lg font-semibold">Sobre o C#ASH</h2>
+      <p class="text-sm text-[var(--texto-secundario)]">Versão <strong data-versao>v{{ versao }}</strong></p>
+      <p class="text-sm text-[var(--texto-secundario)]">Seus dados financeiros ficam neste dispositivo. Guarde um backup fora do navegador.</p>
+      <p class="text-sm text-[var(--texto-secundario)]">Licença a definir.</p>
+    </div>
+  <section class="cash-panel space-y-3" id="instalar-aplicativo">
     <h2 class="text-lg font-semibold text-white">Instalar o C#ASH</h2>
-    <p class="text-sm text-slate-300">Abra a aplicação como um aplicativo, sem precisar procurar a aba do navegador.</p>
     @if (instalacao.instalado()) {
       <p class="text-sm text-emerald-300">Aplicação instalada ou aberta em modo aplicativo.</p>
     } @else if (instalacao.disponivel() || instalacao.ocupado()) {
@@ -116,5 +136,6 @@
       <p class="text-sm text-slate-300">Se a instalação estiver disponível, use a opção de instalar aplicativo ou adicionar à tela inicial no menu do navegador. No Safari do iPhone, procure essa opção no menu Compartilhar.</p>
     }
     <p role="status" class="text-sm text-slate-300">{{ instalacao.mensagem() }}</p>
+  </section>
   </section>
 </section>

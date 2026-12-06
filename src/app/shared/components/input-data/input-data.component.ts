@@ -1,232 +1,210 @@
 import {
   Component,
-  ElementRef,
-  HostListener,
   forwardRef,
   Input,
-  ViewChild,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   inject,
+  afterNextRender,
+  ElementRef,
+  Injector,
+  viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
+import { obterDataLocalISO, obterAnoMesLocal } from '../../utils/data.util';
 
 @Component({
   selector: 'app-input-data',
-  imports: [],
+  imports: [DialogoAdaptativoComponent],
   providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => InputDataComponent),
-      multi: true,
-    },
+    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => InputDataComponent), multi: true },
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './input-data.component.html',
 })
 export class InputDataComponent implements ControlValueAccessor {
   private readonly detector = inject(ChangeDetectorRef);
+  private readonly injector = inject(Injector);
+  private readonly calendario = viewChild<ElementRef<HTMLElement>>('calendario');
   @Input() id = '';
   @Input() disabled = false;
   @Input() modo: 'data' | 'mes' = 'data';
   @Input() acoesRapidas = false;
+  @Input() opcional = false;
+  @Input() placeholder = 'Selecione uma data';
   valor = '';
   aberto = false;
   ano = new Date().getFullYear();
   mes = new Date().getMonth();
-  diaSelecionado = new Date().getDate();
-  mesesAbreviados = [
-    'JAN',
-    'FEV',
-    'MAR',
-    'ABR',
-    'MAI',
-    'JUN',
-    'JUL',
-    'AGO',
-    'SET',
-    'OUT',
-    'NOV',
-    'DEZ',
+  etapa: 'dia' | 'mes' | 'ano' = 'dia';
+  inicioAnos = this.ano - 5;
+  readonly meses = [
+    'Jan',
+    'Fev',
+    'Mar',
+    'Abr',
+    'Mai',
+    'Jun',
+    'Jul',
+    'Ago',
+    'Set',
+    'Out',
+    'Nov',
+    'Dez',
   ];
-  @ViewChild('painel') painel?: ElementRef<HTMLElement>;
-  @ViewChild('gatilho') private gatilho?: ElementRef<HTMLButtonElement>;
-  private aoMudar?: (valor: string) => void;
+  readonly semana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  private aoMudar?: (valor: string | null) => void;
   private aoTocar?: () => void;
 
-  writeValue(valorAtual: string): void {
+  writeValue(valorAtual: string | null): void {
     this.valor = valorAtual ?? '';
-    if (this.modo === 'mes') {
-      const anoMes = this.parseAnoMes(this.valor) ?? [
-        new Date().getFullYear(),
-        new Date().getMonth() + 1,
-      ];
-      this.ano = anoMes[0];
-      this.mes = anoMes[1] - 1;
-      this.diaSelecionado = 1;
-    } else {
-      const dataReferencia = this.parseData(this.valor) ?? new Date();
-      this.ano = dataReferencia.getFullYear();
-      this.mes = dataReferencia.getMonth();
-      this.diaSelecionado = dataReferencia.getDate();
-    }
+    this.sincronizarNavegacao();
     this.detector.markForCheck();
   }
-  registerOnChange(fn: (valor: string) => void): void {
+  registerOnChange(fn: (valor: string | null) => void): void {
     this.aoMudar = fn;
   }
   registerOnTouched(fn: () => void): void {
     this.aoTocar = fn;
   }
-  setDisabledState(isDisabled: boolean): void {
-    this.disabled = isDisabled;
-    if (isDisabled) this.aberto = false;
+  setDisabledState(disabled: boolean): void {
+    this.disabled = disabled;
+    if (disabled) this.aberto = false;
     this.detector.markForCheck();
   }
-
-  toggle(ev?: MouseEvent) {
+  private sincronizarNavegacao(): void {
+    const data = this.dataConfirmada() ?? new Date();
+    this.ano = data.getFullYear();
+    this.mes = data.getMonth();
+    this.etapa = this.modo === 'mes' ? 'mes' : 'dia';
+    this.inicioAnos = Math.max(1000, Math.min(9988, this.ano - 5));
+  }
+  abrir(): void {
     if (this.disabled) return;
-    ev?.stopPropagation();
-    this.aberto = !this.aberto;
+    this.sincronizarNavegacao();
+    this.aberto = true;
+    this.focarOpcao();
   }
-  prevMes() {
-    if (this.disabled) return;
-    const dataReferencia = new Date(this.ano, this.mes, 1);
-    dataReferencia.setMonth(dataReferencia.getMonth() - 1);
-    this.ano = dataReferencia.getFullYear();
-    this.mes = dataReferencia.getMonth();
-    if (this.modo === 'mes') this.atualizarValorMes();
-  }
-  nextMes() {
-    if (this.disabled) return;
-    const dataReferencia = new Date(this.ano, this.mes, 1);
-    dataReferencia.setMonth(dataReferencia.getMonth() + 1);
-    this.ano = dataReferencia.getFullYear();
-    this.mes = dataReferencia.getMonth();
-    if (this.modo === 'mes') this.atualizarValorMes();
-  }
-  selecionarDia(diaDoMes: number) {
-    if (this.disabled || this.modo !== 'data') return;
-    this.diaSelecionado = diaDoMes;
-    const valorFormatado = `${this.ano}-${String(this.mes + 1).padStart(2, '0')}-${String(diaDoMes).padStart(2, '0')}`;
-    this.valor = valorFormatado;
-    this.aoMudar?.(valorFormatado);
-    this.fecharComFoco();
-    this.aoTocar?.();
-  }
-  selecionarMes(mesNumero: number) {
-    if (this.disabled || this.modo !== 'mes') return;
-    this.mes = mesNumero - 1;
-    this.atualizarValorMes();
-    this.fecharComFoco();
-    this.aoTocar?.();
-  }
-  decrementarAno() {
-    this.ano -= 1;
-  }
-  incrementarAno() {
-    this.ano += 1;
-  }
-  definirValorAtual() {
-    if (this.disabled) return;
-    if (this.modo === 'mes') {
-      const agora = new Date();
-      this.ano = agora.getFullYear();
-      this.mes = agora.getMonth();
-      this.atualizarValorMes();
-    } else {
-      const hoje = new Date();
-      this.ano = hoje.getFullYear();
-      this.mes = hoje.getMonth();
-      this.diaSelecionado = hoje.getDate();
-      const valorFormatado = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
-      this.valor = valorFormatado;
-      this.aoMudar?.(valorFormatado);
-    }
-    this.fecharComFoco();
-    this.aoTocar?.();
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(ev: MouseEvent) {
-    if (!this.aberto) return;
-    const target = ev.target as Node | null;
-    const painelEl = this.painel?.nativeElement ?? null;
-    const dentroDoPainel = painelEl ? painelEl.contains(target as Node) : false;
-    if (!dentroDoPainel) this.aberto = false;
-  }
-  @HostListener('document:keydown.escape')
-  onEscape() {
-    if (this.aberto) this.fecharComFoco();
-  }
-
-  private fecharComFoco(): void {
+  fechar(): void {
     this.aberto = false;
-    this.gatilho?.nativeElement.focus();
+    this.sincronizarNavegacao();
+    this.aoTocar?.();
   }
-
-  diaSelecionadoNoMes(): boolean {
-    const selecionada = this.parseData(this.valor);
-    return selecionada?.getFullYear() === this.ano && selecionada.getMonth() === this.mes;
+  private confirmar(valor: string | null): void {
+    if (this.disabled) return;
+    this.valor = valor ?? '';
+    this.aoMudar?.(valor);
+    this.fechar();
   }
-
+  limpar(): void {
+    if (this.opcional) this.confirmar(null);
+  }
+  definirValorAtual(): void {
+    this.confirmar(this.modo === 'mes' ? obterAnoMesLocal() : obterDataLocalISO());
+  }
+  navegarPeriodo(delta: number): void {
+    if (this.disabled || this.modo !== 'mes') return;
+    const data = this.dataConfirmada() ?? new Date();
+    data.setMonth(data.getMonth() + delta);
+    if (data.getFullYear() >= 1000 && data.getFullYear() <= 9999)
+      this.confirmar(obterAnoMesLocal(data));
+  }
+  navegar(delta: number): void {
+    if (this.etapa === 'ano') {
+      this.inicioAnos = Math.max(1000, Math.min(9988, this.inicioAnos + delta * 12));
+    } else if (this.etapa === 'mes') {
+      this.ano = Math.max(1000, Math.min(9999, this.ano + delta));
+    } else {
+      const data = new Date(this.ano, this.mes + delta, 1);
+      if (data.getFullYear() >= 1000 && data.getFullYear() <= 9999) {
+        this.ano = data.getFullYear();
+        this.mes = data.getMonth();
+      }
+    }
+  }
+  abrirAnos(): void {
+    this.inicioAnos = Math.max(1000, Math.min(9988, this.ano - 5));
+    this.etapa = 'ano';
+    this.focarOpcao();
+  }
+  abrirMeses(): void {
+    this.etapa = 'mes';
+    this.focarOpcao();
+  }
+  private focarOpcao(): void {
+    afterNextRender(
+      () => {
+        const calendario = this.calendario()?.nativeElement;
+        const selecionada =
+          calendario?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ??
+          calendario?.querySelector<HTMLButtonElement>('button.cash-calendario-hoje');
+        const primeira = calendario?.querySelector<HTMLButtonElement>('button[aria-pressed]');
+        (selecionada ?? primeira)?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+  anos(): number[] {
+    return Array.from({ length: 12 }, (_, i) => this.inicioAnos + i);
+  }
+  selecionarAno(ano: number): void {
+    this.ano = ano;
+    this.abrirMeses();
+  }
+  selecionarMes(mes: number): void {
+    this.mes = mes;
+    if (this.modo === 'mes') this.confirmar(obterAnoMesLocal(new Date(this.ano, mes, 1)));
+    else {
+      this.etapa = 'dia';
+      this.focarOpcao();
+    }
+  }
+  selecionarDia(dia: number): void {
+    this.confirmar(obterDataLocalISO(new Date(this.ano, this.mes, dia)));
+  }
+  selecionado(dia?: number): boolean {
+    const data = this.dataConfirmada();
+    return (
+      !!data &&
+      data.getFullYear() === this.ano &&
+      data.getMonth() === this.mes &&
+      (dia === undefined || data.getDate() === dia)
+    );
+  }
+  hoje(dia: number): boolean {
+    return obterDataLocalISO(new Date(this.ano, this.mes, dia)) === obterDataLocalISO();
+  }
   diasDoMes(): (number | null)[] {
-    const inicioDoMes = new Date(this.ano, this.mes, 1);
-    const fimDoMes = new Date(this.ano, this.mes + 1, 0);
-    const deslocamentoInicio = inicioDoMes.getDay();
-    const totalDias = fimDoMes.getDate();
-    const celulas: (number | null)[] = [];
-    for (let i = 0; i < deslocamentoInicio; i++) celulas.push(null);
-    for (let dia = 1; dia <= totalDias; dia++) celulas.push(dia);
-    while (celulas.length % 7 !== 0) celulas.push(null);
-    return celulas;
+    const inicio = new Date(this.ano, this.mes, 1).getDay();
+    const total = new Date(this.ano, this.mes + 1, 0).getDate();
+    return Array.from({ length: Math.ceil((inicio + total) / 7) * 7 }, (_, i) =>
+      i < inicio || i >= inicio + total ? null : i - inicio + 1,
+    );
   }
-
   titulo(): string {
-    const dataReferencia = new Date(this.ano, this.mes, 1);
-    const nomeMes = new Intl.DateTimeFormat('pt-BR', { month: 'long' })
-      .format(dataReferencia)
-      .toLocaleUpperCase('pt-BR');
-    const anoAtual = dataReferencia.getFullYear();
-    return `${nomeMes} ${anoAtual}`;
+    return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(
+      new Date(this.ano, this.mes, 1),
+    );
   }
   formatado(): string {
-    if (this.modo === 'mes') {
-      const dataReferencia = new Date(this.ano, this.mes, 1);
-      const nomeMes = new Intl.DateTimeFormat('pt-BR', { month: 'long' })
-        .format(dataReferencia)
-        .toLocaleUpperCase('pt-BR');
-      const anoAtual = dataReferencia.getFullYear();
-      return `${nomeMes} de ${anoAtual}`;
-    }
-    const dataSelecionada =
-      this.parseData(this.valor) ?? new Date(this.ano, this.mes, this.diaSelecionado);
-    const diaDoMes = String(dataSelecionada.getDate()).padStart(2, '0');
-    const nomeMes = new Intl.DateTimeFormat('pt-BR', { month: 'long' })
-      .format(dataSelecionada)
-      .toLocaleUpperCase('pt-BR');
-    const anoAtual = dataSelecionada.getFullYear();
-    return `${diaDoMes} ${nomeMes} ${anoAtual}`;
+    const data = this.dataConfirmada();
+    if (!data) return this.placeholder;
+    return this.modo === 'mes'
+      ? new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(data)
+      : new Intl.DateTimeFormat('pt-BR').format(data);
   }
-
-  private parseData(valorData: string): Date | null {
-    const [anoStr, mesStr, diaStr] = (valorData || '').split('-');
-    const anoNumero = Number(anoStr);
-    const mesNumero = Number(mesStr);
-    const diaNumero = Number(diaStr);
-    if (!anoNumero || !mesNumero || !diaNumero) return null;
-    return new Date(anoNumero, mesNumero - 1, diaNumero);
-  }
-  private parseAnoMes(valorAnoMes: string): [number, number] | null {
-    const [anoStr, mesStr] = (valorAnoMes || '').split('-');
-    const anoNumero = Number(anoStr);
-    const mesNumero = Number(mesStr);
-    if (!anoNumero || !mesNumero) return null;
-    return [anoNumero, mesNumero];
-  }
-  private atualizarValorMes() {
-    const valorMes = `${this.ano}-${String(this.mes + 1).padStart(2, '0')}`;
-    this.valor = valorMes;
-    this.aoMudar?.(valorMes);
+  private dataConfirmada(): Date | null {
+    if (
+      !(this.modo === 'mes' ? /^\d{4}-(0[1-9]|1[0-2])$/ : /^\d{4}-(0[1-9]|1[0-2])-\d{2}$/).test(
+        this.valor,
+      )
+    )
+      return null;
+    const [ano, mes, dia = 1] = this.valor.split('-').map(Number);
+    const data = new Date(ano, mes - 1, dia);
+    return data.getFullYear() === ano && data.getMonth() === mes - 1 && data.getDate() === dia
+      ? data
+      : null;
   }
 }

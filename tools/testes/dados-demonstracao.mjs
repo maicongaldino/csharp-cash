@@ -59,7 +59,7 @@ export async function criarBancoDemonstracao(perfil) {
       ['3', 'Cinema exemplo', 6200, 8, 'Lazer'],
       ['4', 'Farmácia exemplo', 4890, 10, 'Saúde'],
     ]) {
-      transacao.run('demo-transacao-' + id, descricao, valor, data(dia), 'despesa', categoria, 'PIX', null);
+      transacao.run('demo-transacao-' + id, descricao, valor, data(dia), 'despesa', categoria, id === '2' ? 'demo-cartao-2' : 'PIX', null);
     }
     transacao.run('demo-transacao-5', 'Renda extra exemplo', 35000, data(1), 'receita', 'Outros', 'PIX', null);
     db.exec('COMMIT');

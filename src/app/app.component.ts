@@ -1,3 +1,4 @@
+import { TemaService } from './core/services/tema.service';
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CopiasSegurancaComponent } from './shared/components/copias-seguranca/copias-seguranca.component';
@@ -52,6 +53,7 @@ export class AppComponent {
   readonly atualizacao = inject(AtualizacaoPwaService);
 
   constructor() {
+    inject(TemaService);
     inject(InstalacaoPwaService);
     void this.estado.inicializar();
   }

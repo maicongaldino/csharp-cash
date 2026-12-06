@@ -1,0 +1,91 @@
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+import { calcularInsights } from '../src/app/core/services/insights-financeiros.js';
+import { reconciliarNotificacoes } from '../src/app/core/services/estado-notificacoes.js';
+import { buscarDestinos } from '../src/app/core/layout/busca-navegacao.js';
+import type { AppData } from '../src/app/shared/models/app-data.model.js';
+
+const dados = (): AppData => ({
+  transacoes: [],
+  fixos: [],
+  cartoes: [],
+  config: {
+    rendaMensal: 0,
+    metaEconomiaPorcentagem: 0,
+    dinheiroGuardadoAtual: 0,
+    objetivoFinanceiro: 0,
+  },
+});
+
+test('Busca_QuandoSemAcento_DeveEncontrarCartoes', () => {
+  assert.equal(buscarDestinos('cartao')[0]?.rota, 'carteira');
+});
+
+test('Busca_QuandoTermoDesconhecido_DeveRetornarVazio', () => {
+  assert.equal(buscarDestinos('xyz123').length, 0);
+});
+
+test('Insights_QuandoSemDados_DeveOmitirConclusoes', () => {
+  assert.deepEqual(calcularInsights(dados(), new Date(2026, 11, 2)), []);
+});
+
+test('Insights_QuandoObjetivoAtingido_DeveApresentarConquista', () => {
+  const entrada = dados();
+  entrada.config.objetivoFinanceiro = 100;
+  entrada.config.dinheiroGuardadoAtual = 100;
+  assert.equal(calcularInsights(entrada, new Date(2026, 11, 2))[0]?.tipo, 'sucesso');
+});
+
+test('Insights_QuandoPagamentoRegistrado_DeveOmitirConta', () => {
+  const entrada = dados();
+  entrada.fixos.push({ id: 'f', descricao: 'Internet', valor: 100, diaVencimento: 2, categoria: 'Casa', metodoPagamento: 'PIX' });
+  const hoje = new Date(2026, 11, 2);
+  assert.equal(calcularInsights(entrada, hoje)[0]?.rota, 'fixos');
+  entrada.transacoes.push({ id: 't', descricao: 'Internet', valor: 100, data: '2026-12-02', tipo: 'despesa', categoria: 'Casa', metodoPagamento: 'PIX', origemFixoId: 'f' });
+  assert.deepEqual(calcularInsights(entrada, hoje), []);
+});
+
+test('Insights_QuandoViradaDeAno_DeveConsiderarProximoMes', () => {
+  const entrada = dados();
+  entrada.fixos.push({
+    id: 'f',
+    descricao: 'Internet',
+    valor: 100,
+    diaVencimento: 2,
+    categoria: 'Casa',
+    metodoPagamento: 'PIX',
+  });
+  entrada.transacoes.push({
+    id: 't',
+    descricao: 'Internet',
+    valor: 100,
+    data: '2026-12-02',
+    tipo: 'despesa',
+    categoria: 'Casa',
+    metodoPagamento: 'PIX',
+    origemFixoId: 'f',
+  });
+  assert.equal(calcularInsights(entrada, new Date(2026, 11, 30))[0]?.rota, 'fixos');
+});
+
+test('Notificacoes_QuandoLida_DeveManterSituacaoAtiva', () => {
+  const atual = [{ chave: 'a', categoria: 'fixos' }];
+  const inicial = reconciliarNotificacoes([], atual, 1000);
+  const lida = inicial.map((i) => ({ ...i, lida: true }));
+  assert.equal(reconciliarNotificacoes(lida, atual, 2000)[0]?.lida, true);
+  assert.equal(reconciliarNotificacoes(lida, atual, 2000)[0]?.ativa, true);
+});
+
+test('Notificacoes_QuandoCondicaoDesaparece_DeveEncerrarEExpirar', () => {
+  const inicial = reconciliarNotificacoes([], [{ chave: 'a', categoria: 'fixos' }], 1000);
+  assert.equal(reconciliarNotificacoes(inicial, [], 2000)[0]?.ativa, false);
+  const encerradas = reconciliarNotificacoes(inicial, [], 2000);
+  assert.deepEqual(reconciliarNotificacoes(encerradas, [], 32 * 86400000), []);
+});
+
+test('Notificacoes_QuandoCondicaoRetorna_DeveVoltarComoNaoLida', () => {
+  const atual = [{ chave: 'a', categoria: 'fixos' }];
+  const inicial = reconciliarNotificacoes([], atual, 1000).map((i) => ({ ...i, lida: true }));
+  const encerradas = reconciliarNotificacoes(inicial, [], 2000);
+  assert.equal(reconciliarNotificacoes(encerradas, atual, 3000)[0]?.lida, false);
+});
