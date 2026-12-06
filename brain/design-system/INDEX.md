@@ -10,3 +10,4 @@
 - [Amethyst Graphite — especificação premium](amethyst-graphite.md)
 
 - [Interações adaptativas — listagens, cadastros, filtros, calendário e gráficos](interacoes-adaptativas.md)
+- [Obsidian Violet — nova identidade aprovada](obsidian-violet.md)

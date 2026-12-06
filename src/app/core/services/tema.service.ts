@@ -34,7 +34,7 @@ export class TemaService {
     this.documento.documentElement.dataset['tema'] = tema;
     this.documento
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', tema === 'claro' ? '#f5f2fa' : '#100d19');
+      ?.setAttribute('content', tema === 'claro' ? '#f6f6f7' : '#121214');
     this.atual.set(tema);
   }
 }
