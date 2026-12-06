@@ -426,6 +426,7 @@ try {
     await esperar(primeiro, "!!document.querySelector('[data-indicador=despesas]')", 'Resumo não reapareceu');
     await avaliar(primeiro, "document.querySelector('app-dashboard-page .cash-resumo-link').click()");
     await esperar(primeiro, "new URLSearchParams(location.search).get('tipo') === 'despesa' && !!document.querySelector('app-transacoes-page .cash-lista')", 'Navegação filtrada do Dashboard falhou');
+    assert.ok(await avaliar(primeiro, "document.querySelector('.cash-historico-modos button[aria-pressed=true]')?.checkVisibility() && document.querySelector('.cash-historico-acoes .cash-acao-secundaria')?.checkVisibility()"), 'Modo e exportação devem estar visíveis sem abrir opções');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Combinado').click()");
     await esperar(primeiro, "!!Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed]')).find(b => b.textContent.includes('Alimentação'))", 'Barra de categoria ausente');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed]')).find(b => b.textContent.includes('Alimentação')).click()");
@@ -447,7 +448,9 @@ try {
     await navegar('Carteira');
     await esperar(primeiro, "!!document.querySelector('app-carteira-page .cash-cartao-premium')", 'Cartão visual ausente');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-carteira-page .cash-carteira-selecao button')).find(b => b.textContent.includes('Cartão viagens')).click()");
-    await esperar(primeiro, "document.querySelector('app-carteira-page .cash-cartao-premium').innerText.includes('Cartão viagens') && document.querySelector('app-carteira-page').innerText.includes('Transporte exemplo')", 'Seleção do cartão não atualizou atividade');
+    await esperar(primeiro, "document.querySelector('app-carteira-page .cash-cartao-premium:not(.cash-cartao-saindo)')?.innerText.includes('Cartão viagens') && document.querySelector('app-carteira-page .cash-carteira-atividade').innerText.includes('Transporte exemplo')", 'Seleção do cartão não atualizou atividade');
+    await esperar(primeiro, "!document.querySelector('.cash-cartao-saindo, .cash-cartao-entrando')", 'Transição do cartão não encerrou');
+    assert.ok(await avaliar(primeiro, "(() => { const palco = document.querySelector('.cash-carteira-palco').getBoundingClientRect(); const cartao = document.querySelector('.cash-cartao-premium').getBoundingClientRect(); const atividade = document.querySelector('.cash-carteira-atividade').getBoundingClientRect(); return Math.abs((palco.left + palco.right) - (cartao.left + cartao.right)) <= 2 && atividade.top >= palco.bottom; })()"), 'Cartão deve estar centralizado e atividade abaixo');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-carteira-page a')).find(a => a.textContent.trim() === 'Ver todas as transações').click()");
     await esperar(primeiro, "new URLSearchParams(location.search).get('pagamento') === 'demo-cartao-2' && !!document.querySelector('app-transacoes-page')", 'Carteira não navegou com filtro de pagamento');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Lista').click()");

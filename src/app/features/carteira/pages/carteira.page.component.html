@@ -38,25 +38,16 @@
 
   @if (cartaoSelecionado(); as cartao) {
     <div class="cash-carteira-premium">
-      <section class="cash-panel min-w-0 space-y-4" aria-label="Selecionar cartão">
-        <div class="cash-carteira-navegacao flex flex-wrap items-center justify-between gap-2">
-          <p class="text-sm text-[var(--texto-secundario)]" aria-live="polite">
-            Cartão {{ posicaoCartao() + 1 }} de {{ cartoes().length }}
-          </p>
+      <section class="cash-carteira-vitrine" aria-label="Selecionar cartão">
+        <div class="cash-carteira-carrossel">
           @if (cartoes().length > 1) {
-            <div class="flex gap-2">
-              <button type="button" class="cash-carteira-seta" aria-label="Cartão anterior" [disabled]="posicaoCartao() === 0" (click)="navegarCartao(-1)">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-              </button>
-              <button type="button" class="cash-carteira-seta" aria-label="Próximo cartão" [disabled]="posicaoCartao() === cartoes().length - 1" (click)="navegarCartao(1)">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-              </button>
-            </div>
+            <button type="button" class="cash-carteira-seta cash-carteira-anterior" aria-label="Cartão anterior" [disabled]="posicaoCartao() === 0" (click)="navegarCartao(-1)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
           }
-        </div>
-        <div class="cash-carteira-palco" (touchstart)="iniciarToque($event)" (touchend)="finalizarToque($event)" (touchcancel)="cancelarToque()">
+          <div class="cash-carteira-palco" [style.--direcao-cartao]="direcaoCartao()" (touchstart)="iniciarToque($event)" (touchend)="finalizarToque($event)" (touchcancel)="cancelarToque()">
           @for (item of [cartao]; track item.id) {
-            <article class="cash-cartao-premium" [style.--cor-cartao]="corVisual(item.cor)">
+            <article class="cash-cartao-premium" [style.--cor-cartao]="corVisual(item.cor)" animate.enter="cash-cartao-entrando" animate.leave="cash-cartao-saindo">
               <div class="flex items-center justify-between gap-3">
                 <span class="text-sm font-semibold tracking-wide">C#ASH</span>
                 <svg width="35" height="25" viewBox="0 0 35 25" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="1" y="1" width="33" height="23" rx="5"/><path d="M1 8h10l5 5-5 5H1m33-10H24l-5 5 5 5h10M16 1v5m3 13v5"/></svg>
@@ -70,6 +61,15 @@
               </div>
             </article>
           }
+          </div>
+          @if (cartoes().length > 1) {
+            <button type="button" class="cash-carteira-seta cash-carteira-proximo" aria-label="Próximo cartão" [disabled]="posicaoCartao() === cartoes().length - 1" (click)="navegarCartao(1)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          }
+          <p class="cash-carteira-posicao text-sm text-[var(--texto-secundario)]" aria-live="polite">
+            Cartão {{ posicaoCartao() + 1 }} de {{ cartoes().length }}
+          </p>
         </div>
         @if (cartoes().length > 1) {
           <div class="cash-carteira-selecao" role="group" aria-label="Cartões cadastrados" (keydown)="navegarComTeclado($event)">
@@ -83,15 +83,20 @@
             }
           </div>
         }
-        <div class="flex flex-wrap gap-2">
+        <div class="cash-carteira-acoes flex flex-wrap justify-center gap-2">
           <app-botao [tipo]="TipoBotaoEnum.Secundario" [desabilitado]="salvando() || removendo()" (aoClicar)="iniciarEdicaoCartao(cartao)">Editar</app-botao>
           <app-botao [tipo]="TipoBotaoEnum.Perigo" [desabilitado]="salvando() || removendo()" (aoClicar)="removerCartao(cartao.id)">Excluir</app-botao>
         </div>
       </section>
-      <section class="cash-panel min-w-0 space-y-4" aria-labelledby="cartao-atividade">
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id="cartao-atividade" class="text-lg font-semibold">Atividade do cartão</h3>
-          <span class="text-sm text-[var(--texto-secundario)]">{{ transacoesVinculadas().length }} registro(s)</span><app-botao-filtros [quantidade]="quantidadeFiltros()" (abrir)="abrirFiltros()" />
+      <section class="cash-panel cash-carteira-atividade min-w-0 space-y-4" aria-labelledby="cartao-atividade">
+        <div class="cash-carteira-atividade-cabecalho">
+          <div class="min-w-0">
+            <h2 id="cartao-atividade" class="text-lg font-semibold">Atividade do cartão</h2>
+            <p class="break-words text-sm text-[var(--texto-secundario)]">
+              {{ cartao.nome }} · {{ transacoesVinculadas().length }} {{ transacoesVinculadas().length === 1 ? 'registro' : 'registros' }}
+            </p>
+          </div>
+          <app-botao-filtros [quantidade]="quantidadeFiltros()" (abrir)="abrirFiltros()" />
         </div>
         <p class="text-sm text-[var(--texto-secundario)]">Movimentações registradas no C#ASH. Não é uma fatura bancária.</p>
         @if (filtrosAbertos()) {

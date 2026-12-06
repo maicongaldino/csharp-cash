@@ -141,8 +141,13 @@ export class CarteiraPageComponent {
   });
   readonly recentes = computed(() => obterTransacoesRecentes(this.transacoesVinculadas()));
   private inicioToque: { x: number; y: number } | null = null;
+  readonly direcaoCartao = signal(1);
 
   selecionarCartao(id: string): void {
+    const atual = this.posicaoCartao();
+    const proximo = this.carteira.cartoes().findIndex((cartao) => cartao.id === id);
+    if (proximo < 0 || proximo === atual) return;
+    this.direcaoCartao.set(proximo > atual ? 1 : -1);
     this.cartaoId.set(id);
   }
 
