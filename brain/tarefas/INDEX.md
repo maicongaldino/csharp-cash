@@ -49,3 +49,5 @@
 - [CASH-0045 — Central de notificações e preferências](CASH-0045.md)
 - [CASH-0046 — Estados vazios e primeiro uso](CASH-0046.md)
 - [CASH-0047 — Validação dos fluxos inteligentes](CASH-0047.md)
+## Refinamento visual
+- [CASH-0048 — Refinar identidade Obsidian Violet](CASH-0048.md)

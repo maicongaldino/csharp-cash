@@ -22,4 +22,4 @@ O proprietário aprovou agrupar implementações relacionadas e revisões em lot
 
 ## Lote ativo
 
-Continuar o [redesign unificado CASH-0032 a CASH-0047](brain/roadmap/lote-amethyst-graphite.md) na branch feature/lote-amethyst-graphite e PR #22. A [especificação premium](brain/design-system/amethyst-graphite.md) prevalece em decisões visuais; preservar funcionalidades, testes e histórico anteriores. Executar por dependências sem confirmações intermediárias salvo bloqueios reais. Não iniciar CASH-0030 sem aprovação específica. Não declarar implementação ou homologação sem evidência.
+O redesign CASH-0032 a CASH-0047 foi integrado na PR #22 (cbd8254). Executar [CASH-0048 — Obsidian Violet](brain/tarefas/CASH-0048.md) na branch refactor/CASH-0048 conforme [especificação aprovada](brain/design-system/obsidian-violet.md). Preservar navegação e comportamento. Não iniciar CASH-0030 nem publicar produção sem aprovação específica. Homologação visual antes de merge.

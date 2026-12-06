@@ -49,3 +49,6 @@ Em 2026-12-05 o proprietário aprovou a evolução para superfícies violetas, c
 A composição desktop descrita anteriormente como sidebar é substituída pelo [contrato de navegação adaptativa](docs/superpowers/specs/2026-12-06-navegacao-desktop-design.md): menu superior agrupado padrão, Dock opcional, lupa com popover não modal e tema dentro do perfil. Mobile inferior e telas existentes preservados. [Plano](docs/superpowers/plans/2026-12-06-navegacao-desktop.md). Implementação ainda pendente; não representa evidência visual.
 
 A implementação reúne os seis links em um único menu adaptativo. No desktop, o indicador acompanha a rota ativa. O Dock reserva espaço abaixo do conteúdo quando selecionado. Busca e perfil usam popovers não modais e mantêm o vínculo com as ações do cabeçalho. Em movimento reduzido, as mudanças de estilo, seleção e visibilidade são imediatas.
+
+## Identidade aprovada — Obsidian Violet (2026-12-06)
+A [especificação Obsidian Violet](brain/design-system/obsidian-violet.md) prevalece exclusivamente nas decisões cromáticas sobre Graphite e Midnight. Preservar composição e navegação integrada na PR #22. [CASH-0048](brain/tarefas/CASH-0048.md) · [Plano](docs/superpowers/plans/2026-12-06-obsidian-violet.md). Direção aprovada, implementação pendente.
