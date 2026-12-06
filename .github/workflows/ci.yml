@@ -180,6 +180,59 @@ jobs:
       - name: Verificar integridade após demonstração
         run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
 
+  ensaiar-wrangler:
+    name: Ensaio Wrangler (temporário)
+    if: github.event_name == 'pull_request' && github.head_ref == 'refactor/CASH-0050'
+    needs: validar-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      CI: 'true'
+    steps:
+      - name: Obter configuração
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Baixar candidato da CI
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-cloudflare-${{ github.sha }}
+          path: dist
+      - name: Verificar integridade do candidato
+        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+      - name: Gerar lockfile do Wrangler fixado
+        id: lock
+        working-directory: tools/publicacao/wrangler
+        run: npm install --package-lock-only --ignore-scripts --no-fund --no-audit
+      - name: Instalar e auditar Wrangler
+        working-directory: tools/publicacao/wrangler
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm audit --audit-level=low
+          ./node_modules/.bin/wrangler --version
+      - name: Ensaiar empacotamento sem publicar
+        working-directory: tools/publicacao/wrangler
+        run: ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.jsonc --outdir "$RUNNER_TEMP/cash-wrangler"
+      - name: Verificar candidato após ensaio
+        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+      - name: Arquivar lockfile para revisão
+        if: ${{ !cancelled() && steps.lock.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-wrangler-lock-${{ github.sha }}
+          path: tools/publicacao/wrangler/package-lock.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
   validar-portabilidade:
     name: Compatibilidade com GitHub Pages
     if: >-

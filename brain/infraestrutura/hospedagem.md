@@ -133,3 +133,5 @@ Cadastre o valor do token nos [Actions Secrets](https://github.com/maicongaldino
 
 ## Revisão do fluxo — CASH-0050 a CASH-0059
 Após a integração e o CI do novo workflow, somente develop poderá publicar homologação. A variável CASH_HOMOLOGACAO_BRANCH será ignorada e poderá ser removida administrativamente; CASH_DEPLOY_HOMOLOGACAO=true continua habilitando a publicação. Candidato cash-cloudflare-<SHA> inclui pasta csharp-cash e SHA256SUMS.txt como arquivo irmão, fora do conteúdo publicado. O artefato é arquivado mesmo em PR sem deploy; validação visual e publicação revalidam todos os arquivos. Compatibilidade integral Pages passa a ser obrigatória em PR de release e opcional em execução manual. O restante do guia de operação permanece válido, salvo referências à branch anterior. Migração Wrangler e publicação de produção continuam pendentes.
+
+O próximo candidato apresenta a identidade do build no footer, perfil e Sobre. Compare o SHA completo e a execução com o resumo do Actions; o recurso metadados-build.json também integra a verificação pós-deploy. Um build local não exibe identidade de CI. O endereço e o armazenamento permanecem inalterados.

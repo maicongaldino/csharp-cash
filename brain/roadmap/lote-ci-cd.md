@@ -17,3 +17,6 @@ Aprovado pelo proprietário em 2026-12-06. Base: develop f957adc. Cloudflare Wor
 ## Estratégia de execução
 Um lote numerado, PR para develop, CI completo e squash após revisão. Primeira implementação mantém CLI cf fixado e gate explícito de homologação, elimina dependência da branch antiga, arquiva raiz com manifesto independente do deploy, conserva testes essenciais e check agregado. Capturas usam o candidato baixado; Pages completo opcional e obrigatório em PR de produção. Scripts de portabilidade continuam no repo. Reexecutar e verificar cada etapa antes de promover.
 Bloqueio: checkout local e registry npm indisponíveis por DNS. Não inventar lockfile Wrangler. Usar próximo ciclo CI para validar mudanças e executar migração em ambiente com registry.
+
+## Incremento 2
+CI do primeiro incremento aprovada (47711842755). Gerador de identidade offline e interface implementados; 4 testes isolados aprovados. Ensaio Wrangler temporário sem credenciais para obter lockfile autêntico e auditar, preservando cf até revisão. Preparação de release/changelog, cache e rollback seguem pendentes.
