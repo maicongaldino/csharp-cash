@@ -34,3 +34,6 @@ Comparar capturas antes/depois nas seis rotas, ambos temas, 390/1440/3440px; exe
 
 ## Barra de estado aprovada
 Rodapé desktop compacto, fundo neutro, dados locais, estado de backup baseado no histórico real, conectividade reportada pelo navegador, atalhos e versão em popovers não modais. Preservar posição acima do Dock e esconder no mobile; versão e Sobre acessíveis no perfil. Sem indicadores de segurança/backup atualizados sem evidência, sem release notes fictícias. Preservar todas as rotas, avisos, foco e responsividade.
+
+## Decisão posterior — CASH-0049
+Menu desktop exclusivamente superior; Dock removido. Referências anteriores ao Dock são históricas e não se aplicam ao aceite atual. Mobile inferior e barra de estado desktop preservados. Configurações de Aparência: tema claro/escuro.

@@ -51,3 +51,4 @@
 - [CASH-0047 — Validação dos fluxos inteligentes](CASH-0047.md)
 ## Refinamento visual
 - [CASH-0048 — Refinar identidade Obsidian Violet](CASH-0048.md)
+- [CASH-0049 — Simplificar navegação desktop](CASH-0049.md)

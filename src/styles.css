@@ -367,37 +367,10 @@ body {
     transform-origin: left center;
     transition: transform 220ms cubic-bezier(.2, .75, .25, 1), width 220ms cubic-bezier(.2, .75, .25, 1);
   }
-  .cash-shell[data-navegacao-desktop='dock'] {
-    --espaco-dock: calc(76px + env(safe-area-inset-bottom, 0px));
-    padding-bottom: var(--espaco-dock);
-  }
-  html:has(.cash-shell[data-navegacao-desktop='dock']) {
-    scroll-padding-block-end: calc(140px + env(safe-area-inset-bottom, 0px));
-  }
-  [data-navegacao-desktop='dock'] .cash-nav {
-    position: fixed;
-    inset: auto auto calc(12px + env(safe-area-inset-bottom, 0px)) 50%;
-    transform: translateX(-50%);
-    background: var(--fundo-navegacao);
-    box-shadow: 0 8px 28px rgb(0 0 0 / .22);
-    animation: cash-dock-entrada 220ms cubic-bezier(.2, .75, .25, 1);
-  }
-  [data-navegacao-desktop='dock'] .cash-rodape {
-    inset-block-end: var(--espaco-dock);
-  }
-  [data-navegacao-desktop='dock'] .cash-rodape-popover {
-    inset-block-end: calc(var(--espaco-dock) + 48px);
-  }
-  [data-navegacao-desktop='dock'] .cash-avisos {
-    inset-block-end: calc(var(--espaco-dock) + 64px);
-  }
 }
 @media (min-width: 1280px) {
   .cash-nav a { gap: 8px; padding-inline: 12px; }
   .cash-nav-rotulo { display: inline; }
-}
-@keyframes cash-dock-entrada {
-  from { opacity: 0; transform: translate(-50%, 8px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -494,10 +467,10 @@ body {
 #cash-perfil { width: min(21rem, calc(100% - 24px)); }
 .cash-perfil-conteudo a { display: inline-flex; align-items: center; min-height: 44px; color: var(--foco); }
 .cash-busca-resultados [role='option'] { cursor: pointer; }
-.cash-navegacao-preferencia { display: grid; justify-items: start; gap: 8px; }
-.cash-navegacao-preferencia p { color: var(--texto-secundario); }
-.cash-navegacao-preferencia label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
-.cash-navegacao-preferencia input { accent-color: var(--acao-primaria); }
+.cash-tema-preferencia { display: grid; justify-items: start; gap: 8px; }
+.cash-tema-preferencia p { color: var(--texto-secundario); }
+.cash-tema-preferencia label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.cash-tema-preferencia input { accent-color: var(--acao-primaria); }
 
 @media (min-width: 768px) {
   #cash-busca { right: anchor(--cash-ancora-busca right); }
@@ -505,7 +478,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .cash-popover, .cash-nav-indicador { transition: none; }
-  [data-navegacao-desktop='dock'] .cash-nav { animation: none; }
 }
 
 .cash-busca {

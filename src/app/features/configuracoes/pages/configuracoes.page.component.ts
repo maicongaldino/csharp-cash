@@ -1,4 +1,4 @@
-import { NavegacaoDesktopService } from '../../../core/services/navegacao-desktop.service';
+import { TemaService } from '../../../core/services/tema.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { VERSAO_APLICACAO } from '../../../core/versao-aplicacao';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -42,7 +42,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   readonly versao = VERSAO_APLICACAO;
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
-  readonly navegacaoDesktop = inject(NavegacaoDesktopService);
+  readonly tema = inject(TemaService);
   readonly instalacao = inject(InstalacaoPwaService);
   readonly secoes = [
     { id: 'backup-dados', nome: 'Backup' },
