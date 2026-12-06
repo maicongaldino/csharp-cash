@@ -56,7 +56,7 @@ npm run test:pages
 npm run demo:capturas
 ```
 
-Execute o build de raiz antes de `demo:capturas`. O runner informa a pasta em `.test-build`. Use dados fictícios para capturas e testes.
+Execute o build de raiz antes de `demo:capturas`. O runner informa a pasta em `.test-build`. A suíte unitária usa uma pasta exclusiva `.test-build/unit-*` e limpa só essa pasta. Use dados fictícios para capturas e testes.
 
 ### Conferir o pacote Cloudflare localmente
 
