@@ -46,6 +46,7 @@ export class BackupService implements OnDestroy {
   private filaHistorico = Promise.resolve();
   private encerrado = false;
   private ultimaRevisao: number | undefined;
+  private tentarNovamenteEm = 0;
   private readonly aoAlterarVisibilidade = () => this.verificarSePendente(true);
 
   readonly ocupado = this._ocupado.asReadonly();
@@ -258,7 +259,9 @@ export class BackupService implements OnDestroy {
       !this.automatico() ||
       this.sqlite.estado() !== 'pronto' ||
       document.visibilityState !== 'visible' ||
-      (!forcar && this.ultimaRevisao === this.sqlite.revisaoDados())
+      (!forcar &&
+        (this.ultimaRevisao === this.sqlite.revisaoDados() ||
+          performance.now() < this.tentarNovamenteEm))
     ) {
       return;
     }
@@ -280,6 +283,7 @@ export class BackupService implements OnDestroy {
     const chave = this.chave;
     if (!destino || !chave) throw new Error('Escolha uma pasta e desbloqueie o backup.');
     const revisao = this.sqlite.revisaoDados();
+    this.tentarNovamenteEm = 0;
     try {
       if ((await destino.queryPermission({ mode: 'readwrite' })) !== 'granted') {
         await this.registrarEvento({
@@ -325,7 +329,8 @@ export class BackupService implements OnDestroy {
       }
     } catch (erro) {
       this._aviso.set('Não foi possível concluir a proteção. Confira a pasta e o histórico.');
-      this.ultimaRevisao = revisao;
+      this.ultimaRevisao = undefined;
+      this.tentarNovamenteEm = performance.now() + 5 * 60_000;
       await this.registrarEvento({ origem, estado: 'falha', dataIso: new Date().toISOString() });
       throw erro;
     }
