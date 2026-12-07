@@ -67,7 +67,7 @@ test('Promocao_QuandoArvoreVersaoOuDigestDivergir_DeveRejeitar', () => {
 
 
 test('Homologacao_QuandoExecutar_DeveExigirGateExplicitoSemSuccessImplicito', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/cd-homologacao.yml', import.meta.url), 'utf8');
+  const workflow = readFileSync(new URL('../.github/workflows/cd-homologacao.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   const job = workflow.split('\n  publicar-homologacao-cloudflare:\n')[1];
   assert.ok(job, 'Job de homologação ausente.');
   const condicao = job.match(/    if: >-\n([\s\S]*?)\n    runs-on:/)?.[1].trim().replace(/\s+/g, ' ');

@@ -7,7 +7,14 @@ import { GastoFixoRepository } from '../../repositories/gasto-fixo.repository';
 import { TransacaoRepository } from '../../repositories/transacao.repository';
 import { DadosFinanceirosRepository } from '../../repositories/dados-financeiros.repository';
 
-type EstadoBanco = 'inativo' | 'inicializando' | 'pronto' | 'ocupado' | 'restaurando' | 'erro';
+type EstadoBanco =
+  | 'inativo'
+  | 'inicializando'
+  | 'pronto'
+  | 'ocupado'
+  | 'restaurando'
+  | 'corrompido'
+  | 'erro';
 
 @Injectable({ providedIn: 'root' })
 export class SqliteService implements OnDestroy {
@@ -19,6 +26,8 @@ export class SqliteService implements OnDestroy {
 
   readonly estado = this._estado.asReadonly();
   readonly mensagem = this._mensagem.asReadonly();
+  private readonly _revisaoDados = signal(0);
+  readonly revisaoDados = this._revisaoDados.asReadonly();
 
   inicializar(): Promise<void> {
     if (this._estado() === 'pronto') return Promise.resolve();
@@ -96,6 +105,32 @@ export class SqliteService implements OnDestroy {
     }
   }
 
+  async recuperar(arquivo: ArrayBuffer): Promise<AppData> {
+    if (this.estado() !== 'corrompido') {
+      throw new Error('A recuperação está disponível quando o banco está corrompido.');
+    }
+    const cliente = this.criarCliente();
+    this._estado.set('restaurando');
+    this.cliente = cliente;
+    let confirmado = false;
+    try {
+      await cliente.recuperar(arquivo);
+      confirmado = true;
+      const dados = await new DadosFinanceirosRepository(cliente).obter();
+      this._mensagem.set('');
+      this._estado.set('pronto');
+      return dados;
+    } catch (erro) {
+      this.cliente = undefined;
+      await cliente.encerrar().catch(() => undefined);
+      this._estado.set(confirmado ? 'erro' : 'corrompido');
+      if (confirmado) {
+        this._mensagem.set('Banco recuperado. Tente abrir novamente para consultar os dados.');
+      }
+      throw erro;
+    }
+  }
+
   ngOnDestroy(): void {
     const cliente = this.cliente;
     this.cliente = undefined;
@@ -105,18 +140,7 @@ export class SqliteService implements OnDestroy {
 
   private async abrirBanco(): Promise<void> {
     try {
-      const urlModulo = new URL('assets/sqlite/vendor/index.mjs', document.baseURI).href;
-      this.cliente = new SqliteClient(
-        new Worker(new URL('./sqlite.worker', import.meta.url), { type: 'module' }),
-        urlModulo,
-        (mensagem) => {
-          this.zona.run(() => {
-            this._mensagem.set(mensagem);
-            this._estado.set('erro');
-            this.cliente = undefined;
-          });
-        },
-      );
+      this.cliente = this.criarCliente();
       await this.cliente.inicializar();
       this._estado.set('pronto');
     } catch (erro) {
@@ -125,12 +149,28 @@ export class SqliteService implements OnDestroy {
       await cliente?.encerrar().catch(() => undefined);
 
       this._estado.set(
-        erro instanceof ErroSqlite && erro.codigo === 'ocupado' ? 'ocupado' : 'erro',
+        erro instanceof ErroSqlite && erro.codigo !== 'falha' ? erro.codigo : 'erro',
       );
       this._mensagem.set(
         erro instanceof Error ? erro.message : 'Não foi possível abrir o banco de dados.',
       );
       throw erro;
     }
+  }
+
+  private criarCliente(): SqliteClient {
+    const urlModulo = new URL('assets/sqlite/vendor/index.mjs', document.baseURI).href;
+    return new SqliteClient(
+      new Worker(new URL('./sqlite.worker', import.meta.url), { type: 'module' }),
+      urlModulo,
+      (mensagem) => {
+        this.zona.run(() => {
+          this._mensagem.set(mensagem);
+          this._estado.set('erro');
+          this.cliente = undefined;
+        });
+      },
+      () => this.zona.run(() => this._revisaoDados.update((valor) => valor + 1)),
+    );
   }
 }

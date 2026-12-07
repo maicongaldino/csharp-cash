@@ -4,6 +4,7 @@ import type { LinhaSql } from '../persistence/sqlite/sqlite-protocol.model';
 import { paraCentavos, paraReais } from './conversao-monetaria';
 import { lerNumero, lerTexto } from './leitura-sql';
 import {
+  competenciaValida,
   dataCivilValida,
   textoFinanceiroValido,
   valorMonetarioValido,
@@ -35,14 +36,16 @@ export class TransacaoRepository {
     if (
       (registro.tipo !== 'receita' && registro.tipo !== 'despesa') ||
       (registro.origemFixoId !== undefined &&
-        (!textoFinanceiroValido(registro.origemFixoId) || registro.tipo !== 'despesa'))
+        (!textoFinanceiroValido(registro.origemFixoId) || registro.tipo !== 'despesa')) ||
+      (registro.competenciaFixo !== undefined &&
+        (!registro.origemFixoId || !competenciaValida(registro.competenciaFixo)))
     ) {
       throw new Error('Origem ou tipo de transação inválido.');
     }
     await this.cliente.executar([
       {
-        sql: `INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        sql: `INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id, competencia_fixo)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             descricao = excluded.descricao,
             valor_centavos = excluded.valor_centavos,
@@ -50,7 +53,8 @@ export class TransacaoRepository {
             tipo = excluded.tipo,
             categoria = excluded.categoria,
             metodo_pagamento = excluded.metodo_pagamento,
-            origem_fixo_id = excluded.origem_fixo_id`,
+            origem_fixo_id = excluded.origem_fixo_id,
+            competencia_fixo = excluded.competencia_fixo`,
         parametros: [
           registro.id,
           registro.descricao,
@@ -60,6 +64,7 @@ export class TransacaoRepository {
           registro.categoria,
           registro.metodoPagamento,
           registro.origemFixoId ?? null,
+          registro.competenciaFixo ?? null,
         ],
       },
     ]);
@@ -84,6 +89,8 @@ export class TransacaoRepository {
       metodoPagamento: lerTexto(linha, 'metodo_pagamento'),
       origemFixoId:
         linha['origem_fixo_id'] === null ? undefined : lerTexto(linha, 'origem_fixo_id'),
+      competenciaFixo:
+        linha['competencia_fixo'] === null ? undefined : lerTexto(linha, 'competencia_fixo'),
     };
   }
 }

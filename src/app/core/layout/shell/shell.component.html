@@ -2,6 +2,15 @@
   <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
   <app-header [tabs]="tabs" [totalNaoLidos]="naoLidos().length" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
+    @if (situacaoBackup().atencao) {
+      <aside class="cash-panel flex flex-wrap items-center justify-between gap-2 text-sm max-sm:!px-2 max-sm:!py-1" aria-label="Proteção dos dados">
+        <span>Backup pendente.</span>
+        <div class="flex flex-wrap gap-2">
+          <a class="cash-acao-secundaria" routerLink="/configuracoes" fragment="backup-dados">Revisar backup</a>
+          <button type="button" class="cash-acao-secundaria" aria-label="Dispensar lembretes de backup" [disabled]="backupOcupado()" (click)="dispensarLembreteBackup()">Dispensar</button>
+        </div>
+      </aside>
+    }
     <router-outlet></router-outlet>
   </main>
   <footer class="cash-rodape" aria-label="Estado da aplicação">

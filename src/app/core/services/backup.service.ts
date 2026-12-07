@@ -1,29 +1,27 @@
-import { Injectable, NgZone, OnDestroy, inject, signal } from '@angular/core';
+import { Injectable, NgZone, OnDestroy, computed, inject, signal } from '@angular/core';
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
 import {
-  obterAgendamento,
-  obterDestino,
   obterHistorico,
-  removerDestino,
-  salvarAgendamento,
-  salvarDestino,
+  obterPreferenciasBackup,
+  preferenciasIniciais,
   salvarHistorico,
+  salvarPreferenciasBackup,
+  type PreferenciasBackup,
 } from '../backup/armazenamento-destino';
 import {
   selecionarDestinoBackup,
-  type DestinoAutorizado,
+  type PastaAutorizada,
   type ResultadoSelecao,
   type SeletorDeBackup,
 } from '../backup/destino-de-backup';
-import { gravarBackupExterno, type ResultadoGravacao } from '../backup/gravacao-externa';
 import {
-  AGENDAMENTO_DESATIVADO,
-  agendarBackup,
-  backupPendente,
-  type AgendamentoBackup,
-  type EventoBackup,
-  type IntervaloBackup,
-} from '../backup/agendamento-backup';
+  criarVerificadorBackup,
+  criptografarBackup,
+  importarSenhaBackup,
+  validarChaveBackup,
+} from '../backup/criptografia-backup';
+import { gravarCopiaAutomatica, type ResultadoRotacao } from '../backup/rotacao-backup';
+import type { EventoBackup } from '../backup/agendamento-backup';
 
 export interface ArquivoDeBackup {
   nome: string;
@@ -37,26 +35,41 @@ export class BackupService implements OnDestroy {
   private readonly sqlite = inject(SqliteService);
   private readonly zona = inject(NgZone);
   private readonly _ocupado = signal(false);
-  private readonly _agendamento = signal<AgendamentoBackup>(AGENDAMENTO_DESATIVADO);
+  private readonly preferencias = signal(preferenciasIniciais());
   private readonly _historico = signal<EventoBackup[]>([]);
   private readonly _aviso = signal('');
+  private readonly _desbloqueado = signal(false);
+  private readonly _carregado = signal(false);
+  private chave?: CryptoKey;
   private inicializacao?: Promise<void>;
   private intervalo?: ReturnType<typeof setInterval>;
   private filaHistorico = Promise.resolve();
-  private preferenciasCarregadas = false;
   private encerrado = false;
-  private readonly aoAlterarVisibilidade = () => this.verificarSePendente();
+  private ultimaRevisao: number | undefined;
+  private tentarNovamenteEm = 0;
+  private readonly aoAlterarVisibilidade = () => this.verificarSePendente(true);
 
   readonly ocupado = this._ocupado.asReadonly();
-  readonly agendamento = this._agendamento.asReadonly();
   readonly historico = this._historico.asReadonly();
   readonly aviso = this._aviso.asReadonly();
+  readonly desbloqueado = this._desbloqueado.asReadonly();
+  readonly carregado = this._carregado.asReadonly();
+  readonly destino = computed(() => this.preferencias().destino);
+  readonly automatico = computed(() => this.preferencias().automatico);
+  readonly lembretes = computed(() => this.preferencias().lembretes);
+  readonly senhaConfigurada = computed(() => this.preferencias().verificador !== null);
+  readonly ultimoConfirmado = computed(() => this.preferencias().copias[0]?.dataIso ?? null);
+  readonly precisaAtencao = computed(
+    () =>
+      this.carregado() &&
+      this.lembretes() &&
+      (!this.automatico() || !this.desbloqueado() || !this.ultimoConfirmado() || !!this.aviso()),
+  );
 
   readonly destinoDisponivel =
-    typeof (window as Window & { showSaveFilePicker?: SeletorDeBackup }).showSaveFilePicker ===
+    typeof (window as Window & { showDirectoryPicker?: SeletorDeBackup }).showDirectoryPicker ===
     'function';
 
-  /** Inicia após hidratação do banco; não mantém o Angular instável por causa do timer. */
   inicializar(): Promise<void> {
     this.inicializacao ??= this.carregarPreferencias();
     return this.inicializacao;
@@ -64,89 +77,151 @@ export class BackupService implements OnDestroy {
 
   private async carregarPreferencias(): Promise<void> {
     try {
-      const [agendamento, historico] = await Promise.all([obterAgendamento(), obterHistorico()]);
+      const [preferencias, historico] = await Promise.all([
+        obterPreferenciasBackup(),
+        obterHistorico(),
+      ]);
       if (this.encerrado) return;
-      this._agendamento.set(agendamento);
+      this.preferencias.set(preferencias);
       this._historico.set(historico);
-      this.preferenciasCarregadas = true;
-
+      this._carregado.set(true);
       if (this.destinoDisponivel) {
         this.zona.runOutsideAngular(() => {
           this.intervalo = setInterval(() => this.verificarSePendente(), 60_000);
           document.addEventListener('visibilitychange', this.aoAlterarVisibilidade);
         });
-        this.verificarSePendente();
+        this.verificarSePendente(true);
       }
     } catch {
-      this._aviso.set(
-        'Não foi possível carregar as preferências de backup. Use o download manual.',
-      );
+      this._aviso.set('Não foi possível carregar as preferências. Use o backup manual.');
     }
   }
 
   ngOnDestroy(): void {
     this.encerrado = true;
+    this.chave = undefined;
     if (this.intervalo !== undefined) clearInterval(this.intervalo);
     document.removeEventListener('visibilitychange', this.aoAlterarVisibilidade);
   }
 
-  obterDestino(): Promise<DestinoAutorizado | null> {
-    return obterDestino();
+  /** Não há senha ou chave persistida; a mesma senha é validada a cada nova sessão. */
+  desbloquear(senha: string, confirmacao: string): Promise<void> {
+    return this.executarExclusivo(async () => {
+      await this.inicializar();
+      this.exigirPreferencias();
+      const atual = this.preferencias();
+      if (!atual.verificador && senha !== confirmacao) {
+        throw new Error('As senhas de recuperação não coincidem.');
+      }
+      const chave = await importarSenhaBackup(senha);
+      if (atual.verificador) {
+        await validarChaveBackup(atual.verificador, chave);
+      } else {
+        const verificador = await criarVerificadorBackup(chave);
+        await this.salvar({ ...atual, verificador });
+      }
+      this.chave = chave;
+      this._desbloqueado.set(true);
+      this.ultimaRevisao = undefined;
+    }).then(() => this.verificarSePendente(true));
   }
 
-  /** Abre o seletor antes de qualquer await que possa consumir a ativação. */
+  bloquear(): void {
+    if (this.ocupado()) return;
+    this.chave = undefined;
+    this._desbloqueado.set(false);
+  }
+
+  /** Reiniciar a configuração jamais apaga backups antigos. */
+  redefinirProtecao(): Promise<void> {
+    return this.executarExclusivo(async () => {
+      this.exigirPreferencias();
+      await this.salvar({ ...preferenciasIniciais(), lembretes: this.lembretes() });
+      this.chave = undefined;
+      this._desbloqueado.set(false);
+      this.ultimaRevisao = undefined;
+    });
+  }
+
   selecionarDestino(): Promise<ResultadoSelecao> {
     return this.executarExclusivo(async () => {
-      const navegador = window as Window & { showSaveFilePicker?: SeletorDeBackup };
+      this.exigirPreferencias();
+      const navegador = window as Window & { showDirectoryPicker?: SeletorDeBackup };
       const resultado = await selecionarDestinoBackup(
-        navegador.showSaveFilePicker?.bind(navegador),
+        navegador.showDirectoryPicker?.bind(navegador),
       );
       if (resultado.estado === 'selecionado') {
-        await this.atualizarAgendamento(AGENDAMENTO_DESATIVADO);
-        await salvarDestino(resultado.destino);
+        const atual = this.preferencias();
+        const mesma = atual.destino && (await atual.destino.isSameEntry(resultado.destino));
+        await this.salvar({
+          ...atual,
+          destino: resultado.destino,
+          automatico: true,
+          copias: mesma ? atual.copias : [],
+        });
+        this.ultimaRevisao = undefined;
       }
+      return resultado;
+    }).then((resultado) => {
+      this.verificarSePendente(true);
       return resultado;
     });
   }
 
   desvincularDestino(): Promise<void> {
     return this.executarExclusivo(async () => {
-      await this.atualizarAgendamento(AGENDAMENTO_DESATIVADO);
-      await removerDestino();
+      this.exigirPreferencias();
+      await this.salvar({ ...this.preferencias(), destino: null, automatico: false, copias: [] });
+      this.ultimaRevisao = undefined;
     });
   }
 
-  /** A solicitação de permissão exige uma ação explícita do usuário. */
-  solicitarPermissao(destino: DestinoAutorizado): Promise<PermissionState> {
-    return this.executarExclusivo(() => destino.requestPermission({ mode: 'readwrite' }));
-  }
-
-  configurarAgendamento(intervaloDias: IntervaloBackup): Promise<void> {
+  configurarAutomatico(ativo: boolean): Promise<void> {
     return this.executarExclusivo(async () => {
-      if (!this.preferenciasCarregadas) {
-        throw new Error('As preferências de backup não foram carregadas.');
-      }
-      if (intervaloDias !== 0) {
-        const destino = await obterDestino();
-        if (!destino || (await destino.queryPermission({ mode: 'readwrite' })) !== 'granted') {
-          throw new Error('Autorize o arquivo antes de ativar o backup automático.');
-        }
-      }
-      await this.atualizarAgendamento(agendarBackup(intervaloDias, Date.now()));
+      this.exigirPreferencias();
+      if (ativo && !this.destino()) throw new Error('Escolha uma pasta para ativar o backup.');
+      await this.salvar({ ...this.preferencias(), automatico: ativo });
+      this.ultimaRevisao = undefined;
+    }).then(() => this.verificarSePendente(true));
+  }
+
+  configurarLembretes(ativo: boolean): Promise<void> {
+    return this.executarExclusivo(async () => {
+      this.exigirPreferencias();
+      await this.salvar({ ...this.preferencias(), lembretes: ativo });
     });
   }
 
-  /** Impede que a automação sobrescreva o arquivo externo durante ou após restauração. */
+  solicitarPermissao(destino: PastaAutorizada): Promise<PermissionState> {
+    return this.executarExclusivo(() => destino.requestPermission({ mode: 'readwrite' })).then(
+      (permissao) => {
+        if (permissao === 'granted') this.verificarSePendente(true);
+        return permissao;
+      },
+    );
+  }
+
+  /** Após restaurar, exige nova adesão para não iniciar rotação de dados recuperados automaticamente. */
   protegerRestauracao<T>(operacao: () => Promise<T>): Promise<T> {
     return this.executarExclusivo(async () => {
       await this.inicializar();
-      await this.atualizarAgendamento(AGENDAMENTO_DESATIVADO);
-      return operacao();
+      const resultado = await operacao();
+      if (this.carregado()) {
+        const preferencias = { ...this.preferencias(), automatico: false };
+        this.preferencias.set(preferencias);
+        await this.salvar(preferencias).catch(() => {
+          this._aviso.set(
+            'Backup automático pausado nesta sessão. Revise as preferências ao reabrir.',
+          );
+        });
+      }
+      this.ultimaRevisao = undefined;
+      return resultado;
     });
   }
 
-  gravarNoDestino(): Promise<ResultadoGravacao> {
-    return this.executarExclusivo(() => this.gravarERegistrar('manual'));
+  verificarBackupAutomatico(): Promise<ResultadoRotacao> {
+    return this.executarExclusivo(() => this.gravarERegistrar());
   }
 
   async registrarDownloadSolicitado(nome: string): Promise<void> {
@@ -159,99 +234,124 @@ export class BackupService implements OnDestroy {
     });
   }
 
-  /** Prepara uma cópia íntegra do banco para download ou gravação externa. */
-  async preparar(): Promise<ArquivoDeBackup> {
-    const arquivo = await this.sqlite.exportarBackup();
-    const dataIso = new Date().toISOString();
-    const nome = `csharp-cash-${dataIso.replace(/[:.]/g, '-')}.db`;
-    const blob = new Blob([arquivo], { type: 'application/octet-stream' });
-    return { nome, tamanhoBytes: arquivo.byteLength, dataIso, blob };
-  }
-
-  private verificarSePendente(): void {
-    if (
-      this.encerrado ||
-      this.ocupado() ||
-      this.sqlite.estado() !== 'pronto' ||
-      document.visibilityState !== 'visible' ||
-      !backupPendente(this.agendamento(), Date.now())
-    ) {
-      return;
-    }
-
-    this.zona.run(() => {
-      void this.executarExclusivo(() => this.gravarERegistrar('automatico')).catch(() => {
-        if (!this.aviso()) {
-          this._aviso.set('Backup automático interrompido. Verifique o histórico e o destino.');
-        }
-      });
+  /** Download manual independente da adesão ao backup automático. */
+  preparar(senha: string, confirmacao: string): Promise<ArquivoDeBackup> {
+    return this.executarExclusivo(async () => {
+      if (senha !== confirmacao) throw new Error('As senhas de recuperação não coincidem.');
+      const chave = await importarSenhaBackup(senha);
+      const snapshot = await this.sqlite.exportarBackup();
+      try {
+        const arquivo = await criptografarBackup(snapshot, chave);
+        const dataIso = new Date().toISOString();
+        const nome = `csharp-cash-${dataIso.replace(/[:.]/g, '-')}.cashbackup`;
+        const blob = new Blob([arquivo], { type: 'application/octet-stream' });
+        return { nome, tamanhoBytes: arquivo.byteLength, dataIso, blob };
+      } finally {
+        new Uint8Array(snapshot).fill(0);
+      }
     });
   }
 
-  private async gravarERegistrar(origem: 'manual' | 'automatico'): Promise<ResultadoGravacao> {
-    const intervaloDias = this.agendamento().intervaloDias;
-    let nome: string | undefined;
+  private verificarSePendente(forcar = false): void {
+    if (
+      this.encerrado ||
+      this.ocupado() ||
+      !this.automatico() ||
+      this.sqlite.estado() !== 'pronto' ||
+      document.visibilityState !== 'visible' ||
+      (!forcar &&
+        (this.ultimaRevisao === this.sqlite.revisaoDados() ||
+          performance.now() < this.tentarNovamenteEm))
+    ) {
+      return;
+    }
+    if (!this.chave) {
+      this.zona.run(() =>
+        this._aviso.set('Desbloqueie o backup nesta sessão para proteger seus dados.'),
+      );
+      return;
+    }
+    this.zona.run(() => {
+      void this.verificarBackupAutomatico().catch(() => undefined);
+    });
+  }
 
+  private async gravarERegistrar(): Promise<ResultadoRotacao> {
+    if (!this.automatico()) throw new Error('Ative o backup automático para verificar a pasta.');
+    const origem = 'automatico';
+    const destino = this.destino();
+    const chave = this.chave;
+    if (!destino || !chave) throw new Error('Escolha uma pasta e desbloqueie o backup.');
+    const revisao = this.sqlite.revisaoDados();
+    this.tentarNovamenteEm = 0;
     try {
-      // Reserva a execução desativando o agendamento antes de escrever.
-      // Se a aplicação fechar durante a operação, não repetirá a escrita automaticamente.
-      if (intervaloDias !== 0) {
-        await this.atualizarAgendamento(AGENDAMENTO_DESATIVADO);
+      if ((await destino.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+        await this.registrarEvento({
+          origem,
+          estado: 'sem_permissao',
+          dataIso: new Date().toISOString(),
+        });
+        this._aviso.set('Autorize novamente a pasta de backup.');
+        this.ultimaRevisao = revisao;
+        return { estado: 'sem_permissao' };
       }
-
-      const destino = await obterDestino();
-      nome = destino?.name;
-      const resultado = await gravarBackupExterno(destino, () => this.preparar());
-      await this.registrarEvento({
-        nome,
-        origem,
-        estado: resultado.estado,
-        dataIso: new Date().toISOString(),
-      });
-
-      if (resultado.estado === 'gravado' && intervaloDias !== 0) {
-        try {
-          await this.atualizarAgendamento(agendarBackup(intervaloDias, Date.now()));
-        } catch {
-          this._aviso.set(
-            'Backup gravado, mas não foi possível reagendar. Ative a frequência novamente.',
-          );
-        }
-      } else if (resultado.estado !== 'gravado' && origem === 'automatico') {
-        this._aviso.set('Backup automático interrompido. Autorize ou escolha novamente o destino.');
-      }
-
-      return resultado;
-    } catch (erro) {
-      this._agendamento.set(AGENDAMENTO_DESATIVADO);
+      const snapshot = await this.sqlite.exportarBackup();
       try {
-        await salvarAgendamento(AGENDAMENTO_DESATIVADO);
-      } catch {
-        this._aviso.set('Não foi possível salvar a desativação. Revise a frequência ao reabrir.');
+        const resultado = await gravarCopiaAutomatica(
+          destino,
+          snapshot,
+          chave,
+          this.preferencias().copias,
+          (copias) => this.salvar({ ...this.preferencias(), copias }),
+        );
+        if (resultado.estado === 'gravado') {
+          await this.registrarEvento({
+            nome: resultado.copia.nome,
+            origem,
+            estado: 'gravado',
+            dataIso: resultado.copia.dataIso,
+          });
+          if (resultado.aviso) this._aviso.set(resultado.aviso);
+        } else if (resultado.estado === 'sem_alteracao') {
+          if (resultado.aviso) this._aviso.set(resultado.aviso);
+        } else if (resultado.estado === 'sem_permissao') {
+          await this.registrarEvento({
+            origem,
+            estado: 'sem_permissao',
+            dataIso: new Date().toISOString(),
+          });
+          this._aviso.set('Autorize novamente a pasta de backup.');
+        }
+        this.ultimaRevisao = revisao;
+        return resultado;
+      } finally {
+        new Uint8Array(snapshot).fill(0);
       }
-      await this.registrarEvento({
-        nome,
-        origem,
-        estado: 'falha',
-        dataIso: new Date().toISOString(),
-      });
+    } catch (erro) {
+      this._aviso.set('Não foi possível concluir a proteção. Confira a pasta e o histórico.');
+      this.ultimaRevisao = undefined;
+      this.tentarNovamenteEm = performance.now() + 5 * 60_000;
+      await this.registrarEvento({ origem, estado: 'falha', dataIso: new Date().toISOString() });
       throw erro;
     }
   }
 
-  private async atualizarAgendamento(agendamento: AgendamentoBackup): Promise<void> {
-    await salvarAgendamento(agendamento);
-    this._agendamento.set(agendamento);
+  private exigirPreferencias(): void {
+    if (!this.carregado()) throw new Error('Não foi possível carregar as preferências de backup.');
+  }
+
+  private async salvar(preferencias: PreferenciasBackup): Promise<void> {
+    await salvarPreferenciasBackup(preferencias);
+    this.preferencias.set(preferencias);
   }
 
   private registrarEvento(evento: EventoBackup): Promise<void> {
     const tarefa = this.filaHistorico.then(async () => {
-      if (!this.preferenciasCarregadas) throw new Error('Histórico não carregado.');
+      if (!this.carregado()) throw new Error('Histórico não carregado.');
       const eventos = [evento, ...this.historico()].slice(0, 20);
       await salvarHistorico(eventos);
       this._historico.set(eventos);
     });
-
     this.filaHistorico = tarefa.catch(() => {
       this._aviso.set('Não foi possível registrar o histórico. Confira o arquivo de backup.');
     });

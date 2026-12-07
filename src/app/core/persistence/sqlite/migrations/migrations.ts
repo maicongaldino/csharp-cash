@@ -1,5 +1,8 @@
 import { MIGRATION_0001 } from './migration-0001';
 import { MIGRATION_0002, validarRegistrosFinanceiros } from './migration-0002';
+import { MIGRATION_0003 } from './migration-0003';
+import { MIGRATION_0004 } from './migration-0004';
+import { MIGRATION_0005 } from './migration-0005';
 import { validarLimitesFinanceiros } from '../limites-financeiros';
 
 export const IDENTIFICADOR_BANCO = 0x43415348;
@@ -10,7 +13,13 @@ interface BancoSqlite {
   transaction<T>(operacao: () => T): T;
 }
 
-const MIGRATIONS = [MIGRATION_0001, MIGRATION_0002] as const;
+const MIGRATIONS = [
+  MIGRATION_0001,
+  MIGRATION_0002,
+  MIGRATION_0003,
+  MIGRATION_0004,
+  MIGRATION_0005,
+] as const;
 export const VERSAO_BANCO = MIGRATIONS.length;
 
 /** Bancos existentes exigem cópia de segurança antes de avançar de versão. */
@@ -68,6 +77,8 @@ export function aplicarMigrations(
       banco.exec(`PRAGMA user_version = ${indice + 1}`);
     }
 
-    banco.exec(`PRAGMA application_id = ${IDENTIFICADOR_BANCO}`);
+    if (identificador !== IDENTIFICADOR_BANCO) {
+      banco.exec(`PRAGMA application_id = ${IDENTIFICADOR_BANCO}`);
+    }
   });
 }

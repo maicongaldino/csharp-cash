@@ -14,5 +14,6 @@ export function criarFormularioFixos(fb: FormBuilder) {
     categoria: ['Outros', [Validators.required]],
     metodoPagamento: ['DINHEIRO', [Validators.required]],
     vigenteAte: [null as string | null, [validarCompetenciaOpcional]],
+    vigenteDesde: [null as string | null, [validarCompetenciaOpcional]],
   });
 }

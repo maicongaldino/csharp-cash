@@ -12,20 +12,37 @@
     <div class="space-y-2">
       <h2 class="text-lg font-semibold text-white">Backup dos seus dados</h2>
       <p class="text-sm leading-relaxed text-slate-300">
-        Guarde uma cópia dos dados em um arquivo .db fora do navegador.
+        Guarde uma cópia criptografada dos dados fora do navegador.
       </p>
       <p class="cash-orientacao cash-orientacao-atencao">
-        O backup não é criptografado. Evite compartilhar o arquivo.
+        Guarde sua senha de recuperação em local seguro. Sem ela, não será possível restaurar o backup.
       </p>
     </div>
 
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label class="grid gap-1 text-sm" for="senha-backup-manual">
+        Senha de recuperação
+        <input id="senha-backup-manual" type="password" autocomplete="new-password"
+          class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
+          minlength="12" maxlength="1024" [value]="senhaBackup()"
+          [disabled]="preparando()" #campoSenhaBackup (input)="senhaBackup.set(campoSenhaBackup.value)" />
+      </label>
+      <label class="grid gap-1 text-sm" for="confirmar-senha-backup-manual">
+        Confirmar senha
+        <input id="confirmar-senha-backup-manual" type="password" autocomplete="new-password"
+          class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
+          minlength="12" maxlength="1024" [value]="confirmacaoSenhaBackup()"
+          [disabled]="preparando()" #campoConfirmacaoBackup (input)="confirmacaoSenhaBackup.set(campoConfirmacaoBackup.value)" />
+      </label>
+    </div>
+    <p class="text-sm text-[var(--texto-secundario)]">Use pelo menos 12 caracteres, de preferência uma frase longa e exclusiva.</p>
     <div class="flex flex-wrap items-center gap-2">
     <app-botao
       [carregando]="preparando()"
-      [desabilitado]="restaurando() || backupOcupado()"
+      [desabilitado]="restaurando() || backupOcupado() || senhaBackup().length < 12 || senhaBackup() !== confirmacaoSenhaBackup()"
       (aoClicar)="prepararBackup()"
     >
-      {{ preparando() ? 'Gerando backup...' : 'Gerar backup (.db)' }}
+      {{ preparando() ? 'Gerando backup...' : 'Gerar backup criptografado' }}
     </app-botao>
 
     @if (arquivo(); as copia) {
@@ -35,7 +52,7 @@
         (click)="informarDownloadSolicitado()"
         class="cash-acao-secundaria"
       >
-        Baixar arquivo (.db)
+        Baixar backup (.cashbackup)
       </a>
     }
     </div>
@@ -50,6 +67,7 @@
 
   @if (!restaurando()) {
     <app-destino-backup />
+    <app-diagnostico-armazenamento />
   }
 
   </div>
@@ -57,18 +75,27 @@
   <section class="cash-panel space-y-4" id="restaurar-dados">
     <h2 class="text-lg font-semibold text-white">Restaurar dados</h2>
     <p class="cash-orientacao cash-orientacao-perigo">
-      Restaure uma cópia .db de até 32 MiB. Os registros financeiros atuais serão substituídos.
+      Restaure um backup criptografado ou um arquivo .db anterior (banco de até 32 MiB). Os registros financeiros atuais serão substituídos.
       Uma cópia de segurança local será criada antes da alteração.
     </p>
     <app-seletor-arquivo
       idCampo="arquivo-restauracao"
       rotulo="Arquivo de backup"
-      aceita=".db,application/octet-stream"
+      aceita=".cashbackup,.db,application/octet-stream"
       [arquivo]="arquivoRestauracao()"
       [desabilitado]="restaurando()"
       (alterado)="selecionarRestauracao($event)"
     />
     @if (arquivoRestauracao()) {
+      @if (restauracaoCriptografada()) {
+        <label for="senha-restauracao" class="grid gap-1 text-sm">
+          Senha de recuperação
+          <input id="senha-restauracao" type="password" autocomplete="current-password"
+            class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
+            #campoSenhaRestauracao [value]="senhaRestauracao()" [disabled]="restaurando()"
+            (input)="senhaRestauracao.set(campoSenhaRestauracao.value)" />
+        </label>
+      }
       <label class="flex items-start gap-3 text-sm text-white">
         <input
           class="mt-1 h-5 w-5 shrink-0 accent-purple-500"
@@ -84,7 +111,7 @@
     <app-botao
       tipo="perigo"
       [carregando]="restaurando()"
-      [desabilitado]="!arquivoRestauracao() || !confirmaRestauracao() || backupOcupado() || preparando()"
+      [desabilitado]="!arquivoRestauracao() || verificandoArquivo() || !confirmaRestauracao() || backupOcupado() || preparando() || (restauracaoCriptografada() && senhaRestauracao().length < 12)"
       (aoClicar)="restaurar()"
     >
       Restaurar backup

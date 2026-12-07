@@ -190,8 +190,9 @@ export class CarteiraPageComponent {
     return /^#[0-9a-f]{6}$/i.test(cor) ? cor : '#a855f7';
   }
 
+  readonly quantidadeAtivos = computed(() => this.carteira.cartoesAtivos().length);
   readonly limiteTotal = computed(() =>
-    somarValores(this.carteira.cartoes().map((cartao) => cartao.limite ?? 0)),
+    somarValores(this.carteira.cartoesAtivos().map((cartao) => cartao.limite ?? 0)),
   );
 
   abrirNovoCartao(): void {
@@ -242,28 +243,33 @@ export class CarteiraPageComponent {
     }
   }
 
-  removerCartao(id: string): void {
+  alterarArquivamento(cartao: Cartao): void {
     if (this.removendo() || this.salvando()) return;
+    const arquivar = !cartao.arquivado;
     this.confirmacao().abrir({
-      titulo: 'Excluir este cartão?',
-      descricao: 'Este cartão será removido da carteira.',
-      acao: 'Excluir cartão',
-      destrutiva: true,
-      executar: () => this.confirmarExclusao(id),
+      titulo: arquivar ? 'Arquivar este cartão?' : 'Reativar este cartão?',
+      descricao: arquivar
+        ? 'O histórico será preservado. Para novos pagamentos de gastos fixos, escolha outra forma de pagamento.'
+        : 'O cartão voltará a aparecer nas opções de pagamento.',
+      acao: arquivar ? 'Arquivar cartão' : 'Reativar cartão',
+      destrutiva: false,
+      executar: () => this.confirmarArquivamento(cartao.id, arquivar),
     });
   }
 
-  private async confirmarExclusao(id: string): Promise<void> {
+  private async confirmarArquivamento(id: string, arquivado: boolean): Promise<void> {
     if (this.removendo() || this.salvando()) return;
     this.removendo.set(true);
     try {
-      await this.carteira.remover(id);
+      await this.carteira.definirArquivamento(id, arquivado);
       if (this.editandoId() === id) {
         this.editandoId.set(null);
         this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
         this.mostrarFormCartao.set(false);
       }
-      this.toast.sucesso('Cartão excluído.');
+      this.toast.sucesso(
+        arquivado ? 'Cartão arquivado. Histórico preservado.' : 'Cartão reativado.',
+      );
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
     } finally {

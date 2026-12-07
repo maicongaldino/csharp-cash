@@ -64,7 +64,10 @@ interface BancoConsultavel {
 }
 
 /** Não corrigir ou descartar dados legados automaticamente. */
-export function validarRegistrosFinanceiros(banco: BancoConsultavel): void {
+export function validarRegistrosFinanceiros(
+  banco: BancoConsultavel,
+  competenciaSeparada = false,
+): void {
   for (const regra of regras) {
     const condicao = regra.condicao('').join(' AND ');
     if (banco.selectValue(`SELECT COUNT(*) FROM ${regra.tabela} WHERE NOT (${condicao})`) !== 0) {
@@ -77,7 +80,9 @@ export function validarRegistrosFinanceiros(banco: BancoConsultavel): void {
   }
   if (
     banco.selectValue(
-      'SELECT COUNT(*) FROM (SELECT origem_fixo_id, substr(data, 1, 7) FROM transacoes WHERE origem_fixo_id IS NOT NULL GROUP BY origem_fixo_id, substr(data, 1, 7) HAVING COUNT(*) > 1)',
+      competenciaSeparada
+        ? 'SELECT COUNT(*) FROM (SELECT origem_fixo_id, coalesce(competencia_fixo, substr(data, 1, 7)) FROM transacoes WHERE origem_fixo_id IS NOT NULL GROUP BY origem_fixo_id, coalesce(competencia_fixo, substr(data, 1, 7)) HAVING COUNT(*) > 1)'
+        : 'SELECT COUNT(*) FROM (SELECT origem_fixo_id, substr(data, 1, 7) FROM transacoes WHERE origem_fixo_id IS NOT NULL GROUP BY origem_fixo_id, substr(data, 1, 7) HAVING COUNT(*) > 1)',
     ) !== 0
   ) {
     throw new Error(

@@ -1,5 +1,5 @@
 # Backup e recuperação
-Formato oficial aprovado: SQLite .db exclusivamente. Snapshot consistente no Worker, destino externo, integridade e sucesso real. Backup automático só enquanto aplicação ativa e destino autorizado. Download solicitado não garante arquivo salvo. Arquivos não criptografados por padrão. Restauração temporária com validação de tamanho, identidade, versão, schema, integridade e foreign keys; migrations suportadas, backup verificável e troca recuperável antes de reidratar estado. JSON legado será removido. Ver [ADR-0002](../decisoes/ADR-0002.md).
+Use a política vigente da [v1.0.0](#política-v100--aprovada-em-2026-12-07) para backups e restauração. As notas até a política v1.0.0 registram a evolução histórica iniciada pelo [ADR-0002](../decisoes/ADR-0002.md).
 
 A referência ao destino escolhido pelo usuário é armazenada separadamente no IndexedDB nativo csharp-cash-preferencias-backup, sem dados financeiros e sem Dexie. Seleção e solicitação de permissão exigem ação explícita; queryPermission antes de cada gravação. Desvincular remove apenas a referência. Navegadores sem File System Access mantêm download manual. O arquivo escolhido poderá ser substituído apenas por ação/autorização explícita de backup; a automação ainda está em implementação.
 
@@ -17,3 +17,21 @@ Cópias de segurança locais podem ser consultadas e exportadas em Configuraçõ
 
 ## Evolução schema v2 (CASH-0061/0062)
 Schema v1 permanece reproduzível pela migration original. A v2 acrescenta restrições de escrita e unicidade de pagamento recorrente, sem mudar colunas. Na atualização do ativo, gerar backup verificável v1 antes de qualquer alteração; em conflito, abortar transação e disponibilizar cópia pela tela de recuperação. Não eliminar ou corrigir registros automaticamente. Na restauração de backup v1, gerar referência exata a partir da migration confiável, comparar schema, verificar integridade e semântica, migrar exclusivamente a cópia importada em OPFS, comparar schema atual, criar backup do ativo e copiar registros em transação. Não modificar arquivo externo. Versões futuras, bancos alheios e schemas extras rejeitados. Reparo assistido de legados incompatíveis e homologação em outros navegadores pendentes. CI e smoke v1→v2 em andamento.
+
+## Evolução schema v3
+Backups v1/v2 continuam compatíveis com as migrations originais. v3 acrescenta estado arquivado dos cartões (ativos por padrão para legados) e vigência inicial opcional dos fixos (NULL em registros legados). Preservar ambas as novas colunas na restauração. Testar v1 no WASM, v2/v3 no SQLite nativo e vínculos de cartão no navegador. PR #31 integrada em 0cbb5e1, CI 47759992244 aprovada (197 testes, 114 cenários, 36 hashes PWA, zero achados npm); CD 47760336245 aprovada, artefato reutilizado e recibo 16034340843. Concorrência entre abas, rollback real, restauração v1 e PWA offline confirmados. Nova CI pendente.
+
+## Evolução schema v4
+Separar competência da data registrada em transações recorrentes. Preservar coluna de competência nula em legados, com fallback de identidade da parcela pelo mês da data original. Novo índice único por origem e competência efetiva; não alterar o SQL das migrations v1–v3. Restauração de v1–v4 mantém competência quando conhecida, valida schema e registros, preserva cópias anteriores e não infere datas efetivas. CI pendente.
+
+## Evolução schema v5
+Histórico de condições de gastos fixos em tabela própria, com FK para recorrência, vigências não sobrepostas e centavos inteiros. Schema anterior intocado; histórico vazio na migração de bancos antigos. Restauração de v1–v5 e atualização das condições em transação, preservando registros e versões. Limite conservador calculado pelo maior valor por recorrência, para proteger qualquer total mensal histórico.
+
+## Política v1.0.0 — aprovada em 2026-12-07
+[ADR-0004](../decisoes/ADR-0004.md) substitui a política histórica de exportação .db/arquivo único e intervalos 1/7/30 dias. Novos backups externos .cashbackup, criptografia autenticada, senha de recuperação por sessão; restaurar .db legado sem perda de compatibilidade. Pasta opcional, verificação a cada acesso/desbloqueio e retorno à aba, verificar alterações confirmadas enquanto aberta, manter cinco cópias automáticas confirmadas. Nunca apagar arquivos desconhecidos ou bloquear acesso. Falha segura permite mais cópias. Download manual não confirma gravação. Cópias OPFS de emergência separadas, ainda sem criptografia em repouso, exportação cifrada; proteção de emergência não substitui cópia externa. CI e testes reais pendentes.
+
+### Recuperação quando a tela inicial indica corrupção
+
+Escolha um .cashbackup ou .db anterior e confirme seu uso como banco ativo. Para .cashbackup, informe a senha daquele arquivo. A recuperação valida os dados em uma base separada e preserva o arquivo danificado no OPFS. Feche outras abas do C#ASH se o Worker informar que o banco está ocupado. Se faltar espaço ou o backup falhar na validação, mantenha os dados do site e tente com outro backup. Limpar os dados do site remove os arquivos OPFS e a referência ativa.
+
+O Worker abre a base recuperada pela referência gravada no OPFS. Builds anteriores ao suporte dessa referência não acessam a base recuperada. Registre no recibo de homologação a versão mínima compatível e confirme a abertura de uma base recuperada antes de aprovar um alvo de rollback. O teste local em Chrome confirmou recuperação e reabertura. Homologação e compatibilidade em outros navegadores continuam pendentes.

@@ -6,9 +6,15 @@ interface BancoConsultavel {
 
 /** Protege os totais de qualquer subconjunto dos registros usados nos gráficos. */
 export function validarLimitesFinanceiros(banco: BancoConsultavel): void {
+  const possuiHistorico =
+    banco.selectValue(
+      "SELECT COUNT(*) FROM sqlite_schema WHERE name = 'gastos_fixos_historico'",
+    ) === 1;
   const consultas = [
     'SELECT COALESCE(SUM(valor_centavos), 0) FROM transacoes',
-    'SELECT COALESCE(SUM(valor_centavos), 0) FROM gastos_fixos',
+    possuiHistorico
+      ? 'SELECT COALESCE(SUM(maximo), 0) FROM (SELECT MAX(valor_centavos) AS maximo FROM (SELECT id AS fixo_id, valor_centavos FROM gastos_fixos UNION ALL SELECT fixo_id, valor_centavos FROM gastos_fixos_historico) GROUP BY fixo_id)'
+      : 'SELECT COALESCE(SUM(valor_centavos), 0) FROM gastos_fixos',
     'SELECT COALESCE(SUM(limite_centavos), 0) FROM cartoes',
     'SELECT MAX(renda_mensal_centavos, dinheiro_guardado_centavos, objetivo_financeiro_centavos) FROM configuracoes',
   ];

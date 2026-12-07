@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 
 import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+import { obterOpcoesPagamento } from '../../utils/opcoes-pagamento.util';
 import {
   OpcaoSeletor,
   SeletorOpcoesComponent,
@@ -31,7 +32,7 @@ import {
 export class PagamentoSelectComponent implements ControlValueAccessor {
   private readonly detector = inject(ChangeDetectorRef);
   id = 'pay-' + Math.random().toString(36).slice(2, 9);
-  @Input() cartoes: { id: string; nome: string }[] = [];
+  @Input() cartoes: { id: string; nome: string; arquivado?: boolean }[] = [];
   @Input() valor: 'DINHEIRO' | 'PIX' | string = 'DINHEIRO';
   @Output() valorChange = new EventEmitter<'DINHEIRO' | 'PIX' | string>();
   @Input() obrigatorio = false;
@@ -40,15 +41,7 @@ export class PagamentoSelectComponent implements ControlValueAccessor {
   opcoes: ('DINHEIRO' | 'PIX')[] = ['DINHEIRO', 'PIX'];
 
   get opcoesSeletor(): OpcaoSeletor[] {
-    const opcoes = [
-      { valor: 'DINHEIRO', rotulo: 'Dinheiro' },
-      { valor: 'PIX', rotulo: 'Pix' },
-      ...this.cartoes.map((cartao) => ({ valor: cartao.id, rotulo: cartao.nome })),
-    ];
-    if (this.valor && !opcoes.some((opcao) => opcao.valor === this.valor)) {
-      opcoes.push({ valor: this.valor, rotulo: 'Pagamento não disponível' });
-    }
-    return opcoes;
+    return obterOpcoesPagamento(this.cartoes, this.valor);
   }
 
   alterarValor(v: string) {

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { validarCache, listarBundles, verificarCachePublicado } from '../tools/publicacao/verificar-cache-publicado.mjs';
 import { gerarHeaders } from '../tools/publicacao/cache-cloudflare.mjs';
+import { HEADERS_SEGURANCA, validarHeadersSeguranca } from '../tools/publicacao/headers-seguranca.mjs';
 
 test('CachePublicado_QuandoRevalidacaoCorreta_DeveAceitar', () => {
   assert.doesNotThrow(() => validarCache('public, max-age=0, must-revalidate', false));
@@ -39,6 +40,7 @@ async function candidato(t) {
 const responder = (nome, imutavel = false) => ({
   ok: true, status: 200, bytes: Buffer.from(nome),
   headers: new Headers({
+    ...HEADERS_SEGURANCA,
     'cache-control': imutavel ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate',
     'content-type': nome.endsWith('.wasm') ? 'application/wasm' : 'text/plain',
   }),
@@ -74,4 +76,14 @@ test('CachePublicado_QuandoNaoPublicoOuNoStore_DeveRejeitar', () => {
   for (const valor of ['max-age=0, must-revalidate', 'private, max-age=0, must-revalidate', 'public, max-age=0, must-revalidate, no-store']) {
     assert.throws(() => validarCache(valor, false), /incompatível/);
   }
+});
+
+test('SegurancaPublicada_QuandoAusenteOuEnfraquecida_DeveRejeitar', () => {
+  const headers = new Headers(HEADERS_SEGURANCA);
+  assert.doesNotThrow(() => validarHeadersSeguranca(headers));
+  headers.set('Content-Security-Policy', "default-src *");
+  assert.throws(() => validarHeadersSeguranca(headers), /Content-Security-Policy/);
+  headers.set('Content-Security-Policy', HEADERS_SEGURANCA['Content-Security-Policy']);
+  headers.delete('X-Frame-Options');
+  assert.throws(() => validarHeadersSeguranca(headers), /X-Frame-Options/);
 });

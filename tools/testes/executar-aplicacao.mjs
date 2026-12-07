@@ -5,8 +5,10 @@ import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { resolverNavegador } from './navegador.mjs';
 import { DatabaseSync } from 'node:sqlite';
+import { createDecipheriv, pbkdf2Sync } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
+import { HEADERS_SEGURANCA } from '../publicacao/headers-seguranca.mjs';
 import { setTimeout as aguardar } from 'node:timers/promises';
 
 const versaoEsperada = 'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
@@ -73,7 +75,7 @@ const servidor = createServer(async (req, res) => {
     const bytes = destino === resolve(pasta, 'ngsw.json') && manifestoAtualizado
       ? manifestoAtualizado
       : await readFile(destino);
-    res.writeHead(200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
+    res.writeHead(200, { ...HEADERS_SEGURANCA, 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
     res.end(bytes);
   } catch {
     res.writeHead(404).end();
@@ -132,6 +134,22 @@ async function conectar(alvo) {
   await comando('Runtime.enable');
   await comando('Network.enable');
   return comando;
+}
+
+// O teste usa um script inofensivo e uma URL data: local, sem enviar dados à rede.
+async function verificarCsp(comando) {
+  const resultado = await avaliar(comando, `(async () => {
+    const script = document.createElement('script');
+    script.textContent = 'document.documentElement.dataset.cashCspTeste = "executado"';
+    document.head.append(script);
+    script.remove();
+    const bloqueouScript = !document.documentElement.dataset.cashCspTeste;
+    delete document.documentElement.dataset.cashCspTeste;
+    let bloqueouConexao = false;
+    try { await fetch('data:text/plain,cash-csp-teste'); } catch { bloqueouConexao = true; }
+    return { bloqueouScript, bloqueouConexao };
+  })()`);
+  assert.deepEqual(resultado, { bloqueouScript: true, bloqueouConexao: true }, 'CSP não bloqueou script inline ou conexão não autorizada');
 }
 
 async function avaliar(comando, expression) {
@@ -247,6 +265,8 @@ try {
   const alvo = (await listar()).find((item) => item.type === 'page');
   const primeiro = await conectar(alvo);
   await primeiro('Page.navigate', { url });
+  await esperar(primeiro, "!!document.querySelector('app-root') && document.readyState !== 'loading'", 'HTML inicial indisponível');
+  assert.equal(await avaliar(primeiro, 'document.baseURI'), new URL('/', url).href, 'Base efetiva da aplicação não aponta para a raiz');
   if (demonstracao) {
     const arquivo = await criarBancoDemonstracao(perfil);
     const navegar = async (rotulo) => {
@@ -261,8 +281,8 @@ try {
     const campo = await primeiro('DOM.querySelector', { nodeId: documento.root.nodeId, selector: '#arquivo-restauracao' });
     assert.ok(campo.nodeId);
     await primeiro('DOM.setFileInputFiles', { nodeId: campo.nodeId, files: [arquivo] });
-    await esperar(primeiro, "!!document.querySelector('app-configuracoes-page input[type=checkbox]')", 'Confirmação ausente');
-    await avaliar(primeiro, "document.querySelector('app-configuracoes-page input[type=checkbox]').click()");
+    await esperar(primeiro, "!!document.querySelector('#restaurar-dados input[type=checkbox]')", 'Confirmação ausente');
+    await avaliar(primeiro, "document.querySelector('#restaurar-dados input[type=checkbox]').click()");
     await esperar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)", 'Botão restaurar indisponível');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()");
     await esperar(primeiro, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Demonstração não restaurada');
@@ -636,6 +656,73 @@ try {
     assert.equal(await avaliar(primeiro, "getComputedStyle(document.querySelector('.cash-valor-atualizado')).animationName"), 'none', 'Movimento reduzido não respeitado no Dashboard');
     await primeiro('Emulation.setEmulatedMedia', { features: [] });
     console.log('Acessibilidade premium: teclado, foco, rascunho e movimento reduzido confirmados.');
+    await navegar('Carteira');
+    await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Cartões indisponíveis para arquivamento');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('.cash-carteira-selecao button')).find(b => b.textContent.includes('Cartão viagens')).click()");
+    await esperar(primeiro, "document.querySelector('.cash-cartao-premium:not(.cash-cartao-saindo)')?.innerText.includes('Cartão viagens')", 'Cartão alvo não selecionado');
+    const acaoCartao = texto => "Array.from(document.querySelectorAll('.cash-carteira-acoes button')).find(b => b.textContent.trim() === " + JSON.stringify(texto) + ").click()";
+    const confirmarCartao = async texto => {
+      await avaliar(primeiro, acaoCartao(texto));
+      await esperar(primeiro, "!!document.querySelector('app-dialogo-confirmacao dialog[open]')", 'Confirmação de cartão não abriu');
+      await avaliar(primeiro, "document.querySelector('app-dialogo-confirmacao dialog[open] app-botao button').click()");
+      await esperar(primeiro, "!document.querySelector('app-dialogo-confirmacao dialog[open]')", 'Confirmação de cartão não fechou');
+    };
+    await confirmarCartao('Arquivar');
+    await esperar(primeiro, "document.querySelector('.cash-cartao-premium:not(.cash-cartao-saindo)')?.innerText.includes('Arquivado') && document.querySelector('.cash-carteira-atividade').innerText.includes('Transporte exemplo')", 'Arquivamento perdeu histórico');
+    await recarregar(primeiro);
+    await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Carteira não reabriu');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('.cash-carteira-selecao button')).find(b => b.textContent.includes('Cartão viagens')).click()");
+    await esperar(primeiro, "document.querySelector('.cash-cartao-premium:not(.cash-cartao-saindo)')?.innerText.includes('Arquivado')", 'Arquivamento não persistiu');
+    await navegar('Transações');
+    await esperar(primeiro, "!!document.querySelector('#abrir-transacao')", 'Cadastro indisponível');
+    await avaliar(primeiro, "document.querySelector('#abrir-transacao').click()");
+    await esperar(primeiro, "!!document.querySelector('#formulario-transacao app-pagamento-select button')", 'Seletor indisponível');
+    await avaliar(primeiro, "document.querySelector('#formulario-transacao app-pagamento-select button').click()");
+    await esperar(primeiro, "!!document.querySelector('app-pagamento-select dialog[open] button[data-valor=demo-cartao-1]')", 'Cartão ativo não disponível');
+    assert.equal(await avaliar(primeiro, "!!document.querySelector('app-pagamento-select dialog[open] button[data-valor=demo-cartao-2]')"), false, 'Cartão arquivado oferecido para nova transação');
+    await avaliar(primeiro, "document.querySelector('app-pagamento-select dialog[open]').dispatchEvent(new Event('cancel', { cancelable: true }))");
+    await esperar(primeiro, "!document.querySelector('app-pagamento-select dialog[open]')", 'Seletor não fechou');
+    await avaliar(primeiro, "document.querySelector('#formulario-transacao').closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
+    await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Cadastro não fechou');
+    await navegar('Carteira');
+    await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Carteira indisponível para reativar');
+    await avaliar(primeiro, "Array.from(document.querySelectorAll('.cash-carteira-selecao button')).find(b => b.textContent.includes('Cartão viagens')).click()");
+    await esperar(primeiro, "Array.from(document.querySelectorAll('.cash-carteira-acoes button')).some(b => b.textContent.trim() === 'Reativar')", 'Reativação indisponível');
+    await confirmarCartao('Reativar');
+    await esperar(primeiro, "Array.from(document.querySelectorAll('.cash-carteira-acoes button')).some(b => b.textContent.trim() === 'Arquivar') && document.querySelector('.cash-carteira-atividade').innerText.includes('Transporte exemplo')", 'Reativação perdeu histórico');
+    console.log('Arquivamento, persistência, exclusão das novas opções e reativação confirmados.');
+    await navegar('Fixos');
+    await esperar(primeiro, "!!document.querySelector('.cash-fixo-linha')", 'Gastos fixos indisponíveis para teste de competência');
+    await avaliar(primeiro, "document.querySelector('app-botao-filtros button').click()");
+    await esperar(primeiro, "!!document.querySelector('.cash-filtro-periodo app-input-data')", 'Filtro de competência indisponível');
+    await avaliar(primeiro, "document.querySelector('.cash-filtro-periodo button[aria-label=\"Mês anterior\"]').click()");
+    await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape .cash-acao-principal').click()");
+    const localizarMoradia = "Array.from(document.querySelectorAll('.cash-fixo-linha')).find(linha => linha.innerText.includes('Moradia exemplo'))";
+    await esperar(primeiro, localizarMoradia + "?.innerText.includes('Registrar pagamento')", 'Parcela anterior não disponível');
+    await avaliar(primeiro, "Array.from((" + localizarMoradia + ").querySelectorAll('button')).find(b => b.textContent.trim() === 'Registrar pagamento').click()");
+    await esperar(primeiro, "!!document.querySelector('#data-pagamento-fixo-campo')", 'Diálogo de pagamento não abriu');
+    const competenciaAnterior = await avaliar(primeiro, "(() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })()");
+    assert.ok(await avaliar(primeiro, "document.querySelector('#data-pagamento-fixo-campo').closest('dialog').innerText.includes(" + JSON.stringify(competenciaAnterior) + ")"), 'Competência da parcela incorreta');
+    await avaliar(primeiro, "Array.from(document.querySelector('#data-pagamento-fixo-campo').closest('dialog').querySelectorAll('button')).find(b => b.textContent.trim() === 'Confirmar pagamento').click()");
+    await esperar(primeiro, "!document.querySelector('#data-pagamento-fixo-campo') && " + localizarMoradia + "?.innerText.includes('Pagamento registrado')", 'Pagamento não quitou a competência selecionada');
+    await navegar('Transações');
+    await esperar(primeiro, "Array.from(document.querySelectorAll('.cash-transacao-linha')).some(linha => linha.innerText.includes('Moradia exemplo') && linha.innerText.includes(" + JSON.stringify(competenciaAnterior) + "))", 'Histórico não exibiu competência anterior na data efetiva');
+    console.log('Pagamento de competência anterior registrado na data efetiva e exibido no histórico.');
+    await navegar('Fixos');
+    await esperar(primeiro, localizarMoradia + "?.innerText.includes('Registrar pagamento')", 'Competência atual indisponível para reajuste');
+    await avaliar(primeiro, localizarMoradia + ".querySelector('summary').click()");
+    await avaliar(primeiro, "Array.from((" + localizarMoradia + ").querySelectorAll('button')).find(b => b.textContent.trim() === 'Editar').click()");
+    await esperar(primeiro, "!!document.querySelector('#formulario-fixo app-input-moeda input')", 'Edição de recorrência indisponível');
+    await avaliar(primeiro, "(() => { const moeda = document.querySelector('#formulario-fixo app-input-moeda input'); moeda.value = '160000'; moeda.dispatchEvent(new Event('input', { bubbles: true })); })()");
+    await avaliar(primeiro, "document.querySelector('#formulario-fixo button[type=submit]').click()");
+    await esperar(primeiro, "!document.querySelector('#formulario-fixo') && " + localizarMoradia + "?.innerText.includes('1.600,00')", 'Reajuste não aplicado na competência atual');
+    await avaliar(primeiro, "document.querySelector('app-botao-filtros button').click()");
+    await esperar(primeiro, "!!document.querySelector('.cash-filtro-periodo app-input-data')", 'Filtro de competência indisponível após reajuste');
+    await avaliar(primeiro, "document.querySelector('.cash-filtro-periodo button[aria-label=\"Mês anterior\"]').click()");
+    await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape .cash-acao-principal').click()");
+    await esperar(primeiro, "(() => { const linha = " + localizarMoradia + "; return linha?.innerText.includes('1.450,00') && linha.innerText.includes('Condições anteriores') && linha.innerText.includes('Pagamento registrado'); })()", 'Reajuste alterou condições ou pagamento anteriores');
+    console.log('Reajuste preservou valor previsto e pagamento da competência anterior.');
+
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log(gerarCapturas ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.');
   } else {
@@ -643,6 +730,7 @@ try {
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
   const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
+  await verificarCsp(primeiro);
   const abrirMetas = "document.querySelector('#editar-planejamento[aria-expanded=false]')?.click()";
   await esperar(primeiro, "!!document.querySelector('#editar-planejamento[aria-expanded=false][aria-controls=edicao-planejamento]') && !document.querySelector('#edicao-planejamento')?.checkVisibility()", 'Edição de metas deveria iniciar recolhida');
   await avaliar(primeiro, abrirMetas);
@@ -747,6 +835,8 @@ try {
   offline = true;
   await recarregar(segundo);
   await esperar(segundo, pronto, 'Aplicação não abriu offline');
+  await verificarCsp(segundo);
+  console.log('CSP ativa online e offline: script inline e conexão não autorizada bloqueados.');
   await esperar(segundo, meta, 'Configuração perdida offline');
   await avaliar(segundo, abrirMetas);
   await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
@@ -846,7 +936,18 @@ try {
   await segundo('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true });
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === 'Configurações').click()");
   await esperar(segundo, "!!document.querySelector('app-configuracoes-page button')", 'Configurações não abriu offline');
-  await avaliar(segundo, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Gerar backup (.db)').click()");
+  const senhaTeste = 'senha ficticia exclusiva smoke';
+  const preencherSenha = async (id, senha = senhaTeste) => {
+    await avaliar(segundo, `(() => {
+      const campo = document.getElementById(${JSON.stringify(id)});
+      if (!(campo instanceof HTMLInputElement)) throw new Error('Campo de senha ausente');
+      campo.value = ${JSON.stringify(senha)};
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+  };
+  await preencherSenha('senha-backup-manual');
+  await preencherSenha('confirmar-senha-backup-manual');
+  await avaliar(segundo, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Gerar backup criptografado').click()");
   const seletorDownload = 'app-configuracoes-page a[download]';
   await esperar(segundo, `!!document.querySelector('${seletorDownload}')`, 'Backup não preparado');
   const posicao = await avaliar(segundo, `(() => {
@@ -859,15 +960,25 @@ try {
   await segundo('Input.dispatchMouseEvent', { type: 'mouseReleased', ...posicao, button: 'left', clickCount: 1 });
   await esperar(segundo, "document.querySelector('app-configuracoes-page').innerText.includes('Download solicitado:')", 'Download não solicitado pela interface');
   const nomeEsperado = await avaliar(segundo, `document.querySelector('${seletorDownload}').download`);
-  assert.ok(nomeEsperado.startsWith('csharp-cash-') && nomeEsperado.endsWith('.db'));
+  assert.ok(nomeEsperado.startsWith('csharp-cash-') && nomeEsperado.endsWith('.cashbackup'));
   let nome;
   const limiteDownload = Date.now() + 30000;
   while (!nome && Date.now() < limiteDownload) {
     nome = (await readdir(downloads)).find((arquivo) => arquivo === nomeEsperado);
     if (!nome) await aguardar(200);
   }
-  assert.ok(nome, 'Arquivo .db não baixado pelo Chrome. Encontrados: ' + (await readdir(downloads)).join(', '));
-  const copia = new DatabaseSync(resolve(downloads, nome), { readOnly: true });
+  assert.ok(nome, 'Arquivo .cashbackup não baixado pelo Chrome. Encontrados: ' + (await readdir(downloads)).join(', '));
+  const decifrar = (bytes) => {
+    assert.equal(bytes.subarray(0, 8).toString(), 'CASHBKP1');
+    const chave = pbkdf2Sync(senhaTeste, bytes.subarray(8, 24), 600000, 32, 'sha256');
+    const decifrador = createDecipheriv('aes-256-gcm', chave, bytes.subarray(24, 36));
+    decifrador.setAAD(bytes.subarray(0, 36));
+    decifrador.setAuthTag(bytes.subarray(-16));
+    return Buffer.concat([decifrador.update(bytes.subarray(36, -16)), decifrador.final()]);
+  };
+  const sqliteConferido = resolve(downloads, 'conferencia-ficticia.db');
+  await writeFile(sqliteConferido, decifrar(await readFile(resolve(downloads, nome))));
+  const copia = new DatabaseSync(sqliteConferido, { readOnly: true });
   try {
     assert.equal(copia.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
     assert.equal(copia.prepare('PRAGMA application_id').get().application_id, 0x43415348);
@@ -878,44 +989,67 @@ try {
   } finally {
     copia.close();
   }
-  console.log('Download .db offline confirmado e arquivo aberto com SQLite nativo.');
-  // O seletor do sistema é simulado; o handle, IndexedDB, escrita e leitura são reais.
+  console.log('Backup criptografado offline confirmado; decriptação independente e SQLite nativo aprovados.');
+
+  // O seletor é simulado; o handle de pasta OPFS, escrita e IndexedDB são reais.
   const clicarDestino = async (rotulo) => avaliar(segundo, `(() => {
     const botao = [...document.querySelectorAll('app-destino-backup button')]
       .find(b => b.textContent.trim() === ${JSON.stringify(rotulo)});
-    if (!botao || botao.disabled) throw new Error('Ação indisponível');
+    if (!botao || botao.disabled) throw new Error('Ação indisponível: ' + ${JSON.stringify(rotulo)});
     botao.click();
     return true;
   })()`);
-  const textoDestino = (texto) => `document.querySelector('app-destino-backup')?.innerText.includes(${JSON.stringify(texto)})`;
-  const esperarDestino = (texto) => esperar(segundo, textoDestino(texto), texto);
-  await esperarDestino('Nenhum arquivo vinculado.');
-  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Escolher arquivo (.db)' && !b.disabled)", 'Seletor indisponível');
-  await avaliar(segundo, "window.showSaveFilePicker = async () => { throw new DOMException('Cancelado', 'AbortError'); }");
-  await clicarDestino('Escolher arquivo (.db)');
+  const esperarDestino = (texto) => esperar(segundo,
+    `document.querySelector('app-destino-backup')?.innerText.includes(${JSON.stringify(texto)})`, texto);
+  const contarCopias = () => avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const pasta = await raiz.getDirectoryHandle('destino-ui-smoke');
+    let total = 0;
+    for await (const arquivo of pasta.values()) if (arquivo.name.endsWith('.cashbackup')) total++;
+    return total;
+  })()`);
+  await esperarDestino('Nenhuma pasta vinculada.');
+  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Escolher pasta' && !b.disabled)", 'Seletor indisponível');
+  await avaliar(segundo, "window.showDirectoryPicker = async () => { throw new DOMException('Cancelado', 'AbortError'); }");
+  await clicarDestino('Escolher pasta');
   await esperarDestino('Seleção cancelada.');
   await avaliar(segundo, `(async () => {
     const raiz = await navigator.storage.getDirectory();
-    const arquivo = await raiz.getFileHandle('destino-ui-smoke.db', { create: true });
-    window.showSaveFilePicker = async () => arquivo;
+    const pasta = await raiz.getDirectoryHandle('destino-ui-smoke', { create: true });
+    window.showDirectoryPicker = async () => pasta;
     return true;
   })()`);
-  await clicarDestino('Escolher arquivo (.db)');
-  await esperarDestino('Arquivo vinculado.');
+  await clicarDestino('Escolher pasta');
+  await esperarDestino('Pasta vinculada.');
   await esperarDestino('Acesso autorizado');
-  await clicarDestino('Gravar backup agora');
-  await esperarDestino('Backup gravado e conferido: destino-ui-smoke.db.');
+  await preencherSenha('senha-backup-automatico');
+  await preencherSenha('confirmar-senha-backup-automatico');
+  await clicarDestino('Ativar proteção');
+  await esperarDestino('Automático — Gravado e conferido');
+  await esperarDestino('Última cópia confirmada:');
+  assert.equal(await contarCopias(), 1);
   await recarregar(segundo);
-  await esperarDestino('destino-ui-smoke.db');
-  await esperarDestino('Acesso autorizado');
+  await esperarDestino('destino-ui-smoke');
+  await esperarDestino('Desbloqueie o backup nesta sessão');
+  await preencherSenha('senha-backup-automatico');
+  await clicarDestino('Desbloquear backup');
+  await esperarDestino('Proteção criptográfica desbloqueada');
+  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Verificar backup agora' && !b.disabled)", 'Backup não encerrou');
+  await clicarDestino('Verificar backup agora');
+  await esperarDestino('O backup já está atualizado.');
+  assert.equal(await contarCopias(), 1, 'Backup duplicado sem alterações.');
   const conteudo = await avaliar(segundo, `(async () => {
     const raiz = await navigator.storage.getDirectory();
-    const handle = await raiz.getFileHandle('destino-ui-smoke.db');
-    const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
-    return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+    const pasta = await raiz.getDirectoryHandle('destino-ui-smoke');
+    for await (const entrada of pasta.values()) {
+      if (entrada.kind !== 'file' || !entrada.name.endsWith('.cashbackup')) continue;
+      const bytes = new Uint8Array(await (await entrada.getFile()).arrayBuffer());
+      return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+    }
+    throw new Error('Cópia ausente');
   })()`);
   const caminhoExterno = resolve(downloads, 'destino-verificado.db');
-  await writeFile(caminhoExterno, Buffer.from(conteudo, 'base64'));
+  await writeFile(caminhoExterno, decifrar(Buffer.from(conteudo, 'base64')));
   const externo = new DatabaseSync(caminhoExterno, { readOnly: true });
   try {
     assert.equal(externo.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
@@ -923,129 +1057,34 @@ try {
   } finally {
     externo.close();
   }
-  // Agenda pela interface e torna o prazo vencido somente no perfil descartável.
-  await avaliar(segundo, "document.querySelector('#frequencia-backup').click()");
-  await esperar(segundo, "!!document.querySelector('#frequencia-backup-opcoes[open] [data-valor=\"1\"]:enabled')", 'Frequência autorizada não ficou disponível');
-  await avaliar(segundo, "document.querySelector('#frequencia-backup-opcoes [data-valor=\"1\"]').click()");
-  await esperarDestino('Backup automático ativado.');
-  const vencerAgendamento = async () => avaliar(segundo, `(async () => {
-    const banco = await new Promise((resolver, rejeitar) => {
-      const pedido = indexedDB.open('csharp-cash-preferencias-backup', 1);
-      pedido.onsuccess = () => resolver(pedido.result);
-      pedido.onerror = () => rejeitar(pedido.error);
-    });
-    try {
-      await new Promise((resolver, rejeitar) => {
-        const tx = banco.transaction('preferencias', 'readwrite');
-        tx.objectStore('preferencias').put({ intervaloDias: 1, proximaExecucao: Date.now() - 1000 }, 'agendamento');
-        tx.oncomplete = resolver;
-        tx.onabort = () => rejeitar(tx.error);
-      });
-    } finally {
-      banco.close();
-    }
-    return true;
-  })()`);
-  await vencerAgendamento();
-  await segundo('Page.bringToFront');
-  await recarregar(segundo);
-  await esperarDestino('Automático — Gravado e conferido');
-  await esperarDestino('Próxima execução prevista:');
-  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular arquivo' && !b.disabled)", 'Operação automática não encerrou');
-  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').textContent.trim()"), 'A cada 1 dia');
-  await recarregar(segundo);
-  await esperarDestino('Automático — Gravado e conferido');
-  assert.equal(await avaliar(segundo, "Array.from(document.querySelectorAll('app-destino-backup li')).filter(li => li.innerText.includes('Automático — Gravado e conferido')).length"), 1, 'Backup automático duplicado.');
-  console.log('Agendamento vencido após reload, gravação automática única e histórico persistente aprovados.');
-  // Simula revogação no documento ativo. Confirma o efeito no handle recuperado do
-  // IndexedDB antes de disparar o evento que verifica o agendamento.
-  const simulacao = await avaliar(segundo, `(async () => {
-    const banco = await new Promise((resolver, rejeitar) => {
-      const pedido = indexedDB.open('csharp-cash-preferencias-backup', 1);
-      pedido.onsuccess = () => resolver(pedido.result);
-      pedido.onerror = () => rejeitar(pedido.error);
-    });
-    const lerDestino = () => new Promise((resolver, rejeitar) => {
-      const pedido = banco.transaction('preferencias', 'readonly').objectStore('preferencias').get('destino');
-      pedido.onsuccess = () => resolver(pedido.result);
-      pedido.onerror = () => rejeitar(pedido.error);
-    });
-    try {
-      const handle = await lerDestino();
-      const prototipo = Object.getPrototypeOf(handle);
-      const original = handle.queryPermission;
-      const escritaOriginal = handle.createWritable;
-      const estado = { consultas: 0, escritas: 0 };
-      Object.defineProperty(prototipo, 'queryPermission', {
-        configurable: true,
-        value: function (opcoes) {
-          if (this.name === 'destino-ui-smoke.db') {
-            estado.consultas++;
-            return Promise.resolve('denied');
-          }
-          return original.call(this, opcoes);
-        },
-      });
-      Object.defineProperty(prototipo, 'createWritable', {
-        configurable: true,
-        value: function (...args) {
-          if (this.name === 'destino-ui-smoke.db') estado.escritas++;
-          return escritaOriginal.apply(this, args);
-        },
-      });
-      window.__cashSmokeRevogacao = estado;
-      const recuperado = await lerDestino();
-      const permissao = await recuperado.queryPermission({ mode: 'readwrite' });
-      estado.consultas = 0;
-      return { permissao, visibilidade: document.visibilityState };
-    } finally {
-      banco.close();
-    }
-  })()`);
-  assert.equal(simulacao.permissao, 'denied', 'Simulação não atingiu o handle recuperado.');
-  assert.equal(simulacao.visibilidade, 'visible', 'Documento deveria estar visível.');
-  const antesRevogacao = await avaliar(segundo, `(async () => {
-    const raiz = await navigator.storage.getDirectory();
-    const arquivo = await (await raiz.getFileHandle('destino-ui-smoke.db')).getFile();
-    return btoa(Array.from(new Uint8Array(await arquivo.arrayBuffer()), byte => String.fromCharCode(byte)).join(''));
-  })()`);
-  // Avança apenas o relógio deste documento de teste, sem alterar o intervalo real.
-  await avaliar(segundo, `(() => {
-    const agora = Date.now();
-    Date.now = () => agora + 2 * 86400000;
-    document.dispatchEvent(new Event('visibilitychange'));
-    return true;
-  })()`);
-  await esperarDestino('Automático — Sem permissão');
-  await esperarDestino('Backup automático interrompido.');
-  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').textContent.trim()"), 'Desativado');
-  const chamadas = await avaliar(segundo, 'window.__cashSmokeRevogacao');
-  assert.ok(chamadas.consultas > 0, 'A automação não consultou a permissão simulada.');
-  assert.equal(chamadas.escritas, 0, 'A automação tentou escrever sem permissão.');
-  const depoisRevogacao = await avaliar(segundo, `(async () => {
-    const raiz = await navigator.storage.getDirectory();
-    const arquivo = await (await raiz.getFileHandle('destino-ui-smoke.db')).getFile();
-    return btoa(Array.from(new Uint8Array(await arquivo.arrayBuffer()), byte => String.fromCharCode(byte)).join(''));
-  })()`);
-  assert.equal(depoisRevogacao, antesRevogacao, 'Arquivo alterado após revogação.');
-  // Recarregar remove as alterações do ambiente de teste e confirma persistência.
-  await recarregar(segundo);
-  await esperarDestino('Automático — Sem permissão');
-  await esperarDestino('Acesso autorizado');
-  assert.equal(await avaliar(segundo, "document.querySelector('#frequencia-backup').textContent.trim()"), 'Desativado');
-  console.log('Permissão revogada interrompeu automação sem escrever; desativação e histórico persistiram.');
 
-  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular arquivo' && !b.disabled)", 'Destino indisponível');
-  await clicarDestino('Desvincular arquivo');
-  await esperarDestino('Destino desvinculado.');
-  assert.ok(await avaliar(segundo, `(async () => {
+  // Revogação simulada no protótipo do handle; a aplicação não deve alterar a pasta.
+  await avaliar(segundo, `(async () => {
     const raiz = await navigator.storage.getDirectory();
-    const arquivo = await (await raiz.getFileHandle('destino-ui-smoke.db')).getFile();
-    return arquivo.size > 100;
-  })()`), 'Desvinculação apagou o arquivo.');
+    const pasta = await raiz.getDirectoryHandle('destino-ui-smoke');
+    const prototipo = Object.getPrototypeOf(pasta);
+    const original = pasta.queryPermission;
+    Object.defineProperty(prototipo, 'queryPermission', {
+      configurable: true,
+      value: function (opcoes) {
+        return this.name === 'destino-ui-smoke' ? Promise.resolve('denied') : original.call(this, opcoes);
+      },
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  })()`);
+  await esperarDestino('Automático — Sem permissão');
+  await esperarDestino('Autorize novamente a pasta');
+  assert.equal(await contarCopias(), 1, 'Pasta alterada após revogação.');
   await recarregar(segundo);
-  await esperarDestino('Nenhum arquivo vinculado.');
-  console.log('Destino vinculado, gravação conferida, reload e desvinculação sem exclusão aprovados (seletor simulado/handle OPFS real).');
+  await esperarDestino('destino-ui-smoke');
+  await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Desvincular pasta' && !b.disabled)", 'Pasta indisponível');
+  await clicarDestino('Desvincular pasta');
+  await esperarDestino('Pasta desvinculada.');
+  assert.equal(await contarCopias(), 1, 'Desvinculação apagou cópia.');
+  await recarregar(segundo);
+  await esperarDestino('Nenhuma pasta vinculada.');
+  console.log('Pasta vinculada, criptografia, desbloqueio por sessão, deduplicação, revogação e desvinculação aprovados (seletor simulado/handle OPFS real).');
+
   // Restauração real de arquivo baixado, sem modificar os dados da origem fora da UI.
   const navegar = (rotulo) => avaliar(segundo, `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`);
   await navegar('Planejamento');
@@ -1085,13 +1124,17 @@ try {
   await esperar(segundo, "!!document.querySelector('#arquivo-restauracao')", 'Restauração indisponível');
   await avaliar(segundo, "document.querySelector('.cash-configuracoes-abas a[href$=\"#restaurar-dados\"]').click()");
   await esperar(segundo, `location.pathname === ${JSON.stringify(base + 'configuracoes')} && location.hash === '#restaurar-dados' && !!document.querySelector('#arquivo-restauracao')`, 'Atalho de restauração saiu de Configurações');
-  const selecionarArquivo = async (caminho) => {
+  const selecionarArquivo = async (caminho, senha = senhaTeste) => {
     const documento = await segundo('DOM.getDocument', { depth: 0 });
     const campo = await segundo('DOM.querySelector', { nodeId: documento.root.nodeId, selector: '#arquivo-restauracao' });
     assert.ok(campo.nodeId, 'Campo de restauração ausente');
     await segundo('DOM.setFileInputFiles', { nodeId: campo.nodeId, files: [caminho] });
-    await esperar(segundo, "!!document.querySelector('app-configuracoes-page input[type=checkbox]')", 'Confirmação ausente');
-    await avaliar(segundo, "document.querySelector('app-configuracoes-page input[type=checkbox]').click()");
+    if (caminho.endsWith('.cashbackup')) {
+      await esperar(segundo, "!!document.querySelector('#senha-restauracao')", 'Senha de restauração indisponível');
+      await preencherSenha('senha-restauracao', senha);
+    }
+    await esperar(segundo, "!!document.querySelector('#restaurar-dados input[type=checkbox]')", 'Confirmação ausente');
+    await avaliar(segundo, "(() => { const campo = document.querySelector('#restaurar-dados input[type=checkbox]'); if (!campo.checked) campo.click(); })()");
     await esperar(segundo, "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)", 'Botão restaurar indisponível');
     await avaliar(segundo, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()");
   };
@@ -1108,7 +1151,10 @@ try {
   await esperar(segundo, "!!document.querySelector('.cash-configuracoes-abas')", 'Ajustes indisponível');
   await avaliar(segundo, "document.querySelector('.cash-configuracoes-abas a[href$=restaurar-dados]').click()");
   await esperar(segundo, "document.querySelector('#arquivo-restauracao')?.checkVisibility()", 'Restauração indisponível');
-  await selecionarArquivo(resolve(downloads, nomeEsperado));
+  await selecionarArquivo(resolve(downloads, nomeEsperado), 'senha ficticia errada');
+  await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Senha incorreta ou backup danificado')", 'Senha incorreta não rejeitada');
+  await preencherSenha('senha-restauracao');
+  await avaliar(segundo, "Array.from(document.querySelectorAll('#restaurar-dados button')).find(b => b.textContent.trim() === 'Restaurar backup').click()");
   await esperar(segundo, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Restauração não confirmada');
   await esperar(segundo, "!JSON.parse(localStorage.getItem('csharp-cash-notificacoes-v2') || '[]').some(r => r.categoria === 'planejamento')", 'Metadados da base anterior sobreviveram à restauração');
   await abrirCentral();
@@ -1116,8 +1162,14 @@ try {
   await fecharCentral();
   await avaliar(segundo, "Array.from(document.querySelectorAll('app-copias-seguranca button')).find(b => b.textContent.trim() === 'Consultar cópias').click()");
   await esperar(segundo, "document.querySelector('app-copias-seguranca')?.innerText.includes('seguranca-')", 'Cópia anterior indisponível');
+  await avaliar(segundo, `(() => {
+    for (const campo of document.querySelectorAll('app-copias-seguranca input[type=password]')) {
+      campo.value = ${JSON.stringify(senhaTeste)};
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  })()`);
   await avaliar(segundo, "Array.from(document.querySelectorAll('app-copias-seguranca button')).find(b => b.textContent.trim() === 'Preparar download').click()");
-  await esperar(segundo, "!!document.querySelector('app-copias-seguranca a[download]')", 'Download da cópia indisponível');
+  await esperar(segundo, "document.querySelector('app-copias-seguranca a[download]')?.download.endsWith('.cashbackup')", 'Download da cópia criptografada indisponível');
   await navegar('Planejamento');
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Signals não reidratados');
   await recarregar(segundo);
@@ -1385,7 +1437,58 @@ try {
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Atualização perdeu configuração persistida');
   console.log('PWA_ATUALIZACAO_OK: versão anunciada sem reload, rascunho intacto, recarga voluntária e dados preservados offline.');
 
-
+  // Encerra o Worker da página antes de danificar o SQLite do perfil descartável.
+  offline = false;
+  const urlManifesto = await avaliar(segundo, "document.querySelector('link[rel=manifest]').href");
+  await segundo('Page.navigate', { url: urlManifesto });
+  await esperar(segundo, `location.href === ${JSON.stringify(urlManifesto)} && document.readyState === 'complete'`, 'Documento de apoio não abriu');
+  await avaliar(segundo, `navigator.locks.request('csharp-cash-sqlite', async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const vfs = await raiz.getDirectoryHandle('.cash-sqlite');
+    const opacos = await vfs.getDirectoryHandle('.opaque');
+    for await (const entrada of opacos.values()) {
+      if (entrada.kind !== 'file') continue;
+      const arquivo = await entrada.getFile();
+      const cabecalho = await arquivo.slice(0, 32).arrayBuffer();
+      if (!new TextDecoder().decode(cabecalho).startsWith('/csharp-cash.db' + String.fromCharCode(0))) continue;
+      const escritor = await entrada.createWritable({ keepExistingData: true });
+      await escritor.write({ type: 'write', position: 4096, data: new Uint8Array(16) });
+      await escritor.close();
+      return true;
+    }
+    throw new Error('Banco ativo não encontrado no perfil de teste.');
+  })`);
+  await segundo('Page.navigate', { url });
+  const formularioRecuperacao = "Array.from(document.querySelectorAll('app-root main form')).find(form => form.textContent.includes('Recuperar backup'))";
+  await esperar(segundo, `!!(${formularioRecuperacao})`, 'Banco corrompido não ofereceu recuperação');
+  for (const largura of [320, 1440, 3440]) {
+    await segundo('Emulation.setDeviceMetricsOverride', {
+      width: largura, height: 900, deviceScaleFactor: 1, mobile: false,
+    });
+    assert.ok(
+      await avaliar(segundo, 'document.documentElement.scrollWidth <= innerWidth + 1'),
+      'Formulário de recuperação excedeu a largura em ' + largura,
+    );
+  }
+  const { root: raizRecuperacao } = await segundo('DOM.getDocument');
+  const { nodeId: arquivoRecuperacao } = await segundo('DOM.querySelector', {
+    nodeId: raizRecuperacao.nodeId,
+    selector: 'app-root main form input[type=file]',
+  });
+  await segundo('DOM.setFileInputFiles', {
+    nodeId: arquivoRecuperacao,
+    files: [resolve(downloads, nomeEsperado)],
+  });
+  await avaliar(segundo, `(() => {
+    const form = ${formularioRecuperacao};
+    form.querySelector('input[type=password]').value = ${JSON.stringify(senhaTeste)};
+    form.querySelector('input[type=checkbox]').click();
+    form.querySelector('button[type=submit]').click();
+  })()`);
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Recuperação pelo formulário não restaurou os dados');
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Banco recuperado não persistiu após recarga');
+  console.log('RECUPERACAO_OK: restauração cifrada na tela de falha e reabertura confirmadas.');
 
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
   }

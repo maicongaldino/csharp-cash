@@ -1,14 +1,10 @@
-import type { DestinoAutorizado } from './destino-de-backup';
-import {
-  eventoValido,
-  validarAgendamento,
-  type AgendamentoBackup,
-  type EventoBackup,
-} from './agendamento-backup';
+import { pastaAutorizada, type PastaAutorizada } from './destino-de-backup';
+import { copiaAutomaticaValida, type CopiaAutomatica } from './rotacao-backup';
+import { eventoValido, type EventoBackup } from './agendamento-backup';
 
 const NOME_BANCO = 'csharp-cash-preferencias-backup';
 const COLECAO = 'preferencias';
-const CHAVE_DESTINO = 'destino';
+const CHAVE_PROTECAO = 'protecao-v1';
 
 function abrirBanco(): Promise<IDBDatabase> {
   return new Promise((resolver, rejeitar) => {
@@ -17,7 +13,15 @@ function abrirBanco(): Promise<IDBDatabase> {
       pedido.result.createObjectStore(COLECAO);
     };
     pedido.onerror = () => rejeitar(pedido.error);
-    pedido.onsuccess = () => resolver(pedido.result);
+    let bloqueado = false;
+    pedido.onblocked = () => {
+      bloqueado = true;
+      rejeitar(new Error('Preferências de backup bloqueadas por outra aba.'));
+    };
+    pedido.onsuccess = () => {
+      if (bloqueado) pedido.result.close();
+      else resolver(pedido.result);
+    };
   });
 }
 
@@ -40,41 +44,38 @@ async function executar<T>(
   }
 }
 
-/** Persiste somente a referência ao destino, nunca dados financeiros. */
-export async function salvarDestino(destino: DestinoAutorizado): Promise<void> {
-  await executar('readwrite', (colecao) => colecao.put(destino, CHAVE_DESTINO));
+export interface PreferenciasBackup {
+  destino: PastaAutorizada | null;
+  automatico: boolean;
+  lembretes: boolean;
+  verificador: ArrayBuffer | null;
+  copias: CopiaAutomatica[];
 }
 
-export async function obterDestino(): Promise<DestinoAutorizado | null> {
-  const destino: unknown = await executar('readonly', (colecao) => colecao.get(CHAVE_DESTINO));
-  if (destino === undefined) return null;
-
-  if (
-    typeof FileSystemFileHandle === 'undefined' ||
-    !(destino instanceof FileSystemFileHandle) ||
-    !('queryPermission' in destino) ||
-    typeof destino.queryPermission !== 'function' ||
-    !('requestPermission' in destino) ||
-    typeof destino.requestPermission !== 'function'
-  ) {
-    throw new Error('O destino salvo não é compatível com este navegador.');
-  }
-  return destino as DestinoAutorizado;
+export function preferenciasIniciais(): PreferenciasBackup {
+  return { destino: null, automatico: false, lembretes: true, verificador: null, copias: [] };
 }
 
-/** Desvincula a referência sem excluir ou alterar o arquivo externo. */
-export async function removerDestino(): Promise<void> {
-  await executar('readwrite', (colecao) => colecao.delete(CHAVE_DESTINO));
+/** A configuração antiga de arquivo único nunca é reutilizada ou sobrescrita. */
+export async function obterPreferenciasBackup(): Promise<PreferenciasBackup> {
+  const valor: unknown = await executar('readonly', (colecao) => colecao.get(CHAVE_PROTECAO));
+  if (typeof valor !== 'object' || valor === null) return preferenciasIniciais();
+  const dados = valor as Partial<PreferenciasBackup>;
+  const destino = pastaAutorizada(dados.destino) ? dados.destino : null;
+  const verificador = dados.verificador instanceof ArrayBuffer ? dados.verificador : null;
+  return {
+    destino,
+    automatico: !!destino && dados.automatico === true,
+    lembretes: dados.lembretes !== false,
+    verificador,
+    copias:
+      destino && Array.isArray(dados.copias) ? dados.copias.filter(copiaAutomaticaValida) : [],
+  };
 }
 
-/** Preferências operacionais, sem registros financeiros ou snapshots. */
-export async function obterAgendamento(): Promise<AgendamentoBackup> {
-  const valor: unknown = await executar('readonly', (colecao) => colecao.get('agendamento'));
-  return validarAgendamento(valor);
-}
-
-export async function salvarAgendamento(agendamento: AgendamentoBackup): Promise<void> {
-  await executar('readwrite', (colecao) => colecao.put(agendamento, 'agendamento'));
+/** Guarda apenas referência, verificador cifrado e metadados de cópias confirmadas. */
+export async function salvarPreferenciasBackup(dados: PreferenciasBackup): Promise<void> {
+  await executar('readwrite', (colecao) => colecao.put(dados, CHAVE_PROTECAO));
 }
 
 export async function obterHistorico(): Promise<EventoBackup[]> {

@@ -13,7 +13,7 @@
   @if (cadastroAberto()) {
     <app-dialogo-adaptativo [titulo]="editandoId() ? 'Editar gasto fixo' : 'Novo gasto fixo'" [ocupado]="salvando()" (fechar)="fecharCadastro()">
       <div id="formulario-fixo">
-      <p class="cash-formulario-intro">Cadastre despesas que se repetem. O pagamento só entra no histórico quando você o registra.</p>
+      <p class="cash-formulario-intro">{{ editandoId() ? 'Atualize as condições a partir do mês escolhido. Os meses anteriores e os pagamentos já registrados permanecem intactos.' : 'Cadastre despesas que se repetem. O pagamento só entra no histórico quando você o registra.' }}</p>
       <form (ngSubmit)="adicionarGastoFixo($event)" [formGroup]="fixoForm" class="cash-formulario-grade">
         <h3 class="cash-formulario-grupo">Informações do gasto</h3>
 <app-campo-formulario class="cash-campo-largo"
@@ -70,6 +70,15 @@
           />
         </app-campo-formulario>
 <app-campo-formulario
+          [rotulo]="editandoId() ? 'Aplicar alterações a partir de' : 'Primeira competência'"
+          [dica]="editandoId() ? 'A partir de ' + competenciaMinimaEdicao() + '. As condições anteriores serão preservadas.' : 'Primeiro mês em que a despesa estará prevista.'"
+          [nomeControle]="'vigenteDesde'"
+          [idInput]="'inicio-fixo-campo'"
+          [obrigatorio]="true"
+        >
+          <app-input-data id="inicio-fixo" [modo]="'mes'" placeholder="Selecione o mês" formControlName="vigenteDesde"></app-input-data>
+        </app-campo-formulario>
+<app-campo-formulario
           rotulo="Última competência (opcional)"
           dica="Sem término ou até o mês escolhido, inclusive. Depois do último vencimento a recorrência é encerrada."
           [nomeControle]="'vigenteAte'"
@@ -110,6 +119,30 @@
       </div>
     </app-dialogo-adaptativo>
   }
+  @if (pagamentoSelecionado(); as pagamento) {
+    <app-dialogo-adaptativo titulo="Registrar pagamento" [ocupado]="lancando()" (fechar)="fecharPagamento()">
+      <form class="cash-formulario-grade" (submit)="confirmarPagamento($event)">
+        <p class="cash-formulario-intro cash-campo-largo">
+          {{ pagamento.fixo.descricao }} · {{ pagamento.fixo.valor | currency: 'BRL' }}
+          · Competência {{ pagamento.competencia }}
+        </p>
+        <div class="cash-campo-largo">
+          <label for="data-pagamento-fixo-campo">Data efetiva do pagamento</label>
+          <app-input-data [id]="'data-pagamento-fixo'" [formControl]="dataPagamento" />
+          <p class="text-xs text-[var(--texto-secundario)]">Informe o dia em que pagou, mesmo que seja de outro mês.</p>
+        </div>
+        <div class="cash-campo-largo">
+          <p class="text-sm">Forma de pagamento utilizada</p>
+          <app-pagamento-select [cartoes]="cartoes()" [formControl]="metodoPagamento" [obrigatorio]="true" />
+          <p class="text-xs text-[var(--texto-secundario)]">Se a forma prevista não estiver disponível, escolha outra apenas para este pagamento.</p>
+        </div>
+        <div class="cash-formulario-acoes cash-dialogo-acoes">
+          <app-botao [tipo]="TipoBotaoEnum.Primario" [cheio]="true" tipoHtml="submit" [carregando]="lancando()">Confirmar pagamento</app-botao>
+          <app-botao [tipo]="TipoBotaoEnum.Texto" [desabilitado]="lancando()" (aoClicar)="fecharPagamento()">Cancelar</app-botao>
+        </div>
+      </form>
+    </app-dialogo-adaptativo>
+  }
   <div class="cash-listagem-fixos">
     <div class="min-w-0 space-y-4">
       <div class="cash-cabecalho-listagem">
@@ -146,8 +179,12 @@
               <p class="text-xs text-slate-400">
                 Vence dia {{ fixo.diaVencimento }} · {{ fixo.categoria }} · {{ getNomeMetodo(fixo.metodoPagamento) }}
               </p>
+              @if (fixo.versaoAnterior) { <span class="cash-fixo-estado">Condições anteriores</span> }
+              @if (fixo.vigenteDesde) {
+                <p class="text-xs text-[var(--texto-secundario)]">Condições desde: {{ fixo.vigenteDesde }}</p>
+              }
               @if (fixo.vigenteAte) {
-                <p class="text-xs text-[var(--texto-secundario)]">Última competência: {{ fixo.vigenteAte }}</p>
+                <p class="text-xs text-[var(--texto-secundario)]">{{ fixo.versaoAnterior ? 'Condições até:' : 'Última competência:' }} {{ fixo.vigenteAte }}</p>
               }
               @if (fixo.encerrado) { <span class="cash-fixo-estado">Encerrado</span> }
               @if (fixo.vigenteNoMes && !fixo.pagoEsteMes && fixo.vencimento < hoje()) { <span class="cash-fixo-vencido">Pagamento pendente após vencimento</span> }
@@ -160,7 +197,7 @@
                 <app-botao
                   [tipo]="TipoBotaoEnum.Secundario"
                   [desabilitado]="salvando() || removendo() || lancando()"
-                  (aoClicar)="lancarGastoFixoNoHistorico(fixo)"
+                  (aoClicar)="abrirPagamento(fixo)"
                   title="Lançar no histórico deste mês"
                 >
                   <span>Registrar pagamento</span>
@@ -178,19 +215,19 @@
               }
               <details class="cash-opcoes-fixo">
                 <summary class="cash-acao-secundaria" [attr.aria-label]="'Opções de ' + fixo.descricao">Opções</summary>
-              <app-botao
-                [tipo]="TipoBotaoEnum.Texto"
-                [desabilitado]="salvando() || removendo() || lancando()"
-                (aoClicar)="removerGastoFixo(fixo.id)"
-              >
-                Excluir
-              </app-botao>
+              @if (!fixo.possuiHistorico) {
+                <app-botao
+                  [tipo]="TipoBotaoEnum.Texto"
+                  [desabilitado]="salvando() || removendo() || lancando()"
+                  (aoClicar)="removerGastoFixo(fixo.id)"
+                >Excluir</app-botao>
+              }
               <app-botao
                 [tipo]="TipoBotaoEnum.Texto"
                 [desabilitado]="salvando() || removendo() || lancando()"
                 (aoClicar)="iniciarEdicaoFixo(fixo)"
               >
-                Editar
+                {{ fixo.versaoAnterior ? 'Editar condições atuais' : 'Editar' }}
               </app-botao>
               </details>
             </div>

@@ -2,6 +2,7 @@ import { Component, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@
 import { DatePipe } from '@angular/common';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
+import { criptografarBackup, importarSenhaBackup } from '../../../core/backup/criptografia-backup';
 import {
   listarCopiasSeguranca,
   obterCopiaSeguranca,
@@ -22,6 +23,8 @@ export class CopiasSegurancaComponent implements OnDestroy {
   readonly consultado = signal(false);
   readonly ocupado = signal(false);
   readonly erro = signal('');
+  readonly senha = signal('');
+  readonly confirmacao = signal('');
   readonly download = signal<{ nome: string; url: SafeUrl } | null>(null);
 
   async consultar(): Promise<void> {
@@ -34,13 +37,23 @@ export class CopiasSegurancaComponent implements OnDestroy {
   async preparar(nome: string): Promise<void> {
     await this.executar(async () => {
       this.liberarUrl();
+      if (this.senha() !== this.confirmacao()) throw new Error('As senhas não coincidem.');
+      const chave = await importarSenhaBackup(this.senha());
       const arquivo = await obterCopiaSeguranca(nome);
-      if (this.destruido) return;
-      this.url = URL.createObjectURL(arquivo);
-      this.download.set({
-        nome,
-        url: this.sanitizer.bypassSecurityTrustUrl(this.url),
-      });
+      const snapshot = await arquivo.arrayBuffer();
+      try {
+        const cifrado = await criptografarBackup(snapshot, chave);
+        if (this.destruido) return;
+        this.url = URL.createObjectURL(new Blob([cifrado]));
+        this.download.set({
+          nome: nome.replace(/\.db$/, '.cashbackup'),
+          url: this.sanitizer.bypassSecurityTrustUrl(this.url),
+        });
+      } finally {
+        new Uint8Array(snapshot).fill(0);
+        this.senha.set('');
+        this.confirmacao.set('');
+      }
     });
   }
 
@@ -61,8 +74,10 @@ export class CopiasSegurancaComponent implements OnDestroy {
     this.erro.set('');
     try {
       await operacao();
-    } catch {
-      this.erro.set('Não foi possível acessar as cópias de segurança.');
+    } catch (erro) {
+      this.erro.set(
+        erro instanceof Error ? erro.message : 'Não foi possível acessar as cópias de segurança.',
+      );
     } finally {
       this.ocupado.set(false);
     }

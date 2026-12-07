@@ -1,7 +1,12 @@
 import { DIRETORIO_BACKUPS_SEGURANCA } from '../src/app/core/persistence/sqlite/backup-seguranca';
-import { obterDestino, removerDestino, salvarDestino } from '../src/app/core/backup/armazenamento-destino';
-import { selecionarDestinoBackup, type DestinoAutorizado } from '../src/app/core/backup/destino-de-backup';
+import {
+  obterPreferenciasBackup,
+  preferenciasIniciais,
+  salvarPreferenciasBackup,
+} from '../src/app/core/backup/armazenamento-destino';
+import { pastaAutorizada, selecionarDestinoBackup } from '../src/app/core/backup/destino-de-backup';
 import { ErroSqlite, SqliteClient } from '../src/app/core/persistence/sqlite/sqlite-client';
+import { VERSAO_BANCO } from '../src/app/core/persistence/sqlite/migrations/migrations';
 
 import { DadosFinanceirosRepository } from '../src/app/core/repositories/dados-financeiros.repository';
 import { CartaoRepository } from '../src/app/core/repositories/cartao.repository';
@@ -19,20 +24,53 @@ async function testarRepositories(cliente: SqliteClient): Promise<void> {
   await cartoes.salvar({ id: 'cartao', nome: 'Alterado', cor: '#fff' });
   exigir((await cartoes.listar())[0]?.limite === undefined, 'Limite opcional divergente.');
   await fixos.salvar({
-    id: 'fixo', descricao: 'Conta', valor: 25.19, diaVencimento: 5,
-    categoria: 'Casa', metodoPagamento: 'cartao',
+    id: 'fixo',
+    descricao: 'Conta',
+    valor: 25.19,
+    diaVencimento: 5,
+    categoria: 'Casa',
+    metodoPagamento: 'cartao',
+    vigenteDesde: '2026-01',
   });
   exigir((await fixos.listar())[0]?.valor === 25.19, 'Gasto fixo divergente.');
+  exigir((await fixos.listar())[0]?.vigenteDesde === '2026-01', 'Competência inicial perdida.');
   await transacoes.salvar({
-    id: 'transacao', descricao: "Compra 'teste'", valor: 0.1 + 0.2,
-    data: '2026-01-05', tipo: 'despesa', categoria: 'Casa',
-    metodoPagamento: 'cartao', origemFixoId: 'fixo',
+    id: 'transacao',
+    descricao: "Compra 'teste'",
+    valor: 0.1 + 0.2,
+    data: '2026-01-05',
+    tipo: 'despesa',
+    categoria: 'Casa',
+    metodoPagamento: 'cartao',
+    origemFixoId: 'fixo',
+    competenciaFixo: '2025-12',
   });
   exigir((await transacoes.listar())[0]?.valor === 0.3, 'Centavos divergentes.');
+  exigir((await transacoes.listar())[0]?.competenciaFixo === '2025-12', 'Competência perdida.');
+  exigir((await transacoes.listar())[0]?.data === '2026-01-05', 'Data efetiva perdida.');
+  await cartoes.definirArquivamento('cartao', true);
+  exigir((await cartoes.listar())[0]?.arquivado === true, 'Cartão não arquivado.');
+  exigir((await cartoes.listar())[0]?.nome === 'Alterado', 'Identificação histórica perdida.');
+  exigir((await fixos.listar())[0]?.metodoPagamento === 'cartao', 'Vínculo do fixo perdido.');
+  exigir(
+    (await transacoes.listar())[0]?.metodoPagamento === 'cartao',
+    'Vínculo da transação perdido.',
+  );
+  await cartoes.definirArquivamento('cartao', false);
+  exigir((await cartoes.listar())[0]?.arquivado === false, 'Cartão não reativado.');
+  const original = (await fixos.listar())[0];
+  exigir(!!original, 'Gasto fixo ausente antes do reajuste.');
+  if (!original) throw new Error('Gasto fixo ausente.');
+  await fixos.salvar(
+    { ...original, valor: 35.19, vigenteDesde: '2026-03' },
+    { ...original, vigenteAte: '2026-02' },
+  );
+  const atualizado = (await fixos.listar())[0];
+  exigir(atualizado?.valor === 35.19, 'Reajuste não persistido.');
+  exigir(atualizado?.historico?.[0]?.valor === 25.19, 'Valor histórico perdido.');
+  exigir(atualizado?.historico?.[0]?.vigenteAte === '2026-02', 'Vigência histórica perdida.');
   await fixos.remover('fixo');
-  await cartoes.remover('cartao');
   exigir((await fixos.listar()).length === 0, 'Gasto fixo não removido.');
-  exigir((await cartoes.listar()).length === 0, 'Cartão não removido.');
   exigir((await transacoes.listar())[0]?.origemFixoId === 'fixo', 'Histórico perdido.');
   await transacoes.remover('transacao');
   exigir((await transacoes.listar()).length === 0, 'Transação não removida.');
@@ -45,45 +83,130 @@ function exigir(condicao: boolean, mensagem: string): void {
   if (!condicao) throw new Error(mensagem);
 }
 
-function criarCliente(): SqliteClient {
-  return new SqliteClient(
-    new Worker('/sqlite/worker.js', { type: 'module' }),
-    '/sqlite/vendor/index.mjs',
-  );
+function criarCliente(worker = '/sqlite/worker.js'): SqliteClient {
+  return new SqliteClient(new Worker(worker, { type: 'module' }), '/sqlite/vendor/index.mjs');
 }
 
 async function testarDestino(): Promise<void> {
-  exigir(await obterDestino() === null, 'Destino inicial deveria estar vazio.');
+  const preferencias = await obterPreferenciasBackup();
+  exigir(preferencias.destino === null, 'Destino inicial deveria estar vazio.');
   const cancelado = await selecionarDestinoBackup(async () => {
     throw new DOMException('Cancelado', 'AbortError');
   });
   exigir(cancelado.estado === 'cancelado', 'Cancelamento não reconhecido.');
-  exigir((await selecionarDestinoBackup()).estado === 'indisponivel', 'Compatibilidade divergente.');
+  exigir(
+    (await selecionarDestinoBackup()).estado === 'indisponivel',
+    'Compatibilidade divergente.',
+  );
 
   // Usa handle nativo serializável em perfil descartável; não abre o seletor do sistema.
   const raiz = await navigator.storage.getDirectory();
-  const nome = 'destino-smoke.db';
-  const handle = await raiz.getFileHandle(nome, { create: true });
+  const nome = 'destino-smoke';
+  const handle = await raiz.getDirectoryHandle(nome, { create: true });
   try {
-    const selecionado = await selecionarDestinoBackup(async () => handle as DestinoAutorizado);
+    if (!pastaAutorizada(handle)) throw new Error('Handle de pasta incompatível.');
+    const selecionado = await selecionarDestinoBackup(async () => handle);
     exigir(selecionado.estado === 'selecionado', 'Destino não selecionado.');
     if (selecionado.estado !== 'selecionado') throw new Error('Seleção ausente.');
-    await salvarDestino(selecionado.destino);
-    const recuperado = await obterDestino();
-    exigir(recuperado !== null && await recuperado.isSameEntry(handle), 'Referência não preservada.');
-    await removerDestino();
-    exigir(await obterDestino() === null, 'Destino não desvinculado.');
-    exigir((await handle.getFile()).name === nome, 'Desvinculação alterou o arquivo.');
+    await salvarPreferenciasBackup({ ...preferencias, destino: selecionado.destino });
+    const { destino } = await obterPreferenciasBackup();
+    exigir(destino !== null && (await destino.isSameEntry(handle)), 'Referência não preservada.');
+    await salvarPreferenciasBackup(preferenciasIniciais());
+    exigir((await obterPreferenciasBackup()).destino === null, 'Destino não desvinculado.');
+    const pastaPreservada = await raiz.getDirectoryHandle(nome);
+    exigir(await pastaPreservada.isSameEntry(handle), 'Desvinculação alterou a pasta.');
   } finally {
-    await removerDestino();
+    await salvarPreferenciasBackup(preferenciasIniciais());
     await raiz.removeEntry(nome);
   }
+}
+
+async function testarRecuperacao(arquivo: ArrayBuffer): Promise<void> {
+  // Corrompe apenas o SQLite do perfil descartável, preservando os metadados do VFS.
+  const raiz = await navigator.storage.getDirectory();
+  const vfs = await raiz.getDirectoryHandle('.cash-sqlite');
+  const opacos = await vfs.getDirectoryHandle('.opaque');
+  const decodificador = new TextDecoder();
+  let original: FileSystemFileHandle | undefined;
+  for await (const entrada of opacos.values()) {
+    if (entrada.kind !== 'file') continue;
+    const handle = await opacos.getFileHandle(entrada.name);
+    const cabecalho = await (await handle.getFile()).slice(0, 32).arrayBuffer();
+    if (decodificador.decode(cabecalho).startsWith('/csharp-cash.db\0')) original = handle;
+  }
+  if (!original) throw new Error('Banco ativo ausente no perfil descartável.');
+  const escritor = await original.createWritable({ keepExistingData: true });
+  await escritor.write({ type: 'write', position: 4096, data: new Uint8Array(16) });
+  await escritor.close();
+  const corrompido = new Uint8Array(await (await original.getFile()).arrayBuffer());
+
+  const clienteComFalha = criarCliente('/sqlite/worker-falha-na-recuperacao.js');
+  try {
+    await clienteComFalha.recuperar(arquivo.slice(0)).then(
+      () => {
+        throw new Error('Recuperação confirmou após falha de gravação.');
+      },
+      (erro: unknown) =>
+        exigir(
+          erro instanceof Error && erro.message.includes('Falha simulada ao confirmar'),
+          'Falha de gravação não reconhecida.',
+        ),
+    );
+  } finally {
+    await clienteComFalha.encerrar();
+  }
+
+  const cliente = criarCliente();
+  try {
+    await cliente.inicializar().then(
+      () => {
+        throw new Error('O banco corrompido abriu normalmente.');
+      },
+      (erro: unknown) =>
+        exigir(
+          erro instanceof ErroSqlite && erro.codigo === 'corrompido',
+          'Corrupção não reconhecida.',
+        ),
+    );
+    await cliente.recuperar(new ArrayBuffer(128)).then(
+      () => {
+        throw new Error('Recuperação aceitou arquivo inválido.');
+      },
+      (erro: unknown) =>
+        exigir(
+          erro instanceof Error && erro.message.includes('não é um banco SQLite'),
+          'Validação ausente.',
+        ),
+    );
+    await cliente.recuperar(arquivo);
+    const dados = await new DadosFinanceirosRepository(cliente).obter();
+    exigir(dados.config.rendaMensal === 123.45, 'Banco recuperado não carregou valores.');
+  } finally {
+    await cliente.encerrar();
+  }
+  const reaberto = criarCliente();
+  try {
+    await reaberto.inicializar();
+    exigir(
+      (await new DadosFinanceirosRepository(reaberto).obter()).config.rendaMensal === 123.45,
+      'Reabertura não usou o banco recuperado.',
+    );
+  } finally {
+    await reaberto.encerrar();
+  }
+  const preservado = new Uint8Array(await (await original.getFile()).arrayBuffer());
+  exigir(
+    preservado.length === corrompido.length &&
+      corrompido.every((byte, i) => byte === preservado[i]),
+    'Recuperação alterou o arquivo corrompido.',
+  );
 }
 
 async function executar(): Promise<void> {
   await testarDestino();
   const cliente = criarCliente();
   const concorrente = criarCliente();
+  let copiaParaRecuperar: ArrayBuffer | undefined;
   try {
     await cliente.inicializar();
     const inicial = await new DadosFinanceirosRepository(cliente).obter();
@@ -134,14 +257,23 @@ async function executar(): Promise<void> {
     // O arquivo deve representar o estado confirmado, mesmo após novas escritas.
     const arquivo = await cliente.exportarBackup();
     const bytes = new Uint8Array(arquivo);
-    exigir(new TextDecoder().decode(bytes.subarray(0, 15)) === 'SQLite format 3', 'Formato inválido.');
-    document.body.dataset['backup'] = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+    exigir(
+      new TextDecoder().decode(bytes.subarray(0, 15)) === 'SQLite format 3',
+      'Formato inválido.',
+    );
+    document.body.dataset['backup'] = btoa(
+      Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''),
+    );
     const nomeSeguranca = await cliente.criarBackupSeguranca();
     const raiz = await navigator.storage.getDirectory();
     const diretorio = await raiz.getDirectoryHandle(DIRETORIO_BACKUPS_SEGURANCA);
     const handleSeguranca = await diretorio.getFileHandle(nomeSeguranca);
     const copiaSeguranca = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());
-    exigir(copiaSeguranca.length === bytes.length && bytes.every((byte, i) => byte === copiaSeguranca[i]), 'Cópia de segurança divergente.');
+    exigir(
+      copiaSeguranca.length === bytes.length &&
+        bytes.every((byte, i) => byte === copiaSeguranca[i]),
+      'Cópia de segurança divergente.',
+    );
     await cliente.executar([
       { sql: 'UPDATE configuracoes SET renda_mensal_centavos = ?', parametros: [23456] },
     ]);
@@ -166,6 +298,7 @@ async function executar(): Promise<void> {
       'Restauração inválida alterou o ativo.',
     );
     const copiaAnterior = await concorrente.restaurar(arquivo.slice(0));
+    copiaParaRecuperar = arquivo.slice(0);
     const anterior = await diretorio.getFileHandle(copiaAnterior);
     exigir((await anterior.getFile()).size > 100, 'Restauração sem cópia anterior.');
     exigir(
@@ -176,25 +309,61 @@ async function executar(): Promise<void> {
     const legado = await fetch('/sqlite/backup-v1.db');
     exigir(legado.ok, 'Fixture de backup v1 indisponível.');
     const reciboLegado = await concorrente.restaurar(await legado.arrayBuffer());
-    exigir((await (await diretorio.getFileHandle(reciboLegado)).getFile()).size > 100,
-      'Restauração v1 sem cópia do banco anterior.');
-    exigir((await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 34567,
-      'Restauração v1 não recuperou configuração.');
+    exigir(
+      (await (await diretorio.getFileHandle(reciboLegado)).getFile()).size > 100,
+      'Restauração v1 sem cópia do banco anterior.',
+    );
+    exigir(
+      (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 34567,
+      'Restauração v1 não recuperou configuração.',
+    );
     const transacoesLegadas = await new TransacaoRepository(concorrente).listar();
-    exigir(transacoesLegadas.length === 1 && transacoesLegadas[0]?.id === 'legado' &&
-      transacoesLegadas[0].data === '2024-02-29' && transacoesLegadas[0].valor === 3.21,
-      'Restauração v1 não preservou o histórico.');
-    exigir((await concorrente.consultar({ sql: 'PRAGMA user_version', parametros: [] }))[0]?.['user_version'] === 2,
-      'Restauração antiga não preservou o schema atual.');
+    exigir(
+      transacoesLegadas.length === 1 &&
+        transacoesLegadas[0]?.id === 'legado' &&
+        transacoesLegadas[0].data === '2024-02-29' &&
+        transacoesLegadas[0].valor === 3.21,
+      'Restauração v1 não preservou o histórico.',
+    );
+    exigir(
+      (await concorrente.consultar({ sql: 'PRAGMA user_version', parametros: [] }))[0]?.[
+        'user_version'
+      ] === VERSAO_BANCO,
+      'Restauração antiga não preservou o schema atual.',
+    );
 
     const copiaReaberta = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());
-    exigir(bytes.every((byte, i) => byte === copiaReaberta[i]) && bytes.length === copiaReaberta.length, 'Cópia de segurança alterada após nova escrita e reabertura.');
+    exigir(
+      bytes.every((byte, i) => byte === copiaReaberta[i]) && bytes.length === copiaReaberta.length,
+      'Cópia de segurança alterada após nova escrita e reabertura.',
+    );
+    const recuperacao = criarCliente();
+    try {
+      await recuperacao.recuperar(arquivo.slice(0)).then(
+        () => {
+          throw new Error('Recuperação substituiu o banco de outra aba.');
+        },
+        (erro: unknown) =>
+          exigir(
+            erro instanceof ErroSqlite && erro.codigo === 'ocupado',
+            'Concorrência não reconhecida.',
+          ),
+      );
+    } finally {
+      await recuperacao.encerrar();
+    }
   } finally {
     await cliente.encerrar();
     await concorrente.encerrar();
   }
+  if (!copiaParaRecuperar) throw new Error('Backup para testar recuperação ausente.');
+  await testarRecuperacao(copiaParaRecuperar);
 }
 
 executar()
-  .then(() => { document.body.textContent = 'SMOKE_OK'; })
-  .catch((erro: unknown) => { document.body.textContent = 'SMOKE_ERRO: ' + String(erro); });
+  .then(() => {
+    document.body.textContent = 'SMOKE_OK';
+  })
+  .catch((erro: unknown) => {
+    document.body.textContent = 'SMOKE_ERRO: ' + String(erro);
+  });

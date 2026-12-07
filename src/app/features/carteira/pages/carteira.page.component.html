@@ -53,6 +53,7 @@
                 <svg width="35" height="25" viewBox="0 0 35 25" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="1" y="1" width="33" height="23" rx="5"/><path d="M1 8h10l5 5-5 5H1m33-10H24l-5 5 5 5h10M16 1v5m3 13v5"/></svg>
               </div>
               <h3 class="break-words text-xl font-semibold">{{ item.nome }}</h3>
+              @if (item.arquivado) { <p class="text-sm font-semibold">Arquivado · somente histórico</p> }
               <div>
                 <p class="text-xs text-white/90">Limite cadastrado</p>
                 <p class="mt-1 break-words text-2xl font-semibold tabular-nums">
@@ -77,7 +78,7 @@
               <button type="button" class="min-h-11 min-w-0 rounded-lg border px-3 text-left text-sm" [attr.aria-pressed]="item.id === cartao.id" (click)="selecionarCartao(item.id)">
                 <span class="flex items-center gap-2">
                   <span class="h-3 w-3 shrink-0 rounded-full" [style.backgroundColor]="corVisual(item.cor)" aria-hidden="true"></span>
-                  <span class="break-words">{{ item.nome }}</span>
+                  <span class="break-words">{{ item.nome }}{{ item.arquivado ? ' (arquivado)' : '' }}</span>
                 </span>
               </button>
             }
@@ -85,7 +86,7 @@
         }
         <div class="cash-carteira-acoes flex flex-wrap justify-center gap-2">
           <app-botao [tipo]="TipoBotaoEnum.Secundario" [desabilitado]="salvando() || removendo()" (aoClicar)="iniciarEdicaoCartao(cartao)">Editar</app-botao>
-          <app-botao [tipo]="TipoBotaoEnum.Perigo" [desabilitado]="salvando() || removendo()" (aoClicar)="removerCartao(cartao.id)">Excluir</app-botao>
+          <app-botao [tipo]="TipoBotaoEnum.Secundario" [desabilitado]="salvando() || removendo()" (aoClicar)="alterarArquivamento(cartao)">{{ cartao.arquivado ? 'Reativar' : 'Arquivar' }}</app-botao>
         </div>
       </section>
       <section class="cash-panel cash-carteira-atividade min-w-0 space-y-4" aria-labelledby="cartao-atividade">
@@ -122,7 +123,7 @@
           </ul>
           <a routerLink="/transacoes" [queryParams]="parametrosHistorico()" class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foco)]">Ver todas as transações</a>
         } @else {
-          <app-estado-vazio titulo="Nenhuma movimentação vinculada" [descricao]="quantidadeFiltros() ? 'Nenhum registro corresponde aos filtros selecionados.' : 'Selecione este cartão como pagamento ao registrar um gasto.'">
+          <app-estado-vazio titulo="Nenhuma movimentação vinculada" [descricao]="quantidadeFiltros() ? 'Nenhum registro corresponde aos filtros selecionados.' : (cartao.arquivado ? 'Este cartão está arquivado. Reative-o para novos pagamentos.' : 'Selecione este cartão como pagamento ao registrar um gasto.')">
             <a routerLink="/transacoes" class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foco)]">Ir para transações</a>
           
           </app-estado-vazio>
@@ -133,8 +134,8 @@
       <summary>Limites da carteira</summary>
       <div class="cash-detalhes-corpo">
   <div class="cash-carteira-resumo grid grid-cols-1 gap-3 sm:grid-cols-2">
-    <app-indicador-resumo rotulo="Cartões cadastrados" [valor]="cartoes().length" />
-    <app-indicador-resumo rotulo="Soma dos limites cadastrados" [valor]="limiteTotal() | currency: 'BRL'" dica="Não representa crédito disponível ou saldo da fatura." />
+    <app-indicador-resumo rotulo="Cartões ativos" [valor]="quantidadeAtivos()" />
+    <app-indicador-resumo rotulo="Limites dos cartões ativos" [valor]="limiteTotal() | currency: 'BRL'" dica="Não representa crédito disponível ou saldo da fatura." />
   </div>
       </div>
     </details>

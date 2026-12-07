@@ -3,6 +3,7 @@ import { get } from 'node:https';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as aguardar } from 'node:timers/promises';
+import { validarHeadersSeguranca } from './headers-seguranca.mjs';
 
 export function validarCache(valor, imutavel) {
   const diretivas = (valor ?? '').toLowerCase().split(',').map((item) => item.trim()).filter(Boolean);
@@ -79,6 +80,7 @@ export async function verificarCachePublicado(endereco, pasta, {
         const resposta = await (imutavel === null ? navegar : obter)(new URL(rota, origem));
         if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
         if (!resposta.bytes.equals(esperado)) throw new Error('Conteúdo diferente do candidato.');
+        validarHeadersSeguranca(resposta.headers);
         // A rota SPA verifica navegação e bytes; o cache do HTML é conferido na raiz.
         if (imutavel !== null) validarCache(resposta.headers.get('cache-control'), imutavel);
         if (nome.endsWith('.wasm') && !/^application\/wasm(?:;|$)/i.test(resposta.headers.get('content-type') ?? '')) {

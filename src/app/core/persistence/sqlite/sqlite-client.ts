@@ -21,7 +21,7 @@ interface RequisicaoPendente {
 
 export class ErroSqlite extends Error {
   constructor(
-    readonly codigo: 'ocupado' | 'falha',
+    readonly codigo: 'ocupado' | 'falha' | 'corrompido',
     mensagem: string,
   ) {
     super(mensagem);
@@ -39,6 +39,7 @@ export class SqliteClient {
     private readonly worker: Worker,
     private readonly urlModulo: string,
     private readonly aoInterromper?: (mensagem: string) => void,
+    private readonly aoAlterarDados?: () => void,
   ) {
     worker.onmessage = (evento: MessageEvent<RespostaSqlite>) => {
       const resposta = evento.data;
@@ -86,11 +87,18 @@ export class SqliteClient {
     if (!resposta.copiaSeguranca) {
       throw new Error('A restauração não retornou a confirmação esperada.');
     }
+    this.aoAlterarDados?.();
     return resposta.copiaSeguranca;
+  }
+
+  async recuperar(arquivo: ArrayBuffer): Promise<void> {
+    await this.enviar({ tipo: 'recuperar', urlModulo: this.urlModulo, arquivo });
+    this.aoAlterarDados?.();
   }
 
   async executar(comandos: ComandoSql[]): Promise<void> {
     await this.enviar({ tipo: 'executar', comandos });
+    this.aoAlterarDados?.();
   }
 
   async encerrar(): Promise<void> {
@@ -113,13 +121,14 @@ export class SqliteClient {
         () => {
           this.interromper('O banco não respondeu. Reabra a aplicação antes de tentar novamente.');
         },
-        operacao.tipo === 'restaurar' ? 120_000 : 30_000,
+        operacao.tipo === 'restaurar' || operacao.tipo === 'recuperar' ? 120_000 : 30_000,
       );
 
       this.pendentes.set(id, { resolver, rejeitar, timeout });
 
       try {
-        const transferiveis = operacao.tipo === 'restaurar' ? [operacao.arquivo] : [];
+        const transferiveis =
+          operacao.tipo === 'restaurar' || operacao.tipo === 'recuperar' ? [operacao.arquivo] : [];
         this.worker.postMessage({ ...operacao, id }, transferiveis);
       } catch {
         this.interromper('Não foi possível enviar a operação ao banco.');

@@ -1,88 +1,103 @@
 <section class="cash-panel space-y-4">
   <div class="space-y-2">
-    <h2 class="text-lg font-semibold text-white">Arquivo de backup vinculado</h2>
-    <p class="text-sm leading-relaxed text-slate-300">
-      Use um arquivo exclusivo. Cada gravação substitui o conteúdo do arquivo vinculado.
+    <h2 class="text-lg font-semibold">Backup a cada acesso</h2>
+    <p class="text-sm text-[var(--texto-secundario)]">
+      Opcional: proteja alterações automaticamente enquanto a aplicação estiver aberta.
+      As últimas cinco cópias automáticas verificadas são mantidas. O uso nunca é bloqueado.
     </p>
   </div>
+  @if (ultimoConfirmado(); as data) {
+    <p class="text-sm">Última cópia confirmada: {{ data | date: 'dd/MM/yyyy HH:mm' }}.</p>
+  } @else {
+    <p class="text-sm text-[var(--texto-secundario)]">Nenhuma cópia automática confirmada nesta pasta.</p>
+  }
 
   @if (disponivel) {
-    <div class="rounded-xl bg-slate-950 p-4">
-      @if (destino(); as arquivo) {
-        <p class="break-all text-sm font-semibold text-white">{{ arquivo.name }}</p>
-        <p class="mt-1 text-sm text-slate-300">
-          {{ autorizado() ? 'Acesso autorizado' : 'Precisa de autorização' }}
-        </p>
-      } @else {
-        <p class="text-sm text-slate-300">Nenhum arquivo vinculado.</p>
-      }
-    </div>
+    @if (destino(); as pasta) {
+      <p class="break-all text-sm font-semibold">Pasta: {{ pasta.name }}</p>
+      <p class="text-sm text-[var(--texto-secundario)]">
+        {{ permissao() === 'granted' ? 'Acesso autorizado' : 'Precisa de autorização' }}
+      </p>
+    } @else {
+      <p class="text-sm text-[var(--texto-secundario)]">Nenhuma pasta vinculada.</p>
+    }
 
     <div class="flex flex-wrap gap-2">
-      <app-botao
-        tipo="secundario"
-        [desabilitado]="ocupado()"
-        (aoClicar)="selecionar()"
-      >
-        {{ destino() ? 'Trocar arquivo' : 'Escolher arquivo (.db)' }}
+      <app-botao tipo="secundario" [desabilitado]="ocupado() || !carregado()" (aoClicar)="selecionar()">
+        {{ destino() ? 'Trocar pasta' : 'Escolher pasta' }}
       </app-botao>
       @if (destino()) {
-        @if (!autorizado()) {
-          <app-botao
-            [desabilitado]="ocupado()"
-            (aoClicar)="autorizar()"
-          >
-            Autorizar acesso
-          </app-botao>
-        } @else {
-          <app-botao
-            [desabilitado]="ocupado()"
-            (aoClicar)="gravar()"
-          >
-            Gravar backup agora
-          </app-botao>
-        }
-
-        <app-botao
-          tipo="texto"
-          [desabilitado]="ocupado()"
-          (aoClicar)="desvincular()"
-        >
-          Desvincular arquivo
+        <app-botao tipo="secundario" [desabilitado]="ocupado()" (aoClicar)="autorizar()">
+          Autorizar acesso
+        </app-botao>
+        <app-botao tipo="texto" [desabilitado]="ocupado()" (aoClicar)="desvincular()">
+          Desvincular pasta
         </app-botao>
       }
     </div>
 
     @if (destino()) {
-      <div class="space-y-3 border-t border-slate-700 pt-4">
-        <h3 class="font-semibold text-white">Backup automático</h3>
-        <p class="text-sm leading-relaxed text-slate-300">
-          A cópia substitui o arquivo vinculado no intervalo escolhido, somente enquanto o C#ASH
-          estiver aberto e visível. Em caso de falha, a automação será desativada.
+      <label class="flex min-h-11 items-center gap-3">
+        <input type="checkbox" class="h-5 w-5 accent-purple-500" [checked]="automatico()"
+          [disabled]="ocupado()" (change)="alternarAutomatico()" />
+        Verificar backup automaticamente
+      </label>
+      @if (!desbloqueado()) {
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="grid gap-1 text-sm" for="senha-backup-automatico">
+            {{ senhaConfigurada() ? 'Senha de recuperação' : 'Criar senha de recuperação' }}
+            <input id="senha-backup-automatico" type="password"
+              [attr.autocomplete]="senhaConfigurada() ? 'current-password' : 'new-password'"
+              class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
+              #campoSenha [value]="senha()" maxlength="1024" [disabled]="ocupado()"
+              (input)="senha.set(campoSenha.value)" />
+          </label>
+          @if (!senhaConfigurada()) {
+            <label class="grid gap-1 text-sm" for="confirmar-senha-backup-automatico">
+              Confirmar senha
+              <input id="confirmar-senha-backup-automatico" type="password" autocomplete="new-password"
+                class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
+                #campoConfirmacao [value]="confirmacao()" maxlength="1024" [disabled]="ocupado()"
+                (input)="confirmacao.set(campoConfirmacao.value)" />
+            </label>
+          }
+        </div>
+        <p class="text-sm text-[var(--texto-secundario)]">
+          Use pelo menos 12 caracteres. A senha não é salva; desbloqueie apenas se desejar backups nesta sessão.
         </p>
-        <label for="frequencia-backup" class="block text-sm font-medium text-white">
-          Frequência
-        </label>
-        <app-seletor-opcoes
-          [id]="'frequencia-backup'"
-          rotulo="Frequência do backup"
-          [valor]="frequenciaSelecionada()"
-          [opcoes]="frequencias()"
-          [desabilitado]="ocupado()"
-          (alterado)="configurarFrequencia($event)"
-        />
-        @if (agendamento().proximaExecucao; as proxima) {
-          <p class="text-sm text-slate-300">
-            Próxima execução prevista: {{ proxima | date: 'dd/MM/yyyy HH:mm' }}.
-          </p>
-        }
-      </div>
+        <app-botao [desabilitado]="ocupado() || senha().length < 12 || (!senhaConfigurada() && senha() !== confirmacao())"
+          (aoClicar)="desbloquear()">
+          {{ senhaConfigurada() ? 'Desbloquear backup' : 'Ativar proteção' }}
+        </app-botao>
+      } @else {
+        <p class="text-sm">Proteção criptográfica desbloqueada nesta sessão.</p>
+        <div class="flex flex-wrap gap-2">
+          <app-botao [desabilitado]="ocupado()" (aoClicar)="gravar()">Verificar backup agora</app-botao>
+          <app-botao tipo="texto" [desabilitado]="ocupado()" (aoClicar)="bloquear()">Bloquear proteção</app-botao>
+        </div>
+      }
+      @if (senhaConfigurada()) {
+        <details class="space-y-2">
+          <summary class="cursor-pointer text-sm">Esqueci a senha de recuperação</summary>
+          <p class="text-sm">Redefinir não recupera a senha anterior. Os arquivos existentes serão mantidos, mas a rotação deixará de gerenciá-los.</p>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" #confirmacaoRedefinicao [checked]="confirmarRedefinicao()"
+              (change)="confirmarRedefinicao.set(confirmacaoRedefinicao.checked)" />
+            Entendo que os backups antigos precisam da senha original.
+          </label>
+          <app-botao tipo="perigo" [desabilitado]="ocupado() || !confirmarRedefinicao()" (aoClicar)="redefinir()">Redefinir proteção</app-botao>
+        </details>
+      }
     }
   } @else {
-    <p class="text-sm text-slate-300">
-      Seu navegador não oferece acesso direto a arquivos. Você ainda pode gerar e baixar backups manualmente.
-    </p>
+    <p class="text-sm text-[var(--texto-secundario)]">Este navegador não permite selecionar uma pasta. Utilize o backup manual criptografado.</p>
   }
+
+  <label class="flex min-h-11 items-center gap-3 text-sm">
+    <input type="checkbox" class="h-5 w-5 accent-purple-500" [checked]="lembretes()"
+      [disabled]="ocupado() || !carregado()" (change)="alternarLembretes()" />
+    Lembrar de proteger meus dados
+  </label>
 
   <div role="status" aria-live="polite" class="break-words text-sm text-slate-200">
     {{ ocupado() ? 'Aguarde, operação em andamento...' : mensagem() }}

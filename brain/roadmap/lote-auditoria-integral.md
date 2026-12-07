@@ -40,3 +40,13 @@ Revisão estática dos arquivos relevantes; 112 TypeScript, templates e testes r
 
 ## Incremento 1 integrado
 PR #30 em 40e8e3c; CI 47754615505 (188 testes, 114 cenários, 36 hashes PWA, zero achados npm) e CD 47755116389 aprovadas; recibo 16032245310. CASH-0078 homologada. CASH-0060 primeiro incremento aprovado. Próximo grupo: validações, schema v2 e restauração v1 (CASH-0060/0061/0062); branch feature/CASH-0061. Sem perda automática de registros; banco legado inválido exige recuperação assistida. CI pendente. Arquivamento de cartões e regras históricas de recorrência em lotes seguintes.
+
+## Incremento 2 integrado
+PR #31 integrada em 0cbb5e1, CI 47759992244 aprovada (197 testes, 114 cenários, 36 hashes PWA, zero achados npm); CD 47760336245 aprovada, artefato reutilizado e recibo 16034340843. Concorrência entre abas, rollback real, restauração v1 e PWA offline confirmados.
+CASH-0061/0062 homologadas; validações de CASH-0060 integradas, acessibilidade/fuso real pendentes. Incremento 3 (CASH-0063 e parte de CASH-0064) implementa arquivamento, reativação e vigência inicial conhecida, schema v3 preservando migrations 1 e 2. Histórico de alterações e data efetiva/competência independente ficam no próximo incremento; sem inventar datas legadas. CI pendente.
+
+## Incremento 3 — Continuidade na PR #32
+CI 47762044178 aprovada para arquivamento de cartões e vigência inicial (commit e565235). Por decisão do proprietário, manter a PR #32 e seguir no mesmo lote, sem merge intermediário. Segundo incremento CASH-0064: competência explícita e data efetiva separadas (schema v4), sem reescrever legados; testes novos pendentes de CI. Versionamento das condições históricas continua pendente. Não publicar produção.
+
+## Fechamento v1 aprovado — 2026-12-07
+CI #231 (47818673729, 795f68d) confirmou 216 testes, 36 hashes PWA, zero achados npm, CSP online/offline e reajuste preservando condições anteriores. PR #32 continua aberta, sem integração ou homologação do incremento. Congelar escopo funcional; priorizar proteção de dados (CASH-0066 e ADR-0004), indicadores coerentes, privacidade, rascunhos, acessibilidade, compatibilidade, limpeza conservadora e revisão final. Não expandir para backend, autenticação, sincronização ou banco remoto na v1. Manter cinco cópias automáticas por pasta opcional e backups externos cifrados, sem bloquear uso. Economizar CI com lotes maiores, sem enfraquecer checks. Publicação v1.0.0 ainda depende de autorização explícita e homologação.

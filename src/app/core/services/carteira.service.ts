@@ -12,6 +12,7 @@ export class CarteiraService {
   private readonly _cartoes = signal<Cartao[]>([]);
 
   readonly cartoes = this._cartoes.asReadonly();
+  readonly cartoesAtivos = computed(() => this._cartoes().filter((cartao) => !cartao.arquivado));
   private readonly nomesPorId = computed(
     () => new Map(this._cartoes().map((cartao) => [cartao.id, cartao.nome])),
   );
@@ -21,6 +22,7 @@ export class CarteiraService {
       const registro: Cartao = {
         ...cartao,
         id: crypto.randomUUID(),
+        arquivado: false,
         limite: cartao.limite === undefined ? undefined : normalizarValor(cartao.limite),
       };
       await this.sqlite.obterRepositories().cartoes.salvar(registro);
@@ -28,11 +30,25 @@ export class CarteiraService {
     });
   }
 
-  remover(id: string): Promise<void> {
+  definirArquivamento(id: string, arquivado: boolean): Promise<void> {
     return this.executar(async () => {
-      await this.sqlite.obterRepositories().cartoes.remover(id);
-      this._cartoes.update((lista) => lista.filter((registro) => registro.id !== id));
+      if (!this._cartoes().some((registro) => registro.id === id)) {
+        throw new Error('Cartão não encontrado.');
+      }
+      await this.sqlite.obterRepositories().cartoes.definirArquivamento(id, arquivado);
+      this._cartoes.update((lista) =>
+        lista.map((registro) => (registro.id === id ? { ...registro, arquivado } : registro)),
+      );
     });
+  }
+
+  /** Um vínculo histórico pode permanecer; novos vínculos exigem pagamento disponível. */
+  metodoDisponivel(metodo: string): boolean {
+    return (
+      metodo === 'DINHEIRO' ||
+      metodo === 'PIX' ||
+      this.cartoesAtivos().some((cartao) => cartao.id === metodo)
+    );
   }
 
   getNomeMetodo(metodo: string): string {

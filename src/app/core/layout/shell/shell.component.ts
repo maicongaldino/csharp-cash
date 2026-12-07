@@ -27,9 +27,10 @@ export class ShellComponent {
   readonly dataBuild = DATA_BUILD_APLICACAO;
   private readonly backup = inject(BackupService);
   readonly online = signal(navigator.onLine);
+  readonly backupOcupado = this.backup.ocupado;
   readonly situacaoBackup = computed(() => {
     const ultimo = this.backup.historico()[0];
-    if (this.backup.aviso()) return { texto: 'Revisar backup', atencao: true };
+    if (this.backup.precisaAtencao()) return { texto: 'Revisar backup', atencao: true };
     if (this.backup.ocupado()) return { texto: 'Backup em operação', atencao: false };
     switch (ultimo?.estado) {
       case 'gravado':
@@ -39,11 +40,15 @@ export class ShellComponent {
       case 'falha':
       case 'sem_destino':
       case 'sem_permissao':
-        return { texto: 'Revisar backup', atencao: true };
+        return { texto: 'Revisar backup', atencao: this.backup.lembretes() };
       default:
         return { texto: 'Backup', atencao: false };
     }
   });
+
+  dispensarLembreteBackup(): void {
+    void this.backup.configurarLembretes(false).catch(() => undefined);
+  }
 
   @HostListener('window:online')
   @HostListener('window:offline')

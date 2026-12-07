@@ -23,6 +23,8 @@ import { InstalacaoPwaService } from '../../../core/services/instalacao-pwa.serv
 import { BackupService } from '../../../core/services/backup.service';
 import { CopiasSegurancaComponent } from '../../../shared/components/copias-seguranca/copias-seguranca.component';
 import { DestinoBackupComponent } from '../components/destino-backup/destino-backup.component';
+import { DiagnosticoArmazenamentoComponent } from '../components/diagnostico-armazenamento/diagnostico-armazenamento.component';
+import { backupCriptografado } from '../../../core/backup/criptografia-backup';
 
 interface BackupPreparado {
   nome: string;
@@ -38,6 +40,7 @@ interface BackupPreparado {
     BotaoComponent,
     DestinoBackupComponent,
     CopiasSegurancaComponent,
+    DiagnosticoArmazenamentoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './configuracoes.page.component.html',
@@ -66,6 +69,11 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   readonly restaurando = signal(false);
   readonly arquivoRestauracao = signal<File | null>(null);
   readonly confirmaRestauracao = signal(false);
+  readonly senhaRestauracao = signal('');
+  readonly senhaBackup = signal('');
+  readonly confirmacaoSenhaBackup = signal('');
+  readonly restauracaoCriptografada = signal(false);
+  readonly verificandoArquivo = signal(false);
   readonly erroRestauracao = signal('');
   readonly mensagemRestauracao = signal('');
   private readonly sanitizer = inject(DomSanitizer);
@@ -84,7 +92,10 @@ export class ConfiguracoesPageComponent implements OnDestroy {
     this.liberarArquivo();
 
     try {
-      const resultado = await this.backup.preparar();
+      const resultado = await this.backup.preparar(
+        this.senhaBackup(),
+        this.confirmacaoSenhaBackup(),
+      );
       if (this.destruido) return;
 
       this.urlBackup = URL.createObjectURL(resultado.blob);
@@ -94,9 +105,13 @@ export class ConfiguracoesPageComponent implements OnDestroy {
         url: this.sanitizer.bypassSecurityTrustUrl(this.urlBackup),
       });
       this.mensagem.set('Backup pronto. Baixe a cópia gerada para guardá-la fora do navegador.');
-    } catch {
-      if (!this.destruido) this.erro.set('Não foi possível gerar o backup. Tente novamente.');
+    } catch (erro) {
+      if (!this.destruido) {
+        this.erro.set(erro instanceof Error ? erro.message : 'Não foi possível gerar o backup.');
+      }
     } finally {
+      this.senhaBackup.set('');
+      this.confirmacaoSenhaBackup.set('');
       this.preparando.set(false);
     }
   }
@@ -108,11 +123,27 @@ export class ConfiguracoesPageComponent implements OnDestroy {
     void this.backup.registrarDownloadSolicitado(arquivo.nome);
   }
 
-  selecionarRestauracao(arquivo: File | null): void {
+  async selecionarRestauracao(arquivo: File | null): Promise<void> {
     this.arquivoRestauracao.set(arquivo);
+    this.senhaRestauracao.set('');
     this.confirmaRestauracao.set(false);
     this.erroRestauracao.set('');
     this.mensagemRestauracao.set('');
+    this.restauracaoCriptografada.set(arquivo?.name.toLowerCase().endsWith('.cashbackup') ?? false);
+    this.verificandoArquivo.set(!!arquivo);
+    if (!arquivo) return;
+    try {
+      const cabecalho = await arquivo.slice(0, 8).arrayBuffer();
+      if (this.arquivoRestauracao() === arquivo && backupCriptografado(cabecalho)) {
+        this.restauracaoCriptografada.set(true);
+      }
+    } catch {
+      if (this.arquivoRestauracao() === arquivo) {
+        this.erroRestauracao.set('Não foi possível ler o arquivo.');
+      }
+    } finally {
+      if (this.arquivoRestauracao() === arquivo) this.verificandoArquivo.set(false);
+    }
   }
 
   async restaurar(): Promise<void> {
@@ -120,6 +151,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
     if (
       !arquivo ||
       !this.confirmaRestauracao() ||
+      this.verificandoArquivo() ||
       this.restaurando() ||
       this.backupOcupado() ||
       this.preparando()
@@ -132,7 +164,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
     this.mensagemRestauracao.set('');
     this.liberarArquivo();
     try {
-      const seguranca = await this.estado.restaurar(arquivo);
+      const seguranca = await this.estado.restaurar(arquivo, this.senhaRestauracao());
       this.arquivoRestauracao.set(null);
       this.confirmaRestauracao.set(false);
       this.mensagemRestauracao.set(`Banco restaurado. Cópia de segurança: ${seguranca}.`);
@@ -141,6 +173,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
         erro instanceof Error ? erro.message : 'Não foi possível restaurar o banco.',
       );
     } finally {
+      this.senhaRestauracao.set('');
       this.restaurando.set(false);
     }
   }

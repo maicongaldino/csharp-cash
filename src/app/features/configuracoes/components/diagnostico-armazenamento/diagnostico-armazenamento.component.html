@@ -1,0 +1,37 @@
+<section class="cash-panel space-y-4" aria-labelledby="armazenamento-titulo">
+  <h2 id="armazenamento-titulo" class="text-lg font-semibold">Armazenamento neste dispositivo</h2>
+  <p class="text-sm text-[var(--texto-secundario)]">
+    O navegador pode remover dados locais. A persistência reduz esse risco, mas não substitui
+    um backup externo.
+  </p>
+  <dl class="space-y-2 text-sm">
+    <div class="flex flex-wrap justify-between gap-2">
+      <dt>Armazenamento persistente</dt>
+      <dd>{{ situacao() }}</dd>
+    </div>
+    <div class="flex flex-wrap justify-between gap-2">
+      <dt>Uso estimado da origem</dt>
+      <dd>{{ uso() }}</dd>
+    </div>
+    <div class="flex flex-wrap justify-between gap-2">
+      <dt>Limite estimado do navegador</dt>
+      <dd>{{ limite() }}</dd>
+    </div>
+  </dl>
+  @if (riscoEspaco()) {
+    <p role="status" class="text-sm">O espaço estimado está próximo do limite. Exporte um backup.</p>
+  }
+  <div class="flex flex-wrap gap-2">
+    @if (disponivel && persistente() !== true) {
+      <app-botao [desabilitado]="ocupado()" (aoClicar)="solicitar()">
+        Solicitar persistência
+      </app-botao>
+    }
+    <app-botao tipo="secundario" [desabilitado]="ocupado()" (aoClicar)="consultar()">
+      Atualizar diagnóstico
+    </app-botao>
+  </div>
+  <p role="status" aria-live="polite" class="text-sm text-[var(--texto-secundario)]">
+    {{ mensagem() }}
+  </p>
+</section>
