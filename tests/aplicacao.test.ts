@@ -7,6 +7,7 @@ import { criarFormularioFixos } from '../src/app/features/fixos/forms/fixos.form
 import { criarFormularioCartao } from '../src/app/features/carteira/forms/carteira.form.js';
 import { obterOpcoesPagamento } from '../src/app/shared/utils/opcoes-pagamento.util.js';
 import { obterOpcoesCategoria, getIconeCategoria } from '../src/app/shared/utils/formatacao.util.js';
+import { criarProtecaoSaida } from '../src/app/core/utils/protecao-saida.util.js';
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/data.util.js';
@@ -232,4 +233,20 @@ test('Pagamento_QuandoCartaoArquivado_DeveExcluirDeNovasOpcoesEPreservarVinculoA
 test('Csv_QuandoPagamentoRecorrente_DeveExportarDataECompetenciaSeparadas', () => {
   const registro = { ...transacao('1', 100, '2026-03-05'), origemFixoId: 'f', competenciaFixo: '2026-02' };
   assert.ok(gerarCsvTransacoes([registro]).includes('"2026-03-05","despesa","Casa","PIX","f","2026-02"'));
+});
+
+
+test('ProtecaoSaida_QuandoHaRascunho_DevePedirConfirmacaoAteLiberar', () => {
+  const alvo = new EventTarget();
+  const protecao = criarProtecaoSaida(alvo);
+  const disparar = () => alvo.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  assert.equal(disparar(), true);
+  protecao.atualizar(true);
+  protecao.atualizar(true);
+  assert.equal(disparar(), false);
+  protecao.atualizar(false);
+  assert.equal(disparar(), true);
+  protecao.atualizar(true);
+  protecao.destruir();
+  assert.equal(disparar(), true);
 });

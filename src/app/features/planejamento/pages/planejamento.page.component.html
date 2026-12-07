@@ -9,7 +9,7 @@
       class="cash-acao-principal"
       aria-controls="edicao-planejamento"
       [attr.aria-expanded]="edicaoAberta()"
-      (click)="edicaoAberta.set(!edicaoAberta())"
+      (click)="alternarEdicao()"
     >
       {{ edicaoAberta() ? 'Fechar edição' : 'Editar metas' }}
     </button>
@@ -38,12 +38,18 @@
     <p class="cash-gravacao" role="status" [attr.data-estado]="estadoGravacao()">
       @switch (estadoGravacao()) {
         @case ('pronto') { Salvamento automático neste dispositivo. }
+        @case ('pendente') { Alterações aguardando gravação... }
         @case ('salvo') { Alterações salvas neste dispositivo. }
         @case ('salvando') { Salvando alterações... }
         @case ('invalido') { Confira os valores informados. Os últimos valores salvos continuam válidos. }
-        @case ('erro') { Não foi possível salvar. Altere um campo para tentar novamente. }
+        @case ('erro') { Não foi possível salvar. Seus valores permanecem na edição. }
       }
     </p>
+    @if (estadoGravacao() === 'erro') {
+      <button type="button" class="cash-acao-secundaria" (click)="tentarNovamente()">
+        Tentar salvar novamente
+      </button>
+    }
     <form [formGroup]="planejamentoForm" class="cash-planejamento-form">
       <div class="cash-planejamento-grupo"><h3>Orçamento mensal</h3></div>
       <div>

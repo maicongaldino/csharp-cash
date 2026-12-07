@@ -1,24 +1,51 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 import { FormBuilder } from '@angular/forms';
+import type { Subscription } from 'rxjs';
+import { AppStateService } from '../../../core/services/app-state.service';
+import { criarProtecaoSaida } from '../../../core/utils/protecao-saida.util';
 import { criarFormularioTransacao } from './transacoes.form';
 
 /** Mantém o formulário em memória entre navegações da mesma base. */
 @Injectable({ providedIn: 'root' })
 export class RascunhoTransacaoService {
   private readonly fb = inject(FormBuilder);
-  private atual?: ReturnType<RascunhoTransacaoService['criar']>;
+  private readonly estado = inject(AppStateService);
+  private readonly atual = signal<ReturnType<RascunhoTransacaoService['criar']> | undefined>(undefined);
+  private readonly protecao = criarProtecaoSaida();
+  private eventos?: Subscription;
+
+  constructor() {
+    // A proteção permanece ativa mesmo fora da rota de Transações.
+    effect(() => this.sincronizarProtecao());
+    inject(DestroyRef).onDestroy(() => {
+      this.eventos?.unsubscribe();
+      this.protecao.destruir();
+    });
+  }
 
   obter(geracao: number) {
-    const atual = this.atual;
+    const atual = this.atual();
     if (
       !atual ||
       atual.geracao !== geracao ||
       (!atual.formulario.dirty && !atual.salvando() && !atual.removendo())
     ) {
-      this.atual = this.criar(geracao);
-      return this.atual;
+      const novo = this.criar(geracao);
+      this.eventos?.unsubscribe();
+      this.atual.set(novo);
+      this.eventos = novo.formulario.events.subscribe(() => this.sincronizarProtecao());
+      this.sincronizarProtecao();
+      return novo;
     }
     return atual;
+  }
+
+  private sincronizarProtecao(): void {
+    const atual = this.atual();
+    const mesmaBase = atual?.geracao === this.estado.geracaoDados();
+    this.protecao.atualizar(
+      !!atual && mesmaBase && (atual.formulario.dirty || atual.salvando() || atual.removendo()),
+    );
   }
 
   private criar(geracao: number) {

@@ -1,5 +1,13 @@
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+  HostListener,
+  OnDestroy,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
 import { CommonModule } from '@angular/common';
@@ -11,6 +19,9 @@ import {
   somarValores,
 } from '../../../core/repositories/conversao-monetaria';
 import { criarFormularioPlanejamento } from '../forms/planejamento.form';
+import type { ConfigUsuario } from '../../../shared/models/config-usuario.model';
+import { criarProtecaoSaida } from '../../../core/utils/protecao-saida.util';
+import { AppStateService } from '../../../core/services/app-state.service';
 
 import { PrivacidadeService } from '../../../core/services/privacidade.service';
 
@@ -20,7 +31,7 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planejamento.page.component.html',
 })
-export class PlanejamentoPageComponent {
+export class PlanejamentoPageComponent implements OnDestroy {
   readonly privacidade = inject(PrivacidadeService);
   readonly config = inject(ConfigService);
   private readonly fb = inject(FormBuilder);
@@ -28,8 +39,17 @@ export class PlanejamentoPageComponent {
   readonly planejamentoForm = criarFormularioPlanejamento(this.fb, this.config.config());
 
   readonly edicaoAberta = signal(false);
-  readonly estadoGravacao = signal<'pronto' | 'salvo' | 'salvando' | 'invalido' | 'erro'>('pronto');
+  readonly estadoGravacao = signal<
+    'pronto' | 'pendente' | 'salvo' | 'salvando' | 'invalido' | 'erro'
+  >('pronto');
+  private readonly estado = inject(AppStateService);
+  private readonly geracao = this.estado.geracaoDados();
+  private readonly protecao = criarProtecaoSaida();
   private revisao = 0;
+  private temporizador?: ReturnType<typeof setTimeout>;
+  private pendente?: ConfigUsuario;
+  private gravacao?: Promise<boolean>;
+  private destruido = false;
   readonly metaMensal = computed(() => {
     const atual = this.config.config();
     return calcularPercentualMonetario(atual.rendaMensal, atual.metaEconomiaPorcentagem);
@@ -46,23 +66,100 @@ export class PlanejamentoPageComponent {
   });
 
   constructor() {
-    this.planejamentoForm.valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => {
-      const revisao = ++this.revisao;
+    this.planejamentoForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      ++this.revisao;
+      this.cancelarTemporizador();
+      this.pendente = undefined;
       if (this.planejamentoForm.invalid) {
-        this.estadoGravacao.set('invalido');
+        this.alterarEstado('invalido');
         return;
       }
-      this.estadoGravacao.set('salvando');
-      void this.config
-        .atualizar(v)
-        .then(() => {
-          if (revisao === this.revisao) this.estadoGravacao.set('salvo');
-        })
-        .catch(() => {
-          if (revisao !== this.revisao) return;
-          this.estadoGravacao.set('erro');
-          this.toast.erro('Não foi possível salvar o planejamento.');
-        });
+      this.pendente = this.planejamentoForm.getRawValue();
+      this.alterarEstado('pendente');
+      this.temporizador = setTimeout(() => void this.gravarPendente(), 350);
     });
+  }
+
+  alternarEdicao(): void {
+    if (this.edicaoAberta()) void this.gravarPendente();
+    this.edicaoAberta.update((aberta) => !aberta);
+  }
+
+  tentarNovamente(): void {
+    if (this.planejamentoForm.invalid || this.estadoGravacao() !== 'erro') return;
+    ++this.revisao;
+    this.pendente = this.planejamentoForm.getRawValue();
+    void this.gravarPendente();
+  }
+
+  @HostListener('document:visibilitychange')
+  aoAlterarVisibilidade(): void {
+    if (document.visibilityState === 'hidden') void this.gravarPendente();
+  }
+
+  /** A navegação aguarda a gravação válida; descartar falhas exige escolha explícita. */
+  async podeSair(): Promise<boolean> {
+    let revisao: number;
+    let salvo: boolean;
+    do {
+      revisao = this.revisao;
+      salvo = await this.gravarPendente();
+    } while (revisao !== this.revisao);
+    if (salvo || this.estado.geracaoDados() !== this.geracao) return true;
+    return window.confirm(
+      'Há alterações no planejamento que não foram salvas. Sair e descartar essas alterações?',
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.destruido = true;
+    this.cancelarTemporizador();
+    this.pendente = undefined;
+    this.protecao.destruir();
+  }
+
+  private cancelarTemporizador(): void {
+    if (this.temporizador !== undefined) clearTimeout(this.temporizador);
+    this.temporizador = undefined;
+  }
+
+  private alterarEstado(estado: ReturnType<typeof this.estadoGravacao>): void {
+    if (this.destruido) return;
+    this.estadoGravacao.set(estado);
+    this.protecao.atualizar(estado !== 'pronto' && estado !== 'salvo');
+  }
+
+  private gravarPendente(): Promise<boolean> {
+    this.cancelarTemporizador();
+    if (this.destruido || this.estado.geracaoDados() !== this.geracao) {
+      this.pendente = undefined;
+      return Promise.resolve(true);
+    }
+    if (this.planejamentoForm.invalid) {
+      return (this.gravacao ?? Promise.resolve(true)).then(() => false);
+    }
+    const valor = this.pendente;
+    if (!valor) {
+      if (this.estadoGravacao() === 'erro') return Promise.resolve(false);
+      return this.gravacao ?? Promise.resolve(true);
+    }
+    this.pendente = undefined;
+    const revisao = this.revisao;
+    this.alterarEstado('salvando');
+    const gravacao = this.config
+      .atualizar(valor)
+      .then(() => {
+        if (revisao === this.revisao) this.alterarEstado('salvo');
+        return true;
+      })
+      .catch(() => {
+        if (!this.destruido && revisao === this.revisao) {
+          this.alterarEstado('erro');
+          this.toast.erro('Não foi possível salvar o planejamento.');
+        }
+        return false;
+      });
+    this.gravacao = gravacao;
+    return gravacao;
   }
 }

@@ -664,6 +664,7 @@ try {
     await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Modal não fechou antes de navegar');
     await navegar('Carteira');
     await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Controles dos cartões ausentes');
+    assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Rascunho fora da rota precisa proteger a saída');
     await navegar('Transações');
     await esperar(primeiro, "document.querySelector('#abrir-transacao')?.textContent.includes('Continuar rascunho')", 'Navegação descartou o rascunho de transação');
     await avaliar(primeiro, "document.querySelector('#abrir-transacao').click()");
@@ -814,8 +815,13 @@ try {
   await esperar(primeiro, pronto, 'Planejamento não reabriu');
   await primeiro('Emulation.clearDeviceMetricsOverride');
   await avaliar(primeiro, abrirMetas);
-  await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '37'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+  await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); for (const valor of ['35', '36', '37']) { campo.value = valor; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); } return true; })()");
+  await avaliar(primeiro, "document.querySelector('nav a[aria-label=Carteira]').click()");
+  await esperar(primeiro, "!!document.querySelector('app-carteira-page')", 'Navegação não aguardou a gravação do planejamento');
+  await avaliar(primeiro, "document.querySelector('nav a[aria-label=Planejamento]').click()");
+  await esperar(primeiro, meta, 'Último valor não foi preservado ao sair do planejamento');
   await esperar(primeiro, confirmada, 'Configuração não confirmada pela interface');
+  assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true, 'Gravação concluída não deve bloquear recarga');
   console.log('Gravação da configuração confirmada pela interface.');
 
   const nova = await primeiro('Target.createTarget', { url });
@@ -1467,6 +1473,13 @@ try {
   await esperar(segundo, "document.body.innerText.includes('Nova versão disponível')", 'Nova versão não anunciada');
   assert.equal(await avaliar(segundo, 'performance.timeOrigin'), documentoAntes, 'Atualização recarregou a página');
   assert.equal(await avaliar(segundo, campoDescricao + '.value'), 'Rascunho não enviado', 'Atualização perdeu o rascunho');
+  assert.equal(await avaliar(segundo, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Rascunho não protegeu a recarga');
+  // Descarte voluntário pela UI antes de recarregar a nova versão.
+  await avaliar(segundo, "([...document.querySelector('#formulario-transacao').querySelectorAll('button')].find(b => b.textContent.trim() === 'Descartar')).click()");
+  await esperar(segundo, "!!document.querySelector('app-dialogo-confirmacao dialog[open]')", 'Confirmação de descarte ausente');
+  await avaliar(segundo, "document.querySelector('app-dialogo-confirmacao dialog[open] app-botao button').click()");
+  await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Descarte não concluído');
+  assert.equal(await avaliar(segundo, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true, 'Descarte não liberou a recarga');
   await recarregar(segundo);
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Atualização perdeu transação persistida');
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Atualização alterou valor persistido');

@@ -19,7 +19,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
     <app-painel-grafico
       class="flex h-full min-h-[320px] flex-col gap-3"
       [titulo]="titulo"
-      [descricao]="valorReferencia ? 'A linha pontilhada indica a renda mensal cadastrada.' : ''"
+      [descricao]="descricaoReferencia"
     >
       <app-grafico-apex [opcoes]="opcoes" [titulo]="titulo" />
     </app-painel-grafico>
@@ -31,6 +31,14 @@ export class GraficoSaldoAcumuladoApexComponent implements OnChanges {
   @Input() valorReferencia?: number;
   @Input() titulo = 'Saldo Acumulado no Mês';
   opcoes: OpcoesGrafico = {};
+
+  get descricaoReferencia(): string {
+    if (!this.valorReferencia) return '';
+    const valor = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+      this.valorReferencia,
+    );
+    return 'A linha pontilhada indica a renda mensal cadastrada: ' + valor + '.';
+  }
 
   ngOnChanges(): void {
     const dados = this.analytics.saldoAcumuladoMensal(this.transacoes);

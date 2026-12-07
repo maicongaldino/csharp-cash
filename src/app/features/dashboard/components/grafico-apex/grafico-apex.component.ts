@@ -36,6 +36,7 @@ import {
       <details class="cash-grafico-dados">
         <summary>Consultar dados do gráfico</summary>
         <table>
+          <caption class="sr-only">Dados de {{ titulo }}</caption>
           <thead>
             <tr>
               <th scope="col">Período ou categoria</th>
@@ -45,7 +46,7 @@ import {
           <tbody>
             @for (linha of linhas(); track $index) {
               <tr>
-                <td>{{ linha.rotulo }}</td>
+                <th scope="row">{{ linha.rotulo }}</th>
                 <td>{{ linha.valor }}</td>
               </tr>
             }
@@ -79,11 +80,14 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
     const dados: { rotulo: string; valor: string }[] = [];
     for (const [i, item] of series.entries()) {
       if (typeof item === 'number') {
+        if (!Number.isFinite(item)) continue;
         dados.push({ rotulo: String(rotulos[i] ?? i + 1), valor: moeda.format(item) });
       } else if (item && Array.isArray(item.data)) {
         for (const [j, valor] of item.data.entries()) {
-          if (typeof valor !== 'number') continue;
-          dados.push({ rotulo: String(rotulos[j] ?? j + 1), valor: moeda.format(valor) });
+          if (typeof valor !== 'number' || !Number.isFinite(valor)) continue;
+          const rotulo = String(rotulos[j] ?? j + 1);
+          const serie = series.length > 1 && item.name ? item.name + ' — ' : '';
+          dados.push({ rotulo: serie + rotulo, valor: moeda.format(valor) });
         }
       }
     }
