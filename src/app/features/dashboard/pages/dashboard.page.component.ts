@@ -226,10 +226,6 @@ export class DashboardPageComponent {
   );
 
   readonly totalFixos = computed(() => this.fixos.totalNoMes(this.filtroMes()));
-  readonly porcentagemRendaComprometida = computed(() => {
-    const renda = this.config.config().rendaMensal;
-    return renda > 0 ? (this.totalFixos() / renda) * 100 : 0;
-  });
 
   readonly transacoesFiltradas = computed(() => {
     const todas = this.transacoes.transacoes();
@@ -261,11 +257,6 @@ export class DashboardPageComponent {
   readonly periodoTransacoes = computed(() =>
     this.filtroTodoPeriodo() ? 'historico' : this.filtroMes(),
   );
-
-  readonly porcentagemGastoRenda = computed(() => {
-    const renda = this.config.config().rendaMensal;
-    return renda > 0 ? Math.min(100, (this.totalGastosDisplay() / renda) * 100) : 0;
-  });
 
   readonly valorParaGuardar = computed(() => {
     const configuracaoAtual = this.config.config();
