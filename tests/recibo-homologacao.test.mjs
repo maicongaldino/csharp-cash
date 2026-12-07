@@ -64,7 +64,7 @@ test('Promocao_QuandoArvoreVersaoOuDigestDivergir_DeveRejeitar', () => {
 });
 
 
-test('Homologacao_QuandoPagesOpcionalIgnorado_DeveExigirGateExplicitoSemSuccessImplicito', () => {
+test('Homologacao_QuandoExecutar_DeveExigirGateExplicitoSemSuccessImplicito', () => {
   const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const job = workflow.split('\n  publicar-homologacao-cloudflare:\n')[1];
   assert.ok(job, 'Job de homologação ausente.');
@@ -76,5 +76,5 @@ test('Homologacao_QuandoPagesOpcionalIgnorado_DeveExigirGateExplicitoSemSuccessI
     "github.ref == 'refs/heads/develop'",
     "(github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao)) }}",
   ].join(' && ');
-  assert.equal(condicao, esperado, 'Preservar todos os gates e impedir propagação de skip opcional.');
+  assert.equal(condicao, esperado, 'Preservar todos os gates da homologação.');
 });

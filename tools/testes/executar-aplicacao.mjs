@@ -30,9 +30,8 @@ const verificarCabecalho = `(() => {
       : getComputedStyle(nav).position === 'fixed' && Math.abs(destinos.bottom - innerHeight) <= 1) &&
     document.documentElement.scrollWidth <= largura + 1;
 })()`;
-const subdiretorio = process.argv.includes('--subdiretorio');
-const base = subdiretorio ? '/csharp-cash/' : '/';
-const pasta = resolve(subdiretorio ? 'dist/csharp-cash-subdiretorio' : 'dist/csharp-cash');
+const base = '/';
+const pasta = resolve('dist/csharp-cash');
 const buildEsperado = JSON.parse(await readFile(resolve(pasta, 'metadados-build.json'), 'utf8'));
 if (process.env.GITHUB_ACTIONS === 'true') {
   assert.equal(buildEsperado.commit, process.env.GITHUB_SHA, 'SHA do build incorreto');
@@ -70,12 +69,11 @@ const servidor = createServer(async (req, res) => {
       res.writeHead(403).end();
       return;
     }
-    const fallbackPages = subdiretorio && caminho !== base && !extname(arquivo);
-    const destino = fallbackPages ? resolve(pasta, '404.html') : extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
+    const destino = extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
     const bytes = destino === resolve(pasta, 'ngsw.json') && manifestoAtualizado
       ? manifestoAtualizado
       : await readFile(destino);
-    res.writeHead(fallbackPages ? 404 : 200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
+    res.writeHead(200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
     res.end(bytes);
   } catch {
     res.writeHead(404).end();

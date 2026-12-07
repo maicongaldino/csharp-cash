@@ -33,7 +33,7 @@ test('CI_QuandoCapturasDesabilitadas_DeveManterDemonstracaoObrigatoriaAntesDoArt
   const runner = readFileSync(new URL('../tools/testes/executar-aplicacao.mjs', import.meta.url), 'utf8');
   assert.ok(ci.includes('npm run demo:capturas -- --sem-capturas'));
   assert.ok(ci.indexOf('Validar interface com dados fictícios') < ci.indexOf('Arquivar candidato Cloudflare'));
-  assert.ok(ci.includes('needs: [validar-build, validar-portabilidade]'));
+  assert.ok(ci.includes('needs: validar-build'));
   assert.ok(ci.includes('test "$BUILD" = success'));
   assert.equal((runner.match(/Page\.captureScreenshot/g) ?? []).length, 1);
   assert.ok(runner.includes('if (!capturas) return;'));

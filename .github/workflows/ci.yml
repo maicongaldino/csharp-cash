@@ -16,10 +16,6 @@ on:
         description: Gerar capturas visuais para revisão
         type: boolean
         default: false
-      validar_portabilidade:
-        description: Validar também hospedagem em subdiretório (GitHub Pages)
-        type: boolean
-        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
@@ -92,7 +88,7 @@ jobs:
         run: npm run test:smoke
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs tests/registro-release.test.mjs tests/validar-rollback.test.mjs tests/politica-ci.test.mjs
+        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs tests/registro-release.test.mjs tests/validar-rollback.test.mjs tests/politica-ci.test.mjs tests/publicacao.test.mjs tests/versao.test.mjs
       - name: Incorporar identidade do build
         id: identidade
         run: node tools/publicacao/metadados-build.mjs
@@ -106,6 +102,7 @@ jobs:
         shell: bash
         run: |
           dir=dist/csharp-cash
+          node tools/publicacao/validar-pwa-candidato.mjs "$dir"
           test -f "$dir/index.html"
           test -f "$dir/manifest.webmanifest"
           test -f "$dir/ngsw.json"
@@ -148,9 +145,6 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 7
-      - name: Testar preparação de artefatos Pages e versão
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:pages
       - name: Verificar integridade após testes funcionais
         run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
       - name: Registrar tamanho e identidade do candidato
@@ -175,49 +169,9 @@ jobs:
           overwrite: true
           retention-days: 30
 
-  validar-portabilidade:
-    name: Compatibilidade com GitHub Pages
-    if: >-
-      (github.event_name == 'pull_request' && (github.base_ref == 'master' || github.base_ref == 'main')) ||
-      (github.event_name == 'workflow_dispatch' && inputs.validar_portabilidade)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Obter código-fonte
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - name: Configurar Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '24.22.2'
-          cache: npm
-      - name: Instalar dependências
-        run: npm ci --strict-peer-deps --strict-allow-scripts --no-audit
-      - name: Incorporar identidade do build
-        run: node tools/publicacao/metadados-build.mjs
-      - name: Build para hospedagem em subdiretório
-        id: build-subdiretorio
-        run: npm run build -- --configuration production,subdiretorio
-      - name: Preparar artefato de hospedagem estática
-        id: preparar-pages
-        run: node tools/publicacao/preparar-pages.mjs
-      - name: Testar aplicação em subdiretório com fallback 404
-        run: npm run test:app -- --subdiretorio
-
-      - name: Arquivar candidato Pages
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: cash-pages-${{ github.sha }}
-          path: dist/csharp-cash-subdiretorio/
-          include-hidden-files: true
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 30
-
   validar-aplicacao:
     name: Validação da aplicação
-    needs: [validar-build, validar-portabilidade]
+    needs: validar-build
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -225,30 +179,22 @@ jobs:
       - name: Consolidar checks obrigatórios
         env:
           BUILD: ${{ needs.validar-build.result }}
-          PORTABILIDADE: ${{ needs.validar-portabilidade.result }}
           HOMOLOGACAO_HABILITADA: ${{ vars.CASH_DEPLOY_HOMOLOGACAO == 'true' }}
           HOMOLOGACAO_EVENTO_ELEGIVEL: ${{ github.ref == 'refs/heads/develop' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao)) }}
-          EXIGIR_PORTABILIDADE: ${{ (github.event_name == 'pull_request' && (github.base_ref == 'master' || github.base_ref == 'main')) || (github.event_name == 'workflow_dispatch' && inputs.validar_portabilidade) }}
         shell: bash
         run: |
           {
             echo "### Resultado das validações"
             echo "- Qualidade, build e testes: $BUILD"
-            echo "- Portabilidade: $PORTABILIDADE"
             echo "- Homologação habilitada: $HOMOLOGACAO_HABILITADA"
             echo "- Evento elegível para homologação: $HOMOLOGACAO_EVENTO_ELEGIVEL"
           } >> "$GITHUB_STEP_SUMMARY"
           test "$BUILD" = success
-          if [[ "$EXIGIR_PORTABILIDADE" == true ]]; then
-            test "$PORTABILIDADE" = success
-          else
-            test "$PORTABILIDADE" = skipped
-          fi
 
   publicar-homologacao-cloudflare:
     name: Publicação de homologação na Cloudflare
     needs: validar-aplicacao
-    # Portabilidade opcional pode estar skipped; exigir explicitamente o gate consolidado.
+    # Exigir explicitamente o gate consolidado e rejeitar cancelamento.
     if: >-
       ${{ !cancelled() &&
       needs.validar-aplicacao.result == 'success' &&

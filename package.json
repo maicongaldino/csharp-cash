@@ -14,7 +14,6 @@
     "format:check": "prettier --check \"**/*.{ts,js,cjs,mjs,json,html,css,scss,md}\"",
     "typecheck": "tsc --noEmit",
     "lint": "ng lint",
-    "build:ghpages": "ng build --configuration production,subdiretorio",
     "git:hooks": "node tools/git/install-hooks.mjs",
     "test:rules": "node --test tests/git-rules.test.mjs tests/brain.test.mjs",
     "test:unit": "node tools/testes/executar-unitarios.mjs",
@@ -23,10 +22,9 @@
     "test:app": "node tools/testes/executar-aplicacao.mjs",
     "audit:deps": "node tools/seguranca/auditar-dependencias.mjs",
     "test:coverage": "node tools/testes/executar-unitarios.mjs --coverage",
-    "prepare:pages": "npm run build:ghpages && node tools/publicacao/preparar-pages.mjs",
-    "test:pages": "node --test tests/publicacao.test.mjs tests/versao.test.mjs",
     "version:check": "node tools/publicacao/validar-versao.mjs",
-    "demo:capturas": "node tools/testes/executar-aplicacao.mjs --demonstracao"
+    "demo:capturas": "node tools/testes/executar-aplicacao.mjs --demonstracao",
+    "test:publicacao": "node --test tests/publicacao.test.mjs tests/versao.test.mjs"
   },
   "dependencies": {
     "@angular/cdk": "22.3.0",
