@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { validarPwaCandidato } from '../tools/publicacao/validar-pwa-candidato.mjs';
+import { validarBaseHref, validarPwaCandidato } from '../tools/publicacao/validar-pwa-candidato.mjs';
 
 async function fixture(t) {
   const pasta = await mkdtemp(resolve(tmpdir(), 'cash-pwa-'));
@@ -78,4 +78,28 @@ test('PWA_QuandoHashApontaParaForaDaRaiz_DeveRejeitar', async t => {
   manifesto.hashTable['/%2e%2e/fora'] = 'a'.repeat(40);
   await writeFile(resolve(pasta, 'ngsw.json'), JSON.stringify(manifesto));
   await assert.rejects(validarPwaCandidato(pasta), /Caminho inválido/);
+});
+
+
+test('PWA_QuandoBaseRaizComSintaxeHtmlEquivalente_DeveAceitar', async t => {
+  const pasta = await fixture(t);
+  const manifesto = JSON.parse(await readFile(resolve(pasta, 'ngsw.json'), 'utf8'));
+  for (const base of ['<base href="/">', '<base href="/" />', '<base href="/"/>', "<BASE HREF = '/' >"]) {
+    const html = '<html><head>' + base + '</head></html>';
+    await writeFile(resolve(pasta, 'index.html'), html);
+    manifesto.hashTable['/index.html'] = createHash('sha1').update(html).digest('hex');
+    await writeFile(resolve(pasta, 'ngsw.json'), JSON.stringify(manifesto));
+    assert.equal(await validarPwaCandidato(pasta), 5);
+  }
+});
+
+test('PWA_QuandoBaseAusenteDuplicadaOuNaoRaiz_DeveRejeitar', () => {
+  for (const html of [
+    '', '<base href="/antigo/" />', '<base href="//externo.invalid/" />',
+    '<base href="https://externo.invalid/" />', '<base href="./" />',
+    '<base href="/?x=1" />', '<base href="/#x" />', '<base href="/" /><base href="/outro/">',
+    '<!-- <base href="/" /> -->', '<base href="/outro/" href="/" />',
+  ]) {
+    assert.throws(() => validarBaseHref(html), /Base href incompatível/);
+  }
 });

@@ -264,6 +264,8 @@ try {
   const alvo = (await listar()).find((item) => item.type === 'page');
   const primeiro = await conectar(alvo);
   await primeiro('Page.navigate', { url });
+  await esperar(primeiro, "!!document.querySelector('app-root') && document.readyState !== 'loading'", 'HTML inicial indisponível');
+  assert.equal(await avaliar(primeiro, 'document.baseURI'), new URL('/', url).href, 'Base efetiva da aplicação não aponta para a raiz');
   if (demonstracao) {
     const arquivo = await criarBancoDemonstracao(perfil);
     const navegar = async (rotulo) => {

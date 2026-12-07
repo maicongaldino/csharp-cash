@@ -9,6 +9,15 @@ const essenciais = [
   'assets/sqlite/vendor/sqlite3.wasm', 'assets/sqlite/vendor/index.mjs',
 ];
 
+/** O Angular pode manter a sintaxe original quando inlineCritical está desativado. */
+export function validarBaseHref(html) {
+  const documento = html.replace(/<!--[\s\S]*?-->/g, '');
+  const bases = [...documento.matchAll(/<base(?=[\s/>])[^>]*>/gi)];
+  if (bases.length !== 1 || !/^<base\s+href\s*=\s*(?:"\/"|'\/')\s*\/?>$/i.test(bases[0][0])) {
+    throw new Error('Base href incompatível com a raiz.');
+  }
+}
+
 export async function validarPwaCandidato(pasta) {
   const raiz = resolve(pasta);
   if (!(await lstat(raiz)).isDirectory()) throw new Error('Raiz do candidato inválida.');
@@ -24,7 +33,7 @@ export async function validarPwaCandidato(pasta) {
     return readFile(caminho);
   }
   const index = await lerRecurso('index.html');
-  if (!index.toString('utf8').includes('<base href="/">')) throw new Error('Base href incompatível com a raiz.');
+  validarBaseHref(index.toString('utf8'));
   const ngsw = JSON.parse(await lerRecurso('ngsw.json'));
   const pwa = JSON.parse(await lerRecurso('manifest.webmanifest'));
   if (ngsw.index !== '/index.html') throw new Error('Índice do Service Worker incompatível.');
