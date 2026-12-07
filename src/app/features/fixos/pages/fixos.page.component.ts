@@ -358,9 +358,9 @@ export class FixosPageComponent {
       return;
     }
     if (
-      !this.fixos.comStatus(this.transacoes.transacoes(), competencia).some(
-        (item) => item.id === fixo.id && !item.pagoEsteMes,
-      )
+      !this.fixos
+        .comStatus(this.transacoes.transacoes(), competencia)
+        .some((item) => item.id === fixo.id && !item.pagoEsteMes)
     ) {
       this.toast.erro('Esta competência não está disponível para pagamento.');
       return;

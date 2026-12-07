@@ -8,7 +8,8 @@ function escaparTexto(valor: string): string {
 
 /** Exporta apenas os registros recebidos, preservando o formato decimal do arquivo. */
 export function gerarCsvTransacoes(transacoes: readonly Transacao[]): string {
-  const cabecalho = 'id,descricao,valor,data,tipo,categoria,metodoPagamento,origemFixoId,competenciaFixo';
+  const cabecalho =
+    'id,descricao,valor,data,tipo,categoria,metodoPagamento,origemFixoId,competenciaFixo';
   const linhas = transacoes.map((t) =>
     [
       escaparTexto(t.id),

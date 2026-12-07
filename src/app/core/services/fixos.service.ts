@@ -1,6 +1,9 @@
 import { obterAnoMesLocal } from '../../shared/utils/data.util';
 import { CarteiraService } from './carteira.service';
-import { competenciaDoPagamento, vigenteNaCompetencia } from '../../shared/utils/vigencia-fixo.util';
+import {
+  competenciaDoPagamento,
+  vigenteNaCompetencia,
+} from '../../shared/utils/vigencia-fixo.util';
 import { Injectable, signal } from '@angular/core';
 import { GastoFixo } from '../../shared/models/gasto-fixo.model';
 import { Transacao } from '../../shared/models/transacao.model';

@@ -35,5 +35,7 @@ export function recorrenciaEncerrada(
 export function competenciaDoPagamento(
   transacao: Pick<Transacao, 'origemFixoId' | 'competenciaFixo' | 'data'>,
 ): string | undefined {
-  return transacao.origemFixoId ? (transacao.competenciaFixo ?? transacao.data.slice(0, 7)) : undefined;
+  return transacao.origemFixoId
+    ? (transacao.competenciaFixo ?? transacao.data.slice(0, 7))
+    : undefined;
 }

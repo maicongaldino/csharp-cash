@@ -1,5 +1,8 @@
 import type { AppData } from '../../shared/models/app-data.model';
-import { competenciaDoPagamento, vigenteNaCompetencia } from '../../shared/utils/vigencia-fixo.util';
+import {
+  competenciaDoPagamento,
+  vigenteNaCompetencia,
+} from '../../shared/utils/vigencia-fixo.util';
 import { obterAnoMesLocal } from '../../shared/utils/data.util';
 import { paraCentavos } from '../repositories/conversao-monetaria';
 
