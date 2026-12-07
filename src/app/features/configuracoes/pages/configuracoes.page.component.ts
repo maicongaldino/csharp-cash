@@ -1,6 +1,10 @@
 import { TemaService } from '../../../core/services/tema.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { VERSAO_APLICACAO } from '../../../core/versao-aplicacao';
+import {
+  DATA_BUILD_APLICACAO,
+  METADADOS_BUILD,
+  VERSAO_APLICACAO,
+} from '../../../core/versao-aplicacao';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { SeletorArquivoComponent } from '../../../design-system/components/seletor-arquivo/seletor-arquivo.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
@@ -40,6 +44,8 @@ interface BackupPreparado {
 })
 export class ConfiguracoesPageComponent implements OnDestroy {
   readonly versao = VERSAO_APLICACAO;
+  readonly build = METADADOS_BUILD;
+  readonly dataBuild = DATA_BUILD_APLICACAO;
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
   readonly tema = inject(TemaService);

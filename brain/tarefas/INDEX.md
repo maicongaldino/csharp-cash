@@ -52,3 +52,15 @@
 ## Refinamento visual
 - [CASH-0048 — Refinar identidade Obsidian Violet](CASH-0048.md)
 - [CASH-0049 — Simplificar navegação desktop](CASH-0049.md)
+
+## CI/CD profissional e releases
+- [CASH-0050 — Arquitetura profissional de CI/CD](CASH-0050.md)
+- [CASH-0051 — Otimização de jobs e artefatos](CASH-0051.md)
+- [CASH-0052 — Migrar para Wrangler estável](CASH-0052.md)
+- [CASH-0053 — Homologação automática pela develop](CASH-0053.md)
+- [CASH-0054 — Cache, PWA e verificação pós-deploy](CASH-0054.md)
+- [CASH-0055 — SemVer e metadados de build](CASH-0055.md)
+- [CASH-0056 — Preparação automatizada de releases](CASH-0056.md)
+- [CASH-0057 — GitHub Releases e publicação controlada](CASH-0057.md)
+- [CASH-0058 — Rastreabilidade e rollback](CASH-0058.md)
+- [CASH-0059 — Auditoria consolidada CI/CD](CASH-0059.md)

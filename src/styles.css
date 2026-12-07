@@ -253,8 +253,13 @@ body {
 .cash-rodape-comando { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .cash-rodape-comando kbd { white-space: nowrap; padding: 2px 6px; border: 1px solid var(--borda-superficie); border-radius: 4px; color: var(--texto); font-size: .75rem; }
 .cash-perfil-versao { font-size: .75rem; color: var(--texto-secundario); }
+.cash-build-detalhes { display: grid; gap: 6px; min-width: 0; }
+.cash-build-detalhes > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; }
+.cash-build-detalhes dt { color: var(--texto-secundario); }
+.cash-build-detalhes dd { margin: 0; color: var(--texto); text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.cash-rodape-build { color: var(--texto-secundario); }
 @media (max-width: 1023px) {
-  .cash-rodape-atalho-texto { display: none; }
+  .cash-rodape-atalho-texto, .cash-rodape-build { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cash-rodape-popover, .cash-rodape-acao, .cash-rodape-ponto { transition: none; }

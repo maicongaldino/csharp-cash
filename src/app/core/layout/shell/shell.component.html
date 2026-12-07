@@ -38,6 +38,9 @@
         <button type="button" class="cash-rodape-item cash-rodape-acao" popovertarget="cash-rodape-versao"
                 aria-label="Sobre o C#ASH, versão {{ versao }}" title="Informações da versão">
           <span class="cash-versao" data-versao>v{{ versao }}</span>
+          @if (build.commit; as commit) {
+            <span class="cash-rodape-build" aria-hidden="true">· {{ commit.slice(0, 7) }}</span>
+          }
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>
           </svg>
@@ -59,6 +62,24 @@
           <p>Versão {{ versao }}</p>
         </div>
       </div>
+      @if (build.commit; as commit) {
+        <dl class="cash-build-detalhes">
+          <div>
+            <dt>Commit</dt>
+            <dd [attr.data-build-commit]="commit" [title]="commit">{{ commit.slice(0, 7) }}</dd>
+          </div>
+          <div>
+            <dt>Build</dt>
+            <dd [attr.data-build-execucao]="build.execucao">#{{ build.execucao }}.{{ build.tentativa }}</dd>
+          </div>
+          <div>
+            <dt>Compilado em (UTC)</dt>
+            <dd>{{ dataBuild }}</dd>
+          </div>
+        </dl>
+      } @else {
+        <p>Build local</p>
+      }
       <p>Seus dados ficam neste dispositivo. Guarde uma cópia de backup fora do navegador.</p>
       <a routerLink="/configuracoes" fragment="sobre" (click)="fecharRodape('cash-rodape-versao')">Sobre o C#ASH</a>
     </section>

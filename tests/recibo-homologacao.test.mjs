@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { criarRecibo, validarPromocao } from '../tools/publicacao/recibo-homologacao.mjs';
+
+function exemplo() {
+  const ambiente = { GITHUB_SHA: 'a'.repeat(40), GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '2', GITHUB_REF: 'refs/heads/develop' };
+  const metadados = { commit: ambiente.GITHUB_SHA, execucao: '123', tentativa: '1', compiladoEm: '2026-12-06T20:00:00Z' };
+  const repositorio = 'exemplo/cash';
+  const arvore = 'b'.repeat(40);
+  const versao = '0.1.0';
+  const manifestoSha256 = 'c'.repeat(64);
+  const entrada = { ambiente, metadados, arvore, versao, manifestoSha256, endereco: 'https://csharp-cash-homologacao.baseweb.workers.dev', data: '2026-12-06T21:00:00Z' };
+  const recibo = criarRecibo(entrada);
+  const execucao = {
+    id: 123, run_attempt: 2, status: 'completed', conclusion: 'success', head_branch: 'develop',
+    event: 'push', path: '.github/workflows/ci.yml', repository: { full_name: repositorio },
+    head_repository: { full_name: repositorio }, head_sha: recibo.commit,
+  };
+  const jobs = [
+    { name: 'Validação da aplicação', conclusion: 'success' },
+    { name: 'Publicação de homologação na Cloudflare', conclusion: 'success', steps: [
+      { name: 'Verificar HTTPS e integridade dos arquivos publicados', conclusion: 'success' },
+      { name: 'Arquivar recibo de homologação verificada', conclusion: 'success' },
+    ] },
+  ];
+  return { entrada, recibo, execucao, jobs, repositorio, arvore, versao, metadados, manifestoSha256 };
+}
+
+test('Recibo_QuandoHomologacaoVerificada_DevePermitirConferenciaDoMesmoCandidato', () => {
+  const dados = exemplo();
+  assert.doesNotThrow(() => validarPromocao(dados));
+  assert.equal(dados.recibo.tentativaBuild, '1');
+  assert.equal(dados.recibo.tentativa, '2');
+});
+
+test('Recibo_QuandoBuildNaoCorresponde_DeveRejeitarGeracao', () => {
+  const { entrada } = exemplo();
+  assert.throws(() => criarRecibo({ ...entrada, metadados: { ...entrada.metadados, commit: 'd'.repeat(40) } }), /diverge/i);
+  assert.throws(() => criarRecibo({ ...entrada, ambiente: { ...entrada.ambiente, GITHUB_REF: 'refs/heads/main' } }), /inválida/i);
+});
+
+test('Promocao_QuandoExecucaoNaoConfiavel_DeveRejeitar', () => {
+  for (const alteracao of [{ conclusion: 'failure' }, { event: 'pull_request' }, { head_branch: 'main' }, { run_attempt: 3 }, { head_repository: { full_name: 'outro/cash' } }]) {
+    const dados = exemplo();
+    assert.throws(() => validarPromocao({ ...dados, execucao: { ...dados.execucao, ...alteracao } }), /execução/i);
+  }
+});
+
+test('Promocao_QuandoDeployIgnoradoOuVerificacaoFalha_DeveRejeitar', () => {
+  const dados = exemplo();
+  for (const conclusao of ['skipped', 'failure']) {
+    const jobs = structuredClone(dados.jobs);
+    jobs[1].steps[0].conclusion = conclusao;
+    assert.throws(() => validarPromocao({ ...dados, jobs }), /publicação/i);
+  }
+});
+
+test('Promocao_QuandoArvoreVersaoOuDigestDivergir_DeveRejeitar', () => {
+  const dados = exemplo();
+  for (const alteracao of [{ arvore: 'd'.repeat(40) }, { versao: '0.2.0' }, { manifestoSha256: 'e'.repeat(64) }, { metadados: { ...dados.metadados, tentativa: '2' } }]) {
+    assert.throws(() => validarPromocao({ ...dados, ...alteracao }), /difere/i);
+  }
+});
