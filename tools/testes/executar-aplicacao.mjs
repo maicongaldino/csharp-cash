@@ -709,11 +709,29 @@ try {
   await esperar(segundo, "document.body?.innerText.includes('outra aba')", 'Segunda aba não foi bloqueada');
   console.log('Acesso concorrente bloqueado entre abas reais.');
 
-  await primeiro('Page.navigate', { url: 'about:blank' });
-  await esperar(primeiro, "location.href === 'about:blank'", 'Primeira aba não encerrou');
-  await aguardar(1000);
-  await avaliar(segundo, "document.querySelector('app-root button')?.click()");
-  await esperar(segundo, pronto, 'Nova tentativa após liberação não abriu');
+  // Encerrar a aba de verdade: navegar para about:blank não comprova a
+  // destruição do documento/Worker anterior (por exemplo, com BFCache).
+  const fechamento = await segundo('Target.closeTarget', { targetId: alvo.id });
+  assert.equal(fechamento.success, true, 'Chrome não confirmou fechamento da primeira aba');
+  const limiteFechamento = Date.now() + 10000;
+  while ((await listar()).some(item => item.id === alvo.id)) {
+    if (Date.now() >= limiteFechamento) throw new Error('Primeira aba permaneceu aberta');
+    await aguardar(100);
+  }
+  await segundo('Page.bringToFront');
+  const consultarLocks = "navigator.locks.query().then(estado => ({ held: estado.held.filter(l => l.name === 'csharp-cash-sqlite').length, pending: estado.pending.filter(l => l.name === 'csharp-cash-sqlite').length }))";
+  await esperar(segundo, consultarLocks + '.then(estado => estado.held === 0 && estado.pending === 0)', 'Web Lock não liberado após fechamento da primeira aba');
+  console.log('Primeira aba encerrada e Web Lock liberado, antes de solicitar nova abertura.');
+  await avaliar(segundo, "Array.from(document.querySelectorAll('app-root button')).find(b => b.textContent.trim() === 'Tentar novamente').click()");
+  try {
+    await esperar(segundo, pronto, 'Nova tentativa após liberação não abriu');
+  } catch (erro) {
+    console.error('Web Locks após falha: ' + JSON.stringify(await avaliar(segundo, consultarLocks).catch(() => null)));
+    throw erro;
+  }
+  const locksReabertos = await avaliar(segundo, consultarLocks);
+  assert.equal(locksReabertos.held, 1, 'Banco reaberto sem lock exclusivo');
+  assert.equal(locksReabertos.pending, 0, 'Lock inesperadamente pendente após reabertura');
   await esperar(segundo, meta, 'Configuração perdida após troca de aba');
   await esperar(segundo, confirmada, 'Configuração não hidratada');
   console.log('Acesso recuperado e configuração preservada.');
@@ -792,7 +810,7 @@ try {
   await esperar(segundo, "document.querySelector('#descricao-transacao')?.value === ''", 'Formulário não limpou após confirmação');
   // Este valor é válido individualmente, mas somado aos 1234 centavos já
   // persistidos supera o limite global. Exercitar a falha real no Worker.
-  await avaliar(segundo, preencher('4503599627370495', 'Compra excedente smoke'));
+  await avaliar(segundo, preencher('4503599627370400', 'Compra excedente smoke'));
   await avaliar(segundo, enviar);
   await esperar(segundo, "document.body.innerText.includes('Não foi possível salvar. Tente novamente.')", 'Falha real de persistência não comunicada');
   await esperar(segundo, "document.querySelector('#descricao-transacao')?.value === 'Compra excedente smoke'", 'Rascunho perdido após rollback');
