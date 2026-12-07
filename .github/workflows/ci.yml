@@ -236,6 +236,8 @@ jobs:
           BUILD: ${{ needs.validar-build.result }}
           VISUAL: ${{ needs.validar-visual.result }}
           PORTABILIDADE: ${{ needs.validar-portabilidade.result }}
+          HOMOLOGACAO_HABILITADA: ${{ vars.CASH_DEPLOY_HOMOLOGACAO == 'true' }}
+          HOMOLOGACAO_EVENTO_ELEGIVEL: ${{ github.ref == 'refs/heads/develop' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao)) }}
           EXIGIR_PORTABILIDADE: ${{ (github.event_name == 'pull_request' && (github.base_ref == 'master' || github.base_ref == 'main')) || (github.event_name == 'workflow_dispatch' && inputs.validar_portabilidade) }}
         shell: bash
         run: |
@@ -244,6 +246,8 @@ jobs:
             echo "- Qualidade, build e testes: $BUILD"
             echo "- Validação visual: $VISUAL"
             echo "- Portabilidade: $PORTABILIDADE"
+            echo "- Homologação habilitada: $HOMOLOGACAO_HABILITADA"
+            echo "- Evento elegível para homologação: $HOMOLOGACAO_EVENTO_ELEGIVEL"
           } >> "$GITHUB_STEP_SUMMARY"
           test "$BUILD" = success
           test "$VISUAL" = success
@@ -256,11 +260,14 @@ jobs:
   publicar-homologacao-cloudflare:
     name: Publicação de homologação na Cloudflare
     needs: validar-aplicacao
+    # Portabilidade opcional pode estar skipped; exigir explicitamente o gate consolidado.
     if: >-
+      ${{ !cancelled() &&
+      needs.validar-aplicacao.result == 'success' &&
       vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
       github.ref == 'refs/heads/develop' &&
       (github.event_name == 'push' ||
-       (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao))
+       (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
