@@ -56,6 +56,13 @@ export async function criarAuditoriaAcessibilidade() {
           impact: regra.impact,
           helpUrl: regra.helpUrl,
           alvos: regra.nodes.map(no => no.target),
+          detalhes: regra.nodes.map(no => ({
+            resumo: no.failureSummary,
+            verificacoes: [...no.any, ...no.all, ...no.none].map(verificacao => ({
+              mensagem: verificacao.message,
+              relacionados: verificacao.relatedNodes.map(relacionado => relacionado.target),
+            })),
+          })),
         }));
         return {
           versao: dados.testEngine.version,

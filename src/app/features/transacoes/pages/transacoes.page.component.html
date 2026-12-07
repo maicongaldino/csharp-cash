@@ -113,7 +113,7 @@
         </fieldset>
         <div class="cash-filtro-campo">
           <label for="transacoes-filtro-ordenacao">Ordenar</label>
-          <app-seletor-opcoes id="transacoes-filtro-ordenacao" rotulo="Ordenar" [valor]="rascunho().ordenacao" [opcoes]="opcoesOrdenacao" (alterado)="alterarRascunho('ordenacao', $event)" />
+          <app-seletor-opcoes [id]="'transacoes-filtro-ordenacao'" rotulo="Ordenar" [valor]="rascunho().ordenacao" [opcoes]="opcoesOrdenacao" (alterado)="alterarRascunho('ordenacao', $event)" />
         </div>
 
         <label class="min-w-0 space-y-1 text-sm">

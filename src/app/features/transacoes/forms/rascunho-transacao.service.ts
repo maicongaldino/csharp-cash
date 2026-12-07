@@ -10,7 +10,9 @@ import { criarFormularioTransacao } from './transacoes.form';
 export class RascunhoTransacaoService {
   private readonly fb = inject(FormBuilder);
   private readonly estado = inject(AppStateService);
-  private readonly atual = signal<ReturnType<RascunhoTransacaoService['criar']> | undefined>(undefined);
+  private readonly atual = signal<ReturnType<RascunhoTransacaoService['criar']> | undefined>(
+    undefined,
+  );
   private readonly protecao = criarProtecaoSaida();
   private eventos?: Subscription;
 

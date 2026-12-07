@@ -9,6 +9,7 @@ interface Confirmacao {
   executar: () => void | Promise<void>;
   destrutiva?: boolean;
   cancelar?: string;
+  aoCancelar?: () => void;
 }
 
 @Component({
@@ -89,8 +90,26 @@ export class DialogoConfirmacaoComponent {
     });
   }
 
+  pedirDescarte(descricao: string): Promise<boolean> {
+    if (this.confirmacao()) return Promise.resolve(false);
+    return new Promise((resolver) => {
+      this.abrir({
+        titulo: 'Descartar alterações?',
+        descricao,
+        acao: 'Descartar alterações',
+        cancelar: 'Manter rascunho',
+        destrutiva: true,
+        executar: () => resolver(true),
+        aoCancelar: () => resolver(false),
+      });
+    });
+  }
+
   protected cancelar(): void {
-    if (!this.processando()) this.confirmacao.set(null);
+    if (this.processando()) return;
+    const pedido = this.confirmacao();
+    this.confirmacao.set(null);
+    pedido?.aoCancelar?.();
   }
 
   protected async confirmar(): Promise<void> {

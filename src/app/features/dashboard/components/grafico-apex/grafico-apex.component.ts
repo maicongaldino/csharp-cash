@@ -36,7 +36,12 @@ import {
       <details class="cash-grafico-dados">
         <summary>Consultar dados do gráfico</summary>
         <table>
-          <caption class="sr-only">Dados de {{ titulo }}</caption>
+          <caption class="sr-only">
+            Dados de
+            {{
+              titulo
+            }}
+          </caption>
           <thead>
             <tr>
               <th scope="col">Período ou categoria</th>

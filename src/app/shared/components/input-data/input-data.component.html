@@ -25,9 +25,9 @@
             <span>{{ inicioAnos }} – {{ inicioAnos + 11 }}</span>
           } @else {
             @if (etapa === 'dia') {
-              <button type="button" (click)="abrirMeses()" aria-label="Selecionar mês">{{ meses[mes] }}</button>
+              <button type="button" (click)="abrirMeses()" [attr.aria-label]="meses[mes] + ', selecionar mês'">{{ meses[mes] }}</button>
             }
-            <button type="button" (click)="abrirAnos()" aria-label="Selecionar ano">{{ ano }} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button type="button" (click)="abrirAnos()" [attr.aria-label]="ano + ', selecionar ano'">{{ ano }} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           }
         </div>
         <button type="button" class="cash-data-icone" aria-label="Próximo período" (click)="navegar(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>

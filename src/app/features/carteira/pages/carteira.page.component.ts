@@ -207,14 +207,14 @@ export class CarteiraPageComponent {
     );
   }
 
-  podeSair(): boolean {
+  podeSair(): boolean | Promise<boolean> {
     if (this.salvando() || this.removendo()) {
       this.toast.info('Aguarde a conclusão da operação antes de sair.');
       return false;
     }
     return (
       !this.cartaoForm.dirty ||
-      window.confirm('Há alterações não salvas no cartão. Sair e descartá-las?')
+      this.confirmacao().pedirDescarte('Há alterações não salvas no cartão. Sair e descartá-las?')
     );
   }
 

@@ -19,10 +19,20 @@ const caminhosCriticos = [
   'src/app/shared/utils/validacao-financeira.util.ts',
 ];
 
-export function avaliarRollback({ atual, destino, ancestral, commitsCriticos, sqliteAtual, sqliteDestino }) {
-  if (!sha.test(atual) || !sha.test(destino) || atual === destino || !ancestral) throw new Error('Destino deve ser um commit anterior ancestral do publicado.');
+export function avaliarRollback({
+  atual,
+  destino,
+  ancestral,
+  commitsCriticos,
+  sqliteAtual,
+  sqliteDestino,
+}) {
+  if (!sha.test(atual) || !sha.test(destino) || atual === destino || !ancestral)
+    throw new Error('Destino deve ser um commit anterior ancestral do publicado.');
   if (commitsCriticos.length || !sqliteAtual || sqliteAtual !== sqliteDestino) {
-    throw new Error('Persistência, schema ou SQLite sofreram alterações. Rollback exige análise específica e teste com cópia do banco.');
+    throw new Error(
+      'Persistência, schema ou SQLite sofreram alterações. Rollback exige análise específica e teste com cópia do banco.',
+    );
   }
   return 'Triagem de compatibilidade aprovada. Ainda exige backup, revisão manual e teste de reabertura offline.';
 }
@@ -41,8 +51,15 @@ export function triarRollbackGit(atual, destino, diretorio = process.cwd()) {
   git('merge-base', '--is-ancestor', destino, atual);
   // Examinar também commits intermediários, mesmo que a alteração tenha sido revertida.
   const commitsCriticos = git(
-    'log', '--full-history', '--format=%H', destino + '..' + atual, '--', ...caminhosCriticos,
-  ).split('\n').filter(Boolean);
+    'log',
+    '--full-history',
+    '--format=%H',
+    destino + '..' + atual,
+    '--',
+    ...caminhosCriticos,
+  )
+    .split('\n')
+    .filter(Boolean);
   const sqlite = (commit) => {
     const pacote = JSON.parse(git('show', commit + ':package-lock.json'));
     const entrada = pacote.packages?.['node_modules/@sqlite.org/sqlite-wasm'];

@@ -1,4 +1,5 @@
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
+import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
 import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
@@ -7,7 +8,14 @@ import { CabecalhoPaginaComponent } from '../../../design-system/components/cabe
 import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
 import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
-import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  signal,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild,
+} from '@angular/core';
 
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
@@ -53,6 +61,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    DialogoConfirmacaoComponent,
     PainelGraficoComponent,
     BotaoFiltrosComponent,
     FiltroChipComponent,
@@ -80,6 +89,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPageComponent {
+  private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   readonly privacidade = inject(PrivacidadeService);
   readonly config = inject(ConfigService);
   readonly insights = inject(ServicoDeInsights).insights;
@@ -210,14 +220,14 @@ export class DashboardPageComponent {
     );
   }
 
-  podeSair(): boolean {
+  podeSair(): boolean | Promise<boolean> {
     if (this.salvandoGasto()) {
       this.toast.info('Aguarde o registro do gasto antes de sair.');
       return false;
     }
     return (
       !this.novoGastoForm.dirty ||
-      window.confirm('Há um novo gasto não salvo. Sair e descartar o rascunho?')
+      this.confirmacao().pedirDescarte('Há um novo gasto não salvo. Sair e descartar o rascunho?')
     );
   }
 

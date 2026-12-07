@@ -1,6 +1,7 @@
 <div class="cash-shell font-sans" [attr.data-privacidade]="privacidade.valoresOcultos()">
   <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
   <app-header [tabs]="tabs" [totalNaoLidos]="naoLidos().length" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
+  <div #rolagem class="cash-rolagem">
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
     @if (situacaoBackup().atencao) {
       <aside class="cash-panel flex flex-wrap items-center justify-between gap-2 text-sm max-sm:!px-2 max-sm:!py-1" aria-label="Proteção dos dados">
@@ -17,8 +18,9 @@
         <button type="button" class="cash-acao-secundaria" (click)="privacidade.alternar(); conteudo.focus()">Mostrar valores</button>
       </aside>
     }
-    <router-outlet></router-outlet>
+    <router-outlet (activate)="rolagem.scrollTop = 0"></router-outlet>
   </main>
+  </div>
   <footer class="cash-rodape" aria-label="Estado da aplicação">
     <div class="cash-rodape-conteudo">
       <div class="cash-rodape-grupo">
@@ -51,7 +53,7 @@
           <span class="cash-rodape-atalho-texto">Atalhos</span>
         </button>
         <button type="button" class="cash-rodape-item cash-rodape-acao" popovertarget="cash-rodape-versao"
-                aria-label="Sobre o C#ASH, versão {{ versao }}" title="Informações da versão">
+                aria-label="v{{ versao }} · Sobre o C#ASH" title="Informações da versão">
           <span class="cash-versao" data-versao>v{{ versao }}</span>
           @if (build.commit; as commit) {
             <span class="cash-rodape-build" aria-hidden="true">· {{ commit.slice(0, 7) }}</span>
@@ -154,7 +156,7 @@
     </details>
     }
   </dialog>
-  <div class="cash-avisos" aria-label="Avisos da aplicação">
+  <div class="cash-avisos" role="group" aria-label="Avisos da aplicação">
     @for (aviso of toast.mensagens(); track aviso.id) {
       <div class="cash-aviso" [attr.data-tipo]="aviso.tipo" (mouseenter)="toast.pausar(aviso.id)" (mouseleave)="toast.retomar(aviso.id)" (focusin)="toast.pausar(aviso.id)" (focusout)="toast.retomar(aviso.id)">
         <svg class="cash-aviso-icone" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

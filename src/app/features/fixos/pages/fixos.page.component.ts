@@ -262,14 +262,16 @@ export class FixosPageComponent {
     );
   }
 
-  podeSair(): boolean {
+  podeSair(): boolean | Promise<boolean> {
     if (this.ocupado()) {
       this.toast.info('Aguarde a conclusão da operação antes de sair.');
       return false;
     }
     return (
       !this.possuiRascunho() ||
-      window.confirm('Há alterações não salvas nos gastos fixos. Sair e descartá-las?')
+      this.confirmacao().pedirDescarte(
+        'Há alterações não salvas nos gastos fixos. Sair e descartá-las?',
+      )
     );
   }
 

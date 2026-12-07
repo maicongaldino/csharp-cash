@@ -91,10 +91,9 @@ export class ShellComponent {
     dialogo.showModal();
   }
 
-  abrirInsight(insight: InsightFinanceiro, dialogo: HTMLDialogElement): void {
-    this.marcarLido(insight.id);
+  async abrirInsight(insight: InsightFinanceiro, dialogo: HTMLDialogElement): Promise<void> {
     dialogo.close();
-    void this.router.navigate(['/', insight.rota]);
+    if (await this.router.navigate(['/', insight.rota])) this.marcarLido(insight.id);
   }
 
   private readonly router = inject(Router);

@@ -416,12 +416,12 @@ try {
           if (rota === 'carteira' && largura === 1440) {
             await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 768, deviceScaleFactor: 1, mobile: false });
             await avaliar(primeiro, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
-            await avaliar(primeiro, 'window.scrollTo(0, 0)');
+            await avaliar(primeiro, "document.querySelector('.cash-rolagem').scrollTop = 0");
             assert.ok(await avaliar(primeiro, "document.querySelector('.cash-rodape').getBoundingClientRect().bottom <= innerHeight + 1"), 'Rodapé da Carteira não visível no desktop de 768px de altura');
-            await avaliar(primeiro, 'window.scrollTo(0, document.documentElement.scrollHeight)');
+            await avaliar(primeiro, "document.querySelector('.cash-rolagem').scrollTo(0, document.querySelector('.cash-rolagem').scrollHeight)");
             assert.ok(await avaliar(primeiro, "document.querySelector('.cash-rodape').getBoundingClientRect().top >= document.querySelector('main').getBoundingClientRect().bottom - 1"), 'Rodapé encobre conteúdo final da Carteira');
             await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-            await avaliar(primeiro, 'window.scrollTo(0, 0)');
+            await avaliar(primeiro, "document.querySelector('.cash-rolagem').scrollTop = 0");
           }
           if (rota === 'dashboard') {
             assert.ok(await avaliar(primeiro, `(() => {
@@ -797,9 +797,13 @@ try {
       const entrada = `document.querySelector(${seletor}).querySelector(${seletorCampo})`;
       await avaliar(primeiro, `(() => { const campo = ${entrada}; campo.value = 'Rascunho fictício'; campo.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Rascunho sem proteção: ' + rota);
+      const confirmacao = 'app-dialogo-confirmacao dialog[open]';
+      await navegar('Configurações');
+      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Navegação sem confirmação: ' + rota);
+      await avaliar(primeiro, "document.querySelector('" + confirmacao + "').dispatchEvent(new Event('cancel', { cancelable: true }))");
+      await esperar(primeiro, entrada + "?.value === 'Rascunho fictício' && !document.querySelector(" + JSON.stringify(confirmacao) + ")", 'Navegação cancelada perdeu o rascunho: ' + rota);
       const fechar = `document.querySelector(${seletor}).closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))`;
       await avaliar(primeiro, fechar);
-      const confirmacao = 'app-dialogo-confirmacao dialog[open]';
       await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Confirmação ausente: ' + rota);
       await avaliar(primeiro, `document.querySelector('${confirmacao}').dispatchEvent(new Event('cancel', { cancelable: true }))`);
       await esperar(primeiro, entrada + "?.value === 'Rascunho fictício' && !document.querySelector(" + JSON.stringify(confirmacao) + ")", 'Rascunho perdido ao cancelar: ' + rota);
@@ -961,7 +965,7 @@ try {
   await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]').click()");
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não abriu');
   await esperar(segundo, "document.activeElement?.matches('.cash-calendario-dias button[aria-pressed=true]')", 'Calendário não focou a data selecionada');
-  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-label=\"Selecionar ano\"]').click()");
+  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-label$=\", selecionar ano\"]').click()");
   await esperar(segundo, "document.activeElement?.matches('.cash-calendario-opcoes button[aria-pressed=true]')", 'Seleção de ano perdeu o foco');
   await avaliar(segundo, 'document.activeElement.click()');
   await esperar(segundo, "document.activeElement?.matches('.cash-calendario-opcoes button[aria-pressed=true]') && document.activeElement.textContent.trim().length === 3", 'Seleção de mês perdeu o foco');

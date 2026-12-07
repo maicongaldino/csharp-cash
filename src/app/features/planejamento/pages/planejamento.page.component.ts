@@ -7,6 +7,7 @@ import {
   ChangeDetectionStrategy,
   HostListener,
   OnDestroy,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
@@ -23,15 +24,23 @@ import type { ConfigUsuario } from '../../../shared/models/config-usuario.model'
 import { criarProtecaoSaida } from '../../../core/utils/protecao-saida.util';
 import { AppStateService } from '../../../core/services/app-state.service';
 
+import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { PrivacidadeService } from '../../../core/services/privacidade.service';
 
 @Component({
   selector: 'app-planejamento-page',
-  imports: [CabecalhoPaginaComponent, CommonModule, ReactiveFormsModule, InputMoedaComponent],
+  imports: [
+    DialogoConfirmacaoComponent,
+    CabecalhoPaginaComponent,
+    CommonModule,
+    ReactiveFormsModule,
+    InputMoedaComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planejamento.page.component.html',
 })
 export class PlanejamentoPageComponent implements OnDestroy {
+  private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   readonly privacidade = inject(PrivacidadeService);
   readonly config = inject(ConfigService);
   private readonly fb = inject(FormBuilder);
@@ -106,7 +115,7 @@ export class PlanejamentoPageComponent implements OnDestroy {
       salvo = await this.gravarPendente();
     } while (revisao !== this.revisao);
     if (salvo || this.estado.geracaoDados() !== this.geracao) return true;
-    return window.confirm(
+    return this.confirmacao().pedirDescarte(
       'Há alterações no planejamento que não foram salvas. Sair e descartar essas alterações?',
     );
   }

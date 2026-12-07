@@ -12,18 +12,37 @@ import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
 
 // Apenas WebDriver local (geckodriver, safaridriver ou chromedriver). Nunca aponta para produção.
 const [navegador, porta, pastaAtual = 'dist/csharp-cash', pastaAnterior] = process.argv.slice(2);
-if (!['firefox', 'safari', 'chrome'].includes(navegador) ||
-    !/^\d{1,5}$/.test(porta ?? '') || Number(porta) < 1 || Number(porta) > 65535 ||
-    process.argv.length > 6) {
-  throw new Error('Uso: node tools/testes/executar-compatibilidade.mjs firefox|safari|chrome PORTA_DRIVER PASTA_ATUAL [PASTA_ANTERIOR]');
+if (
+  !['firefox', 'safari', 'chrome'].includes(navegador) ||
+  !/^\d{1,5}$/.test(porta ?? '') ||
+  Number(porta) < 1 ||
+  Number(porta) > 65535 ||
+  process.argv.length > 6
+) {
+  throw new Error(
+    'Uso: node tools/testes/executar-compatibilidade.mjs firefox|safari|chrome PORTA_DRIVER PASTA_ATUAL [PASTA_ANTERIOR]',
+  );
 }
 const driver = 'http://127.0.0.1:' + porta;
-const rotas = new Set(['/', '/dashboard', '/fixos', '/carteira', '/transacoes', '/planejamento', '/configuracoes']);
+const rotas = new Set([
+  '/',
+  '/dashboard',
+  '/fixos',
+  '/carteira',
+  '/transacoes',
+  '/planejamento',
+  '/configuracoes',
+]);
 const tipos = {
-  '.html': 'text/html; charset=utf-8', '.js': 'application/javascript',
-  '.mjs': 'application/javascript', '.css': 'text/css', '.wasm': 'application/wasm',
-  '.json': 'application/json', '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript',
+  '.mjs': 'application/javascript',
+  '.css': 'text/css',
+  '.wasm': 'application/wasm',
+  '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
 };
 
 async function carregarCandidato(pasta) {
@@ -33,7 +52,11 @@ async function carregarCandidato(pasta) {
   const identidade = JSON.parse(await readFile(resolve(raiz, 'metadados-build.json'), 'utf8'));
   // Servir somente recursos do manifesto validado e os dois arquivos do SW.
   const recursos = new Map();
-  for (const url of new Set([...Object.keys(manifesto.hashTable), '/ngsw.json', '/ngsw-worker.js'])) {
+  for (const url of new Set([
+    ...Object.keys(manifesto.hashTable),
+    '/ngsw.json',
+    '/ngsw-worker.js',
+  ])) {
     const nome = decodeURIComponent(url.slice(1));
     recursos.set('/' + nome, await readFile(resolve(raiz, nome)));
   }
@@ -84,7 +107,9 @@ async function chamar(metodo, caminho, corpo) {
   });
   const { value } = await resposta.json();
   if (!resposta.ok || value?.error) {
-    throw new Error('WebDriver: ' + metodo + ' ' + caminho + ': ' + (value?.message ?? resposta.status));
+    throw new Error(
+      'WebDriver: ' + metodo + ' ' + caminho + ': ' + (value?.message ?? resposta.status),
+    );
   }
   return value;
 }
@@ -105,49 +130,103 @@ async function esperar(script, descricao, ...args) {
 }
 
 async function clicar(seletor) {
-  await esperar('return !!document.querySelector(arguments[0]);', 'Controle ausente: ' + seletor, seletor);
+  await esperar(
+    'return !!document.querySelector(arguments[0]);',
+    'Controle ausente: ' + seletor,
+    seletor,
+  );
   await avaliar('document.querySelector(arguments[0]).click();', seletor);
 }
 
 async function botao(rotulo) {
-  const localizar = 'return [...document.querySelectorAll("main button")].some(b => b.textContent.trim() === arguments[0] && !b.disabled && b.getClientRects().length);';
+  const localizar =
+    'return [...document.querySelectorAll("main button")].some(b => b.textContent.trim() === arguments[0] && !b.disabled && b.getClientRects().length);';
   await esperar(localizar, 'Botão indisponível: ' + rotulo, rotulo);
-  await avaliar('Array.from(document.querySelectorAll("main button")).find(b => b.textContent.trim() === arguments[0] && !b.disabled && b.getClientRects().length).click();', rotulo);
+  await avaliar(
+    'Array.from(document.querySelectorAll("main button")).find(b => b.textContent.trim() === arguments[0] && !b.disabled && b.getClientRects().length).click();',
+    rotulo,
+  );
 }
 
 async function navegar(rotulo, seletor) {
   await clicar('nav a[aria-label="' + rotulo + '"]');
-  await esperar('return !!document.querySelector(arguments[0]);', 'Rota indisponível: ' + rotulo, seletor);
+  await esperar(
+    'return !!document.querySelector(arguments[0]);',
+    'Rota indisponível: ' + rotulo,
+    seletor,
+  );
 }
 
 async function preencher(seletor, valor) {
-  await esperar('return !!document.querySelector(arguments[0]);', 'Campo indisponível: ' + seletor, seletor);
-  await avaliar(`const campo = document.querySelector(arguments[0]);
+  await esperar(
+    'return !!document.querySelector(arguments[0]);',
+    'Campo indisponível: ' + seletor,
+    seletor,
+  );
+  await avaliar(
+    `const campo = document.querySelector(arguments[0]);
     campo.value = arguments[1]; campo.dispatchEvent(new Event('input', { bubbles: true }));
-    campo.dispatchEvent(new Event('change', { bubbles: true }));`, seletor, valor);
+    campo.dispatchEvent(new Event('change', { bubbles: true }));`,
+    seletor,
+    valor,
+  );
 }
 
 async function conferirMeta(valor) {
   await navegar('Planejamento', '#metaEconomiaPorcentagem');
-  await esperar('return document.querySelector("#metaEconomiaPorcentagem")?.value === arguments[0] && document.querySelector("app-planejamento-page .cash-resumo-linha strong")?.innerText.includes(arguments[0] + "%");', 'Meta não persistiu: ' + valor, String(valor));
+  await esperar(
+    'return document.querySelector("#metaEconomiaPorcentagem")?.value === arguments[0] && document.querySelector("app-planejamento-page .cash-resumo-linha strong")?.innerText.includes(arguments[0] + "%");',
+    'Meta não persistiu: ' + valor,
+    String(valor),
+  );
 }
 
 async function gravarMeta(valor) {
   await navegar('Planejamento', '#metaEconomiaPorcentagem');
   await avaliar('document.querySelector("#editar-planejamento[aria-expanded=false]")?.click();');
   await preencher('#metaEconomiaPorcentagem', String(valor));
-  await esperar('return document.querySelector(".cash-gravacao")?.dataset.estado === "salvo" && document.querySelector("app-planejamento-page .cash-resumo-linha strong")?.innerText.includes(arguments[0] + "%");', 'Gravação não confirmada: ' + valor, String(valor));
+  await esperar(
+    'return document.querySelector(".cash-gravacao")?.dataset.estado === "salvo" && document.querySelector("app-planejamento-page .cash-resumo-linha strong")?.innerText.includes(arguments[0] + "%");',
+    'Gravação não confirmada: ' + valor,
+    String(valor),
+  );
 }
 
 async function conferirCache(build) {
-  await esperar('return !!navigator.serviceWorker?.controller;', 'Service Worker não controla a página.');
-  const recursos = [...new Set(build.manifesto.assetGroups.filter(g => g.installMode === 'prefetch').flatMap(g => g.urls))];
+  try {
+    await esperar(
+      'return !!navigator.serviceWorker?.controller;',
+      'Service Worker não controla a página.',
+    );
+  } catch (erro) {
+    const estado = await avaliarAsync(`const done = arguments[arguments.length - 1];
+      if (!navigator.serviceWorker) return done({ contextoSeguro: isSecureContext, api: false });
+      navigator.serviceWorker.getRegistration().then(registro => done({
+        contextoSeguro: isSecureContext,
+        api: true,
+        instalando: registro?.installing?.state,
+        aguardando: registro?.waiting?.state,
+        ativo: registro?.active?.state,
+        escopo: registro?.scope,
+      }), falha => done({ erro: falha.message }));`);
+    throw new Error(erro.message + ' Diagnóstico: ' + JSON.stringify(estado), { cause: erro });
+  }
+  const recursos = [
+    ...new Set(
+      build.manifesto.assetGroups
+        .filter((g) => g.installMode === 'prefetch')
+        .flatMap((g) => g.urls),
+    ),
+  ];
   const fim = Date.now() + 90_000;
   let faltantes;
   do {
-    faltantes = await avaliarAsync(`const urls = arguments[0]; const done = arguments[arguments.length - 1];
+    faltantes = await avaliarAsync(
+      `const urls = arguments[0]; const done = arguments[arguments.length - 1];
       Promise.all(urls.map(async u => (await caches.match(new URL(u, location.origin).href)) ? null : u))
-        .then(r => done(r.filter(Boolean)), e => done({ erro: String(e) }));`, recursos);
+        .then(r => done(r.filter(Boolean)), e => done({ erro: String(e) }));`,
+      recursos,
+    );
     assert.ok(Array.isArray(faltantes), 'Erro consultando cache: ' + JSON.stringify(faltantes));
     if (faltantes.length === 0) return;
     await aguardar(250);
@@ -159,14 +238,23 @@ async function conferirIdentidade(build) {
   if (!build.identidade.commit) return;
   await navegar('Configurações', '#sobre');
   await clicar('.cash-configuracoes-abas a[href$="#sobre"]');
-  await esperar('return document.querySelector("#sobre [data-build-commit]")?.getAttribute("data-build-commit") === arguments[0];', 'A versão em execução não corresponde ao candidato: ' + build.identidade.commit, build.identidade.commit);
+  await esperar(
+    'return document.querySelector("#sobre [data-build-commit]")?.getAttribute("data-build-commit") === arguments[0];',
+    'A versão em execução não corresponde ao candidato: ' + build.identidade.commit,
+    build.identidade.commit,
+  );
 }
 
 async function trocarCandidato(build, valor) {
   candidato = build;
   // O mesmo protocolo de atualização do smoke Chromium; não apagar cache ou OPFS.
-  await avaliar('navigator.serviceWorker.controller.postMessage({ action: "CHECK_FOR_UPDATES", nonce: Date.now() % 1000000000 });');
-  await esperar('return document.body.innerText.includes("Nova versão disponível");', 'Versão não anunciada: ' + build.identidade.commit);
+  await avaliar(
+    'navigator.serviceWorker.controller.postMessage({ action: "CHECK_FOR_UPDATES", nonce: Date.now() % 1000000000 });',
+  );
+  await esperar(
+    'return document.body.innerText.includes("Nova versão disponível");',
+    'Versão não anunciada: ' + build.identidade.commit,
+  );
   await comando('POST', '/refresh', {});
   await conferirIdentidade(build);
   await conferirMeta(valor);
@@ -180,7 +268,10 @@ async function conferirExclusividade(origem) {
   await comando('POST', '/window', { handle: segunda.handle });
   try {
     await comando('POST', '/url', { url: origem + '/planejamento' });
-    await esperar('return document.body.innerText.includes("outra aba");', 'A segunda aba não foi bloqueada pelo Web Lock.');
+    await esperar(
+      'return document.body.innerText.includes("outra aba");',
+      'A segunda aba não foi bloqueada pelo Web Lock.',
+    );
   } finally {
     await comando('DELETE', '/window');
     await comando('POST', '/window', { handle: primeira });
@@ -209,17 +300,31 @@ try {
   const origem = 'http://127.0.0.1:' + servidor.address().port;
   const capacidades = { browserName: navegador, acceptInsecureCerts: false };
   if (navegador === 'firefox') capacidades['moz:firefoxOptions'] = { args: ['-headless'] };
-  if (navegador === 'chrome') capacidades['goog:chromeOptions'] = { args: ['--headless', '--no-first-run'] };
+  if (navegador === 'chrome')
+    capacidades['goog:chromeOptions'] = { args: ['--headless', '--no-first-run'] };
   const criada = await chamar('POST', '/session', { capabilities: { alwaysMatch: capacidades } });
   sessao = criada.sessionId;
   assert.ok(sessao, 'WebDriver não devolveu sessão.');
-  assert.equal(criada.capabilities.browserName.toLowerCase(), navegador, 'Motor de navegador inesperado.');
-  console.log('Navegador real: ' + criada.capabilities.browserName + ' ' + criada.capabilities.browserVersion);
+  assert.equal(
+    criada.capabilities.browserName.toLowerCase(),
+    navegador,
+    'Motor de navegador inesperado.',
+  );
+  console.log(
+    'Navegador real: ' + criada.capabilities.browserName + ' ' + criada.capabilities.browserVersion,
+  );
   await comando('POST', '/timeouts', { script: 60_000, pageLoad: 90_000 });
   await comando('POST', '/url', { url: origem + '/planejamento' });
-  await esperar('return !!document.querySelector("#metaEconomiaPorcentagem");', 'SQLite/OPFS ou aplicação indisponível.');
+  await esperar(
+    'return !!document.querySelector("#metaEconomiaPorcentagem");',
+    'SQLite/OPFS ou aplicação indisponível.',
+  );
   await conferirIdentidade(candidato);
   await gravarMeta(37);
+  const workerAtivo = await avaliarAsync(`const done = arguments[arguments.length - 1];
+    if (!navigator.serviceWorker) return done(false);
+    navigator.serviceWorker.ready.then(registro => done(registro.active?.state === 'activated'), () => done(false));`);
+  assert.ok(workerAtivo, 'Service Worker não ativou antes da primeira recarga.');
   await comando('POST', '/refresh', {});
   await conferirMeta(37);
   await conferirCache(candidato);
@@ -228,7 +333,9 @@ try {
     await gravarMeta(42);
     await trocarCandidato(anterior, 42);
     await testarOffline(anterior, 42);
-    console.log('ROLLBACK_LOCAL_OK: versão anterior, atualização, escrita, reversão e reabertura offline na mesma origem.');
+    console.log(
+      'ROLLBACK_LOCAL_OK: versão anterior, atualização, escrita, reversão e reabertura offline na mesma origem.',
+    );
     await trocarCandidato(atual, 42);
   } else {
     await testarOffline(atual, 37);
@@ -245,47 +352,88 @@ try {
   const chave = pbkdf2Sync(senha, salt, 600_000, 32, 'sha256');
   const cifra = createCipheriv('aes-256-gcm', chave, nonce);
   cifra.setAAD(cabecalho);
-  const cifrado = Buffer.concat([cabecalho, cifra.update(await readFile(db)), cifra.final(), cifra.getAuthTag()]);
+  const cifrado = Buffer.concat([
+    cabecalho,
+    cifra.update(await readFile(db)),
+    cifra.final(),
+    cifra.getAuthTag(),
+  ]);
   chave.fill(0);
   const arquivo = resolve(temporario, 'compatibilidade-ficticia.cashbackup');
   await writeFile(arquivo, cifrado, { flag: 'wx', mode: 0o600 });
 
   await navegar('Configurações', '#restaurar-dados');
   await clicar('.cash-configuracoes-abas a[href$="#restaurar-dados"]');
-  const elemento = await comando('POST', '/element', { using: 'css selector', value: '#arquivo-restauracao' });
+  const elemento = await comando('POST', '/element', {
+    using: 'css selector',
+    value: '#arquivo-restauracao',
+  });
   const id = elemento['element-6066-11e4-a52e-4f735466cecf'];
   assert.ok(id, 'Input de arquivo não encontrado pelo WebDriver.');
   await comando('POST', '/element/' + encodeURIComponent(id) + '/value', { text: arquivo });
   await preencher('#senha-restauracao', 'senha ficticia incorreta');
-  await avaliar('const campo = document.querySelector("#restaurar-dados input[type=checkbox]"); if (!campo.checked) campo.click();');
+  await avaliar(
+    'const campo = document.querySelector("#restaurar-dados input[type=checkbox]"); if (!campo.checked) campo.click();',
+  );
   await botao('Restaurar backup');
-  await esperar('return document.body.innerText.includes("Senha incorreta ou backup danificado");', 'Senha incorreta não rejeitada.');
+  await esperar(
+    'return document.body.innerText.includes("Senha incorreta ou backup danificado");',
+    'Senha incorreta não rejeitada.',
+  );
   await conferirMeta(anterior ? 42 : 37);
   await navegar('Configurações', '#restaurar-dados');
   await clicar('.cash-configuracoes-abas a[href$="#restaurar-dados"]');
-  const campoAposFalha = await comando('POST', '/element', { using: 'css selector', value: '#arquivo-restauracao' });
-  await comando('POST', '/element/' + encodeURIComponent(campoAposFalha['element-6066-11e4-a52e-4f735466cecf']) + '/value', { text: arquivo });
+  const campoAposFalha = await comando('POST', '/element', {
+    using: 'css selector',
+    value: '#arquivo-restauracao',
+  });
+  await comando(
+    'POST',
+    '/element/' +
+      encodeURIComponent(campoAposFalha['element-6066-11e4-a52e-4f735466cecf']) +
+      '/value',
+    { text: arquivo },
+  );
   await preencher('#senha-restauracao', senha);
-  await avaliar('const campo = document.querySelector("#restaurar-dados input[type=checkbox]"); if (!campo.checked) campo.click();');
+  await avaliar(
+    'const campo = document.querySelector("#restaurar-dados input[type=checkbox]"); if (!campo.checked) campo.click();',
+  );
   await botao('Restaurar backup');
-  await esperar('return document.body.innerText.includes("Banco restaurado. Cópia de segurança:");', 'Restauração não confirmada.');
+  await esperar(
+    'return document.body.innerText.includes("Banco restaurado. Cópia de segurança:");',
+    'Restauração não confirmada.',
+  );
   await conferirMeta(20);
   await navegar('Transações', 'app-transacoes-page');
-  await esperar('return document.body.innerText.includes("Mercado exemplo");', 'Registros restaurados ausentes.');
+  await esperar(
+    'return document.body.innerText.includes("Mercado exemplo");',
+    'Registros restaurados ausentes.',
+  );
   await navegar('Configurações', '#backup-dados');
   await clicar('.cash-configuracoes-abas a[href$="#backup-dados"]');
   await preencher('#senha-backup-manual', senha);
   await preencher('#confirmar-senha-backup-manual', senha);
   await botao('Gerar backup criptografado');
-  await esperar('return document.querySelector("#backup-dados a[download]")?.download.endsWith(".cashbackup");', 'Exportação cifrada não preparada.');
+  await esperar(
+    'return document.querySelector("#backup-dados a[download]")?.download.endsWith(".cashbackup");',
+    'Exportação cifrada não preparada.',
+  );
   if (!(await avaliar('return typeof window.showDirectoryPicker === "function";'))) {
-    await esperar('return document.querySelector("app-destino-backup")?.innerText.includes("backup manual");', 'Alternativa manual não apresentada.');
+    await esperar(
+      'return document.querySelector("app-destino-backup")?.innerText.includes("backup manual");',
+      'Alternativa manual não apresentada.',
+    );
   }
   await testarOffline(atual, 20);
-  console.log('COMPATIBILIDADE_OK: gravação, exclusividade, reload, cache, offline, restauração cifrada, senha inválida e preparação de exportação.');
+  console.log(
+    'COMPATIBILIDADE_OK: gravação, exclusividade, reload, cache, offline, restauração cifrada, senha inválida e preparação de exportação.',
+  );
   console.log('Ainda requer teste manual de instalação e gravação/download real no dispositivo.');
 } finally {
-  if (sessao) await comando('DELETE', '').catch(erro => console.error('Falha ao encerrar WebDriver:', erro.message));
+  if (sessao)
+    await comando('DELETE', '').catch((erro) =>
+      console.error('Falha ao encerrar WebDriver:', erro.message),
+    );
   servidor.close();
   await rm(temporario, { recursive: true, force: true });
 }
