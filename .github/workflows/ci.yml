@@ -4,21 +4,20 @@ on:
   pull_request:
     branches: [develop, master, main]
     types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: [develop]
-  workflow_dispatch:
+  workflow_call:
     inputs:
-      publicar_homologacao:
-        description: Publicar o build aprovado no endereço público de homologação
+      gerar_capturas:
         type: boolean
         default: false
+  workflow_dispatch:
+    inputs:
       gerar_capturas:
         description: Gerar capturas visuais para revisão
         type: boolean
         default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  group: cash-ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -88,7 +87,7 @@ jobs:
         run: npm run test:smoke
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs tests/registro-release.test.mjs tests/validar-rollback.test.mjs tests/politica-ci.test.mjs tests/publicacao.test.mjs tests/versao.test.mjs
+        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs tests/registro-release.test.mjs tests/validar-rollback.test.mjs tests/politica-ci.test.mjs tests/publicacao.test.mjs tests/versao.test.mjs tests/selecionar-candidato.test.mjs
       - name: Incorporar identidade do build
         id: identidade
         run: node tools/publicacao/metadados-build.mjs
@@ -179,126 +178,10 @@ jobs:
       - name: Consolidar checks obrigatórios
         env:
           BUILD: ${{ needs.validar-build.result }}
-          HOMOLOGACAO_HABILITADA: ${{ vars.CASH_DEPLOY_HOMOLOGACAO == 'true' }}
-          HOMOLOGACAO_EVENTO_ELEGIVEL: ${{ github.ref == 'refs/heads/develop' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao)) }}
         shell: bash
         run: |
           {
             echo "### Resultado das validações"
             echo "- Qualidade, build e testes: $BUILD"
-            echo "- Homologação habilitada: $HOMOLOGACAO_HABILITADA"
-            echo "- Evento elegível para homologação: $HOMOLOGACAO_EVENTO_ELEGIVEL"
           } >> "$GITHUB_STEP_SUMMARY"
           test "$BUILD" = success
-
-  publicar-homologacao-cloudflare:
-    name: Publicação de homologação na Cloudflare
-    needs: validar-aplicacao
-    # Exigir explicitamente o gate consolidado e rejeitar cancelamento.
-    if: >-
-      ${{ !cancelled() &&
-      needs.validar-aplicacao.result == 'success' &&
-      vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
-      github.ref == 'refs/heads/develop' &&
-      (github.event_name == 'push' ||
-       (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao)) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    concurrency:
-      group: cash-cloudflare-homologacao
-      cancel-in-progress: false
-    steps:
-      - name: Obter configuração do deploy
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          sparse-checkout: tools/publicacao
-      - name: Configurar Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '24.22.2'
-          package-manager-cache: false
-      - name: Baixar artefato da CI deste commit
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: cash-cloudflare-${{ github.sha }}
-          path: dist
-      - name: Verificar integridade do candidato
-        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
-      - name: Instalar Wrangler fixado para publicação
-        run: npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
-      - name: Verificar novamente o candidato antes de publicar
-        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
-      - name: Conferir se o commit ainda é a ponta da branch
-        id: ponta
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          atual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')"
-          if [[ "$atual" == "$GITHUB_SHA" ]]; then
-            echo 'publicar=true' >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::Deploy ignorado porque a branch já avançou."
-          fi
-      - name: Publicar arquivos estáticos em workers.dev
-        if: steps.ponta.outputs.publicar == 'true'
-        shell: bash
-        working-directory: tools/publicacao/wrangler
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_HOMOLOGACAO }}
-        run: |
-          : "${CLOUDFLARE_ACCOUNT_ID:?Configure o ID da conta em Actions secrets}"
-          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN_HOMOLOGACAO em Actions secrets}"
-          WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deployments list --config wrangler.jsonc
-          WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config wrangler.jsonc --tag "$GITHUB_SHA" --message "C#ASH homologação $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
-      - name: Verificar HTTPS e integridade dos arquivos publicados
-        if: steps.ponta.outputs.publicar == 'true'
-        shell: bash
-        env:
-          CASH_HOMOLOGACAO_SUBDOMINIO: ${{ vars.CASH_HOMOLOGACAO_SUBDOMINIO || 'baseweb' }}
-        run: |
-          [[ "$CASH_HOMOLOGACAO_SUBDOMINIO" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
-          url="https://csharp-cash-homologacao.$CASH_HOMOLOGACAO_SUBDOMINIO.workers.dev"
-          dir=dist/csharp-cash
-          wasm="$(find "$dir" -type f -name '*.wasm' -print -quit)"
-          conferir() {
-            for tentativa in {1..6}; do
-              if curl --fail --silent --show-error --max-time 10 \
-                --header 'Cache-Control: no-cache' --header 'Sec-Fetch-Mode: navigate' --user-agent 'CASH-GitHub-Actions/1.0' \
-                --output "$RUNNER_TEMP/cash-verificacao" "$url/$1" &&
-                cmp -s "$2" "$RUNNER_TEMP/cash-verificacao"; then
-                return 0
-              fi
-              sleep 3
-            done
-            echo "::error::O conteúdo publicado em /$1 diverge do artefato validado."
-            return 1
-          }
-          test -n "$wasm"
-          conferir '' "$dir/index.html"
-          conferir dashboard "$dir/index.html"
-          conferir ngsw.json "$dir/ngsw.json"
-          conferir ngsw-worker.js "$dir/ngsw-worker.js"
-          conferir manifest.webmanifest "$dir/manifest.webmanifest"
-          conferir metadados-build.json "$dir/metadados-build.json"
-          conferir "${wasm#"$dir"/}" "$wasm"
-          node tools/publicacao/verificar-cache-publicado.mjs "$url" "$dir"
-          node tools/publicacao/recibo-homologacao.mjs gerar dist "$RUNNER_TEMP/cash-recibo.json" \
-            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')" "$url"
-          {
-            echo "### Homologação publicada e verificada"
-            echo "- Commit: $GITHUB_SHA"
-            echo "- Endereço: $url"
-            echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
-          } >> "$GITHUB_STEP_SUMMARY"
-      - name: Arquivar recibo de homologação verificada
-        if: steps.ponta.outputs.publicar == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: cash-homologacao-recibo-${{ github.sha }}
-          path: ${{ runner.temp }}/cash-recibo.json
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 30

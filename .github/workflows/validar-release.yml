@@ -55,7 +55,7 @@ jobs:
           jq -e --arg repo "$GITHUB_REPOSITORY" '
             .status == "completed" and .conclusion == "success" and .head_branch == "develop" and
             (.event == "push" or .event == "workflow_dispatch") and
-            (.path | split("@")[0]) == ".github/workflows/ci.yml" and
+            ((.path | split("@")[0]) == ".github/workflows/ci.yml" or (.path | split("@")[0]) == ".github/workflows/cd-homologacao.yml") and
             .repository.full_name == $repo and .head_repository.full_name == $repo
           ' "$RUNNER_TEMP/cash-execucao.json" >/dev/null
           sha="$(jq -r .head_sha "$RUNNER_TEMP/cash-execucao.json")"

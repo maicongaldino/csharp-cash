@@ -142,3 +142,6 @@ Produção futura: Worker csharp-cash em origem própria. Após autorização e 
 
 ### Capturas e CI mais enxuta
 A CI executa a demonstração com todos os testes sempre; imagens apenas em PRs visuais/de release ou execução manual com gerar_capturas. Para gerar imagens localmente, `npm run demo:capturas`; para validar sem imagens, `npm run demo:capturas -- --sem-capturas`. O job de build reutiliza a instalação existente. Auditoria npm completa e dry run de homologação continuam obrigatórios; dry run de produção em release, infraestrutura ou execução manual.
+
+### Promoção do candidato aprovado
+Após merge na develop, CD — Homologação Cloudflare verifica e reutiliza o artefato aprovado pela PR se a árvore e os pais corresponderem. Se faltar evidência, executa CI completa. O SHA mostrado na aplicação é o SHA do build, possivelmente o merge sintético da PR, não necessariamente o squash integrado. Recibo e resumo da CD vinculam ambos os SHAs, execução de origem e CD. Use o ID da CD bem-sucedida para validar release; execuções antigas com recibo esquema 1 continuam aceitas. O endereço, o banco local e a política de cache não mudam.
