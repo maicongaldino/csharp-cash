@@ -10,6 +10,35 @@ import assert from 'node:assert/strict';
 const perfil = await mkdtemp(join(tmpdir(), 'cash-smoke-'));
 let servidor;
 try {
+  const migracoes = await build({
+    entryPoints: ['src/app/core/persistence/sqlite/migrations/migrations.ts'],
+    bundle: true, write: false, platform: 'node', format: 'esm',
+  });
+  const { aplicarMigrations, VERSAO_BANCO } = await import(
+    'data:text/javascript;base64,' + Buffer.from(migracoes.outputFiles[0].contents).toString('base64')
+  );
+  const legado = join(perfil, 'backup-v1.db');
+  const dbLegado = new DatabaseSync(legado);
+  try {
+    aplicarMigrations({
+      exec: sql => dbLegado.exec(sql),
+      selectValue: sql => Object.values(dbLegado.prepare(sql).get())[0],
+      transaction(operacao) {
+        dbLegado.exec('BEGIN');
+        try {
+          const resultado = operacao();
+          dbLegado.exec('COMMIT');
+          return resultado;
+        } catch (erro) {
+          dbLegado.exec('ROLLBACK');
+          throw erro;
+        }
+      },
+    }, undefined, 1);
+    dbLegado.exec("UPDATE configuracoes SET renda_mensal_centavos = 34567");
+    dbLegado.exec("INSERT INTO transacoes VALUES ('legado', 'Compra antiga', 321, '2024-02-29', 'despesa', 'Casa', 'PIX', NULL)");
+  } finally { dbLegado.close(); }
+  const bytesLegado = await readFile(legado);
   const bundle = await build({
     entryPoints: ['tests/sqlite.smoke.ts'],
     bundle: true,
@@ -26,6 +55,11 @@ try {
     format: 'esm',
   });
   servidor = createServer(async (req, res) => {
+    if (req.url === '/sqlite/backup-v1.db') {
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.end(bytesLegado);
+      return;
+    }
     if (req.url === '/sqlite/worker.js') {
       res.setHeader('Content-Type', 'application/javascript');
       res.end(worker.outputFiles[0].contents);
@@ -108,7 +142,7 @@ try {
       try {
         assert.equal(copia.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
         assert.equal(copia.prepare('PRAGMA application_id').get().application_id, 0x43415348);
-        assert.equal(copia.prepare('PRAGMA user_version').get().user_version, 1);
+        assert.equal(copia.prepare('PRAGMA user_version').get().user_version, VERSAO_BANCO);
         assert.equal(copia.prepare('PRAGMA foreign_key_check').all().length, 0);
         const config = copia.prepare('SELECT * FROM configuracoes').get();
         assert.equal(config.renda_mensal_centavos, 12345);
@@ -116,6 +150,8 @@ try {
       } finally {
         copia.close();
       }
+      assert.deepEqual(await readFile(legado), bytesLegado, 'Backup v1 original foi alterado.');
+      console.log('Restauração de backup v1 em SQLite WASM e preservação dos bytes originais aprovadas.');
       console.log('Smoke SQLite WASM/OPFS: gravação, concorrência, rollback, reabertura e snapshot .db íntegro e persistência de referência do destino aprovados.');
     } finally { ws.close(); }
   } finally {

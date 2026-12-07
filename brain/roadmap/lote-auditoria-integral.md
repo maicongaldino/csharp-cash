@@ -37,3 +37,6 @@ Aprovado pelo proprietário em 2026-12-07. Base develop d7660da; CI 47750834268 
 
 ## Evidências e limitações
 Revisão estática dos arquivos relevantes; 112 TypeScript, templates e testes revisados para candidatos a remoção. Não equivale a análise automatizada integral do grafo. Não apagar artefatos históricos, migrations ou scripts de operação somente por ausência de import. Impeccable não executado neste incremento; validar UI no runner real. Nenhum dado real nos testes. O primeiro lote permanece pendente de CI.
+
+## Incremento 1 integrado
+PR #30 em 40e8e3c; CI 47754615505 (188 testes, 114 cenários, 36 hashes PWA, zero achados npm) e CD 47755116389 aprovadas; recibo 16032245310. CASH-0078 homologada. CASH-0060 primeiro incremento aprovado. Próximo grupo: validações, schema v2 e restauração v1 (CASH-0060/0061/0062); branch feature/CASH-0061. Sem perda automática de registros; banco legado inválido exige recuperação assistida. CI pendente. Arquivamento de cartões e regras históricas de recorrência em lotes seguintes.

@@ -1,5 +1,6 @@
 import '@angular/compiler';
 import { FormBuilder } from '@angular/forms';
+import { dataCivilValida, competenciaValida, valorMonetarioValido } from '../src/app/shared/utils/validacao-financeira.util.js';
 import { criarFormularioNovoGasto } from '../src/app/features/dashboard/forms/novo-gasto.form.js';
 import { criarFormularioTransacao } from '../src/app/features/transacoes/forms/transacoes.form.js';
 import { criarFormularioFixos } from '../src/app/features/fixos/forms/fixos.form.js';
@@ -181,4 +182,35 @@ test('Formularios_QuandoTextoVazioOuCurtoAposTrim_DeveRejeitar', () => {
     controle.setValue(' Ab ');
     assert.equal(controle.valid, true);
   }
+});
+
+
+test('ValidacaoFinanceira_QuandoDatasInvalidas_DeveRejeitarSemConverterFuso', () => {
+  assert.equal(dataCivilValida('2024-02-29'), true);
+  for (const valor of ['2025-02-29', '2026-04-31', '2026-00-01', '2026-01-00', '2026-1-01', 'data']) {
+    assert.equal(dataCivilValida(valor), false, valor);
+  }
+  assert.equal(competenciaValida('2026-12'), true);
+  assert.equal(competenciaValida('2026-13'), false);
+});
+
+test('Formularios_QuandoValoresInvalidos_DeveBloquearAntesDaPersistencia', () => {
+  const fb = new FormBuilder();
+  const gasto = criarFormularioNovoGasto(fb);
+  for (const valor of [NaN, Infinity, -1, 0, 0.001, Number.MAX_SAFE_INTEGER]) {
+    gasto.controls.valor.setValue(valor);
+    assert.ok(gasto.controls.valor.invalid, String(valor));
+  }
+  gasto.controls.valor.setValue(0.01);
+  assert.ok(gasto.controls.valor.valid);
+  gasto.controls.data.setValue('2026-02-30');
+  assert.ok(gasto.controls.data.hasError('dataCivil'));
+  gasto.controls.descricao.setValue('x'.repeat(501));
+  assert.ok(gasto.controls.descricao.hasError('maxlength'));
+  const fixos = criarFormularioFixos(fb);
+  fixos.controls.diaVencimento.setValue(2.5);
+  assert.ok(fixos.controls.diaVencimento.hasError('diaVencimento'));
+  fixos.controls.vigenteAte.setValue('2026-13');
+  assert.ok(fixos.controls.vigenteAte.hasError('competencia'));
+  assert.equal(valorMonetarioValido(0), true);
 });

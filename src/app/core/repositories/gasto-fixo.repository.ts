@@ -3,6 +3,12 @@ import type { SqliteClient } from '../persistence/sqlite/sqlite-client';
 import type { LinhaSql } from '../persistence/sqlite/sqlite-protocol.model';
 import { paraCentavos, paraReais } from './conversao-monetaria';
 import { lerNumero, lerTexto } from './leitura-sql';
+import {
+  competenciaValida,
+  diaVencimentoValido,
+  textoFinanceiroValido,
+  valorMonetarioValido,
+} from '../../shared/utils/validacao-financeira.util';
 
 export class GastoFixoRepository {
   constructor(private readonly cliente: SqliteClient) {}
@@ -16,6 +22,21 @@ export class GastoFixoRepository {
   }
 
   async salvar(registro: GastoFixo): Promise<void> {
+    if (
+      !textoFinanceiroValido(registro.descricao, 2) ||
+      !textoFinanceiroValido(registro.id) ||
+      !textoFinanceiroValido(registro.categoria) ||
+      !textoFinanceiroValido(registro.metodoPagamento)
+    ) {
+      throw new Error('Descrição, categoria ou forma de pagamento inválida.');
+    }
+    if (
+      !valorMonetarioValido(registro.valor, 1) ||
+      !diaVencimentoValido(registro.diaVencimento) ||
+      (registro.vigenteAte !== undefined && !competenciaValida(registro.vigenteAte))
+    ) {
+      throw new Error('Valor, vencimento ou competência inválida.');
+    }
     await this.cliente.executar([
       {
         sql: `INSERT INTO gastos_fixos (id, descricao, valor_centavos, dia_vencimento, categoria, metodo_pagamento, vigente_ate)
