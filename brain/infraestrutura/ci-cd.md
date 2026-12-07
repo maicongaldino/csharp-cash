@@ -48,3 +48,6 @@ CI gera metadados-build.json antes do Angular a partir de GITHUB_SHA, GITHUB_RUN
 
 ### Preparação segura de release e política de cache
 CI 47723292998 aprovou o ensaio Wrangler e identidade offline. Antes do manifesto, gerar _headers com revalidação geral e exceções somente para bundles Angular fingerprinted. Não alterar o Service Worker nem os dados. `node tools/publicacao/preparar-release.mjs SHA_BASE auto|patch|minor|major` simula a versão e changelog; `--aplicar` prepara os três arquivos em árvore limpa para PR. Workflow Preparar release oferece proposta em patch sem permissões de escrita; criação automática da PR e promoção seguem pendentes. Nunca usar o SHA-base não ancestral ou preparar novamente um candidato já incrementado. Nenhum deploy de produção autorizado.
+
+### Migração efetiva do CLI
+Ensaio e transporte de lockfile aprovados nas execuções 47723292998 e 47725494398. Blob b6c3f0a87b828c77368dde95abc8457866cacc25 recuperado sem regenerar dependências. Wrangler 4.171.0 substitui cf em dry run e deploy; job temporário removido. Configuração mantém Worker, assets de raiz, SPA e previews desabilitados. Verificar cache e bytes pós-deploy; falha não inicia rollback automático. Manter controle de pausa e gate develop, sem produção. CI final e primeira publicação real pendentes.

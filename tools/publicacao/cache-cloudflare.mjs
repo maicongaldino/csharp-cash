@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 const bundle = /^[a-zA-Z][a-zA-Z0-9_-]*-[A-Z2-7]{8}\.(?:js|css)$/;
 
 export function gerarHeaders(nomes) {
-  const blocos = ['/*\n  Cache-Control: public, max-age=0, must-revalidate'];
+  const blocos = ['/*\n  ! Cache-Control\n  Cache-Control: public, max-age=0, must-revalidate'];
   const imutaveis = [...new Set(nomes.filter((nome) => bundle.test(nome)))].sort();
   // Workers Static Assets permite no máximo 100 regras. O excedente usa revalidação.
   for (const nome of imutaveis.slice(0, 99)) {

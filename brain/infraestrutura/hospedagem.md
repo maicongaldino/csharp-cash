@@ -64,17 +64,17 @@ Na raiz, gere o build e instale o CLI isolado pelo lockfile. O dry run verifica 
 
 ```powershell
 npm run build -- --configuration production
-npm ci --prefix tools/publicacao/cloudflare --ignore-scripts --no-fund --no-audit
-npm --prefix tools/publicacao/cloudflare audit --audit-level=low
-Push-Location tools/publicacao/cloudflare
+npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
+npm --prefix tools/publicacao/wrangler audit --audit-level=low
+Push-Location tools/publicacao/wrangler
 try {
-  & ./node_modules/.bin/cf.cmd deploy ../../../dist/csharp-cash --dry-run --no-provision
+  & ./node_modules/.bin/wrangler.cmd deploy --config wrangler.jsonc --dry-run
 } finally {
   Pop-Location
 }
 ```
 
-Em Linux e macOS, use `./node_modules/.bin/cf` no lugar de `cf.cmd`. O pacote isolado fixa o CLI e o lockfile. A atualização de dependências do deploy deve passar pela auditoria e pelo dry run antes de chegar à branch de homologação.
+Em Linux e macOS, use `./node_modules/.bin/wrangler` no lugar de `wrangler.cmd`. O pacote isolado fixa o CLI e o lockfile. A atualização de dependências do deploy deve passar pela auditoria e pelo dry run antes de chegar à branch de homologação.
 
 ## Como o GitHub Actions publica
 
@@ -91,7 +91,7 @@ As Actions usadas pela CI e pelo job de deploy estão fixadas por SHA. O token C
 | Nome | Onde cadastrar | Valor ou finalidade |
 | --- | --- | --- |
 | `CASH_DEPLOY_HOMOLOGACAO` | Actions Variables | `true` para habilitar a publicação. Remova ou mude para `false` para pausar |
-| `CASH_HOMOLOGACAO_BRANCH` | Actions Variables, opcional | `feature/lote-amethyst-graphite` por padrão. Após a integração, use `develop` para transferir a origem da homologação |
+| `CASH_HOMOLOGACAO_BRANCH` | Actions Variables, opcional | Legada: ignorada pela nova CI. Manter `develop` enquanto a antiga branch existir, para evitar deploy pelo workflow histórico. |
 | `CASH_HOMOLOGACAO_SUBDOMINIO` | Actions Variables, opcional | `baseweb` por padrão. Defina apenas o sufixo da conta se ele mudar |
 | `CLOUDFLARE_ACCOUNT_ID` | Actions Secrets | ID da conta Cloudflare |
 | `CLOUDFLARE_API_TOKEN_HOMOLOGACAO` | Actions Secrets | Token de deploy para homologação. Depois de criar o Worker, use Editor restrito a `csharp-cash-homologacao` |
@@ -135,3 +135,6 @@ Cadastre o valor do token nos [Actions Secrets](https://github.com/maicongaldino
 Após a integração e o CI do novo workflow, somente develop poderá publicar homologação. A variável CASH_HOMOLOGACAO_BRANCH será ignorada e poderá ser removida administrativamente; CASH_DEPLOY_HOMOLOGACAO=true continua habilitando a publicação. Candidato cash-cloudflare-<SHA> inclui pasta csharp-cash e SHA256SUMS.txt como arquivo irmão, fora do conteúdo publicado. O artefato é arquivado mesmo em PR sem deploy; validação visual e publicação revalidam todos os arquivos. Compatibilidade integral Pages passa a ser obrigatória em PR de release e opcional em execução manual. O restante do guia de operação permanece válido, salvo referências à branch anterior. Migração Wrangler e publicação de produção continuam pendentes.
 
 O próximo candidato apresenta a identidade do build no footer, perfil e Sobre. Compare o SHA completo e a execução com o resumo do Actions; o recurso metadados-build.json também integra a verificação pós-deploy. Um build local não exibe identidade de CI. O endereço e o armazenamento permanecem inalterados.
+
+## Migração Wrangler
+A partir da integração de CASH-0052, a ferramenta ativa passa a ser Wrangler 4.171.0, com configuração explícita `tools/publicacao/wrangler/wrangler.jsonc` e lockfile fixado. Executar `node tools/publicacao/cache-cloudflare.mjs dist/csharp-cash` após build de raiz e antes do dry run. O job publica somente o Worker existente previsto pela configuração, sem alterar o endereço, e valida o conteúdo e Cache-Control do HTML, manifestos, Service Worker, SQLite WASM e bundles imutáveis. A primeira publicação real pela nova CI ainda precisa ser validada. Não remover a variável antiga antes de neutralizar a branch histórica; o workflow antigo ainda pode usar o fallback de branch. Produção segue bloqueada.

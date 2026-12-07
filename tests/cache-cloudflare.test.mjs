@@ -4,7 +4,7 @@ import { gerarHeaders } from '../tools/publicacao/cache-cloudflare.mjs';
 
 test('Cache_QuandoRecursoSemHash_DeveRevalidar', () => {
   const headers = gerarHeaders(['index.html', 'ngsw.json', 'ngsw-worker.js', 'manifest.webmanifest', 'metadados-build.json', 'sqlite3.wasm', 'styles.css']);
-  assert.equal(headers, '/*\n  Cache-Control: public, max-age=0, must-revalidate\n');
+  assert.equal(headers, '/*\n  ! Cache-Control\n  Cache-Control: public, max-age=0, must-revalidate\n');
 });
 
 test('Cache_QuandoBundleComHash_DeveSerImutavelSemDiretivasConflitantes', () => {

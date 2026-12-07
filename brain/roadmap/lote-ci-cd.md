@@ -25,3 +25,6 @@ CI 47718872223 falhou por formatação de import e consequência na identidade d
 
 ## Incremento 3
 CI 47723292998 aprovada, incluindo Wrangler e identidade offline; lockfile autenticado pelo SHA-256. Recuperação do arquivo no runner para transferência textual exata, sem regenerar ou publicar. Implementados gerador de cache e preparação de release em patch read-only, com testes na CI. Ainda faltam versionar lockfile e substituir cf, verificar HTTP/cache, automatizar PR, promoção e rollback. Não iniciar produção.
+
+## Incremento 4
+CI 47725494398 aprovada. Lockfile Wrangler recuperado integralmente (blob Git idêntico ao original), versão fixada e CLI antigo/ensaio temporário removidos. Verificação HTTP de cache e conteúdo ampliada. Preparação de release permanece em patch revisável. CI do novo incremento, deploy de homologação, automatização da PR de release e auditoria ainda pendentes.
