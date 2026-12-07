@@ -26,13 +26,42 @@ export function criarRecibo({ ambiente, metadados, arvore, versao, manifestoSha2
   };
 }
 
+export function conferirOrigemCd(ambiente, metadados) {
+  const reutilizado = ambiente.CASH_REUTILIZADO;
+  if (reutilizado !== 'true' && reutilizado !== 'false') falhar('Origem de promoção ausente.');
+  const origem = reutilizado === 'true' ? {
+    origemBuild: 'pr', commitBuild: ambiente.CASH_COMMIT_BUILD,
+    execucaoBuild: ambiente.CASH_EXECUCAO_BUILD, tentativaBuild: ambiente.CASH_TENTATIVA_BUILD,
+    prBuild: ambiente.CASH_PR_BUILD,
+  } : {
+    origemBuild: 'ci-completa', commitBuild: ambiente.GITHUB_SHA, execucaoBuild: ambiente.GITHUB_RUN_ID,
+    tentativaBuild: ambiente.GITHUB_RUN_ATTEMPT, prBuild: null,
+  };
+  if (!sha.test(origem.commitBuild ?? '') || !inteiro.test(origem.execucaoBuild ?? '') ||
+      !inteiro.test(origem.tentativaBuild ?? '') ||
+      (origem.origemBuild === 'pr' && !inteiro.test(origem.prBuild ?? '')) ||
+      metadados.commit !== origem.commitBuild || metadados.execucao !== origem.execucaoBuild ||
+      metadados.tentativa !== origem.tentativaBuild || !Number.isFinite(Date.parse(metadados.compiladoEm))) {
+    falhar('Identidade do build promovido diverge da origem comprovada.');
+  }
+  return origem;
+}
+
+export function criarReciboCd({ ambiente, metadados, arvore, versao, manifestoSha256, endereco, data }) {
+  const origem = conferirOrigemCd(ambiente, metadados);
+  const recibo = criarRecibo({ ambiente, metadados: {
+    ...metadados, commit: ambiente.GITHUB_SHA, execucao: ambiente.GITHUB_RUN_ID, tentativa: ambiente.GITHUB_RUN_ATTEMPT,
+  }, arvore, versao, manifestoSha256, endereco, data });
+  return { ...recibo, esquema: 2, ...origem };
+}
+
 export function validarPromocao({ recibo, execucao, jobs, repositorio, arvore, versao, metadados, manifestoSha256 }) {
-  if (recibo?.esquema !== 1 || !sha.test(recibo.commit ?? '') || !sha.test(recibo.arvore ?? '') ||
+  if (![1, 2].includes(recibo?.esquema) || !sha.test(recibo.commit ?? '') || !sha.test(recibo.arvore ?? '') ||
       !inteiro.test(recibo.execucao ?? '') || !inteiro.test(recibo.tentativa ?? '') ||
       !digest.test(recibo.manifestoSha256 ?? '') || !semver.test(recibo.versao ?? '')) falhar('Recibo inválido.');
   if (execucao.status !== 'completed' || execucao.conclusion !== 'success' ||
       execucao.head_branch !== 'develop' || !['push', 'workflow_dispatch'].includes(execucao.event) ||
-      execucao.path?.split('@')[0] !== '.github/workflows/ci.yml' ||
+      execucao.path?.split('@')[0] !== (recibo.esquema === 2 ? '.github/workflows/cd-homologacao.yml' : '.github/workflows/ci.yml') ||
       execucao.repository?.full_name !== repositorio || execucao.head_repository?.full_name !== repositorio ||
       execucao.head_sha !== recibo.commit || String(execucao.id) !== recibo.execucao ||
       String(execucao.run_attempt) !== recibo.tentativa) falhar('Execução não comprova homologação aprovada.');
@@ -43,8 +72,20 @@ export function validarPromocao({ recibo, execucao, jobs, repositorio, arvore, v
       !deploy.steps?.some((step) => step.name === 'Arquivar recibo de homologação verificada' && step.conclusion === 'success')) {
     falhar('Publicação real e verificações obrigatórias não comprovadas.');
   }
+  if (recibo.esquema === 2) {
+    conferirOrigemCd({
+      CASH_REUTILIZADO: recibo.origemBuild === 'pr' ? 'true' : recibo.origemBuild === 'ci-completa' ? 'false' : '',
+      CASH_COMMIT_BUILD: recibo.commitBuild, CASH_EXECUCAO_BUILD: recibo.execucaoBuild,
+      CASH_TENTATIVA_BUILD: recibo.tentativaBuild, CASH_PR_BUILD: recibo.prBuild,
+      GITHUB_SHA: recibo.commit, GITHUB_RUN_ID: recibo.execucao, GITHUB_RUN_ATTEMPT: recibo.tentativa,
+    }, metadados);
+    if (recibo.origemBuild === 'ci-completa' && (recibo.commitBuild !== recibo.commit ||
+        recibo.execucaoBuild !== recibo.execucao || recibo.tentativaBuild !== recibo.tentativa || recibo.prBuild !== null)) {
+      falhar('Origem da CI completa diverge do recibo.');
+    }
+  }
   if (arvore !== recibo.arvore || versao !== recibo.versao || manifestoSha256 !== recibo.manifestoSha256 ||
-      metadados.commit !== recibo.commit || metadados.execucao !== recibo.execucao ||
+      metadados.commit !== (recibo.commitBuild ?? recibo.commit) || metadados.execucao !== (recibo.execucaoBuild ?? recibo.execucao) ||
       metadados.tentativa !== recibo.tentativaBuild) falhar('Candidato difere do conteúdo homologado.');
 }
 
@@ -63,10 +104,15 @@ async function lerCandidato(pasta) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [modo, pasta, arquivo, ...args] = process.argv.slice(2);
-  if (modo === 'gerar') {
+  if (modo === 'conferir-origem') {
+    const candidato = await lerCandidato(pasta);
+    conferirOrigemCd(process.env, candidato.metadados);
+    console.log('Identidade do build promovido conferida.');
+  } else if (modo === 'gerar' || modo === 'gerar-cd') {
     const [arvore, versao, endereco] = args;
     const candidato = await lerCandidato(pasta);
-    const recibo = criarRecibo({ ...candidato, ambiente: process.env, arvore, versao, endereco, data: new Date().toISOString() });
+    const criar = modo === 'gerar-cd' ? criarReciboCd : criarRecibo;
+    const recibo = criar({ ...candidato, ambiente: process.env, arvore, versao, endereco, data: new Date().toISOString() });
     await writeFile(arquivo, JSON.stringify(recibo, null, 2) + '\n', { flag: 'wx' });
     console.log('Recibo de homologação verificada gerado.');
   } else if (modo === 'validar') {

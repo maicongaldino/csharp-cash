@@ -37,3 +37,6 @@ CI 47729250826 aprovada. Fluxo opcional de produção protegido por habilitaçã
 
 ## Revisão do escopo de hospedagem
 Proprietário aprovou a retirada de Pages na PR #27. Cloudflare é o único destino; preservar testes de PWA, SPA, segurança e SemVer no candidato de raiz. As decisões anteriores sobre portabilidade são históricas e não compõem o aceite atual.
+
+## Evolução: CI e CD independentes
+Após aprovação do proprietário, evitar testes duplicados no pós-merge. CI gera candidato; CD prova PR/árvore/digest/checks, promove bytes inalterados e chama CI completa somente se a prova não estiver disponível. Manter recibos compatíveis e medir tempo real.

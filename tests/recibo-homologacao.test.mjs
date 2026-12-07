@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { criarRecibo, validarPromocao } from '../tools/publicacao/recibo-homologacao.mjs';
+import { criarRecibo, criarReciboCd, validarPromocao } from '../tools/publicacao/recibo-homologacao.mjs';
 
 function exemplo() {
   const ambiente = { GITHUB_SHA: 'a'.repeat(40), GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '2', GITHUB_REF: 'refs/heads/develop' };
@@ -65,7 +65,7 @@ test('Promocao_QuandoArvoreVersaoOuDigestDivergir_DeveRejeitar', () => {
 
 
 test('Homologacao_QuandoExecutar_DeveExigirGateExplicitoSemSuccessImplicito', () => {
-  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const workflow = readFileSync(new URL('../.github/workflows/cd-homologacao.yml', import.meta.url), 'utf8');
   const job = workflow.split('\n  publicar-homologacao-cloudflare:\n')[1];
   assert.ok(job, 'Job de homologação ausente.');
   const condicao = job.match(/    if: >-\n([\s\S]*?)\n    runs-on:/)?.[1].trim().replace(/\s+/g, ' ');
@@ -74,7 +74,35 @@ test('Homologacao_QuandoExecutar_DeveExigirGateExplicitoSemSuccessImplicito', ()
     "needs.validar-aplicacao.result == 'success'",
     "vars.CASH_DEPLOY_HOMOLOGACAO == 'true'",
     "github.ref == 'refs/heads/develop'",
-    "(github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao)) }}",
+    "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}",
   ].join(' && ');
   assert.equal(condicao, esperado, 'Preservar todos os gates da homologação.');
+});
+
+
+test('ReciboCd_QuandoBuildDaPrPossuiShaDiferente_DevePreservarIdentidades', () => {
+  const dados = exemplo();
+  const metadados = { ...dados.metadados, commit: 'd'.repeat(40), execucao: '42' };
+  const ambiente = { ...dados.entrada.ambiente, CASH_REUTILIZADO: 'true',
+    CASH_COMMIT_BUILD: metadados.commit, CASH_EXECUCAO_BUILD: '42', CASH_TENTATIVA_BUILD: '1', CASH_PR_BUILD: '27' };
+  const recibo = criarReciboCd({ ...dados.entrada, ambiente, metadados });
+  assert.equal(recibo.esquema, 2);
+  assert.equal(recibo.commit, ambiente.GITHUB_SHA);
+  assert.equal(recibo.commitBuild, metadados.commit);
+  assert.equal(recibo.execucaoBuild, '42');
+  const execucao = { ...dados.execucao, path: '.github/workflows/cd-homologacao.yml' };
+  assert.doesNotThrow(() => validarPromocao({ ...dados, recibo, metadados, execucao }));
+  assert.throws(() => validarPromocao({ ...dados, recibo, metadados, execucao: dados.execucao }), /execução/i);
+  assert.throws(() => validarPromocao({ ...dados, recibo, metadados: { ...metadados, commit: 'e'.repeat(40) }, execucao }), /diverge/i);
+});
+
+test('ReciboCd_QuandoFallback_DeveExigirBuildDaMesmaExecucao', () => {
+  const dados = exemplo();
+  const ambiente = { ...dados.entrada.ambiente, CASH_REUTILIZADO: 'false' };
+  const metadados = { ...dados.metadados, tentativa: '2' };
+  const recibo = criarReciboCd({ ...dados.entrada, ambiente, metadados });
+  assert.equal(recibo.origemBuild, 'ci-completa');
+  assert.equal(recibo.commitBuild, recibo.commit);
+  assert.doesNotThrow(() => validarPromocao({ ...dados, recibo, metadados, execucao: { ...dados.execucao, path: '.github/workflows/cd-homologacao.yml' } }));
+  assert.throws(() => criarReciboCd({ ...dados.entrada, ambiente, metadados: dados.metadados }), /diverge/i);
 });
