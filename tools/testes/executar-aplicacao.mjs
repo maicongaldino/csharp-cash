@@ -11,6 +11,7 @@ import { setTimeout as aguardar } from 'node:timers/promises';
 
 const versaoEsperada = 'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const demonstracao = process.argv.includes('--demonstracao');
+const gerarCapturas = demonstracao && !process.argv.includes('--sem-capturas');
 const verificarCabecalho = `(() => {
   const marca = document.querySelector('.cash-marca-link').getBoundingClientRect();
   const nav = document.querySelector('.cash-nav');
@@ -230,8 +231,16 @@ try {
     await esperar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)", 'Botão restaurar indisponível');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()");
     await esperar(primeiro, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Demonstração não restaurada');
-    await mkdir(resolve('.test-build'), { recursive: true });
-    const capturas = await mkdtemp(resolve('.test-build', 'demo-'));
+    let capturas;
+    if (gerarCapturas) {
+      await mkdir(resolve('.test-build'), { recursive: true });
+      capturas = await mkdtemp(resolve('.test-build', 'demo-'));
+    }
+    async function salvarCaptura(nome) {
+      if (!capturas) return;
+      const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+      await writeFile(resolve(capturas, nome), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+    }
     for (const tema of ['escuro', 'claro']) {
       await avaliar(primeiro, `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) { document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click(); }`);
       await esperar(primeiro, `document.documentElement.dataset.tema === ${JSON.stringify(tema)}`, 'Tema da captura não aplicado');
@@ -262,8 +271,7 @@ try {
           await avaliar(primeiro, `document.querySelector(${seletor}).focus(); document.querySelector(${seletor}).click()`);
           await esperar(primeiro, `!!document.querySelector('#cash-${painel}:popover-open')`, 'Popover indisponível');
           await aguardar(200);
-          const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-          await writeFile(resolve(capturas, painel + '-' + largura + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+          await salvarCaptura(painel + '-' + largura + '-' + tema + '.png');
           await avaliar(primeiro, `document.querySelector('#cash-${painel}').hidePopover()`);
         }
       }
@@ -290,8 +298,7 @@ try {
         if (painel === 'versao') {
           assert.equal(await avaliar(primeiro, "document.querySelector('#cash-rodape-versao [data-build-commit]')?.getAttribute('data-build-commit') ?? null"), buildEsperado.commit);
         }
-        const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-        await writeFile(resolve(capturas, 'rodape-' + painel + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+        await salvarCaptura('rodape-' + painel + '-' + tema + '.png');
         await avaliar(primeiro, `document.querySelector('#cash-rodape-${painel}').hidePopover()`);
       }
       for (const [rotulo, rota, evidencia] of [
@@ -390,13 +397,11 @@ try {
               assert.ok(posicao > 0 && posicao <= limite, 'Conteúdo principal abaixo do limite: ' + rota + '/' + largura + ' (' + posicao + ' px)');
             }
           }
-          const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-          await writeFile(resolve(capturas, rota + '-' + largura + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+          await salvarCaptura(rota + '-' + largura + '-' + tema + '.png');
           if (rota === 'planejamento' && largura === 390) {
             await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
             await esperar(primeiro, "document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'true'", 'Edição de metas não foi exibida');
-            const capturaEdicao = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-            await writeFile(resolve(capturas, 'planejamento-edicao-390-' + tema + '.png'), Buffer.from(capturaEdicao.data, 'base64'), { flag: 'wx' });
+            await salvarCaptura('planejamento-edicao-390-' + tema + '.png');
             await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
             await esperar(primeiro, "!document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'false'", 'Edição de metas não recolheu');
           }
@@ -427,8 +432,7 @@ try {
                 assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-build-execucao]')?.getAttribute('data-build-execucao') ?? null"), buildEsperado.execucao);
               }
               if (aba !== 'backup-dados') {
-                const captura = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-                await writeFile(resolve(capturas, 'configuracoes-' + aba + '-390-' + tema + '.png'), Buffer.from(captura.data, 'base64'), { flag: 'wx' });
+                await salvarCaptura('configuracoes-' + aba + '-390-' + tema + '.png');
               }
             }
           }
@@ -441,8 +445,7 @@ try {
               const larguraEsperada = innerWidth < 1200 ? trilho.clientWidth : (trilho.clientWidth - 16) / 2;
               return Math.abs(trilho.firstElementChild.getBoundingClientRect().width - larguraEsperada) <= 2;
             })()`), 'Gráfico comprimido no trilho em ' + largura);
-            const capturaAnalise = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-            await writeFile(resolve(capturas, 'dashboard-analise-' + largura + '-' + tema + '.png'), Buffer.from(capturaAnalise.data, 'base64'), { flag: 'wx' });
+            await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
             await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=lista]').click()");
             await esperar(primeiro, "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')", 'Lista não reapareceu após a captura');
           }
@@ -450,8 +453,7 @@ try {
             const capturar = async (nome, seletor) => {
               await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(seletor) + ')', 'Sobreposição não abriu: ' + nome);
               await aguardar(300);
-              const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-              await writeFile(resolve(capturas, nome + '-' + largura + '-' + tema + '.png'), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+              await salvarCaptura(nome + '-' + largura + '-' + tema + '.png');
               await avaliar(primeiro, 'document.querySelector(' + JSON.stringify(seletor) + ").dispatchEvent(new Event('cancel', { cancelable: true }))");
               await esperar(primeiro, '!document.querySelector(' + JSON.stringify(seletor) + ')', 'Sobreposição não fechou: ' + nome);
             };
@@ -596,7 +598,7 @@ try {
     await primeiro('Emulation.setEmulatedMedia', { features: [] });
     console.log('Acessibilidade premium: teclado, foco, rascunho e movimento reduzido confirmados.');
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
-    console.log('DEMONSTRACAO_OK: capturas fictícias em ' + capturas);
+    console.log(gerarCapturas ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.');
   } else {
   const pronto = "!!document.querySelector('app-planejamento-page input[type=range]')";
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
