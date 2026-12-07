@@ -31,3 +31,6 @@ CI 47725494398 aprovada. Lockfile Wrangler recuperado integralmente (blob Git id
 
 ## Incremento 5
 CI 47727276379 aprovada com Wrangler e cache. Preparação opcional de PR com token temporário, recibo de homologação e gate read-only de promoção implementados. Nenhuma alteração administrativa nem deploy/tag/release de produção. CI do incremento, verificação de primeiro deploy real, automação final de release e auditoria pendentes.
+
+## Incremento 6
+CI 47729250826 aprovada. Fluxo opcional de produção protegido por habilitação e confirmação explícita, promoção de artefato exato, registro idempotente de release e pacote; triagem de rollback manual. Novos testes e dry run de produção na CI; auditoria consolidada, execução real de homologação e permissões administrativas ainda pendentes. Produção permanece desabilitada.

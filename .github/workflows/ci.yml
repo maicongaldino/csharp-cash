@@ -85,7 +85,7 @@ jobs:
         run: npm run test:smoke
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs
+        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs tests/registro-release.test.mjs tests/validar-rollback.test.mjs
       - name: Incorporar identidade do build
         id: identidade
         run: node tools/publicacao/metadados-build.mjs
@@ -110,6 +110,7 @@ jobs:
           npm --prefix tools/publicacao/wrangler audit --audit-level=low
           cd tools/publicacao/wrangler
           WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config wrangler.jsonc --dry-run --outdir "$RUNNER_TEMP/cash-wrangler"
+          WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config producao.jsonc --dry-run --outdir "$RUNNER_TEMP/cash-wrangler-producao"
 
       - name: Gerar manifesto de integridade antes dos testes funcionais
         run: node tools/publicacao/integridade-candidato.mjs gerar dist/csharp-cash dist/SHA256SUMS.txt
