@@ -1,3 +1,4 @@
+import { competenciaDoPagamento } from '../../shared/utils/vigencia-fixo.util';
 import { CarteiraService } from './carteira.service';
 import { Injectable, signal } from '@angular/core';
 import { Transacao } from '../../shared/models/transacao.model';
@@ -25,6 +26,9 @@ export class TransacoesService {
         tipo: 'despesa',
         valor: normalizarValor(transacao.valor),
       };
+      if (registro.origemFixoId && !registro.competenciaFixo) {
+        throw new Error('Informe a competência do pagamento recorrente.');
+      }
       this.validarOrigemFixa(registro);
       await this.carteira.aguardarPendencias();
       if (!this.carteira.metodoDisponivel(registro.metodoPagamento)) {
@@ -51,6 +55,10 @@ export class TransacoesService {
       const atual = this._transacoes().find((registro) => registro.id === id);
       if (!atual) throw new Error('Registro não encontrado.');
       const atualizado = { ...atual, ...parcial, id };
+      // Corrigir a data de um lançamento legado não muda sua competência original.
+      if (atual.origemFixoId && atualizado.data !== atual.data && !atualizado.competenciaFixo) {
+        atualizado.competenciaFixo = competenciaDoPagamento(atual);
+      }
       atualizado.valor = normalizarValor(atualizado.valor);
       this.validarOrigemFixa(atualizado);
       await this.carteira.aguardarPendencias();
@@ -74,7 +82,7 @@ export class TransacoesService {
         (t) =>
           t.id !== registro.id &&
           t.origemFixoId === registro.origemFixoId &&
-          t.data.slice(0, 7) === registro.data.slice(0, 7),
+          competenciaDoPagamento(t) === competenciaDoPagamento(registro),
       )
     ) {
       throw new Error('Este gasto fixo já foi lançado neste mês.');

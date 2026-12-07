@@ -128,12 +128,12 @@ test('montarGraficoBarras_QuandoValoresInferioresAUmReal_DevePreservarEscalaMini
 });
 
 test('gerarCsvTransacoes_QuandoVazio_DeveRetornarCabecalho', () => {
-  assert.equal(gerarCsvTransacoes([]), 'id,descricao,valor,data,tipo,categoria,metodoPagamento,origemFixoId');
+  assert.equal(gerarCsvTransacoes([]), 'id,descricao,valor,data,tipo,categoria,metodoPagamento,origemFixoId,competenciaFixo');
 });
 
 test('gerarCsvTransacoes_QuandoTextoComAspasVirgulaEQuebra_DeveEscaparCampos', () => {
   const registro = { ...transacao('1', 12.3, '2026-12-01'), descricao: 'Mercado, "extra"\nCasa' };
-  assert.equal(gerarCsvTransacoes([registro]).split('\r\n')[1], '"1","Mercado, ""extra""\nCasa",12.30,"2026-12-01","despesa","Casa","PIX",""');
+  assert.equal(gerarCsvTransacoes([registro]).split('\r\n')[1], '"1","Mercado, ""extra""\nCasa",12.30,"2026-12-01","despesa","Casa","PIX","",""');
 });
 
 test('gerarCsvTransacoes_QuandoFormula_DeveNeutralizarSemModificarRegistro', () => {
@@ -227,4 +227,9 @@ test('Pagamento_QuandoCartaoArquivado_DeveExcluirDeNovasOpcoesEPreservarVinculoA
   assert.deepEqual(atual, { valor: 'antigo', rotulo: 'Cartão antigo (arquivado)', desabilitada: true });
   assert.equal(obterOpcoesPagamento(cartoes, 'ativo').find(opcao => opcao.valor === 'ativo')?.desabilitada, undefined);
   assert.equal(obterOpcoesPagamento(cartoes, 'legado').find(opcao => opcao.valor === 'legado')?.desabilitada, true);
+});
+
+test('Csv_QuandoPagamentoRecorrente_DeveExportarDataECompetenciaSeparadas', () => {
+  const registro = { ...transacao('1', 100, '2026-03-05'), origemFixoId: 'f', competenciaFixo: '2026-02' };
+  assert.ok(gerarCsvTransacoes([registro]).includes('"2026-03-05","despesa","Casa","PIX","f","2026-02"'));
 });

@@ -37,6 +37,7 @@ import { InputMoedaComponent } from '../../../shared/components/input-moeda/inpu
 import { CategoriaSelectComponent } from '../../../shared/components/categoria-select/categoria-select.component';
 import { PagamentoSelectComponent } from '../../../shared/components/pagamento-select/pagamento-select.component';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
+import { dataCivilValida } from '../../../shared/utils/validacao-financeira.util';
 import { criarFormularioFixos } from '../forms/fixos.form';
 import { SomenteNumerosDirective } from '../../../shared/directives/somente-numeros.directive';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
@@ -76,6 +77,8 @@ export class FixosPageComponent {
   readonly salvando = signal(false);
   readonly removendo = signal(false);
   readonly lancando = signal(false);
+  readonly pagamentoSelecionado = signal<{ fixo: GastoFixo; competencia: string } | null>(null);
+  readonly dataPagamento = new FormControl<string | null>(null);
 
   readonly resumoMensal = computed(() => {
     const fixos = this.fixosComStatus();
@@ -227,12 +230,9 @@ export class FixosPageComponent {
     });
   }
 
-  readonly fixosComStatus = computed(() => {
-    const transacoesMes = this.transacoes
-      .transacoes()
-      .filter((t) => t.data.startsWith(this.anoMesAtual()));
-    return this.fixos.comStatus(transacoesMes, this.anoMesAtual());
-  });
+  readonly fixosComStatus = computed(() =>
+    this.fixos.comStatus(this.transacoes.transacoes(), this.anoMesAtual()),
+  );
 
   async adicionarGastoFixo(event: Event): Promise<void> {
     event.preventDefault();
@@ -332,16 +332,42 @@ export class FixosPageComponent {
     }
   }
 
-  async lancarGastoFixoNoHistorico(fixo: GastoFixo): Promise<void> {
+  abrirPagamento(fixo: GastoFixo): void {
     if (this.lancando() || this.salvando() || this.removendo()) return;
     if (!this.fixosComStatus().some((item) => item.id === fixo.id && !item.pagoEsteMes)) return;
     if (!this.carteira.metodoDisponivel(fixo.metodoPagamento)) {
       this.toast.erro('Edite o gasto fixo e selecione uma forma de pagamento disponível.');
       return;
     }
+    this.dataPagamento.reset(obterDataLocalISO());
+    this.pagamentoSelecionado.set({ fixo, competencia: this.anoMesAtual() });
+  }
+
+  fecharPagamento(): void {
+    if (!this.lancando()) this.pagamentoSelecionado.set(null);
+  }
+
+  async confirmarPagamento(event: Event): Promise<void> {
+    event.preventDefault();
+    const selecionado = this.pagamentoSelecionado();
+    if (!selecionado || this.lancando() || this.salvando() || this.removendo()) return;
+    const { fixo, competencia } = selecionado;
+    const data = this.dataPagamento.value;
+    if (!data || !dataCivilValida(data) || data > obterDataLocalISO()) {
+      this.toast.erro('Informe uma data de pagamento válida, até hoje.');
+      return;
+    }
+    if (
+      !this.fixos.comStatus(this.transacoes.transacoes(), competencia).some(
+        (item) => item.id === fixo.id && !item.pagoEsteMes,
+      )
+    ) {
+      this.toast.erro('Esta competência não está disponível para pagamento.');
+      return;
+    }
     this.lancando.set(true);
+    this.dataPagamento.disable({ emitEvent: false });
     try {
-      const data = vencimentoNaCompetencia(fixo, this.anoMesAtual());
       await this.transacoes.adicionar({
         descricao: fixo.descricao,
         valor: fixo.valor,
@@ -349,11 +375,14 @@ export class FixosPageComponent {
         categoria: fixo.categoria,
         metodoPagamento: fixo.metodoPagamento,
         origemFixoId: fixo.id,
+        competenciaFixo: competencia,
       });
+      this.pagamentoSelecionado.set(null);
       this.toast.sucesso('Pagamento registrado! O histórico foi atualizado.');
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
     } finally {
+      this.dataPagamento.enable({ emitEvent: false });
       this.lancando.set(false);
     }
   }

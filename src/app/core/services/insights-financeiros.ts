@@ -1,4 +1,5 @@
 import type { AppData } from '../../shared/models/app-data.model';
+import { competenciaDoPagamento, vigenteNaCompetencia } from '../../shared/utils/vigencia-fixo.util';
 import { obterAnoMesLocal } from '../../shared/utils/data.util';
 import { paraCentavos } from '../repositories/conversao-monetaria';
 
@@ -21,7 +22,7 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
   const pagamentos = new Set(
     dados.transacoes
       .filter((t) => t.origemFixoId)
-      .map((t) => t.origemFixoId + ':' + t.data.slice(0, 7)),
+      .map((t) => t.origemFixoId + ':' + competenciaDoPagamento(t)),
   );
   const meses = [...new Set([mes, obterAnoMesLocal(limite)])];
   const pendentes: string[] = [];
@@ -30,7 +31,7 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
     const ultimoDia = new Date(ano, numeroMes, 0).getDate();
     for (const fixo of dados.fixos) {
       const chave = fixo.id + ':' + periodo;
-      if (pagamentos.has(chave) || (fixo.vigenteAte && fixo.vigenteAte < periodo)) continue;
+      if (pagamentos.has(chave) || !vigenteNaCompetencia(fixo, periodo)) continue;
       const vencimento = new Date(ano, numeroMes - 1, Math.min(fixo.diaVencimento, ultimoDia));
       if (vencimento <= limite) pendentes.push(chave);
     }

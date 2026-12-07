@@ -7,4 +7,6 @@ export interface Transacao {
   categoria: string;
   metodoPagamento: 'DINHEIRO' | 'PIX' | string;
   origemFixoId?: string;
+  /** Competência do gasto recorrente; ausente em registros legados. */
+  competenciaFixo?: string;
 }

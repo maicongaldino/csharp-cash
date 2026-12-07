@@ -1,6 +1,6 @@
 import { obterAnoMesLocal } from '../../shared/utils/data.util';
 import { CarteiraService } from './carteira.service';
-import { vigenteNaCompetencia } from '../../shared/utils/vigencia-fixo.util';
+import { competenciaDoPagamento, vigenteNaCompetencia } from '../../shared/utils/vigencia-fixo.util';
 import { Injectable, signal } from '@angular/core';
 import { GastoFixo } from '../../shared/models/gasto-fixo.model';
 import { Transacao } from '../../shared/models/transacao.model';
@@ -57,10 +57,12 @@ export class FixosService {
     );
   }
 
-  comStatus(transacoesMes: Transacao[], anoMes: string): GastoFixoStatus[] {
+  comStatus(transacoes: Transacao[], anoMes: string): GastoFixoStatus[] {
     const pagosPorId = new Set<string>();
-    for (const transacao of transacoesMes) {
-      if (transacao.origemFixoId) pagosPorId.add(transacao.origemFixoId);
+    for (const transacao of transacoes) {
+      if (transacao.origemFixoId && competenciaDoPagamento(transacao) === anoMes) {
+        pagosPorId.add(transacao.origemFixoId);
+      }
     }
     const resultado: GastoFixoStatus[] = [];
     for (const fixo of this._fixos()) {

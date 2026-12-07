@@ -191,10 +191,10 @@ test('limites_QuandoSomaExcederPrecisao_DeveReverterTransacao', () => {
   const banco = criarBanco();
   try {
     aplicarMigrations(banco);
-    banco.exec("INSERT INTO transacoes VALUES ('1', 'Teste', 4503599627370495, '2026-01-01', 'despesa', 'Casa', 'PIX', NULL)");
+    banco.exec("INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES ('1', 'Teste', 4503599627370495, '2026-01-01', 'despesa', 'Casa', 'PIX', NULL)");
     validarLimitesFinanceiros(banco);
     assert.throws(() => banco.transaction(() => {
-      banco.exec("INSERT INTO transacoes VALUES ('2', 'Teste', 1, '2026-01-01', 'despesa', 'Casa', 'PIX', NULL)");
+      banco.exec("INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES ('2', 'Teste', 1, '2026-01-01', 'despesa', 'Casa', 'PIX', NULL)");
       validarLimitesFinanceiros(banco);
     }), /limite de precisão/);
     assert.equal(banco.selectValue('SELECT COUNT(*) FROM transacoes'), 1);
@@ -208,7 +208,7 @@ test('Migration2_QuandoBancoV1Valido_DeveExigirBackupEPreservarRegistros', () =>
   const banco = criarBanco();
   try {
     aplicarMigrations(banco, undefined, 1);
-    banco.exec("INSERT INTO transacoes VALUES ('t', 'Mercado', 1234, '2024-02-29', 'despesa', 'Casa', 'PIX', NULL)");
+    banco.exec("INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES ('t', 'Mercado', 1234, '2024-02-29', 'despesa', 'Casa', 'PIX', NULL)");
     assert.throws(() => aplicarMigrations(banco), /cópia de segurança/);
     assert.equal(banco.selectValue('PRAGMA user_version'), 1);
     aplicarMigrations(banco, 1);
@@ -220,8 +220,8 @@ test('Migration2_QuandoBancoV1Valido_DeveExigirBackupEPreservarRegistros', () =>
 
 test('Migration2_QuandoDadosLegadosInvalidosOuDuplicados_DeveReverterSemExcluir', () => {
   for (const sql of [
-    "INSERT INTO transacoes VALUES ('t', '  ', 1234, '2026-02-30', 'despesa', 'Casa', 'PIX', NULL)",
-    "INSERT INTO transacoes VALUES ('t', 'Conta', 1234, '2026-02-01', 'despesa', 'Casa', 'PIX', 'fixo'); INSERT INTO transacoes VALUES ('u', 'Conta', 1234, '2026-02-28', 'despesa', 'Casa', 'PIX', 'fixo')",
+    "INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES ('t', '  ', 1234, '2026-02-30', 'despesa', 'Casa', 'PIX', NULL)",
+    "INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES ('t', 'Conta', 1234, '2026-02-01', 'despesa', 'Casa', 'PIX', 'fixo'); INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES ('u', 'Conta', 1234, '2026-02-28', 'despesa', 'Casa', 'PIX', 'fixo')",
   ]) {
     const banco = criarBanco();
     try {
@@ -241,7 +241,7 @@ test('Schema2_QuandoEscritaInvalida_DeveRejeitarInsertEUpdate', () => {
   try {
     aplicarMigrations(banco);
     banco.exec('PRAGMA trusted_schema = OFF');
-    const inserir = banco.db.prepare('INSERT INTO transacoes VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    const inserir = banco.db.prepare('INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     for (const [descricao, valor, data] of [
       [' ', 100, '2026-02-01'], ['\t\u00a0', 100, '2026-02-01'],
       ['Texto', 0, '2026-02-01'], ['Texto', 100, '2026-02-30'],
@@ -260,7 +260,7 @@ test('Schema2_QuandoPagamentoRecorrenteNaMesmaCompetencia_DeveImpedirDuplicidade
   const banco = criarBanco();
   try {
     aplicarMigrations(banco);
-    const inserir = banco.db.prepare('INSERT INTO transacoes VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    const inserir = banco.db.prepare('INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     inserir.run('a', 'Conta', 100, '2026-01-01', 'despesa', 'Casa', 'PIX', 'fixo');
     assert.throws(() => inserir.run('b', 'Conta', 100, '2026-01-31', 'despesa', 'Casa', 'PIX', 'fixo'), /UNIQUE/);
     inserir.run('b', 'Conta', 100, '2026-02-01', 'despesa', 'Casa', 'PIX', 'fixo');
@@ -289,7 +289,7 @@ test('Restauracao_QuandoBackupV1Conhecido_DeveMigrarCopiaEManterAtivoAteConfirma
 test('Restauracao_QuandoBackupV1ComSchemaExtraOuDadosInvalidos_DeveRejeitarSemTocarNoAtivo', () => {
   for (const sql of [
     'CREATE TABLE indevida (id INTEGER)',
-    "INSERT INTO transacoes VALUES ('t', 'Conta', 100, '2026-02-30', 'despesa', 'Casa', 'PIX', NULL)",
+    "INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES ('t', 'Conta', 100, '2026-02-30', 'despesa', 'Casa', 'PIX', NULL)",
   ]) {
     const origem = criarBanco();
     const ativo = criarBanco();
@@ -326,7 +326,7 @@ test('Migration3_QuandoBancoV2_DevePreservarCartaoEVigenciaDesconhecida', () => 
     aplicarMigrations(banco, undefined, 2);
     banco.exec("INSERT INTO cartoes (id,nome,limite_centavos,cor) VALUES ('c','Cartão antigo',100,'#000')");
     banco.exec("INSERT INTO gastos_fixos (id,descricao,valor_centavos,dia_vencimento,categoria,metodo_pagamento,vigente_ate) VALUES ('f','Conta antiga',100,5,'Casa','c','2025-12')");
-    banco.exec("INSERT INTO transacoes VALUES ('t','Conta antiga',100,'2025-12-05','despesa','Casa','c','f')");
+    banco.exec("INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES ('t','Conta antiga',100,'2025-12-05','despesa','Casa','c','f')");
     assert.throws(() => aplicarMigrations(banco), /cópia de segurança/);
     aplicarMigrations(banco, 2);
     assert.equal(banco.selectValue('PRAGMA user_version'), VERSAO_BANCO);
@@ -347,7 +347,7 @@ test('Migration3_QuandoBancoV2_DevePreservarCartaoEVigenciaDesconhecida', () => 
 });
 
 test('Restauracao_QuandoBackupV2OuV3_DevePreservarEstadoEInicioConhecido', () => {
-  for (const versao of [2, VERSAO_BANCO]) {
+  for (const versao of [2, 3, VERSAO_BANCO]) {
     const origem = criarBanco();
     const ativo = criarBanco();
     try {
@@ -355,14 +355,46 @@ test('Restauracao_QuandoBackupV2OuV3_DevePreservarEstadoEInicioConhecido', () =>
       aplicarMigrations(ativo);
       origem.exec("INSERT INTO cartoes (id,nome,limite_centavos,cor) VALUES ('c','Cartão',100,'#000')");
       origem.exec("INSERT INTO gastos_fixos (id,descricao,valor_centavos,dia_vencimento,categoria,metodo_pagamento,vigente_ate) VALUES ('f','Conta',100,5,'Casa','c','2026-12')");
-      if (versao === VERSAO_BANCO) {
+      if (versao >= 3) {
         origem.exec("UPDATE cartoes SET arquivado = 1; UPDATE gastos_fixos SET vigente_desde = '2026-01'");
       }
       validarBancoRestauracao(origem, ativo, criarBanco);
       restaurarRegistros(prepararRestauracao(origem), ativo);
-      assert.equal(ativo.selectValue('SELECT arquivado FROM cartoes'), versao === VERSAO_BANCO ? 1 : 0);
-      assert.equal(ativo.selectValue('SELECT vigente_desde FROM gastos_fixos'), versao === VERSAO_BANCO ? '2026-01' : null);
+      assert.equal(ativo.selectValue('SELECT arquivado FROM cartoes'), versao >= 3 ? 1 : 0);
+      assert.equal(ativo.selectValue('SELECT vigente_desde FROM gastos_fixos'), versao >= 3 ? '2026-01' : null);
       assert.equal(ativo.selectValue('SELECT metodo_pagamento FROM gastos_fixos'), 'c');
     } finally { origem.close(); ativo.close(); }
   }
+});
+
+test('Migration4_QuandoBancoV3_DevePreservarDataLegadaECompetenciaImplicita', () => {
+  const banco = criarBanco();
+  try {
+    aplicarMigrations(banco, undefined, 3);
+    banco.exec("INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES ('a','Conta antiga',100,'2026-01-05','despesa','Casa','PIX','fixo')");
+    assert.throws(() => aplicarMigrations(banco), /cópia de segurança/);
+    aplicarMigrations(banco, 3);
+    assert.equal(banco.selectValue('SELECT data FROM transacoes'), '2026-01-05');
+    assert.equal(banco.selectValue('SELECT competencia_fixo FROM transacoes'), null);
+    assert.throws(() => banco.exec("INSERT INTO transacoes (id,descricao,valor_centavos,data,tipo,categoria,metodo_pagamento,origem_fixo_id,competencia_fixo) VALUES ('b','Conta',100,'2026-02-10','despesa','Casa','PIX','fixo','2026-01')"), /UNIQUE/);
+  } finally { banco.close(); }
+});
+
+test('Schema4_QuandoPagamentosEmAtraso_DeveDistinguirCompetenciasEValidarRestauracao', () => {
+  const origem = criarBanco();
+  const ativo = criarBanco();
+  try {
+    aplicarMigrations(origem); aplicarMigrations(ativo);
+    const inserir = origem.db.prepare('INSERT INTO transacoes (id,descricao,valor_centavos,data,tipo,categoria,metodo_pagamento,origem_fixo_id,competencia_fixo) VALUES (?,?,?,?,?,?,?,?,?)');
+    inserir.run('a', 'Conta', 100, '2026-03-05', 'despesa', 'Casa', 'PIX', 'fixo', '2026-01');
+    inserir.run('b', 'Conta', 100, '2026-03-05', 'despesa', 'Casa', 'PIX', 'fixo', '2026-02');
+    assert.throws(() => inserir.run('c', 'Conta', 100, '2026-04-05', 'despesa', 'Casa', 'PIX', 'fixo', '2026-01'), /UNIQUE/);
+    assert.throws(() => inserir.run('c', 'Conta', 100, '2026-04-05', 'despesa', 'Casa', 'PIX', 'fixo', '2026-13'), /CHECK/);
+    assert.throws(() => inserir.run('c', 'Conta', 100, '2026-04-05', 'despesa', 'Casa', 'PIX', null, '2026-01'), /CHECK/);
+    validarBancoRestauracao(origem, ativo, criarBanco);
+    restaurarRegistros(prepararRestauracao(origem), ativo);
+    assert.deepEqual(ativo.db.prepare('SELECT data, competencia_fixo FROM transacoes ORDER BY id').all().map(linha => [linha.data, linha.competencia_fixo]), [
+      ['2026-03-05', '2026-01'], ['2026-03-05', '2026-02'],
+    ]);
+  } finally { origem.close(); ativo.close(); }
 });

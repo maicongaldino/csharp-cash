@@ -20,3 +20,6 @@ Schema v1 permanece reproduzível pela migration original. A v2 acrescenta restr
 
 ## Evolução schema v3
 Backups v1/v2 continuam compatíveis com as migrations originais. v3 acrescenta estado arquivado dos cartões (ativos por padrão para legados) e vigência inicial opcional dos fixos (NULL em registros legados). Preservar ambas as novas colunas na restauração. Testar v1 no WASM, v2/v3 no SQLite nativo e vínculos de cartão no navegador. PR #31 integrada em 0cbb5e1, CI 47759992244 aprovada (197 testes, 114 cenários, 36 hashes PWA, zero achados npm); CD 47760336245 aprovada, artefato reutilizado e recibo 16034340843. Concorrência entre abas, rollback real, restauração v1 e PWA offline confirmados. Nova CI pendente.
+
+## Evolução schema v4
+Separar competência da data registrada em transações recorrentes. Preservar coluna de competência nula em legados, com fallback de identidade da parcela pelo mês da data original. Novo índice único por origem e competência efetiva; não alterar o SQL das migrations v1–v3. Restauração de v1–v4 mantém competência quando conhecida, valida schema e registros, preserva cópias anteriores e não infere datas efetivas. CI pendente.

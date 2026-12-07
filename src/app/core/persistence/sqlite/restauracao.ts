@@ -40,6 +40,7 @@ const TABELAS = [
       'categoria',
       'metodo_pagamento',
       'origem_fixo_id',
+      'competencia_fixo',
     ],
   },
   {
@@ -124,7 +125,7 @@ export function validarBancoRestauracao(
     throw new Error('O banco contém configurações financeiras inválidas.');
   }
   validarLimitesFinanceiros(origem);
-  validarRegistrosFinanceiros(origem);
+  validarRegistrosFinanceiros(origem, versao >= 4);
   if (versao < VERSAO_BANCO) {
     // O arquivo original permanece intocado. Apenas a cópia descartável é gravável.
     origem.exec('PRAGMA query_only = OFF');
@@ -172,7 +173,7 @@ export function restaurarRegistros(comandos: ComandoSql[], ativo: BancoRestaurav
       ativo.exec({ sql: comando.sql, bind: comando.parametros });
     }
     validarLimitesFinanceiros(ativo);
-    validarRegistrosFinanceiros(ativo);
+    validarRegistrosFinanceiros(ativo, true);
     if (
       ativo.selectValue('PRAGMA integrity_check') !== 'ok' ||
       ativo.selectObjects('PRAGMA foreign_key_check', []).length !== 0

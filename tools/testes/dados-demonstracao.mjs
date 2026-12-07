@@ -52,7 +52,7 @@ export async function criarBancoDemonstracao(perfil) {
     const fixo = db.prepare('INSERT INTO gastos_fixos (id, descricao, valor_centavos, dia_vencimento, categoria, metodo_pagamento, vigente_ate) VALUES (?, ?, ?, ?, ?, ?, ?)');
     fixo.run('demo-fixo-1', 'Moradia exemplo', 145000, 5, 'Casa', 'PIX', null);
     fixo.run('demo-fixo-2', 'Internet exemplo', 10990, 15, 'Casa', 'PIX', null);
-    const transacao = db.prepare('INSERT INTO transacoes VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    const transacao = db.prepare('INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     for (const [id, descricao, valor, dia, categoria] of [
       ['1', 'Mercado exemplo', 28570, 2, 'Alimentação'],
       ['2', 'Transporte exemplo', 8500, 4, 'Transporte'],

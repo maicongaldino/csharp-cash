@@ -1,4 +1,5 @@
 import { GastoFixo } from '../models/gasto-fixo.model';
+import type { Transacao } from '../models/transacao.model';
 import { obterDataLocalISO } from './data.util';
 
 /** Último vencimento civil da recorrência, ajustado aos meses curtos. */
@@ -28,4 +29,11 @@ export function recorrenciaEncerrada(
   hoje = obterDataLocalISO(),
 ): boolean {
   return !!fixo.vigenteAte && hoje > vencimentoNaCompetencia(fixo, fixo.vigenteAte);
+}
+
+/** Legados usam o mês que já identificava a parcela, sem presumir a data real do pagamento. */
+export function competenciaDoPagamento(
+  transacao: Pick<Transacao, 'origemFixoId' | 'competenciaFixo' | 'data'>,
+): string | undefined {
+  return transacao.origemFixoId ? (transacao.competenciaFixo ?? transacao.data.slice(0, 7)) : undefined;
 }

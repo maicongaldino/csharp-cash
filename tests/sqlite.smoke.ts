@@ -28,9 +28,11 @@ async function testarRepositories(cliente: SqliteClient): Promise<void> {
   await transacoes.salvar({
     id: 'transacao', descricao: "Compra 'teste'", valor: 0.1 + 0.2,
     data: '2026-01-05', tipo: 'despesa', categoria: 'Casa',
-    metodoPagamento: 'cartao', origemFixoId: 'fixo',
+    metodoPagamento: 'cartao', origemFixoId: 'fixo', competenciaFixo: '2025-12',
   });
   exigir((await transacoes.listar())[0]?.valor === 0.3, 'Centavos divergentes.');
+  exigir((await transacoes.listar())[0]?.competenciaFixo === '2025-12', 'Competência perdida.');
+  exigir((await transacoes.listar())[0]?.data === '2026-01-05', 'Data efetiva perdida.');
   await cartoes.definirArquivamento('cartao', true);
   exigir((await cartoes.listar())[0]?.arquivado === true, 'Cartão não arquivado.');
   exigir((await cartoes.listar())[0]?.nome === 'Alterado', 'Identificação histórica perdida.');

@@ -671,6 +671,23 @@ try {
     await confirmarCartao('Reativar');
     await esperar(primeiro, "Array.from(document.querySelectorAll('.cash-carteira-acoes button')).some(b => b.textContent.trim() === 'Arquivar') && document.querySelector('.cash-carteira-atividade').innerText.includes('Transporte exemplo')", 'Reativação perdeu histórico');
     console.log('Arquivamento, persistência, exclusão das novas opções e reativação confirmados.');
+    await navegar('Fixos');
+    await esperar(primeiro, "!!document.querySelector('.cash-fixo-linha')", 'Gastos fixos indisponíveis para teste de competência');
+    await avaliar(primeiro, "document.querySelector('app-botao-filtros button').click()");
+    await esperar(primeiro, "!!document.querySelector('.cash-filtro-periodo app-input-data')", 'Filtro de competência indisponível');
+    await avaliar(primeiro, "document.querySelector('.cash-filtro-periodo button[aria-label=\"Mês anterior\"]').click()");
+    await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape .cash-acao-principal').click()");
+    const localizarMoradia = "Array.from(document.querySelectorAll('.cash-fixo-linha')).find(linha => linha.innerText.includes('Moradia exemplo'))";
+    await esperar(primeiro, localizarMoradia + "?.innerText.includes('Registrar pagamento')", 'Parcela anterior não disponível');
+    await avaliar(primeiro, "Array.from((" + localizarMoradia + ").querySelectorAll('button')).find(b => b.textContent.trim() === 'Registrar pagamento').click()");
+    await esperar(primeiro, "!!document.querySelector('#data-pagamento-fixo-campo')", 'Diálogo de pagamento não abriu');
+    const competenciaAnterior = await avaliar(primeiro, "(() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })()");
+    assert.ok(await avaliar(primeiro, "document.querySelector('#data-pagamento-fixo-campo').closest('dialog').innerText.includes(" + JSON.stringify(competenciaAnterior) + ")"), 'Competência da parcela incorreta');
+    await avaliar(primeiro, "Array.from(document.querySelector('#data-pagamento-fixo-campo').closest('dialog').querySelectorAll('button')).find(b => b.textContent.trim() === 'Confirmar pagamento').click()");
+    await esperar(primeiro, "!document.querySelector('#data-pagamento-fixo-campo') && " + localizarMoradia + "?.innerText.includes('Pagamento registrado')", 'Pagamento não quitou a competência selecionada');
+    await navegar('Transações');
+    await esperar(primeiro, "Array.from(document.querySelectorAll('.cash-transacao-linha')).some(linha => linha.innerText.includes('Moradia exemplo') && linha.innerText.includes(" + JSON.stringify(competenciaAnterior) + "))", 'Histórico não exibiu competência anterior na data efetiva');
+    console.log('Pagamento de competência anterior registrado na data efetiva e exibido no histórico.');
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log(gerarCapturas ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.');
   } else {

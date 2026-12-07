@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recorrenciaEncerrada, vigenteNaCompetencia, vencimentoNaCompetencia } from '../src/app/shared/utils/vigencia-fixo.util';
+import { competenciaDoPagamento, recorrenciaEncerrada, vigenteNaCompetencia, vencimentoNaCompetencia } from '../src/app/shared/utils/vigencia-fixo.util';
 
 test('ajusta vencimento em fevereiro comum e bissexto', () => {
   assert.equal(vencimentoNaCompetencia({ diaVencimento: 31 }, '2027-02'), '2027-02-28');
@@ -26,4 +26,10 @@ test('vigência inicial e final são inclusivas e legado não inventa início', 
   assert.equal(vigenteNaCompetencia(fixo, '2027-02'), true);
   assert.equal(vigenteNaCompetencia(fixo, '2027-03'), false);
   assert.equal(vigenteNaCompetencia({ vigenteAte: '2027-02' }, '2020-01'), true);
+});
+
+test('Competencia_QuandoPagamentoAntecipadoOuAtrasado_DevePreservarReferencia', () => {
+  assert.equal(competenciaDoPagamento({ origemFixoId: 'f', data: '2026-03-05', competenciaFixo: '2026-02' }), '2026-02');
+  assert.equal(competenciaDoPagamento({ origemFixoId: 'f', data: '2026-03-05' }), '2026-03');
+  assert.equal(competenciaDoPagamento({ data: '2026-03-05' }), undefined);
 });

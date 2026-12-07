@@ -119,6 +119,25 @@
       </div>
     </app-dialogo-adaptativo>
   }
+  @if (pagamentoSelecionado(); as pagamento) {
+    <app-dialogo-adaptativo titulo="Registrar pagamento" [ocupado]="lancando()" (fechar)="fecharPagamento()">
+      <form class="cash-formulario-grade" (submit)="confirmarPagamento($event)">
+        <p class="cash-formulario-intro cash-campo-largo">
+          {{ pagamento.fixo.descricao }} · {{ pagamento.fixo.valor | currency: 'BRL' }}
+          · Competência {{ pagamento.competencia }}
+        </p>
+        <div class="cash-campo-largo">
+          <label for="data-pagamento-fixo-campo">Data efetiva do pagamento</label>
+          <app-input-data [id]="'data-pagamento-fixo'" [formControl]="dataPagamento" />
+          <p class="text-xs text-[var(--texto-secundario)]">Informe o dia em que pagou, mesmo que seja de outro mês.</p>
+        </div>
+        <div class="cash-formulario-acoes cash-dialogo-acoes">
+          <app-botao [tipo]="TipoBotaoEnum.Primario" [cheio]="true" tipoHtml="submit" [carregando]="lancando()">Confirmar pagamento</app-botao>
+          <app-botao [tipo]="TipoBotaoEnum.Texto" [desabilitado]="lancando()" (aoClicar)="fecharPagamento()">Cancelar</app-botao>
+        </div>
+      </form>
+    </app-dialogo-adaptativo>
+  }
   <div class="cash-listagem-fixos">
     <div class="min-w-0 space-y-4">
       <div class="cash-cabecalho-listagem">
@@ -172,7 +191,7 @@
                 <app-botao
                   [tipo]="TipoBotaoEnum.Secundario"
                   [desabilitado]="salvando() || removendo() || lancando()"
-                  (aoClicar)="lancarGastoFixoNoHistorico(fixo)"
+                  (aoClicar)="abrirPagamento(fixo)"
                   title="Lançar no histórico deste mês"
                 >
                   <span>Registrar pagamento</span>
