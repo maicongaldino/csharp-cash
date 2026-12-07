@@ -10,7 +10,7 @@ import { DialogoAdaptativoComponent } from '../../../design-system/components/di
 import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
-import { ReactiveFormsModule, FormControl } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ServicoDeInsights } from '../../../core/services/servico-de-insights.service';
@@ -36,7 +36,13 @@ import {
   agruparTransacoes,
   obterTransacoesRecentes,
 } from '../../../shared/utils/analise-transacoes.util';
-import { formatarCompetencia, obterAnoMesLocal } from '../../../shared/utils/data.util';
+import {
+  formatarCompetencia,
+  obterAnoMesLocal,
+  obterDataLocalISO,
+} from '../../../shared/utils/data.util';
+import { criarFormularioNovoGasto } from '../forms/novo-gasto.form';
+import { protegerFormularios } from '../../../core/utils/protecao-formulario.util';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { GraficoFluxoDiarioApexComponent } from '../components/grafico-fluxo-diario-apex/grafico-fluxo-diario-apex.component';
 import { GraficoSaldoAcumuladoApexComponent } from '../components/grafico-saldo-acumulado-apex/grafico-saldo-acumulado-apex.component';
@@ -192,27 +198,65 @@ export class DashboardPageComponent {
   readonly mesRascunho = new FormControl(obterAnoMesLocal(), { nonNullable: true });
 
   readonly novoGastoAberto = signal(false);
+  readonly novoGastoForm = criarFormularioNovoGasto(inject(FormBuilder));
   readonly TipoBotaoEnum = TipoBotaoEnum;
+  readonly salvandoGasto = signal(false);
 
-  abrirNovoGasto() {
+  constructor() {
+    protegerFormularios(
+      [this.novoGastoForm],
+      () => this.novoGastoForm.dirty,
+      () => this.salvandoGasto(),
+    );
+  }
+
+  podeSair(): boolean {
+    if (this.salvandoGasto()) {
+      this.toast.info('Aguarde o registro do gasto antes de sair.');
+      return false;
+    }
+    return (
+      !this.novoGastoForm.dirty ||
+      window.confirm('Há um novo gasto não salvo. Sair e descartar o rascunho?')
+    );
+  }
+
+  abrirNovoGasto(): void {
+    if (this.salvandoGasto() || this.novoGastoAberto()) return;
+    if (!this.novoGastoForm.dirty) {
+      this.novoGastoForm.controls.data.setValue(obterDataLocalISO());
+    }
     this.novoGastoAberto.set(true);
   }
-  fecharNovoGasto() {
+
+  fecharNovoGasto(): void {
     if (this.salvandoGasto()) return;
-    this.novoGastoAberto.set(false);
+    this.limparNovoGasto();
   }
-  readonly salvandoGasto = signal(false);
+
+  private limparNovoGasto(): void {
+    this.novoGastoAberto.set(false);
+    this.novoGastoForm.reset({
+      descricao: '',
+      valor: null,
+      data: obterDataLocalISO(),
+      categoria: 'Geral',
+      metodoPagamento: 'DINHEIRO',
+    });
+  }
 
   async onSubmitNovoGasto(payload: NovoGastoPayload): Promise<void> {
     if (this.salvandoGasto()) return;
     this.salvandoGasto.set(true);
+    this.novoGastoForm.disable({ emitEvent: false });
     try {
       await this.transacoes.adicionar(payload);
       this.toast.sucesso('Gasto registrado! Seu resumo financeiro foi atualizado.');
-      this.novoGastoAberto.set(false);
+      this.limparNovoGasto();
     } catch {
-      this.toast.erro('Não foi possível salvar o gasto. Tente novamente.');
+      this.toast.erro('Não foi possível salvar o gasto. Seus dados continuam no formulário.');
     } finally {
+      this.novoGastoForm.enable({ emitEvent: false });
       this.salvandoGasto.set(false);
     }
   }

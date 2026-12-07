@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { resolverNavegador } from './navegador.mjs';
+import { criarAuditoriaAcessibilidade } from './auditar-acessibilidade.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { createDecipheriv, pbkdf2Sync } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -14,6 +15,9 @@ import { setTimeout as aguardar } from 'node:timers/promises';
 const versaoEsperada = 'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const demonstracao = process.argv.includes('--demonstracao');
 const gerarCapturas = demonstracao && !process.argv.includes('--sem-capturas');
+const auditarAxe = process.argv.includes('--axe');
+if (auditarAxe && !demonstracao) throw new Error('Use --demonstracao --axe com dados fictícios.');
+const auditoria = auditarAxe ? await criarAuditoriaAcessibilidade() : null;
 const verificarCabecalho = `(() => {
   const marca = document.querySelector('.cash-marca-link').getBoundingClientRect();
   const nav = document.querySelector('.cash-nav');
@@ -114,12 +118,12 @@ async function conectar(alvo) {
     }
   });
   let id = 0;
-  const comando = (method, params = {}) => new Promise((resolver, rejeitar) => {
+  const comando = (method, params = {}, timeoutMs = 10000) => new Promise((resolver, rejeitar) => {
     const atual = ++id;
     const timer = setTimeout(() => {
       ws.removeEventListener('message', receber);
       rejeitar(new Error('Timeout CDP: ' + method));
-    }, 10000);
+    }, timeoutMs);
     function receber(evento) {
       const resposta = JSON.parse(evento.data);
       if (resposta.id !== atual) return;
@@ -453,10 +457,14 @@ try {
               assert.ok(posicao > 0 && posicao <= limite, 'Conteúdo principal abaixo do limite: ' + rota + '/' + largura + ' (' + posicao + ' px)');
             }
           }
+          if (auditoria && [390, 1440].includes(largura)) {
+            await auditoria.auditar(primeiro, rota + '/' + largura + '/' + tema);
+          }
           await salvarCaptura(rota + '-' + largura + '-' + tema + '.png');
           if (rota === 'planejamento' && largura === 390) {
             await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
             await esperar(primeiro, "document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'true'", 'Edição de metas não foi exibida');
+            await auditoria?.auditar(primeiro, 'planejamento/edicao/390/' + tema);
             await salvarCaptura('planejamento-edicao-390-' + tema + '.png');
             await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
             await esperar(primeiro, "!document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'false'", 'Edição de metas não recolheu');
@@ -488,6 +496,7 @@ try {
                 assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-build-execucao]')?.getAttribute('data-build-execucao') ?? null"), buildEsperado.execucao);
               }
               if (aba !== 'backup-dados') {
+                await auditoria?.auditar(primeiro, 'configuracoes/' + aba + '/390/' + tema);
                 await salvarCaptura('configuracoes-' + aba + '-390-' + tema + '.png');
               }
             }
@@ -501,6 +510,14 @@ try {
               const larguraEsperada = innerWidth < 1200 ? trilho.clientWidth : (trilho.clientWidth - 16) / 2;
               return Math.abs(trilho.firstElementChild.getBoundingClientRect().width - larguraEsperada) <= 2;
             })()`), 'Gráfico comprimido no trilho em ' + largura);
+            if (auditoria) {
+              const seletorDados = "document.querySelector('app-grafico-apex details')";
+              await esperar(primeiro, '!!' + seletorDados, 'Alternativa textual ausente');
+              await avaliar(primeiro, seletorDados + '.open = true');
+              await aguardarLayoutEstavel(primeiro, 'alternativa textual');
+              await auditoria.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
+              await avaliar(primeiro, seletorDados + '.open = false');
+            }
             await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
             await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=lista]').click()");
             await esperar(primeiro, "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')", 'Lista não reapareceu após a captura');
@@ -509,6 +526,9 @@ try {
             const capturar = async (nome, seletor) => {
               await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(seletor) + ')', 'Sobreposição não abriu: ' + nome);
               await aguardar(300);
+              if (largura === 390) {
+                await auditoria?.auditar(primeiro, nome + '/390/' + tema);
+              }
               await salvarCaptura(nome + '-' + largura + '-' + tema + '.png');
               await avaliar(primeiro, 'document.querySelector(' + JSON.stringify(seletor) + ").dispatchEvent(new Event('cancel', { cancelable: true }))");
               await esperar(primeiro, '!document.querySelector(' + JSON.stringify(seletor) + ')', 'Sobreposição não fechou: ' + nome);
@@ -671,6 +691,12 @@ try {
     await esperar(primeiro, "document.querySelector('#descricao-transacao')?.value === 'Rascunho de acessibilidade'", 'Retorno não recuperou a descrição do rascunho');
     await avaliar(primeiro, "document.querySelector('#formulario-transacao').closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
     await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Modal não fechou após recuperar o rascunho');
+    await avaliar(primeiro, "document.querySelector('#abrir-transacao').click()");
+    await esperar(primeiro, "!!document.querySelector('#formulario-transacao')", 'Rascunho indisponível para descarte');
+    await avaliar(primeiro, "[...document.querySelectorAll('#formulario-transacao button')].find(b => b.textContent.trim() === 'Descartar').click()");
+    await esperar(primeiro, "!!document.querySelector('app-dialogo-confirmacao dialog[open]')", 'Descarte não confirmou');
+    await avaliar(primeiro, "document.querySelector('app-dialogo-confirmacao dialog[open] app-botao button').click()");
+    await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Rascunho não descartado');
     await navegar('Carteira');
     await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Controles dos cartões ausentes após sair de Transações');
     await avaliar(primeiro, "document.querySelector('.cash-carteira-selecao button').click(); document.querySelector('.cash-carteira-selecao button').focus()");
@@ -752,6 +778,38 @@ try {
     await esperar(primeiro, "(() => { const linha = " + localizarMoradia + "; return linha?.innerText.includes('1.450,00') && linha.innerText.includes('Condições anteriores') && linha.innerText.includes('Pagamento registrado'); })()", 'Reajuste alterou condições ou pagamento anteriores');
     console.log('Reajuste preservou valor previsto e pagamento da competência anterior.');
 
+    // Conferir os três formulários sem gravar dados financeiros nem simular sucesso.
+    for (const [rota, acao, modal, campo] of [
+      ['Fixos', 'Novo fixo', '#formulario-fixo', 'input[formControlName=descricao]'],
+      ['Carteira', 'Adicionar cartão', '#formulario-cartao', '#nome-cartao'],
+      ['Dashboard', 'Novo gasto', 'app-novo-gasto-modal dialog[open]', 'input[formControlName=descricao]'],
+    ]) {
+      await navegar(rota);
+      const seletor = JSON.stringify(modal);
+      const seletorCampo = JSON.stringify(campo);
+      const abrir = `[...document.querySelectorAll('main button')].find(b => b.textContent.trim() === ${JSON.stringify(acao)})`;
+      await esperar(primeiro, '!!(' + abrir + ')', 'Ação de cadastro indisponível: ' + rota);
+      await avaliar(primeiro, '(' + abrir + ').click()');
+      await esperar(primeiro, '!!document.querySelector(' + seletor + ')', 'Formulário não abriu: ' + rota);
+      await aguardarLayoutEstavel(primeiro, rota + '/formulario');
+      await auditoria?.auditar(primeiro, rota + '/formulario');
+      const entrada = `document.querySelector(${seletor}).querySelector(${seletorCampo})`;
+      await avaliar(primeiro, `(() => { const campo = ${entrada}; campo.value = 'Rascunho fictício'; campo.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Rascunho sem proteção: ' + rota);
+      const fechar = `document.querySelector(${seletor}).closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))`;
+      await avaliar(primeiro, fechar);
+      const confirmacao = 'app-dialogo-confirmacao dialog[open]';
+      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Confirmação ausente: ' + rota);
+      await avaliar(primeiro, `document.querySelector('${confirmacao}').dispatchEvent(new Event('cancel', { cancelable: true }))`);
+      await esperar(primeiro, entrada + "?.value === 'Rascunho fictício' && !document.querySelector(" + JSON.stringify(confirmacao) + ")", 'Rascunho perdido ao cancelar: ' + rota);
+      await avaliar(primeiro, fechar);
+      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Confirmação não reabriu: ' + rota);
+      await avaliar(primeiro, `document.querySelector('${confirmacao} app-botao button').click()`);
+      await esperar(primeiro, '!document.querySelector(' + seletor + ')', 'Descarte não concluído: ' + rota);
+      assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true, 'Descarte não liberou saída: ' + rota);
+    }
+    console.log('Proteção de rascunhos e descarte explícito: Fixos, Carteira e novo gasto.');
+    auditoria?.finalizar();
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log(gerarCapturas ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.');
   } else {

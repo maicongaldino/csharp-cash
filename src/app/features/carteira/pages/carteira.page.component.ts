@@ -34,6 +34,7 @@ import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { Cartao } from '../../../shared/models/cartao.model';
 import { somarValores } from '../../../core/repositories/conversao-monetaria';
 import { criarFormularioCartao } from '../forms/carteira.form';
+import { protegerFormularios } from '../../../core/utils/protecao-formulario.util';
 
 import { PrivacidadeService } from '../../../core/services/privacidade.service';
 
@@ -198,8 +199,35 @@ export class CarteiraPageComponent {
     somarValores(this.carteira.cartoesAtivos().map((cartao) => cartao.limite ?? 0)),
   );
 
+  constructor() {
+    protegerFormularios(
+      [this.cartaoForm],
+      () => this.cartaoForm.dirty,
+      () => this.salvando() || this.removendo(),
+    );
+  }
+
+  podeSair(): boolean {
+    if (this.salvando() || this.removendo()) {
+      this.toast.info('Aguarde a conclusão da operação antes de sair.');
+      return false;
+    }
+    return (
+      !this.cartaoForm.dirty ||
+      window.confirm('Há alterações não salvas no cartão. Sair e descartá-las?')
+    );
+  }
+
   abrirNovoCartao(): void {
     if (this.salvando() || this.removendo()) return;
+    if (this.cartaoForm.dirty) {
+      this.confirmacao().descartar(() => this.prepararNovoCartao());
+      return;
+    }
+    this.prepararNovoCartao();
+  }
+
+  private prepararNovoCartao(): void {
     this.editandoId.set(null);
     this.cartaoForm.reset({ nome: '', limite: null, cor: '#a855f7' });
     this.mostrarFormCartao.set(true);
@@ -282,6 +310,21 @@ export class CarteiraPageComponent {
 
   iniciarEdicaoCartao(cartao: Cartao): void {
     if (this.salvando() || this.removendo()) return;
+    if (this.cartaoForm.dirty) {
+      this.confirmacao().descartar(
+        () => this.editarCartao(cartao.id),
+        'O rascunho atual será perdido ao editar outro cartão.',
+      );
+      return;
+    }
+    this.editarCartao(cartao.id);
+  }
+
+  private editarCartao(id: string): void {
+    const cartao = this.carteira.cartoes().find((item) => item.id === id);
+    if (!cartao) return;
+    this.cartaoForm.markAsPristine();
+    this.cartaoForm.markAsUntouched();
     this.editandoId.set(cartao.id);
     this.mostrarFormCartao.set(true);
     this.cartaoForm.patchValue({

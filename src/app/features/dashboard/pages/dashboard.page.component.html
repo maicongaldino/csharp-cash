@@ -293,6 +293,7 @@
 
   @if (!valoresOcultos()) {
   <app-novo-gasto-modal
+    [form]="novoGastoForm"
     [open]="novoGastoAberto()"
     [salvando]="salvandoGasto()"
     [categorias]="categoriasDisponiveis()"

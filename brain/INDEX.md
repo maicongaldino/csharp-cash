@@ -26,3 +26,5 @@ Fechamento v1.0.0 aprovado: [ADR-0004](decisoes/ADR-0004.md) define backup exter
 PR #32 integrada em `79cfc88`, após CI #234 e revisão independente. Homologação Cloudflare verificada no CD 47911153204, recibo 16101635537. O [CASH-0066](tarefas/CASH-0066.md) reúne evidências e pendências de compatibilidade. O próximo lote reúne acessibilidade, confiabilidade financeira e qualidade da experiência da v1.
 
 Lote de qualidade retomado na branch `codex/CASH-0067-lote-qualidade` a partir de b892935. CASH-0068 e CASH-0072 receberam incremento de alternativas textuais, proteção de saída e consolidação de gravações; validação completa, axe-core, formulários restantes, compatibilidade e release continuam pendentes. Não abrir PR até consolidar revisão e validação local para economizar CI.
+
+CASH-0072: revisão de rascunhos estendida a Fixos, Carteira e novo gasto; CASH-0068: runner opt-in axe preparado, instalação npm impedida por DNS neste ambiente. Não abrir PR parcial nem alterar lockfile manualmente; concluir validações em ambiente com checkout e dependências.
