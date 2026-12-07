@@ -7,6 +7,7 @@ import { resolverNavegador } from './navegador.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
+import { HEADERS_SEGURANCA } from '../publicacao/headers-seguranca.mjs';
 import { setTimeout as aguardar } from 'node:timers/promises';
 
 const versaoEsperada = 'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
@@ -73,7 +74,7 @@ const servidor = createServer(async (req, res) => {
     const bytes = destino === resolve(pasta, 'ngsw.json') && manifestoAtualizado
       ? manifestoAtualizado
       : await readFile(destino);
-    res.writeHead(200, { 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
+    res.writeHead(200, { ...HEADERS_SEGURANCA, 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
     res.end(bytes);
   } catch {
     res.writeHead(404).end();
@@ -132,6 +133,22 @@ async function conectar(alvo) {
   await comando('Runtime.enable');
   await comando('Network.enable');
   return comando;
+}
+
+// O teste usa um script inofensivo e uma URL data: local, sem enviar dados à rede.
+async function verificarCsp(comando) {
+  const resultado = await avaliar(comando, `(async () => {
+    const script = document.createElement('script');
+    script.textContent = 'document.documentElement.dataset.cashCspTeste = "executado"';
+    document.head.append(script);
+    script.remove();
+    const bloqueouScript = !document.documentElement.dataset.cashCspTeste;
+    delete document.documentElement.dataset.cashCspTeste;
+    let bloqueouConexao = false;
+    try { await fetch('data:text/plain,cash-csp-teste'); } catch { bloqueouConexao = true; }
+    return { bloqueouScript, bloqueouConexao };
+  })()`);
+  assert.deepEqual(resultado, { bloqueouScript: true, bloqueouConexao: true }, 'CSP não bloqueou script inline ou conexão não autorizada');
 }
 
 async function avaliar(comando, expression) {
@@ -710,6 +727,7 @@ try {
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
   const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
+  await verificarCsp(primeiro);
   const abrirMetas = "document.querySelector('#editar-planejamento[aria-expanded=false]')?.click()";
   await esperar(primeiro, "!!document.querySelector('#editar-planejamento[aria-expanded=false][aria-controls=edicao-planejamento]') && !document.querySelector('#edicao-planejamento')?.checkVisibility()", 'Edição de metas deveria iniciar recolhida');
   await avaliar(primeiro, abrirMetas);
@@ -814,6 +832,8 @@ try {
   offline = true;
   await recarregar(segundo);
   await esperar(segundo, pronto, 'Aplicação não abriu offline');
+  await verificarCsp(segundo);
+  console.log('CSP ativa online e offline: script inline e conexão não autorizada bloqueados.');
   await esperar(segundo, meta, 'Configuração perdida offline');
   await avaliar(segundo, abrirMetas);
   await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");

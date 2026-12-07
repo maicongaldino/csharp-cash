@@ -7,8 +7,9 @@ interface BancoConsultavel {
 /** Protege os totais de qualquer subconjunto dos registros usados nos gráficos. */
 export function validarLimitesFinanceiros(banco: BancoConsultavel): void {
   const possuiHistorico =
-    banco.selectValue("SELECT COUNT(*) FROM sqlite_schema WHERE name = 'gastos_fixos_historico'") ===
-    1;
+    banco.selectValue(
+      "SELECT COUNT(*) FROM sqlite_schema WHERE name = 'gastos_fixos_historico'",
+    ) === 1;
   const consultas = [
     'SELECT COALESCE(SUM(valor_centavos), 0) FROM transacoes',
     possuiHistorico
