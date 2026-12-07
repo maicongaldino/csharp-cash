@@ -1,5 +1,5 @@
 import { criptografarBackup, hashBackup, LIMITE_BACKUP_CRIPTOGRAFADO } from './criptografia-backup';
-import { gravarArquivoVerificado, type DestinoDeBackup } from './gravacao-externa';
+import { gravarArquivoVerificado, type ArquivoDeBackupGravavel } from './gravacao-externa';
 
 export const LIMITE_COPIAS_AUTOMATICAS = 5;
 const NOME_COPIA =
@@ -16,10 +16,7 @@ export interface CopiaAutomatica {
 export interface PastaBackup {
   readonly name: string;
   queryPermission(descritor: { mode: 'readwrite' }): Promise<PermissionState>;
-  getFileHandle(
-    nome: string,
-    opcoes?: { create?: boolean },
-  ): Promise<Pick<DestinoDeBackup, 'getFile' | 'createWritable'>>;
+  getFileHandle(nome: string, opcoes?: { create?: boolean }): Promise<ArquivoDeBackupGravavel>;
   removeEntry(nome: string): Promise<void>;
 }
 
