@@ -39,6 +39,7 @@ export class SqliteClient {
     private readonly worker: Worker,
     private readonly urlModulo: string,
     private readonly aoInterromper?: (mensagem: string) => void,
+    private readonly aoAlterarDados?: () => void,
   ) {
     worker.onmessage = (evento: MessageEvent<RespostaSqlite>) => {
       const resposta = evento.data;
@@ -86,11 +87,13 @@ export class SqliteClient {
     if (!resposta.copiaSeguranca) {
       throw new Error('A restauração não retornou a confirmação esperada.');
     }
+    this.aoAlterarDados?.();
     return resposta.copiaSeguranca;
   }
 
   async executar(comandos: ComandoSql[]): Promise<void> {
     await this.enviar({ tipo: 'executar', comandos });
+    this.aoAlterarDados?.();
   }
 
   async encerrar(): Promise<void> {

@@ -19,6 +19,8 @@ export class SqliteService implements OnDestroy {
 
   readonly estado = this._estado.asReadonly();
   readonly mensagem = this._mensagem.asReadonly();
+  private readonly _revisaoDados = signal(0);
+  readonly revisaoDados = this._revisaoDados.asReadonly();
 
   inicializar(): Promise<void> {
     if (this._estado() === 'pronto') return Promise.resolve();
@@ -116,6 +118,7 @@ export class SqliteService implements OnDestroy {
             this.cliente = undefined;
           });
         },
+        () => this.zona.run(() => this._revisaoDados.update((valor) => valor + 1)),
       );
       await this.cliente.inicializar();
       this._estado.set('pronto');

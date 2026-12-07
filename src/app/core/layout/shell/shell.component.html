@@ -2,6 +2,15 @@
   <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
   <app-header [tabs]="tabs" [totalNaoLidos]="naoLidos().length" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
+    @if (situacaoBackup().atencao) {
+      <aside class="cash-panel flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Proteção dos dados">
+        <span>Proteja seus dados com um backup. Você pode continuar usando o C#ASH normalmente.</span>
+        <div class="flex flex-wrap gap-2">
+          <a class="cash-acao-secundaria" routerLink="/configuracoes" fragment="backup-dados">Revisar proteção</a>
+          <button type="button" class="cash-acao-secundaria" [disabled]="backupOcupado()" (click)="dispensarLembreteBackup()">Continuar sem lembretes</button>
+        </div>
+      </aside>
+    }
     <router-outlet></router-outlet>
   </main>
   <footer class="cash-rodape" aria-label="Estado da aplicação">

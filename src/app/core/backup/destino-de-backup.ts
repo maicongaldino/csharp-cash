@@ -1,38 +1,35 @@
-import type { DestinoDeBackup } from './gravacao-externa';
+import type { PastaBackup } from './rotacao-backup';
 
-/** Referência nativa a um arquivo escolhido pelo usuário. */
-export type DestinoAutorizado = FileSystemFileHandle &
-  DestinoDeBackup & {
+export type PastaAutorizada = FileSystemDirectoryHandle &
+  PastaBackup & {
     requestPermission(descritor: { mode: 'readwrite' }): Promise<PermissionState>;
   };
 
-interface OpcoesDeSelecao {
-  suggestedName: string;
-  excludeAcceptAllOption: boolean;
-  types: { description: string; accept: Record<string, string[]> }[];
-}
-
-export type SeletorDeBackup = (opcoes: OpcoesDeSelecao) => Promise<DestinoAutorizado>;
+export type SeletorDeBackup = (opcoes: { mode: 'readwrite' }) => Promise<PastaAutorizada>;
 
 export type ResultadoSelecao =
-  | { estado: 'selecionado'; destino: DestinoAutorizado }
+  | { estado: 'selecionado'; destino: PastaAutorizada }
   | { estado: 'cancelado' | 'indisponivel' };
 
-/** Deve ser chamado diretamente a partir de uma ação do usuário. */
+export function pastaAutorizada(valor: unknown): valor is PastaAutorizada {
+  return (
+    typeof FileSystemDirectoryHandle !== 'undefined' &&
+    valor instanceof FileSystemDirectoryHandle &&
+    'queryPermission' in valor &&
+    typeof valor.queryPermission === 'function' &&
+    'requestPermission' in valor &&
+    typeof valor.requestPermission === 'function'
+  );
+}
+
+/** A seleção deve ser chamada diretamente a partir de uma ação do usuário. */
 export async function selecionarDestinoBackup(
   seletor?: SeletorDeBackup,
 ): Promise<ResultadoSelecao> {
   if (!seletor) return { estado: 'indisponivel' };
-
   try {
-    const destino = await seletor({
-      suggestedName: 'csharp-cash-backup.db',
-      excludeAcceptAllOption: true,
-      types: [{ description: 'Banco SQLite', accept: { 'application/octet-stream': ['.db'] } }],
-    });
-    if (!destino.name.toLowerCase().endsWith('.db')) {
-      throw new Error('Escolha um arquivo com a extensão .db.');
-    }
+    const destino = await seletor({ mode: 'readwrite' });
+    if (!pastaAutorizada(destino)) throw new Error('Pasta não compatível com o navegador.');
     return { estado: 'selecionado', destino };
   } catch (erro) {
     if (erro instanceof DOMException && erro.name === 'AbortError') {

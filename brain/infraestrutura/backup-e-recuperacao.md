@@ -26,3 +26,6 @@ Separar competência da data registrada em transações recorrentes. Preservar c
 
 ## Evolução schema v5
 Histórico de condições de gastos fixos em tabela própria, com FK para recorrência, vigências não sobrepostas e centavos inteiros. Schema anterior intocado; histórico vazio na migração de bancos antigos. Restauração de v1–v5 e atualização das condições em transação, preservando registros e versões. Limite conservador calculado pelo maior valor por recorrência, para proteger qualquer total mensal histórico.
+
+## Política v1.0.0 — aprovada em 2026-12-07
+[ADR-0004](../decisoes/ADR-0004.md) substitui a política histórica de exportação .db/arquivo único e intervalos 1/7/30 dias. Novos backups externos .cashbackup, criptografia autenticada, senha de recuperação por sessão; restaurar .db legado sem perda de compatibilidade. Pasta opcional, verificação a cada acesso/desbloqueio e retorno à aba, verificar alterações confirmadas enquanto aberta, manter cinco cópias automáticas confirmadas. Nunca apagar arquivos desconhecidos ou bloquear acesso. Falha segura permite mais cópias. Download manual não confirma gravação. Cópias OPFS de emergência separadas, ainda sem criptografia em repouso, exportação cifrada; proteção de emergência não substitui cópia externa. CI e testes reais pendentes.

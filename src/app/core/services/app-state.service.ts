@@ -7,6 +7,12 @@ import { FixosService } from './fixos.service';
 import { CarteiraService } from './carteira.service';
 import { BackupService } from './backup.service';
 import { LIMITE_ARQUIVO_RESTAURACAO } from '../persistence/sqlite/restauracao';
+import {
+  backupCriptografado,
+  descriptografarBackup,
+  importarSenhaBackup,
+  LIMITE_BACKUP_CRIPTOGRAFADO,
+} from '../backup/criptografia-backup';
 
 @Injectable({ providedIn: 'root' })
 export class AppStateService {
@@ -51,29 +57,41 @@ export class AppStateService {
     }
   }
 
-  async restaurar(arquivo: File): Promise<string> {
+  async restaurar(arquivo: File, senha = ''): Promise<string> {
     if (!this.pronto() || this.backup.ocupado()) {
       throw new Error('Aguarde a operação atual antes de restaurar.');
     }
-    if (arquivo.size > LIMITE_ARQUIVO_RESTAURACAO || arquivo.size < 100) {
-      throw new Error('Selecione um banco SQLite válido de até 32 MiB.');
+    if (arquivo.size > LIMITE_BACKUP_CRIPTOGRAFADO || arquivo.size < 100) {
+      throw new Error('Selecione um backup válido com banco de até 32 MiB.');
     }
-    return this.backup.protegerRestauracao(() =>
-      this.sqlite.restaurar(
-        arquivo,
-        () =>
-          Promise.all([
-            this.config.aguardarPendencias(),
-            this.transacoes.aguardarPendencias(),
-            this.fixos.aguardarPendencias(),
-            this.carteira.aguardarPendencias(),
-          ]),
-        (dados) => {
-          this._geracaoDados.update((valor) => valor + 1);
-          this.aplicarDados(dados);
-        },
-      ),
-    );
+    return this.backup.protegerRestauracao(async () => {
+      const bytes = await arquivo.arrayBuffer();
+      const criptografado = backupCriptografado(bytes);
+      if (!criptografado && arquivo.size > LIMITE_ARQUIVO_RESTAURACAO) {
+        throw new Error('Selecione um banco SQLite válido de até 32 MiB.');
+      }
+      const snapshot = criptografado
+        ? await descriptografarBackup(bytes, await importarSenhaBackup(senha))
+        : bytes;
+      try {
+        return await this.sqlite.restaurar(
+          new File([snapshot], 'restauracao.db'),
+          () =>
+            Promise.all([
+              this.config.aguardarPendencias(),
+              this.transacoes.aguardarPendencias(),
+              this.fixos.aguardarPendencias(),
+              this.carteira.aguardarPendencias(),
+            ]),
+          (dados) => {
+            this._geracaoDados.update((valor) => valor + 1);
+            this.aplicarDados(dados);
+          },
+        );
+      } finally {
+        new Uint8Array(snapshot).fill(0);
+      }
+    });
   }
 
   readonly dados = computed<AppData>(() => ({

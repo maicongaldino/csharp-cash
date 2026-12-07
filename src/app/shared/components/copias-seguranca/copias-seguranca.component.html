@@ -11,6 +11,15 @@
     @if (copias().length === 0) {
       <p role="status" class="text-sm text-slate-300">Nenhuma cópia encontrada.</p>
     } @else {
+      <p class="text-sm">A exportação é criptografada. Guarde a senha para restaurar o arquivo.</p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="grid gap-1 text-sm">Senha de recuperação
+          <input type="password" autocomplete="new-password" class="w-full rounded-lg border border-slate-600 bg-transparent p-3" #senhaCopia [value]="senha()" [disabled]="ocupado()" maxlength="1024" (input)="senha.set(senhaCopia.value)" />
+        </label>
+        <label class="grid gap-1 text-sm">Confirmar senha
+          <input type="password" autocomplete="new-password" class="w-full rounded-lg border border-slate-600 bg-transparent p-3" #confirmacaoCopia [value]="confirmacao()" [disabled]="ocupado()" maxlength="1024" (input)="confirmacao.set(confirmacaoCopia.value)" />
+        </label>
+      </div>
       <ul class="divide-y divide-slate-700">
         @for (copia of copias(); track copia.nome) {
           <li class="flex flex-col gap-2 py-3">
@@ -18,7 +27,7 @@
             <span class="text-xs text-slate-300">{{ copia.data | date: 'dd/MM/yyyy HH:mm' }}</span>
             <app-botao
               tipo="texto"
-              [desabilitado]="ocupado()"
+              [desabilitado]="ocupado() || senha().length < 12 || senha() !== confirmacao()"
               (aoClicar)="preparar(copia.nome)"
             >
               Preparar download

@@ -47,3 +47,6 @@ CASH-0061/0062 homologadas; validações de CASH-0060 integradas, acessibilidade
 
 ## Incremento 3 — Continuidade na PR #32
 CI 47762044178 aprovada para arquivamento de cartões e vigência inicial (commit e565235). Por decisão do proprietário, manter a PR #32 e seguir no mesmo lote, sem merge intermediário. Segundo incremento CASH-0064: competência explícita e data efetiva separadas (schema v4), sem reescrever legados; testes novos pendentes de CI. Versionamento das condições históricas continua pendente. Não publicar produção.
+
+## Fechamento v1 aprovado — 2026-12-07
+CI #231 (47818673729, 795f68d) confirmou 216 testes, 36 hashes PWA, zero achados npm, CSP online/offline e reajuste preservando condições anteriores. PR #32 continua aberta, sem integração ou homologação do incremento. Congelar escopo funcional; priorizar proteção de dados (CASH-0066 e ADR-0004), indicadores coerentes, privacidade, rascunhos, acessibilidade, compatibilidade, limpeza conservadora e revisão final. Não expandir para backend, autenticação, sincronização ou banco remoto na v1. Manter cinco cópias automáticas por pasta opcional e backups externos cifrados, sem bloquear uso. Economizar CI com lotes maiores, sem enfraquecer checks. Publicação v1.0.0 ainda depende de autorização explícita e homologação.

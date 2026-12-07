@@ -107,7 +107,8 @@ A CI verifica o build de raiz para Cloudflare Workers Static Assets, integridade
 
 - Os dados financeiros ficam no armazenamento local da origem do navegador, sem sincronização com servidor.
 - A experiência offline depende do primeiro carregamento bem-sucedido, do cache e do suporte do navegador.
-- Backups e restauração utilizam arquivos SQLite `.db`. Esses arquivos não são criptografados por padrão.
+- Novos backups externos utilizam `.cashbackup` criptografado com senha de recuperação; a restauração aceita também `.db` legado. O banco ativo e as cópias internas de emergência continuam locais, sem criptografia em repouso.
+- A proteção automática é opcional, por pasta e a cada sessão desbloqueada, mantendo cinco cópias verificadas em condições normais. Sem acesso a pastas, use o download manual. Não há backup garantido com a aplicação fechada.
 - Backup automático depende da aplicação aberta e de um destino autorizado; mantenha cópias externas independentes.
 - Limpar dados do site, trocar de perfil ou mudar de origem pode impedir o acesso aos registros existentes. OPFS não substitui um backup externo.
 - Utilize HTTPS ou localhost e um navegador compatível com as APIs de armazenamento necessárias.
