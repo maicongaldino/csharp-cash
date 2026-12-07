@@ -101,7 +101,7 @@ npm run test:publicacao
 npm audit --audit-level=low
 ```
 
-A CI verifica o build de raiz para Cloudflare Workers Static Assets, integridade da PWA, navegação direta por SPA e atualização offline. A cobertura reportada corresponde aos módulos empacotados pelos testes, não à totalidade das fontes Angular.
+A CI verifica o build de raiz para Cloudflare Workers Static Assets, integridade da PWA, navegação direta por SPA e atualização offline. A cobertura reportada corresponde aos módulos empacotados pelos testes, não à totalidade das fontes Angular. O [protocolo de compatibilidade e rollback](brain/infraestrutura/compatibilidade-e-rollback.md) descreve testes reais adicionais com WebDriver e a matriz de aceite; Firefox e Safari ainda exigem homologação do candidato.
 
 ## Privacidade e recuperação
 

@@ -28,3 +28,5 @@ PR #32 integrada em `79cfc88`, após CI #234 e revisão independente. Homologaç
 Lote de qualidade retomado na branch `codex/CASH-0067-lote-qualidade` a partir de b892935. CASH-0068 e CASH-0072 receberam incremento de alternativas textuais, proteção de saída e consolidação de gravações; validação completa, axe-core, formulários restantes, compatibilidade e release continuam pendentes. Não abrir PR até consolidar revisão e validação local para economizar CI.
 
 CASH-0072: revisão de rascunhos estendida a Fixos, Carteira e novo gasto; CASH-0068: runner opt-in axe preparado, instalação npm impedida por DNS neste ambiente. Não abrir PR parcial nem alterar lockfile manualmente; concluir validações em ambiente com checkout e dependências.
+
+CASH-0076 iniciado: runner WebDriver local para Firefox/Safari/Chrome e ensaio de dois builds; triagem rollback reforçada, nove testes locais de triagem e identidade na versão final. [Matriz e gate de release](infraestrutura/compatibilidade-e-rollback.md). Navegadores reais, axe-core, revisão independente, CI e homologação continuam pendentes; não publicar produção.

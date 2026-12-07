@@ -5,3 +5,5 @@
 - [Hospedagem](hospedagem.md)
 - [Backup](backup-e-recuperacao.md)
 - [Desenvolvimento local](desenvolvimento-local/INDEX.md)
+
+- [Compatibilidade de navegadores e ensaio de rollback](compatibilidade-e-rollback.md)
