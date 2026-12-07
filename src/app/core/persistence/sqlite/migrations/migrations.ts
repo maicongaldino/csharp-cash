@@ -28,7 +28,7 @@ export function precisaBackupAntesDeMigrar(identificador: unknown, versao: unkno
 export function aplicarMigrations(
   banco: BancoSqlite,
   versaoProtegida?: number,
-  versaoDestino = VERSAO_BANCO,
+  versaoDestino: number = VERSAO_BANCO,
 ): void {
   if (!Number.isInteger(versaoDestino) || versaoDestino < 1 || versaoDestino > VERSAO_BANCO) {
     throw new Error('Versão de destino inválida.');

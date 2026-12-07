@@ -16,6 +16,9 @@ export function criarFormularioPlanejamento(fb: FormBuilder, defaults: ConfigUsu
       defaults.dinheiroGuardadoAtual,
       [Validators.required, validarValorNaoNegativo],
     ],
-    objetivoFinanceiro: [defaults.objetivoFinanceiro, [Validators.required, validarValorNaoNegativo]],
+    objetivoFinanceiro: [
+      defaults.objetivoFinanceiro,
+      [Validators.required, validarValorNaoNegativo],
+    ],
   });
 }

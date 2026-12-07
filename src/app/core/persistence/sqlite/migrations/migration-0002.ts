@@ -89,8 +89,9 @@ export function validarRegistrosFinanceiros(banco: BancoConsultavel): void {
 /** Restrições de escrita e índice único; preserva colunas, IDs e registros válidos. */
 export const MIGRATION_0002 = [
   ...regras.flatMap((regra) =>
-    ['INSERT', 'UPDATE'].map((operacao) =>
-      `CREATE TRIGGER validar_${regra.tabela}_${operacao.toLowerCase()} BEFORE ${operacao} ON ${regra.tabela}
+    ['INSERT', 'UPDATE'].map(
+      (operacao) =>
+        `CREATE TRIGGER validar_${regra.tabela}_${operacao.toLowerCase()} BEFORE ${operacao} ON ${regra.tabela}
       WHEN NOT (${regra.condicao('NEW.').join(' AND ')})
       BEGIN SELECT RAISE(ABORT, 'Registro financeiro inválido'); END;`,
     ),
