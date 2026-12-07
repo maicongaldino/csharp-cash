@@ -735,8 +735,8 @@ try {
   await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('42%')", 'Gravação offline não confirmada');
   await recarregar(segundo);
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Gravação offline perdida após reload');
-  // Usa o formulário real: valor acima do limite seguro deve ser rejeitado
-  // pelo Repository, sem limpar os campos nem inserir uma transação.
+  // O formulário deve rejeitar valores fora do limite antes da gravação.
+  // Testar também a falha real de persistência quando a soma exceder o limite.
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === 'Transações').click()");
   await esperar(segundo, "location.pathname === " + JSON.stringify(base + 'transacoes'), 'Menu não navegou para Transações offline');
   await esperar(segundo, "!!document.querySelector('#abrir-transacao')", 'Transações não abriu offline');
@@ -765,11 +765,11 @@ try {
   await esperar(segundo, "document.activeElement?.matches('.cash-calendario-opcoes button[aria-pressed=true]') && document.activeElement.textContent.trim().length === 3", 'Seleção de mês perdeu o foco');
   await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
   await esperar(segundo, "!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não fechou com Escape');
-  const preencher = (valor) => `(() => {
+  const preencher = (valor, texto = 'Compra fictícia smoke') => `(() => {
     const form = document.querySelector('app-transacoes-page form');
     const descricao = form.querySelector('input[placeholder]');
     const moeda = form.querySelector('app-input-moeda input');
-    descricao.value = 'Compra fictícia smoke';
+    descricao.value = ${JSON.stringify(texto)};
     descricao.dispatchEvent(new Event('input', { bubbles: true }));
     moeda.value = '${valor}';
     moeda.dispatchEvent(new Event('input', { bubbles: true }));
@@ -780,8 +780,9 @@ try {
   await esperar(segundo, "document.querySelector('app-transacoes-page form app-mensagem-erro')?.innerText.includes('Campo obrigatório')", 'Validação obrigatória não exibida após envio vazio');
   await avaliar(segundo, preencher('999999999999999999'));
   await avaliar(segundo, enviar);
-  await esperar(segundo, "document.body.innerText.includes('Não foi possível salvar. Tente novamente.')", 'Falha de gravação não comunicada');
-  await esperar(segundo, "document.querySelector('app-transacoes-page input[placeholder]').value === 'Compra fictícia smoke'", 'Formulário perdido após falha');
+  await esperar(segundo, "document.querySelector('#formulario-transacao')?.innerText.includes('Informe um valor monetário válido dentro do limite permitido')", 'Validação monetária não exibida no formulário');
+  await esperar(segundo, "document.querySelector('#formulario-transacao app-input-moeda input')?.value === '999999999999999999'", 'Valor inválido não preservado para correção');
+  await esperar(segundo, "document.querySelector('app-transacoes-page input[placeholder]').value === 'Compra fictícia smoke'", 'Formulário perdido após rejeição');
   await esperar(segundo, "document.body.innerText.includes('Nenhuma transação encontrada.')", 'Transação inválida apareceu no histórico');
   await avaliar(segundo, preencher('1234'));
   await avaliar(segundo, enviar);
@@ -789,8 +790,17 @@ try {
   await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Modal não fechou após confirmação');
   await avaliar(segundo, "document.querySelector('#abrir-transacao').click()");
   await esperar(segundo, "document.querySelector('#descricao-transacao')?.value === ''", 'Formulário não limpou após confirmação');
-  await avaliar(segundo, "document.querySelector('#formulario-transacao').closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
+  // Este valor é válido individualmente, mas somado aos 1234 centavos já
+  // persistidos supera o limite global. Exercitar a falha real no Worker.
+  await avaliar(segundo, preencher('4503599627370495', 'Compra excedente smoke'));
+  await avaliar(segundo, enviar);
+  await esperar(segundo, "document.body.innerText.includes('Não foi possível salvar. Tente novamente.')", 'Falha real de persistência não comunicada');
+  await esperar(segundo, "document.querySelector('#descricao-transacao')?.value === 'Compra excedente smoke'", 'Rascunho perdido após rollback');
+  await avaliar(segundo, "([...document.querySelector('#formulario-transacao').querySelectorAll('button')].find(b => b.textContent.trim() === 'Descartar')).click()");
+  await esperar(segundo, "!!document.querySelector('app-dialogo-confirmacao dialog[open]')", 'Confirmação de descarte não abriu após falha de gravação');
+  await avaliar(segundo, "document.querySelector('app-dialogo-confirmacao dialog[open] app-botao button').click()");
   await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Modal não fechou antes do reload');
+  await esperar(segundo, "document.body.innerText.includes('Compra fictícia smoke') && !document.body.innerText.includes('Compra excedente smoke')", 'Rollback não preservou exclusivamente a transação confirmada');
   await recarregar(segundo);
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Transação perdida após reload');
 
@@ -811,7 +821,7 @@ try {
   await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Descarte confirmado deve fechar o formulário');
 
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Valor persistido divergente');
-  console.log('Falha de valor monetário, formulário preservado, nova tentativa e reload aprovados.');
+  console.log('Validação monetária no formulário, falha real de persistência, rascunho, rollback, nova tentativa e reload aprovados.');
   // Confirma o download real em perfil descartável, sem depender de toast de sucesso.
   const downloads = resolve(perfil, 'downloads-smoke');
   await mkdir(downloads);
