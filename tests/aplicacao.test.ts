@@ -1,4 +1,10 @@
 import '@angular/compiler';
+import { FormBuilder } from '@angular/forms';
+import { criarFormularioNovoGasto } from '../src/app/features/dashboard/forms/novo-gasto.form.js';
+import { criarFormularioTransacao } from '../src/app/features/transacoes/forms/transacoes.form.js';
+import { criarFormularioFixos } from '../src/app/features/fixos/forms/fixos.form.js';
+import { criarFormularioCartao } from '../src/app/features/carteira/forms/carteira.form.js';
+import { obterOpcoesCategoria, getIconeCategoria } from '../src/app/shared/utils/formatacao.util.js';
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/data.util.js';
@@ -134,5 +140,45 @@ test('gerarCsvTransacoes_QuandoFormula_DeveNeutralizarSemModificarRegistro', () 
     const csv = gerarCsvTransacoes([registro]);
     assert.ok(csv.includes('"' + "'" + descricao + '"'), descricao);
     assert.equal(registro.descricao, descricao);
+  }
+});
+
+
+test('NovoGasto_QuandoBancoNovo_DeveAceitarTodasAsCategoriasDoCatalogo', () => {
+  const form = criarFormularioNovoGasto(new FormBuilder());
+  form.patchValue({ descricao: 'Mercado', valor: 12.3 });
+  for (const opcao of obterOpcoesCategoria()) {
+    form.controls.categoria.setValue(opcao.valor);
+    assert.equal(form.pending, false);
+    assert.equal(form.valid, true, opcao.valor);
+  }
+  assert.equal(form.controls.data.value, obterDataLocalISO());
+});
+
+test('Categorias_QuandoHistoricas_DevePreservarIdsEDeduplicarOpcoes', () => {
+  const opcoes = obterOpcoesCategoria(['Casa', 'Categoria antiga', 'Categoria antiga', '  '], 'Outra');
+  assert.equal(opcoes.filter((opcao) => opcao.valor === 'Casa').length, 1);
+  assert.equal(opcoes.filter((opcao) => opcao.valor === 'Categoria antiga').length, 1);
+  assert.ok(opcoes.some((opcao) => opcao.valor === 'Outra'));
+  assert.equal(opcoes.find((opcao) => opcao.valor === 'Alimentacao')?.rotulo, 'Alimentação');
+  assert.equal(getIconeCategoria('Alimentacao'), '🍔');
+  assert.equal(getIconeCategoria('Categoria antiga'), '📦');
+});
+
+test('Formularios_QuandoTextoVazioOuCurtoAposTrim_DeveRejeitar', () => {
+  const fb = new FormBuilder();
+  const controles = [
+    criarFormularioNovoGasto(fb).controls.descricao,
+    criarFormularioTransacao(fb).controls.descricao,
+    criarFormularioFixos(fb).controls.descricao,
+    criarFormularioCartao(fb).controls.nome,
+  ];
+  for (const controle of controles) {
+    controle.setValue('   ');
+    assert.ok(controle.hasError('required'));
+    controle.setValue(' A ');
+    assert.ok(controle.hasError('minlength'));
+    controle.setValue(' Ab ');
+    assert.equal(controle.valid, true);
   }
 });

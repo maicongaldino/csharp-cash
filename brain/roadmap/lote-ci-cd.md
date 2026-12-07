@@ -40,3 +40,6 @@ Proprietário aprovou a retirada de Pages na PR #27. Cloudflare é o único dest
 
 ## Evolução: CI e CD independentes
 Após aprovação do proprietário, evitar testes duplicados no pós-merge. CI gera candidato; CD prova PR/árvore/digest/checks, promove bytes inalterados e chama CI completa somente se a prova não estiver disponível. Manter recibos compatíveis e medir tempo real.
+
+## Encerramento operacional
+PR #29 integrada em d7660da. CI 47750834268 aprovada: 185 testes, 54 cenários offline e 60 com dados fictícios, 36 hashes PWA, zero achados npm. Job CI 117 s contra 163 s (−28,2%); CD 47751396460 aprovada, seleção 15 s, publicação/verificação 24 s contra 33 s; fallback ignorado como esperado. Recibo 16030745000, candidato 16030391159, build 64a73ecbb92bcfa90416fad8a1862e03b8ae23e3. Evidência: https://github.com/maicongaldino/csharp-cash/pull/29#issuecomment-7472085646. Não marcar aceite formal integral enquanto proteção de branches, revisão independente, fallback real e release oficial pendentes. Produção intacta.

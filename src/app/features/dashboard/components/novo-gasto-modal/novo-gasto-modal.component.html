@@ -39,10 +39,10 @@
             rotulo="Categoria"
             [nomeControle]="'categoria'"
             [obrigatorio]="true"
-            [mensagensErro]="{ categoriaNaoExistente: 'Categoria nova — será criada ao salvar' }"
           >
             <app-categoria-select
               formControlName="categoria"
+              [categoriasDisponiveis]="categorias"
               [obrigatorio]="true"
               [tocado]="form.get('categoria')?.touched ?? false"
             ></app-categoria-select>
