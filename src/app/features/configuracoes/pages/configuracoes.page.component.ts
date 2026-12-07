@@ -92,7 +92,10 @@ export class ConfiguracoesPageComponent implements OnDestroy {
     this.liberarArquivo();
 
     try {
-      const resultado = await this.backup.preparar(this.senhaBackup(), this.confirmacaoSenhaBackup());
+      const resultado = await this.backup.preparar(
+        this.senhaBackup(),
+        this.confirmacaoSenhaBackup(),
+      );
       if (this.destruido) return;
 
       this.urlBackup = URL.createObjectURL(resultado.blob);

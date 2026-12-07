@@ -1162,8 +1162,14 @@ try {
   await fecharCentral();
   await avaliar(segundo, "Array.from(document.querySelectorAll('app-copias-seguranca button')).find(b => b.textContent.trim() === 'Consultar cópias').click()");
   await esperar(segundo, "document.querySelector('app-copias-seguranca')?.innerText.includes('seguranca-')", 'Cópia anterior indisponível');
+  await avaliar(segundo, `(() => {
+    for (const campo of document.querySelectorAll('app-copias-seguranca input[type=password]')) {
+      campo.value = ${JSON.stringify(senhaTeste)};
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  })()`);
   await avaliar(segundo, "Array.from(document.querySelectorAll('app-copias-seguranca button')).find(b => b.textContent.trim() === 'Preparar download').click()");
-  await esperar(segundo, "!!document.querySelector('app-copias-seguranca a[download]')", 'Download da cópia indisponível');
+  await esperar(segundo, "document.querySelector('app-copias-seguranca a[download]')?.download.endsWith('.cashbackup')", 'Download da cópia criptografada indisponível');
   await navegar('Planejamento');
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Signals não reidratados');
   await recarregar(segundo);

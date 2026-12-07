@@ -60,7 +60,8 @@ export async function obterPreferenciasBackup(): Promise<PreferenciasBackup> {
     automatico: !!destino && dados.automatico === true,
     lembretes: dados.lembretes !== false,
     verificador,
-    copias: destino && Array.isArray(dados.copias) ? dados.copias.filter(copiaAutomaticaValida) : [],
+    copias:
+      destino && Array.isArray(dados.copias) ? dados.copias.filter(copiaAutomaticaValida) : [],
   };
 }
 

@@ -1,6 +1,10 @@
 import { DIRETORIO_BACKUPS_SEGURANCA } from '../src/app/core/persistence/sqlite/backup-seguranca';
-import { obterDestino, removerDestino, salvarDestino } from '../src/app/core/backup/armazenamento-destino';
-import { selecionarDestinoBackup, type DestinoAutorizado } from '../src/app/core/backup/destino-de-backup';
+import {
+  obterPreferenciasBackup,
+  preferenciasIniciais,
+  salvarPreferenciasBackup,
+} from '../src/app/core/backup/armazenamento-destino';
+import { pastaAutorizada, selecionarDestinoBackup } from '../src/app/core/backup/destino-de-backup';
 import { ErroSqlite, SqliteClient } from '../src/app/core/persistence/sqlite/sqlite-client';
 import { VERSAO_BANCO } from '../src/app/core/persistence/sqlite/migrations/migrations';
 
@@ -20,15 +24,26 @@ async function testarRepositories(cliente: SqliteClient): Promise<void> {
   await cartoes.salvar({ id: 'cartao', nome: 'Alterado', cor: '#fff' });
   exigir((await cartoes.listar())[0]?.limite === undefined, 'Limite opcional divergente.');
   await fixos.salvar({
-    id: 'fixo', descricao: 'Conta', valor: 25.19, diaVencimento: 5,
-    categoria: 'Casa', metodoPagamento: 'cartao', vigenteDesde: '2026-01',
+    id: 'fixo',
+    descricao: 'Conta',
+    valor: 25.19,
+    diaVencimento: 5,
+    categoria: 'Casa',
+    metodoPagamento: 'cartao',
+    vigenteDesde: '2026-01',
   });
   exigir((await fixos.listar())[0]?.valor === 25.19, 'Gasto fixo divergente.');
   exigir((await fixos.listar())[0]?.vigenteDesde === '2026-01', 'Competência inicial perdida.');
   await transacoes.salvar({
-    id: 'transacao', descricao: "Compra 'teste'", valor: 0.1 + 0.2,
-    data: '2026-01-05', tipo: 'despesa', categoria: 'Casa',
-    metodoPagamento: 'cartao', origemFixoId: 'fixo', competenciaFixo: '2025-12',
+    id: 'transacao',
+    descricao: "Compra 'teste'",
+    valor: 0.1 + 0.2,
+    data: '2026-01-05',
+    tipo: 'despesa',
+    categoria: 'Casa',
+    metodoPagamento: 'cartao',
+    origemFixoId: 'fixo',
+    competenciaFixo: '2025-12',
   });
   exigir((await transacoes.listar())[0]?.valor === 0.3, 'Centavos divergentes.');
   exigir((await transacoes.listar())[0]?.competenciaFixo === '2025-12', 'Competência perdida.');
@@ -37,7 +52,10 @@ async function testarRepositories(cliente: SqliteClient): Promise<void> {
   exigir((await cartoes.listar())[0]?.arquivado === true, 'Cartão não arquivado.');
   exigir((await cartoes.listar())[0]?.nome === 'Alterado', 'Identificação histórica perdida.');
   exigir((await fixos.listar())[0]?.metodoPagamento === 'cartao', 'Vínculo do fixo perdido.');
-  exigir((await transacoes.listar())[0]?.metodoPagamento === 'cartao', 'Vínculo da transação perdido.');
+  exigir(
+    (await transacoes.listar())[0]?.metodoPagamento === 'cartao',
+    'Vínculo da transação perdido.',
+  );
   await cartoes.definirArquivamento('cartao', false);
   exigir((await cartoes.listar())[0]?.arquivado === false, 'Cartão não reativado.');
   const original = (await fixos.listar())[0];
@@ -73,29 +91,35 @@ function criarCliente(): SqliteClient {
 }
 
 async function testarDestino(): Promise<void> {
-  exigir(await obterDestino() === null, 'Destino inicial deveria estar vazio.');
+  const preferencias = await obterPreferenciasBackup();
+  exigir(preferencias.destino === null, 'Destino inicial deveria estar vazio.');
   const cancelado = await selecionarDestinoBackup(async () => {
     throw new DOMException('Cancelado', 'AbortError');
   });
   exigir(cancelado.estado === 'cancelado', 'Cancelamento não reconhecido.');
-  exigir((await selecionarDestinoBackup()).estado === 'indisponivel', 'Compatibilidade divergente.');
+  exigir(
+    (await selecionarDestinoBackup()).estado === 'indisponivel',
+    'Compatibilidade divergente.',
+  );
 
   // Usa handle nativo serializável em perfil descartável; não abre o seletor do sistema.
   const raiz = await navigator.storage.getDirectory();
-  const nome = 'destino-smoke.db';
-  const handle = await raiz.getFileHandle(nome, { create: true });
+  const nome = 'destino-smoke';
+  const handle = await raiz.getDirectoryHandle(nome, { create: true });
   try {
-    const selecionado = await selecionarDestinoBackup(async () => handle as DestinoAutorizado);
+    if (!pastaAutorizada(handle)) throw new Error('Handle de pasta incompatível.');
+    const selecionado = await selecionarDestinoBackup(async () => handle);
     exigir(selecionado.estado === 'selecionado', 'Destino não selecionado.');
     if (selecionado.estado !== 'selecionado') throw new Error('Seleção ausente.');
-    await salvarDestino(selecionado.destino);
-    const recuperado = await obterDestino();
-    exigir(recuperado !== null && await recuperado.isSameEntry(handle), 'Referência não preservada.');
-    await removerDestino();
-    exigir(await obterDestino() === null, 'Destino não desvinculado.');
-    exigir((await handle.getFile()).name === nome, 'Desvinculação alterou o arquivo.');
+    await salvarPreferenciasBackup({ ...preferencias, destino: selecionado.destino });
+    const { destino } = await obterPreferenciasBackup();
+    exigir(destino !== null && (await destino.isSameEntry(handle)), 'Referência não preservada.');
+    await salvarPreferenciasBackup(preferenciasIniciais());
+    exigir((await obterPreferenciasBackup()).destino === null, 'Destino não desvinculado.');
+    const pastaPreservada = await raiz.getDirectoryHandle(nome);
+    exigir(await pastaPreservada.isSameEntry(handle), 'Desvinculação alterou a pasta.');
   } finally {
-    await removerDestino();
+    await salvarPreferenciasBackup(preferenciasIniciais());
     await raiz.removeEntry(nome);
   }
 }
@@ -154,14 +178,23 @@ async function executar(): Promise<void> {
     // O arquivo deve representar o estado confirmado, mesmo após novas escritas.
     const arquivo = await cliente.exportarBackup();
     const bytes = new Uint8Array(arquivo);
-    exigir(new TextDecoder().decode(bytes.subarray(0, 15)) === 'SQLite format 3', 'Formato inválido.');
-    document.body.dataset['backup'] = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+    exigir(
+      new TextDecoder().decode(bytes.subarray(0, 15)) === 'SQLite format 3',
+      'Formato inválido.',
+    );
+    document.body.dataset['backup'] = btoa(
+      Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''),
+    );
     const nomeSeguranca = await cliente.criarBackupSeguranca();
     const raiz = await navigator.storage.getDirectory();
     const diretorio = await raiz.getDirectoryHandle(DIRETORIO_BACKUPS_SEGURANCA);
     const handleSeguranca = await diretorio.getFileHandle(nomeSeguranca);
     const copiaSeguranca = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());
-    exigir(copiaSeguranca.length === bytes.length && bytes.every((byte, i) => byte === copiaSeguranca[i]), 'Cópia de segurança divergente.');
+    exigir(
+      copiaSeguranca.length === bytes.length &&
+        bytes.every((byte, i) => byte === copiaSeguranca[i]),
+      'Cópia de segurança divergente.',
+    );
     await cliente.executar([
       { sql: 'UPDATE configuracoes SET renda_mensal_centavos = ?', parametros: [23456] },
     ]);
@@ -196,19 +229,34 @@ async function executar(): Promise<void> {
     const legado = await fetch('/sqlite/backup-v1.db');
     exigir(legado.ok, 'Fixture de backup v1 indisponível.');
     const reciboLegado = await concorrente.restaurar(await legado.arrayBuffer());
-    exigir((await (await diretorio.getFileHandle(reciboLegado)).getFile()).size > 100,
-      'Restauração v1 sem cópia do banco anterior.');
-    exigir((await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 34567,
-      'Restauração v1 não recuperou configuração.');
+    exigir(
+      (await (await diretorio.getFileHandle(reciboLegado)).getFile()).size > 100,
+      'Restauração v1 sem cópia do banco anterior.',
+    );
+    exigir(
+      (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 34567,
+      'Restauração v1 não recuperou configuração.',
+    );
     const transacoesLegadas = await new TransacaoRepository(concorrente).listar();
-    exigir(transacoesLegadas.length === 1 && transacoesLegadas[0]?.id === 'legado' &&
-      transacoesLegadas[0].data === '2024-02-29' && transacoesLegadas[0].valor === 3.21,
-      'Restauração v1 não preservou o histórico.');
-    exigir((await concorrente.consultar({ sql: 'PRAGMA user_version', parametros: [] }))[0]?.['user_version'] === VERSAO_BANCO,
-      'Restauração antiga não preservou o schema atual.');
+    exigir(
+      transacoesLegadas.length === 1 &&
+        transacoesLegadas[0]?.id === 'legado' &&
+        transacoesLegadas[0].data === '2024-02-29' &&
+        transacoesLegadas[0].valor === 3.21,
+      'Restauração v1 não preservou o histórico.',
+    );
+    exigir(
+      (await concorrente.consultar({ sql: 'PRAGMA user_version', parametros: [] }))[0]?.[
+        'user_version'
+      ] === VERSAO_BANCO,
+      'Restauração antiga não preservou o schema atual.',
+    );
 
     const copiaReaberta = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());
-    exigir(bytes.every((byte, i) => byte === copiaReaberta[i]) && bytes.length === copiaReaberta.length, 'Cópia de segurança alterada após nova escrita e reabertura.');
+    exigir(
+      bytes.every((byte, i) => byte === copiaReaberta[i]) && bytes.length === copiaReaberta.length,
+      'Cópia de segurança alterada após nova escrita e reabertura.',
+    );
   } finally {
     await cliente.encerrar();
     await concorrente.encerrar();
@@ -216,5 +264,9 @@ async function executar(): Promise<void> {
 }
 
 executar()
-  .then(() => { document.body.textContent = 'SMOKE_OK'; })
-  .catch((erro: unknown) => { document.body.textContent = 'SMOKE_ERRO: ' + String(erro); });
+  .then(() => {
+    document.body.textContent = 'SMOKE_OK';
+  })
+  .catch((erro: unknown) => {
+    document.body.textContent = 'SMOKE_ERRO: ' + String(erro);
+  });

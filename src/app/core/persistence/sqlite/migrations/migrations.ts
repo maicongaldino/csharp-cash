@@ -77,6 +77,8 @@ export function aplicarMigrations(
       banco.exec(`PRAGMA user_version = ${indice + 1}`);
     }
 
-    banco.exec(`PRAGMA application_id = ${IDENTIFICADOR_BANCO}`);
+    if (identificador !== IDENTIFICADOR_BANCO) {
+      banco.exec(`PRAGMA application_id = ${IDENTIFICADOR_BANCO}`);
+    }
   });
 }

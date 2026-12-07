@@ -1,4 +1,7 @@
-import { LIMITE_ARQUIVO_RESTAURACAO, validarArquivoSqlite } from '../persistence/sqlite/restauracao';
+import {
+  LIMITE_ARQUIVO_RESTAURACAO,
+  validarArquivoSqlite,
+} from '../persistence/sqlite/restauracao';
 
 /** Formato v1: magic (8), salt (16), nonce (12), conteúdo AES-GCM com tag de 128 bits. */
 const MAGIC = new TextEncoder().encode('CASHBKP1');
@@ -105,7 +108,10 @@ export function criarVerificadorBackup(chave: CryptoKey): Promise<ArrayBuffer> {
   return cifrar(VERIFICADOR, chave);
 }
 
-export async function validarChaveBackup(verificador: ArrayBuffer, chave: CryptoKey): Promise<void> {
+export async function validarChaveBackup(
+  verificador: ArrayBuffer,
+  chave: CryptoKey,
+): Promise<void> {
   if (verificador.byteLength !== TAMANHO_CABECALHO + TAMANHO_TAG + VERIFICADOR.length) {
     throw new Error('Configuração de proteção do backup inválida.');
   }

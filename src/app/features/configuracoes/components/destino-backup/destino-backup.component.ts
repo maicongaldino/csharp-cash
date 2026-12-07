@@ -1,4 +1,11 @@
-import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { BackupService } from '../../../../core/services/backup.service';
 import type { EventoBackup } from '../../../../core/backup/agendamento-backup';
@@ -90,7 +97,7 @@ export class DestinoBackupComponent {
 
   async gravar(): Promise<void> {
     await this.executar(async () => {
-      const resultado = await this.backup.gravarNoDestino();
+      const resultado = await this.backup.verificarBackupAutomatico();
       if (resultado.estado === 'gravado') {
         this.mensagem.set('Backup gravado e conferido: ' + resultado.copia.nome + '.');
       } else if (resultado.estado === 'sem_alteracao') {

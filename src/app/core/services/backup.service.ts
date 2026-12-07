@@ -76,7 +76,10 @@ export class BackupService implements OnDestroy {
 
   private async carregarPreferencias(): Promise<void> {
     try {
-      const [preferencias, historico] = await Promise.all([obterPreferenciasBackup(), obterHistorico()]);
+      const [preferencias, historico] = await Promise.all([
+        obterPreferenciasBackup(),
+        obterHistorico(),
+      ]);
       if (this.encerrado) return;
       this.preferencias.set(preferencias);
       this._historico.set(historico);
@@ -201,14 +204,23 @@ export class BackupService implements OnDestroy {
   protegerRestauracao<T>(operacao: () => Promise<T>): Promise<T> {
     return this.executarExclusivo(async () => {
       await this.inicializar();
-      if (this.carregado()) await this.salvar({ ...this.preferencias(), automatico: false });
+      const resultado = await operacao();
+      if (this.carregado()) {
+        const preferencias = { ...this.preferencias(), automatico: false };
+        this.preferencias.set(preferencias);
+        await this.salvar(preferencias).catch(() => {
+          this._aviso.set(
+            'Backup automático pausado nesta sessão. Revise as preferências ao reabrir.',
+          );
+        });
+      }
       this.ultimaRevisao = undefined;
-      return operacao();
+      return resultado;
     });
   }
 
-  gravarNoDestino(): Promise<ResultadoRotacao> {
-    return this.executarExclusivo(() => this.gravarERegistrar('manual'));
+  verificarBackupAutomatico(): Promise<ResultadoRotacao> {
+    return this.executarExclusivo(() => this.gravarERegistrar());
   }
 
   async registrarDownloadSolicitado(nome: string): Promise<void> {
@@ -257,11 +269,13 @@ export class BackupService implements OnDestroy {
       return;
     }
     this.zona.run(() => {
-      void this.executarExclusivo(() => this.gravarERegistrar('automatico')).catch(() => undefined);
+      void this.verificarBackupAutomatico().catch(() => undefined);
     });
   }
 
-  private async gravarERegistrar(origem: 'manual' | 'automatico'): Promise<ResultadoRotacao> {
+  private async gravarERegistrar(): Promise<ResultadoRotacao> {
+    if (!this.automatico()) throw new Error('Ative o backup automático para verificar a pasta.');
+    const origem = 'automatico';
     const destino = this.destino();
     const chave = this.chave;
     if (!destino || !chave) throw new Error('Escolha uma pasta e desbloqueie o backup.');
