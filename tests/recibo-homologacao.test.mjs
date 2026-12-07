@@ -22,7 +22,9 @@ function exemplo() {
     { name: 'Publicação de homologação na Cloudflare', conclusion: 'success', steps: [
       { name: 'Verificar HTTPS e integridade dos arquivos publicados', conclusion: 'success' },
       { name: 'Arquivar recibo de homologação verificada', conclusion: 'success' },
+      { name: 'Conferir identidade do build promovido', conclusion: 'success' },
     ] },
+    { name: 'Localizar candidato previamente aprovado', conclusion: 'success' },
   ];
   return { entrada, recibo, execucao, jobs, repositorio, arvore, versao, metadados, manifestoSha256 };
 }
@@ -105,4 +107,22 @@ test('ReciboCd_QuandoFallback_DeveExigirBuildDaMesmaExecucao', () => {
   assert.equal(recibo.commitBuild, recibo.commit);
   assert.doesNotThrow(() => validarPromocao({ ...dados, recibo, metadados, execucao: { ...dados.execucao, path: '.github/workflows/cd-homologacao.yml' } }));
   assert.throws(() => criarReciboCd({ ...dados.entrada, ambiente, metadados: dados.metadados }), /diverge/i);
+});
+
+
+test('ReciboLegado_QuandoCamposNovosInjetados_DeveExigirIdentidadeOriginal', () => {
+  const dados = exemplo();
+  const recibo = { ...dados.recibo, commitBuild: 'd'.repeat(40), execucaoBuild: '42' };
+  const metadados = { ...dados.metadados, commit: recibo.commitBuild, execucao: recibo.execucaoBuild };
+  assert.throws(() => validarPromocao({ ...dados, recibo, metadados }), /difere/i);
+});
+test('ReciboCd_QuandoConferenciaDeOrigemAusente_DeveRejeitar', () => {
+  const dados = exemplo();
+  const metadados = { ...dados.metadados, tentativa: '2' };
+  const recibo = criarReciboCd({ ...dados.entrada, ambiente: { ...dados.entrada.ambiente, CASH_REUTILIZADO: 'false' }, metadados });
+  const execucao = { ...dados.execucao, path: '.github/workflows/cd-homologacao.yml' };
+  for (const jobs of [
+    dados.jobs.filter(job => job.name !== 'Localizar candidato previamente aprovado'),
+    dados.jobs.map(job => ({ ...job, steps: job.steps?.filter(step => step.name !== 'Conferir identidade do build promovido') })),
+  ]) assert.throws(() => validarPromocao({ ...dados, recibo, metadados, execucao, jobs }), /promoção/);
 });

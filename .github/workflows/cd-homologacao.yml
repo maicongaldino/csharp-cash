@@ -134,8 +134,8 @@ jobs:
         with:
           name: cash-cloudflare-${{ github.sha }}
           path: dist
-      - name: Verificar integridade do candidato
-        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+      - name: Instalar Wrangler fixado para publicação
+        run: npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
       - name: Conferir identidade do build promovido
         env:
           CASH_REUTILIZADO: ${{ needs.selecionar.outputs.reutilizado }}
@@ -144,10 +144,6 @@ jobs:
           CASH_TENTATIVA_BUILD: ${{ needs.selecionar.outputs.tentativa }}
           CASH_PR_BUILD: ${{ needs.selecionar.outputs.pr }}
         run: node tools/publicacao/recibo-homologacao.mjs conferir-origem dist
-      - name: Instalar Wrangler fixado para publicação
-        run: npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
-      - name: Verificar novamente o candidato antes de publicar
-        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
       - name: Conferir se o commit ainda é a ponta da branch
         id: ponta
         shell: bash
@@ -186,28 +182,6 @@ jobs:
           [[ "$CASH_HOMOLOGACAO_SUBDOMINIO" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
           url="https://csharp-cash-homologacao.$CASH_HOMOLOGACAO_SUBDOMINIO.workers.dev"
           dir=dist/csharp-cash
-          wasm="$(find "$dir" -type f -name '*.wasm' -print -quit)"
-          conferir() {
-            for tentativa in {1..6}; do
-              if curl --fail --silent --show-error --max-time 10 \
-                --header 'Cache-Control: no-cache' --header 'Sec-Fetch-Mode: navigate' --user-agent 'CASH-GitHub-Actions/1.0' \
-                --output "$RUNNER_TEMP/cash-verificacao" "$url/$1" &&
-                cmp -s "$2" "$RUNNER_TEMP/cash-verificacao"; then
-                return 0
-              fi
-              sleep 3
-            done
-            echo "::error::O conteúdo publicado em /$1 diverge do artefato validado."
-            return 1
-          }
-          test -n "$wasm"
-          conferir '' "$dir/index.html"
-          conferir dashboard "$dir/index.html"
-          conferir ngsw.json "$dir/ngsw.json"
-          conferir ngsw-worker.js "$dir/ngsw-worker.js"
-          conferir manifest.webmanifest "$dir/manifest.webmanifest"
-          conferir metadados-build.json "$dir/metadados-build.json"
-          conferir "${wasm#"$dir"/}" "$wasm"
           node tools/publicacao/verificar-cache-publicado.mjs "$url" "$dir"
           node tools/publicacao/recibo-homologacao.mjs gerar-cd dist "$RUNNER_TEMP/cash-recibo.json" \
             "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')" "$url"

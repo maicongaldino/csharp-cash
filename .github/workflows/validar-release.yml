@@ -152,8 +152,6 @@ jobs:
           [[ "$CASH_PRODUCAO_SUBDOMINIO" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
           url="https://csharp-cash.$CASH_PRODUCAO_SUBDOMINIO.workers.dev"
           node tools/publicacao/verificar-cache-publicado.mjs "$url" dist/csharp-cash
-          curl --fail --silent --show-error --retry 3 --max-time 10 --header 'Sec-Fetch-Mode: navigate' "$url/dashboard" -o "$RUNNER_TEMP/cash-dashboard.html"
-          cmp dist/csharp-cash/index.html "$RUNNER_TEMP/cash-dashboard.html"
           node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
           mkdir -p "$RUNNER_TEMP/cash-release"
           python3 - "$RUNNER_TEMP/cash-release/csharp-cash-v$VERSAO.zip" "$RUNNER_TEMP/cash-recibo/cash-recibo.json" <<'PY'

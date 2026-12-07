@@ -10,7 +10,8 @@ import { validarPwaCandidato } from './validar-pwa-candidato.mjs';
 const sha = /^[a-f0-9]{40}$/;
 const inteiro = /^[1-9]\d*$/;
 const digest = /^sha256:[a-f0-9]{64}$/;
-const exigir = (condicao, mensagem) => { if (!condicao) throw new Error(mensagem); };
+class CandidatoNaoComprovado extends Error {}
+const exigir = (condicao, mensagem) => { if (!condicao) throw new CandidatoNaoComprovado(mensagem); };
 
 export function validarOrigemPr({ pr, run, jobs, artefato, build, integrado, repo }) {
   exigir(pr?.merged_at && pr.merge_commit_sha === integrado.sha &&
@@ -48,6 +49,7 @@ function gh(caminho, binario = false) {
   return execFileSync('gh', ['api', caminho], {
     encoding: binario ? undefined : 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+    timeout: 30000,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 }
@@ -123,7 +125,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } catch (erro) {
     // Nunca imprimir resposta de API, URL assinada ou credencial.
     console.log('Candidato anterior indisponível ou não comprovado; executar CI completa.');
-    console.log('Tipo de falha: ' + (erro.code ?? erro.name ?? 'Error'));
+    console.log('Motivo: ' + (erro instanceof CandidatoNaoComprovado ? erro.message : 'falha técnica na conferência (' + (erro.code ?? erro.name ?? 'Error') + ')'));
   }
   const dados = origem ? { reutilizado: 'true', ...origem } : { reutilizado: 'false' };
   await appendFile(process.env.GITHUB_OUTPUT, Object.entries(dados).map(([k, v]) => k + '=' + v).join('\n') + '\n');

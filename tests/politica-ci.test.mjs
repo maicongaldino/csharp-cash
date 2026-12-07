@@ -39,3 +39,14 @@ test('CI_QuandoCapturasDesabilitadas_DeveManterDemonstracaoObrigatoriaAntesDoArt
   assert.ok(runner.includes('if (!capturas) return;'));
   assert.ok(runner.includes("const gerarCapturas = demonstracao && !process.argv.includes('--sem-capturas');"));
 });
+
+
+test('CI_QuandoValidarCandidato_DeveConferirManifestoAntesDoDryRunETestarTodosOsCenarios', () => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const runner = readFileSync(new URL('../tools/testes/executar-aplicacao.mjs', import.meta.url), 'utf8');
+  assert.ok(ci.indexOf('integridade-candidato.mjs gerar dist') < ci.indexOf('wrangler deploy --config wrangler.jsonc --dry-run'));
+  assert.ok(ci.indexOf('integridade-candidato.mjs verificar dist') > ci.indexOf('Validar interface com dados fictícios'));
+  assert.ok(runner.includes('await aguardarLayoutEstavel(primeiro, rota'));
+  assert.ok(runner.includes('assert.equal(combinacoesDemonstracao, 60'));
+  assert.ok(!runner.includes('await aguardar(700)'));
+});
