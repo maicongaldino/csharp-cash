@@ -145,3 +145,6 @@ A CI executa a demonstração com todos os testes sempre; imagens apenas em PRs 
 
 ### Promoção do candidato aprovado
 Após merge na develop, CD — Homologação Cloudflare verifica e reutiliza o artefato aprovado pela PR se a árvore e os pais corresponderem. Se faltar evidência, executa CI completa. O SHA mostrado na aplicação é o SHA do build, possivelmente o merge sintético da PR, não necessariamente o squash integrado. Recibo e resumo da CD vinculam ambos os SHAs, execução de origem e CD. Use o ID da CD bem-sucedida para validar release; execuções antigas com recibo esquema 1 continuam aceitas. O endereço, o banco local e a política de cache não mudam.
+
+### Resultado da primeira promoção
+CD 47749713996 publicou o candidato da CI 47749123636, build a4f70c1, commit integrado 308af6c. Fallback completo ignorado e recibo esquema 2 arquivado. Verificador HTTPS passa a conferir raiz, Dashboard por navegação, manifestos, WASM, metadados e bundles uma vez por recurso; retry em caso de falha. Em falha de seleção, consulte motivo seguro no log e execute CI completa automaticamente; se reexecução parcial não comprovar a tentativa, reexecute todos os jobs. Produção continua bloqueada.

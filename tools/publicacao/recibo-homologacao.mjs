@@ -73,6 +73,10 @@ export function validarPromocao({ recibo, execucao, jobs, repositorio, arvore, v
     falhar('Publicação real e verificações obrigatórias não comprovadas.');
   }
   if (recibo.esquema === 2) {
+    if (!jobs.some(job => job.name === 'Localizar candidato previamente aprovado' && job.conclusion === 'success') ||
+        !deploy.steps?.some(step => step.name === 'Conferir identidade do build promovido' && step.conclusion === 'success')) {
+      falhar('Origem e identidade da promoção não comprovadas.');
+    }
     conferirOrigemCd({
       CASH_REUTILIZADO: recibo.origemBuild === 'pr' ? 'true' : recibo.origemBuild === 'ci-completa' ? 'false' : '',
       CASH_COMMIT_BUILD: recibo.commitBuild, CASH_EXECUCAO_BUILD: recibo.execucaoBuild,
@@ -85,7 +89,8 @@ export function validarPromocao({ recibo, execucao, jobs, repositorio, arvore, v
     }
   }
   if (arvore !== recibo.arvore || versao !== recibo.versao || manifestoSha256 !== recibo.manifestoSha256 ||
-      metadados.commit !== (recibo.commitBuild ?? recibo.commit) || metadados.execucao !== (recibo.execucaoBuild ?? recibo.execucao) ||
+      metadados.commit !== (recibo.esquema === 2 ? recibo.commitBuild : recibo.commit) ||
+      metadados.execucao !== (recibo.esquema === 2 ? recibo.execucaoBuild : recibo.execucao) ||
       metadados.tentativa !== recibo.tentativaBuild) falhar('Candidato difere do conteúdo homologado.');
 }
 

@@ -12,7 +12,7 @@ async function calcularManifesto(pasta) {
       const caminho = resolve(diretorio, item.name);
       const nome = relative(raiz, caminho).split(sep).join('/');
       if (item.isSymbolicLink()) throw new Error('Link simbólico não permitido: ' + nome);
-      if (/(?:^|\/)\.env(?:\.|$)/i.test(nome) || /\.(?:db|sqlite|sqlite3)(?:-wal|-shm|-journal)?$/i.test(nome) || /\.(?:pem|key|map)$/i.test(nome)) {
+      if (/(?:^|\/)\.env[^/]*$/i.test(nome) || /\.(?:db|sqlite)[^/]*$/i.test(nome) || /\.(?:pem|key|map)$/i.test(nome)) {
         throw new Error('Arquivo não permitido no artefato: ' + nome);
       }
       if (/[\r\n\\]/.test(nome)) throw new Error('Nome de arquivo inválido.');

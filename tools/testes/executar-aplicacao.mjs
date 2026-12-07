@@ -161,6 +161,43 @@ async function esperar(comando, expressao, descricao) {
   throw new Error(descricao + ': ' + tela + (ultimoErro ? ' / ' + ultimoErro.message : ''));
 }
 
+// Aguardar estabilidade de renderização, não o sucesso das asserções de layout.
+async function aguardarLayoutEstavel(comando, descricao) {
+  await avaliar(comando, '(' + (async (contexto) => {
+    const inicio = performance.now();
+    let ultima = '';
+    let estavelDesde = inicio;
+    while (performance.now() - inicio < 5000) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const graficos = [...document.querySelectorAll('app-grafico-apex')].filter(g => g.checkVisibility());
+      const prontos = graficos.every(g => {
+        const canvas = g.querySelector('.apexcharts-canvas');
+        return canvas && canvas.getBoundingClientRect().width > 0 &&
+          canvas.getBoundingClientRect().width <= canvas.parentElement.clientWidth + 2;
+      });
+      const animando = document.getAnimations().some(a =>
+        (a.pending || a.playState === 'running') && Number.isFinite(a.effect?.getComputedTiming().endTime));
+      const elementos = [...document.querySelectorAll('header.cash-header, main, main > *, main section, footer.cash-rodape, .apexcharts-canvas')];
+      const assinatura = JSON.stringify([
+        document.documentElement.clientWidth, document.documentElement.scrollWidth,
+        document.documentElement.scrollHeight,
+        ...elementos.map(e => {
+          const r = e.getBoundingClientRect();
+          return [r.x, r.y, r.width, r.height].map(n => Math.round(n * 10));
+        }),
+      ]);
+      const agora = performance.now();
+      if (assinatura !== ultima || animando || !prontos || document.fonts.status !== 'loaded') {
+        ultima = assinatura;
+        estavelDesde = agora;
+      } else if (agora - estavelDesde >= (graficos.length ? 350 : 100)) {
+        return true;
+      }
+    }
+    throw new Error('Renderização não estabilizou: ' + contexto);
+  }).toString() + ')(' + JSON.stringify(descricao) + ')');
+}
+
 async function recarregar(comando) {
   const anterior = await avaliar(comando, 'performance.timeOrigin');
   await comando('Page.reload');
@@ -239,6 +276,7 @@ try {
       const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
       await writeFile(resolve(capturas, nome), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
     }
+    let combinacoesDemonstracao = 0;
     for (const tema of ['escuro', 'claro']) {
       await avaliar(primeiro, `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) { document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click(); }`);
       await esperar(primeiro, `document.documentElement.dataset.tema === ${JSON.stringify(tema)}`, 'Tema da captura não aplicado');
@@ -314,7 +352,7 @@ try {
         for (const largura of [320, 390, 768, 1440, 3440]) {
           await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
           await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport não aplicado');
-          await aguardar(700);
+          await aguardarLayoutEstavel(primeiro, rota + '/' + largura + '/' + tema);
           assert.ok(await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'), 'Overflow na demonstração: ' + rota + '/' + largura);
           assert.ok(await avaliar(primeiro, `(() => {
             const cabecalho = document.querySelector('header.cash-header');
@@ -500,9 +538,12 @@ try {
             await avaliar(primeiro, 'document.querySelector("#formulario-transacao").closest("dialog").dispatchEvent(new Event("cancel", { cancelable: true }))');
             await esperar(primeiro, '!document.querySelector("#formulario-transacao")', 'Cadastro não fechou após captura');
           }
+          combinacoesDemonstracao++;
         }
       }
     }
+    assert.equal(combinacoesDemonstracao, 60, 'Matriz de demonstração incompleta.');
+    console.log('Matriz com dados fictícios: ' + combinacoesDemonstracao + ' combinações aprovadas.');
     // Interações premium no banco fictício, depois das capturas canônicas.
     await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await navegar('Dashboard');

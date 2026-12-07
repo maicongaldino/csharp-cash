@@ -97,18 +97,14 @@ jobs:
         run: npm run build -- --configuration production
       - name: Preparar política de cache do candidato
         run: node tools/publicacao/cache-cloudflare.mjs dist/csharp-cash
+      - name: Validar PWA e gerar manifesto de integridade do candidato
+        shell: bash
+        run: |
+          node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
+          node tools/publicacao/integridade-candidato.mjs gerar dist/csharp-cash dist/SHA256SUMS.txt
       - name: Validar pacote de homologação sem credenciais
         shell: bash
         run: |
-          dir=dist/csharp-cash
-          node tools/publicacao/validar-pwa-candidato.mjs "$dir"
-          test -f "$dir/index.html"
-          test -f "$dir/manifest.webmanifest"
-          test -f "$dir/ngsw.json"
-          test -f "$dir/ngsw-worker.js"
-          grep -q '<base href="/">' "$dir/index.html"
-          test -n "$(find "$dir" -type f -name '*.wasm' -print -quit)"
-          test -z "$(find "$dir" -type f \( -iname '*.db*' -o -iname '*.sqlite*' -o -iname '*.map' -o -iname '.env*' \) -print -quit)"
           npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
           npm --prefix tools/publicacao/wrangler audit --audit-level=low
           cd tools/publicacao/wrangler
@@ -118,8 +114,6 @@ jobs:
         working-directory: tools/publicacao/wrangler
         run: WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config producao.jsonc --dry-run --outdir "$RUNNER_TEMP/cash-wrangler-producao"
 
-      - name: Gerar manifesto de integridade antes dos testes funcionais
-        run: node tools/publicacao/integridade-candidato.mjs gerar dist/csharp-cash dist/SHA256SUMS.txt
       - name: Testar aplicação compilada no Chrome
         if: ${{ success() && steps.build.outcome == 'success' }}
         run: npm run test:app
