@@ -3,6 +3,10 @@ import type { SqliteClient } from '../persistence/sqlite/sqlite-client';
 import type { LinhaSql } from '../persistence/sqlite/sqlite-protocol.model';
 import { paraCentavos, paraReais } from './conversao-monetaria';
 import { lerNumero, lerTexto } from './leitura-sql';
+import {
+  textoFinanceiroValido,
+  valorMonetarioValido,
+} from '../../shared/utils/validacao-financeira.util';
 
 export class CartaoRepository {
   constructor(private readonly cliente: SqliteClient) {}
@@ -16,6 +20,14 @@ export class CartaoRepository {
   }
 
   async salvar(registro: Cartao): Promise<void> {
+    if (
+      !textoFinanceiroValido(registro.id) ||
+      !textoFinanceiroValido(registro.nome, 2) ||
+      !textoFinanceiroValido(registro.cor) ||
+      (registro.limite !== undefined && !valorMonetarioValido(registro.limite))
+    ) {
+      throw new Error('Nome, cor ou limite do cartão inválido.');
+    }
     await this.cliente.executar([
       {
         sql: `INSERT INTO cartoes (id, nome, limite_centavos, cor)

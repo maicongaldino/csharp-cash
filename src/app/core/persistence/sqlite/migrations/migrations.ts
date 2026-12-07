@@ -1,4 +1,6 @@
 import { MIGRATION_0001 } from './migration-0001';
+import { MIGRATION_0002, validarRegistrosFinanceiros } from './migration-0002';
+import { validarLimitesFinanceiros } from '../limites-financeiros';
 
 export const IDENTIFICADOR_BANCO = 0x43415348;
 
@@ -8,7 +10,7 @@ interface BancoSqlite {
   transaction<T>(operacao: () => T): T;
 }
 
-const MIGRATIONS = [MIGRATION_0001] as const;
+const MIGRATIONS = [MIGRATION_0001, MIGRATION_0002] as const;
 export const VERSAO_BANCO = MIGRATIONS.length;
 
 /** Bancos existentes exigem cópia de segurança antes de avançar de versão. */
@@ -23,7 +25,14 @@ export function precisaBackupAntesDeMigrar(identificador: unknown, versao: unkno
 }
 
 /** Aplica migrations em transação e rejeita bancos desconhecidos ou mais recentes. */
-export function aplicarMigrations(banco: BancoSqlite, versaoProtegida?: number): void {
+export function aplicarMigrations(
+  banco: BancoSqlite,
+  versaoProtegida?: number,
+  versaoDestino: number = VERSAO_BANCO,
+): void {
+  if (!Number.isInteger(versaoDestino) || versaoDestino < 1 || versaoDestino > VERSAO_BANCO) {
+    throw new Error('Versão de destino inválida.');
+  }
   banco.exec('PRAGMA foreign_keys = ON');
   banco.transaction(() => {
     const identificador = banco.selectValue('PRAGMA application_id');
@@ -42,7 +51,7 @@ export function aplicarMigrations(banco: BancoSqlite, versaoProtegida?: number):
       }
     }
 
-    if (versao > MIGRATIONS.length) {
+    if (versao > versaoDestino) {
       throw new Error('O banco foi criado por uma versão mais recente do C#ASH.');
     }
 
@@ -50,7 +59,11 @@ export function aplicarMigrations(banco: BancoSqlite, versaoProtegida?: number):
       throw new Error('É necessário gerar uma cópia de segurança antes de atualizar o banco.');
     }
 
-    for (let indice = versao; indice < MIGRATIONS.length; indice++) {
+    for (let indice = versao; indice < versaoDestino; indice++) {
+      if (indice === 1) {
+        validarRegistrosFinanceiros(banco);
+        validarLimitesFinanceiros(banco);
+      }
       banco.exec(MIGRATIONS[indice]);
       banco.exec(`PRAGMA user_version = ${indice + 1}`);
     }

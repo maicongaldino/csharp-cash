@@ -3,6 +3,11 @@ import type { SqliteClient } from '../persistence/sqlite/sqlite-client';
 import type { LinhaSql } from '../persistence/sqlite/sqlite-protocol.model';
 import { paraCentavos, paraReais } from './conversao-monetaria';
 import { lerNumero, lerTexto } from './leitura-sql';
+import {
+  dataCivilValida,
+  textoFinanceiroValido,
+  valorMonetarioValido,
+} from '../../shared/utils/validacao-financeira.util';
 
 export class TransacaoRepository {
   constructor(private readonly cliente: SqliteClient) {}
@@ -16,6 +21,24 @@ export class TransacaoRepository {
   }
 
   async salvar(registro: Transacao): Promise<void> {
+    if (
+      !textoFinanceiroValido(registro.descricao, 2) ||
+      !textoFinanceiroValido(registro.id) ||
+      !textoFinanceiroValido(registro.categoria) ||
+      !textoFinanceiroValido(registro.metodoPagamento)
+    ) {
+      throw new Error('Descrição, categoria ou forma de pagamento inválida.');
+    }
+    if (!dataCivilValida(registro.data) || !valorMonetarioValido(registro.valor, 1)) {
+      throw new Error('Data ou valor da transação inválido.');
+    }
+    if (
+      (registro.tipo !== 'receita' && registro.tipo !== 'despesa') ||
+      (registro.origemFixoId !== undefined &&
+        (!textoFinanceiroValido(registro.origemFixoId) || registro.tipo !== 'despesa'))
+    ) {
+      throw new Error('Origem ou tipo de transação inválido.');
+    }
     await this.cliente.executar([
       {
         sql: `INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id)

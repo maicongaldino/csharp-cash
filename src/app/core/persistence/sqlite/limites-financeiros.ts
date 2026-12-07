@@ -9,7 +9,7 @@ export function validarLimitesFinanceiros(banco: BancoConsultavel): void {
   const consultas = [
     'SELECT COALESCE(SUM(valor_centavos), 0) FROM transacoes',
     'SELECT COALESCE(SUM(valor_centavos), 0) FROM gastos_fixos',
-    'SELECT COALESCE(MAX(limite_centavos), 0) FROM cartoes',
+    'SELECT COALESCE(SUM(limite_centavos), 0) FROM cartoes',
     'SELECT MAX(renda_mensal_centavos, dinheiro_guardado_centavos, objetivo_financeiro_centavos) FROM configuracoes',
   ];
   for (const consulta of consultas) {

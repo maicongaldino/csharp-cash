@@ -72,7 +72,7 @@ export class InputMoedaComponent implements ControlValueAccessor {
       }).format(valor);
       this.onChange?.(valor);
     } catch {
-      // Preserva os dígitos para correção; o serviço rejeita o valor fora do limite.
+      // Preserva os dígitos; o formulário rejeita o valor antes da gravação.
       this.exibicao = digitos;
       this.onChange?.(Number.POSITIVE_INFINITY);
     }

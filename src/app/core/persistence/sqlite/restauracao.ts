@@ -1,4 +1,5 @@
-import { IDENTIFICADOR_BANCO, VERSAO_BANCO } from './migrations/migrations';
+import { aplicarMigrations, IDENTIFICADOR_BANCO, VERSAO_BANCO } from './migrations/migrations';
+import { validarRegistrosFinanceiros } from './migrations/migration-0002';
 import { validarLimitesFinanceiros } from './limites-financeiros';
 import { paraReais } from '../../repositories/conversao-monetaria';
 import type { ComandoSql, LinhaSql, ValorSql } from './sqlite-protocol.model';
@@ -67,8 +68,12 @@ export function validarArquivoSqlite(arquivo: ArrayBuffer): void {
   }
 }
 
-/** Aceita somente o schema atual conhecido; não executa SQL do arquivo importado. */
-export function validarBancoRestauracao(origem: BancoRestauravel, ativo: BancoRestauravel): void {
+/** Valida o schema conhecido de cada versão antes de migrar a cópia temporária. */
+export function validarBancoRestauracao(
+  origem: BancoRestauravel,
+  ativo: BancoRestauravel,
+  criarReferencia?: () => BancoRestauravel,
+): void {
   origem.exec('PRAGMA trusted_schema = OFF');
   origem.exec('PRAGMA query_only = ON');
   origem.exec('PRAGMA foreign_keys = ON');
@@ -76,13 +81,30 @@ export function validarBancoRestauracao(origem: BancoRestauravel, ativo: BancoRe
   if (origem.selectValue('PRAGMA application_id') !== IDENTIFICADOR_BANCO) {
     throw new Error('O banco selecionado não pertence ao C#ASH.');
   }
-  if (origem.selectValue('PRAGMA user_version') !== VERSAO_BANCO) {
+  const versao = origem.selectValue('PRAGMA user_version');
+  if (
+    typeof versao !== 'number' ||
+    !Number.isInteger(versao) ||
+    versao < 1 ||
+    versao > VERSAO_BANCO
+  ) {
     throw new Error('A versão do banco selecionado não é compatível.');
   }
 
   const schema = (banco: BancoRestauravel) =>
     JSON.stringify(banco.selectObjects(CONSULTA_SCHEMA, []));
-  if (schema(origem) !== schema(ativo)) {
+  let esperado = schema(ativo);
+  if (versao < VERSAO_BANCO) {
+    if (!criarReferencia) throw new Error('Não foi possível validar o schema da versão anterior.');
+    const referencia = criarReferencia();
+    try {
+      aplicarMigrations(referencia, undefined, versao);
+      esperado = schema(referencia);
+    } finally {
+      referencia.close();
+    }
+  }
+  if (schema(origem) !== esperado) {
     throw new Error('O schema do banco selecionado não é compatível.');
   }
   if (
@@ -101,6 +123,19 @@ export function validarBancoRestauracao(origem: BancoRestauravel, ativo: BancoRe
     throw new Error('O banco contém configurações financeiras inválidas.');
   }
   validarLimitesFinanceiros(origem);
+  validarRegistrosFinanceiros(origem);
+  if (versao < VERSAO_BANCO) {
+    // O arquivo original permanece intocado. Apenas a cópia descartável é gravável.
+    origem.exec('PRAGMA query_only = OFF');
+    try {
+      aplicarMigrations(origem, versao);
+    } finally {
+      origem.exec('PRAGMA query_only = ON');
+    }
+    if (schema(origem) !== schema(ativo) || origem.selectValue('PRAGMA integrity_check') !== 'ok') {
+      throw new Error('Não foi possível confirmar o schema migrado do backup.');
+    }
+  }
 }
 
 /** Lê apenas colunas conhecidas e prepara comandos parametrizados. */
@@ -136,6 +171,7 @@ export function restaurarRegistros(comandos: ComandoSql[], ativo: BancoRestaurav
       ativo.exec({ sql: comando.sql, bind: comando.parametros });
     }
     validarLimitesFinanceiros(ativo);
+    validarRegistrosFinanceiros(ativo);
     if (
       ativo.selectValue('PRAGMA integrity_check') !== 'ok' ||
       ativo.selectObjects('PRAGMA foreign_key_check', []).length !== 0

@@ -29,13 +29,20 @@ export class MensagemErroComponent implements DoCheck, OnDestroy {
     minlength: 'Tamanho mínimo não atendido',
     min: 'Valor abaixo do mínimo',
     max: 'Valor acima do máximo',
+    maxlength: 'Use até 500 caracteres',
+    textoInvalido: 'Texto inválido',
+    valorMonetario: 'Informe um valor monetário válido dentro do limite permitido',
+    dataCivil: 'Informe uma data válida',
+    competencia: 'Informe um mês e ano válidos',
+    diaVencimento: 'Informe um dia inteiro entre 1 e 31',
+    percentual: 'Informe um percentual entre 0 e 100',
   };
 
   obterMensagemErro(): string | null {
     if (!this.control || !this.control.touched) return null;
     const errors = this.control.errors;
     if (!errors) return null;
-    const tabela = this.mensagens ?? this.padraoMensagens;
+    const tabela = { ...this.padraoMensagens, ...this.mensagens };
     for (const k of Object.keys(errors)) {
       const mensagem = tabela[k];
       if (mensagem) return mensagem;

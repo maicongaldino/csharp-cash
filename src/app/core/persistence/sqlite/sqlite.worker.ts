@@ -91,6 +91,7 @@ async function inicializar(urlModulo: string): Promise<boolean> {
           });
           await pool.reserveMinimumCapacity(8);
           pool.unlink('/restauracao-temporaria.db');
+          pool.unlink('/schema-referencia.db');
           banco = new pool.OpfsSAHPoolDb(NOME_BANCO);
           const identificador = banco.selectValue('PRAGMA application_id');
           const versao = banco.selectValue('PRAGMA user_version');
@@ -165,11 +166,15 @@ async function restaurarBanco(conexao: BancoSqlite, arquivo: ArrayBuffer): Promi
   try {
     pool.importDb(nomeTemporario, arquivo);
     temporario = new pool.OpfsSAHPoolDb(nomeTemporario);
-    validarBancoRestauracao(temporario, conexao);
+    validarBancoRestauracao(temporario, conexao, () => {
+      if (!pool) throw new Error('Armazenamento indisponível.');
+      return new pool.OpfsSAHPoolDb('/schema-referencia.db');
+    });
     comandos = prepararRestauracao(temporario);
   } finally {
     temporario?.close();
     pool.unlink(nomeTemporario);
+    pool.unlink('/schema-referencia.db');
   }
 
   const seguranca = await criarCopiaDeSeguranca(

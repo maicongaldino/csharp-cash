@@ -173,6 +173,20 @@ async function executar(): Promise<void> {
       'Restauração válida não recuperou os valores.',
     );
 
+    const legado = await fetch('/sqlite/backup-v1.db');
+    exigir(legado.ok, 'Fixture de backup v1 indisponível.');
+    const reciboLegado = await concorrente.restaurar(await legado.arrayBuffer());
+    exigir((await (await diretorio.getFileHandle(reciboLegado)).getFile()).size > 100,
+      'Restauração v1 sem cópia do banco anterior.');
+    exigir((await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 34567,
+      'Restauração v1 não recuperou configuração.');
+    const transacoesLegadas = await new TransacaoRepository(concorrente).listar();
+    exigir(transacoesLegadas.length === 1 && transacoesLegadas[0]?.id === 'legado' &&
+      transacoesLegadas[0].data === '2024-02-29' && transacoesLegadas[0].valor === 3.21,
+      'Restauração v1 não preservou o histórico.');
+    exigir((await concorrente.consultar({ sql: 'PRAGMA user_version', parametros: [] }))[0]?.['user_version'] === 2,
+      'Restauração antiga não preservou o schema atual.');
+
     const copiaReaberta = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());
     exigir(bytes.every((byte, i) => byte === copiaReaberta[i]) && bytes.length === copiaReaberta.length, 'Cópia de segurança alterada após nova escrita e reabertura.');
   } finally {
