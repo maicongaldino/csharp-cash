@@ -1437,7 +1437,58 @@ try {
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Atualização perdeu configuração persistida');
   console.log('PWA_ATUALIZACAO_OK: versão anunciada sem reload, rascunho intacto, recarga voluntária e dados preservados offline.');
 
-
+  // Encerra o Worker da página antes de danificar o SQLite do perfil descartável.
+  offline = false;
+  const urlManifesto = await avaliar(segundo, "document.querySelector('link[rel=manifest]').href");
+  await segundo('Page.navigate', { url: urlManifesto });
+  await esperar(segundo, `location.href === ${JSON.stringify(urlManifesto)} && document.readyState === 'complete'`, 'Documento de apoio não abriu');
+  await avaliar(segundo, `navigator.locks.request('csharp-cash-sqlite', async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const vfs = await raiz.getDirectoryHandle('.cash-sqlite');
+    const opacos = await vfs.getDirectoryHandle('.opaque');
+    for await (const entrada of opacos.values()) {
+      if (entrada.kind !== 'file') continue;
+      const arquivo = await entrada.getFile();
+      const cabecalho = await arquivo.slice(0, 32).arrayBuffer();
+      if (!new TextDecoder().decode(cabecalho).startsWith('/csharp-cash.db' + String.fromCharCode(0))) continue;
+      const escritor = await entrada.createWritable({ keepExistingData: true });
+      await escritor.write({ type: 'write', position: 4096, data: new Uint8Array(16) });
+      await escritor.close();
+      return true;
+    }
+    throw new Error('Banco ativo não encontrado no perfil de teste.');
+  })`);
+  await segundo('Page.navigate', { url });
+  const formularioRecuperacao = "Array.from(document.querySelectorAll('app-root main form')).find(form => form.textContent.includes('Recuperar backup'))";
+  await esperar(segundo, `!!(${formularioRecuperacao})`, 'Banco corrompido não ofereceu recuperação');
+  for (const largura of [320, 1440, 3440]) {
+    await segundo('Emulation.setDeviceMetricsOverride', {
+      width: largura, height: 900, deviceScaleFactor: 1, mobile: false,
+    });
+    assert.ok(
+      await avaliar(segundo, 'document.documentElement.scrollWidth <= innerWidth + 1'),
+      'Formulário de recuperação excedeu a largura em ' + largura,
+    );
+  }
+  const { root: raizRecuperacao } = await segundo('DOM.getDocument');
+  const { nodeId: arquivoRecuperacao } = await segundo('DOM.querySelector', {
+    nodeId: raizRecuperacao.nodeId,
+    selector: 'app-root main form input[type=file]',
+  });
+  await segundo('DOM.setFileInputFiles', {
+    nodeId: arquivoRecuperacao,
+    files: [resolve(downloads, nomeEsperado)],
+  });
+  await avaliar(segundo, `(() => {
+    const form = ${formularioRecuperacao};
+    form.querySelector('input[type=password]').value = ${JSON.stringify(senhaTeste)};
+    form.querySelector('input[type=checkbox]').click();
+    form.querySelector('button[type=submit]').click();
+  })()`);
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Recuperação pelo formulário não restaurou os dados');
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Banco recuperado não persistiu após recarga');
+  console.log('RECUPERACAO_OK: restauração cifrada na tela de falha e reabertura confirmadas.');
 
   console.log('SMOKE_APLICACAO_OK: gravação, abas, reload e offline em ' + base);
   }

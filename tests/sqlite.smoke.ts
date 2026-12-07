@@ -83,11 +83,8 @@ function exigir(condicao: boolean, mensagem: string): void {
   if (!condicao) throw new Error(mensagem);
 }
 
-function criarCliente(): SqliteClient {
-  return new SqliteClient(
-    new Worker('/sqlite/worker.js', { type: 'module' }),
-    '/sqlite/vendor/index.mjs',
-  );
+function criarCliente(worker = '/sqlite/worker.js'): SqliteClient {
+  return new SqliteClient(new Worker(worker, { type: 'module' }), '/sqlite/vendor/index.mjs');
 }
 
 async function testarDestino(): Promise<void> {
@@ -124,10 +121,92 @@ async function testarDestino(): Promise<void> {
   }
 }
 
+async function testarRecuperacao(arquivo: ArrayBuffer): Promise<void> {
+  // Corrompe apenas o SQLite do perfil descartável, preservando os metadados do VFS.
+  const raiz = await navigator.storage.getDirectory();
+  const vfs = await raiz.getDirectoryHandle('.cash-sqlite');
+  const opacos = await vfs.getDirectoryHandle('.opaque');
+  const decodificador = new TextDecoder();
+  let original: FileSystemFileHandle | undefined;
+  for await (const entrada of opacos.values()) {
+    if (entrada.kind !== 'file') continue;
+    const handle = await opacos.getFileHandle(entrada.name);
+    const cabecalho = await (await handle.getFile()).slice(0, 32).arrayBuffer();
+    if (decodificador.decode(cabecalho).startsWith('/csharp-cash.db\0')) original = handle;
+  }
+  if (!original) throw new Error('Banco ativo ausente no perfil descartável.');
+  const escritor = await original.createWritable({ keepExistingData: true });
+  await escritor.write({ type: 'write', position: 4096, data: new Uint8Array(16) });
+  await escritor.close();
+  const corrompido = new Uint8Array(await (await original.getFile()).arrayBuffer());
+
+  const clienteComFalha = criarCliente('/sqlite/worker-falha-na-recuperacao.js');
+  try {
+    await clienteComFalha.recuperar(arquivo.slice(0)).then(
+      () => {
+        throw new Error('Recuperação confirmou após falha de gravação.');
+      },
+      (erro: unknown) =>
+        exigir(
+          erro instanceof Error && erro.message.includes('Falha simulada ao confirmar'),
+          'Falha de gravação não reconhecida.',
+        ),
+    );
+  } finally {
+    await clienteComFalha.encerrar();
+  }
+
+  const cliente = criarCliente();
+  try {
+    await cliente.inicializar().then(
+      () => {
+        throw new Error('O banco corrompido abriu normalmente.');
+      },
+      (erro: unknown) =>
+        exigir(
+          erro instanceof ErroSqlite && erro.codigo === 'corrompido',
+          'Corrupção não reconhecida.',
+        ),
+    );
+    await cliente.recuperar(new ArrayBuffer(128)).then(
+      () => {
+        throw new Error('Recuperação aceitou arquivo inválido.');
+      },
+      (erro: unknown) =>
+        exigir(
+          erro instanceof Error && erro.message.includes('não é um banco SQLite'),
+          'Validação ausente.',
+        ),
+    );
+    await cliente.recuperar(arquivo);
+    const dados = await new DadosFinanceirosRepository(cliente).obter();
+    exigir(dados.config.rendaMensal === 123.45, 'Banco recuperado não carregou valores.');
+  } finally {
+    await cliente.encerrar();
+  }
+  const reaberto = criarCliente();
+  try {
+    await reaberto.inicializar();
+    exigir(
+      (await new DadosFinanceirosRepository(reaberto).obter()).config.rendaMensal === 123.45,
+      'Reabertura não usou o banco recuperado.',
+    );
+  } finally {
+    await reaberto.encerrar();
+  }
+  const preservado = new Uint8Array(await (await original.getFile()).arrayBuffer());
+  exigir(
+    preservado.length === corrompido.length &&
+      corrompido.every((byte, i) => byte === preservado[i]),
+    'Recuperação alterou o arquivo corrompido.',
+  );
+}
+
 async function executar(): Promise<void> {
   await testarDestino();
   const cliente = criarCliente();
   const concorrente = criarCliente();
+  let copiaParaRecuperar: ArrayBuffer | undefined;
   try {
     await cliente.inicializar();
     const inicial = await new DadosFinanceirosRepository(cliente).obter();
@@ -219,6 +298,7 @@ async function executar(): Promise<void> {
       'Restauração inválida alterou o ativo.',
     );
     const copiaAnterior = await concorrente.restaurar(arquivo.slice(0));
+    copiaParaRecuperar = arquivo.slice(0);
     const anterior = await diretorio.getFileHandle(copiaAnterior);
     exigir((await anterior.getFile()).size > 100, 'Restauração sem cópia anterior.');
     exigir(
@@ -257,10 +337,27 @@ async function executar(): Promise<void> {
       bytes.every((byte, i) => byte === copiaReaberta[i]) && bytes.length === copiaReaberta.length,
       'Cópia de segurança alterada após nova escrita e reabertura.',
     );
+    const recuperacao = criarCliente();
+    try {
+      await recuperacao.recuperar(arquivo.slice(0)).then(
+        () => {
+          throw new Error('Recuperação substituiu o banco de outra aba.');
+        },
+        (erro: unknown) =>
+          exigir(
+            erro instanceof ErroSqlite && erro.codigo === 'ocupado',
+            'Concorrência não reconhecida.',
+          ),
+      );
+    } finally {
+      await recuperacao.encerrar();
+    }
   } finally {
     await cliente.encerrar();
     await concorrente.encerrar();
   }
+  if (!copiaParaRecuperar) throw new Error('Backup para testar recuperação ausente.');
+  await testarRecuperacao(copiaParaRecuperar);
 }
 
 executar()

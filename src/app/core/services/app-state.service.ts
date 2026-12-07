@@ -27,6 +27,7 @@ export class AppStateService {
   private readonly _geracaoDados = signal(0);
   readonly geracaoDados = this._geracaoDados.asReadonly();
   readonly carregando = this._carregando.asReadonly();
+  readonly bancoCorrompido = computed(() => this.sqlite.estado() === 'corrompido');
 
   constructor(
     private readonly config: ConfigService,
@@ -61,18 +62,8 @@ export class AppStateService {
     if (!this.pronto() || this.backup.ocupado()) {
       throw new Error('Aguarde a operação atual antes de restaurar.');
     }
-    if (arquivo.size > LIMITE_BACKUP_CRIPTOGRAFADO || arquivo.size < 100) {
-      throw new Error('Selecione um backup válido com banco de até 32 MiB.');
-    }
     return this.backup.protegerRestauracao(async () => {
-      const bytes = await arquivo.arrayBuffer();
-      const criptografado = backupCriptografado(bytes);
-      if (!criptografado && arquivo.size > LIMITE_ARQUIVO_RESTAURACAO) {
-        throw new Error('Selecione um banco SQLite válido de até 32 MiB.');
-      }
-      const snapshot = criptografado
-        ? await descriptografarBackup(bytes, await importarSenhaBackup(senha))
-        : bytes;
+      const snapshot = await this.lerSnapshot(arquivo, senha);
       try {
         return await this.sqlite.restaurar(
           new File([snapshot], 'restauracao.db'),
@@ -92,6 +83,33 @@ export class AppStateService {
         new Uint8Array(snapshot).fill(0);
       }
     });
+  }
+
+  async recuperar(arquivo: File, senha: string): Promise<void> {
+    await this.backup.protegerRestauracao(async () => {
+      const snapshot = await this.lerSnapshot(arquivo, senha);
+      try {
+        const dados = await this.sqlite.recuperar(snapshot);
+        this._geracaoDados.update((valor) => valor + 1);
+        this.aplicarDados(dados);
+      } finally {
+        if (snapshot.byteLength) new Uint8Array(snapshot).fill(0);
+      }
+    });
+    this._pronto.set(true);
+  }
+
+  private async lerSnapshot(arquivo: File, senha: string): Promise<ArrayBuffer> {
+    if (arquivo.size > LIMITE_BACKUP_CRIPTOGRAFADO || arquivo.size < 100) {
+      throw new Error('Selecione um backup válido com banco de até 32 MiB.');
+    }
+    const bytes = await arquivo.arrayBuffer();
+    if (backupCriptografado(bytes))
+      return descriptografarBackup(bytes, await importarSenhaBackup(senha));
+    if (arquivo.size > LIMITE_ARQUIVO_RESTAURACAO) {
+      throw new Error('Selecione um banco SQLite válido de até 32 MiB.');
+    }
+    return bytes;
   }
 
   readonly dados = computed<AppData>(() => ({

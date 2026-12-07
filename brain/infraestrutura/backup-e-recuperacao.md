@@ -1,5 +1,5 @@
 # Backup e recuperação
-Formato oficial aprovado: SQLite .db exclusivamente. Snapshot consistente no Worker, destino externo, integridade e sucesso real. Backup automático só enquanto aplicação ativa e destino autorizado. Download solicitado não garante arquivo salvo. Arquivos não criptografados por padrão. Restauração temporária com validação de tamanho, identidade, versão, schema, integridade e foreign keys; migrations suportadas, backup verificável e troca recuperável antes de reidratar estado. JSON legado será removido. Ver [ADR-0002](../decisoes/ADR-0002.md).
+Use a política vigente da [v1.0.0](#política-v100--aprovada-em-2026-12-07) para backups e restauração. As notas até a política v1.0.0 registram a evolução histórica iniciada pelo [ADR-0002](../decisoes/ADR-0002.md).
 
 A referência ao destino escolhido pelo usuário é armazenada separadamente no IndexedDB nativo csharp-cash-preferencias-backup, sem dados financeiros e sem Dexie. Seleção e solicitação de permissão exigem ação explícita; queryPermission antes de cada gravação. Desvincular remove apenas a referência. Navegadores sem File System Access mantêm download manual. O arquivo escolhido poderá ser substituído apenas por ação/autorização explícita de backup; a automação ainda está em implementação.
 
@@ -29,3 +29,9 @@ Histórico de condições de gastos fixos em tabela própria, com FK para recorr
 
 ## Política v1.0.0 — aprovada em 2026-12-07
 [ADR-0004](../decisoes/ADR-0004.md) substitui a política histórica de exportação .db/arquivo único e intervalos 1/7/30 dias. Novos backups externos .cashbackup, criptografia autenticada, senha de recuperação por sessão; restaurar .db legado sem perda de compatibilidade. Pasta opcional, verificação a cada acesso/desbloqueio e retorno à aba, verificar alterações confirmadas enquanto aberta, manter cinco cópias automáticas confirmadas. Nunca apagar arquivos desconhecidos ou bloquear acesso. Falha segura permite mais cópias. Download manual não confirma gravação. Cópias OPFS de emergência separadas, ainda sem criptografia em repouso, exportação cifrada; proteção de emergência não substitui cópia externa. CI e testes reais pendentes.
+
+### Recuperação quando a tela inicial indica corrupção
+
+Escolha um .cashbackup ou .db anterior e confirme seu uso como banco ativo. Para .cashbackup, informe a senha daquele arquivo. A recuperação valida os dados em uma base separada e preserva o arquivo danificado no OPFS. Feche outras abas do C#ASH se o Worker informar que o banco está ocupado. Se faltar espaço ou o backup falhar na validação, mantenha os dados do site e tente com outro backup. Limpar os dados do site remove os arquivos OPFS e a referência ativa.
+
+O Worker abre a base recuperada pela referência gravada no OPFS. Builds anteriores ao suporte dessa referência não acessam a base recuperada. Registre no recibo de homologação a versão mínima compatível e confirme a abertura de uma base recuperada antes de aprovar um alvo de rollback. O teste local em Chrome confirmou recuperação e reabertura. Homologação e compatibilidade em outros navegadores continuam pendentes.

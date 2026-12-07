@@ -1,5 +1,5 @@
 import { TemaService } from './core/services/tema.service';
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CopiasSegurancaComponent } from './shared/components/copias-seguranca/copias-seguranca.component';
 import { InstalacaoPwaService } from './core/services/instalacao-pwa.service';
@@ -37,10 +37,67 @@ import { AppStateService } from './core/services/app-state.service';
             <button
               type="button"
               class="rounded-lg bg-pink-700 px-4 py-2 focus-visible:outline focus-visible:outline-2"
+              [disabled]="recuperando()"
               (click)="estado.inicializar()"
             >
               Tentar novamente
             </button>
+            @if (estado.bancoCorrompido() || recuperando()) {
+              <form
+                class="cash-panel space-y-4 text-left"
+                (submit)="recuperar($event, arquivo, senha)"
+              >
+                <h2 class="text-lg font-semibold">Recuperar dados de um backup</h2>
+                <p class="text-sm text-slate-300">
+                  Escolha um arquivo .cashbackup ou .db de até 32 MiB. O banco danificado será
+                  preservado neste navegador.
+                </p>
+                <label class="grid gap-1 text-sm">
+                  Arquivo de backup
+                  <input
+                    #arquivo
+                    type="file"
+                    accept=".cashbackup,.db"
+                    required
+                    [disabled]="recuperando()"
+                    class="w-full rounded-lg border border-slate-600 p-2"
+                  />
+                </label>
+                <label class="grid gap-1 text-sm">
+                  Senha de recuperação do arquivo criptografado
+                  <input
+                    #senha
+                    type="password"
+                    autocomplete="current-password"
+                    maxlength="1024"
+                    [disabled]="recuperando()"
+                    class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
+                  />
+                </label>
+                <label class="flex items-start gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    required
+                    class="mt-1 h-5 w-5 shrink-0 accent-purple-500"
+                    [disabled]="recuperando()"
+                  />
+                  Confirmo que o backup será usado como banco ativo.
+                </label>
+                <button
+                  type="submit"
+                  [disabled]="recuperando()"
+                  class="min-h-11 rounded-lg bg-purple-700 px-4 py-2 font-semibold focus-visible:outline focus-visible:outline-2"
+                >
+                  Recuperar backup
+                </button>
+                @if (recuperando()) {
+                  <p role="status" class="text-sm">Verificando o backup e recuperando dados…</p>
+                }
+                @if (erroRecuperacao()) {
+                  <p role="alert" class="text-sm text-red-300">{{ erroRecuperacao() }}</p>
+                }
+              </form>
+            }
             <app-copias-seguranca />
           }
         </section>
@@ -51,10 +108,34 @@ import { AppStateService } from './core/services/app-state.service';
 export class AppComponent {
   readonly estado = inject(AppStateService);
   readonly atualizacao = inject(AtualizacaoPwaService);
+  readonly recuperando = signal(false);
+  readonly erroRecuperacao = signal('');
 
   constructor() {
     inject(TemaService);
     inject(InstalacaoPwaService);
     void this.estado.inicializar();
+  }
+
+  async recuperar(
+    evento: Event,
+    arquivo: HTMLInputElement,
+    senha: HTMLInputElement,
+  ): Promise<void> {
+    evento.preventDefault();
+    const selecionado = arquivo.files?.[0];
+    if (!selecionado || this.recuperando()) return;
+    this.recuperando.set(true);
+    this.erroRecuperacao.set('');
+    try {
+      await this.estado.recuperar(selecionado, senha.value);
+    } catch (erro) {
+      this.erroRecuperacao.set(
+        erro instanceof Error ? erro.message : 'Não foi possível recuperar o banco.',
+      );
+    } finally {
+      senha.value = '';
+      this.recuperando.set(false);
+    }
   }
 }

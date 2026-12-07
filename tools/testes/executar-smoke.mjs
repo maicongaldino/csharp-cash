@@ -65,6 +65,21 @@ try {
       res.end(worker.outputFiles[0].contents);
       return;
     }
+    if (req.url === '/sqlite/worker-falha-na-recuperacao.js') {
+      res.setHeader('Content-Type', 'application/javascript');
+      res.end(`
+        import './worker.js';
+        const criarEscritor = FileSystemFileHandle.prototype.createWritable;
+        FileSystemFileHandle.prototype.createWritable = async function (...opcoes) {
+          const escritor = await criarEscritor.apply(this, opcoes);
+          if (this.name === 'csharp-cash-banco-ativo') {
+            escritor.close = async () => { throw new DOMException('Falha simulada ao confirmar', 'QuotaExceededError'); };
+          }
+          return escritor;
+        };
+      `);
+      return;
+    }
     if (/^\/sqlite\/vendor\/[\w.-]+$/.test(req.url)) {
       try {
         const nome = req.url.split('/').pop();
@@ -153,6 +168,7 @@ try {
       assert.deepEqual(await readFile(legado), bytesLegado, 'Backup v1 original foi alterado.');
       console.log('Restauração de backup v1 em SQLite WASM e preservação dos bytes originais aprovadas.');
       console.log('Smoke SQLite WASM/OPFS: gravação, concorrência, rollback, reabertura e snapshot .db íntegro e persistência de referência do destino aprovados.');
+      console.log('Recuperação: corrupção reconhecida, falhas de entrada e confirmação, banco corrompido preservado e reabertura comprovados.');
     } finally { ws.close(); }
   } finally {
     if (navegador.exitCode === null) {

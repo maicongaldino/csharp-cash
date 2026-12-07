@@ -109,7 +109,7 @@ A CI verifica o build de raiz para Cloudflare Workers Static Assets, integridade
 - A experiência offline depende do primeiro carregamento bem-sucedido, do cache e do suporte do navegador.
 - Novos backups externos utilizam `.cashbackup` criptografado com senha de recuperação; a restauração aceita também `.db` legado. O banco ativo e as cópias internas de emergência continuam locais, sem criptografia em repouso.
 - A proteção automática é opcional, por pasta e a cada sessão desbloqueada, mantendo cinco cópias verificadas em condições normais. Sem acesso a pastas, use o download manual. Não há backup garantido com a aplicação fechada.
-- Backup automático depende da aplicação aberta e de um destino autorizado; mantenha cópias externas independentes.
+- Em caso de corrupção detectada, a tela inicial oferece restauração por arquivo. A recuperação valida o backup antes de abrir a nova base e preserva o banco danificado no navegador.
 - Limpar dados do site, trocar de perfil ou mudar de origem pode impedir o acesso aos registros existentes. OPFS não substitui um backup externo.
 - Utilize HTTPS ou localhost e um navegador compatível com as APIs de armazenamento necessárias.
 
@@ -122,7 +122,8 @@ Cloudflare Workers Static Assets é o único destino ativo, com Wrangler fixado 
 - [Project Brain](brain/INDEX.md): visão, decisões, padrões e tarefas.
 - [Persistência](brain/arquitetura/persistencia.md) e [backup e recuperação](brain/infraestrutura/backup-e-recuperacao.md).
 - [CI/CD](brain/infraestrutura/ci-cd.md) e [roadmap](brain/roadmap/mvp.md).
-- [Design Amethyst Graphite](DESIGN.md): diretrizes visuais e de experiência da evolução implementada nesta branch.
+- [Obsidian Violet](brain/design-system/obsidian-violet.md): identidade visual vigente.
+- [Changelog](CHANGELOG.md): alterações em preparação para a primeira versão estável.
 
 O projeto permanece exclusivamente frontend; backend e sincronização remota não fazem parte deste escopo.
 

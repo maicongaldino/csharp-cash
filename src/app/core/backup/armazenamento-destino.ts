@@ -13,7 +13,15 @@ function abrirBanco(): Promise<IDBDatabase> {
       pedido.result.createObjectStore(COLECAO);
     };
     pedido.onerror = () => rejeitar(pedido.error);
-    pedido.onsuccess = () => resolver(pedido.result);
+    let bloqueado = false;
+    pedido.onblocked = () => {
+      bloqueado = true;
+      rejeitar(new Error('Preferências de backup bloqueadas por outra aba.'));
+    };
+    pedido.onsuccess = () => {
+      if (bloqueado) pedido.result.close();
+      else resolver(pedido.result);
+    };
   });
 }
 
