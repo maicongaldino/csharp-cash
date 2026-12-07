@@ -85,7 +85,7 @@ jobs:
         run: npm run test:smoke
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs
+        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs
       - name: Incorporar identidade do build
         id: identidade
         run: node tools/publicacao/metadados-build.mjs
@@ -93,6 +93,8 @@ jobs:
         id: build
         if: ${{ success() && steps.identidade.outcome == 'success' }}
         run: npm run build -- --configuration production
+      - name: Preparar política de cache do candidato
+        run: node tools/publicacao/cache-cloudflare.mjs dist/csharp-cash
       - name: Validar pacote de homologação sem credenciais
         shell: bash
         run: |
@@ -189,6 +191,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read
     env:
       WRANGLER_SEND_METRICS: 'false'
       CI: 'true'
@@ -209,10 +212,18 @@ jobs:
           path: dist
       - name: Verificar integridade do candidato
         run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
-      - name: Gerar lockfile do Wrangler fixado
-        id: lock
+      - name: Recuperar lockfile do ensaio aprovado
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-wrangler-lock-304cc08e67cce78407b8028e79baa5cef07bd935
+          run-id: 47723292998
+          github-token: ${{ github.token }}
+          path: tools/publicacao/wrangler
+      - name: Conferir identidade exata do lockfile
         working-directory: tools/publicacao/wrangler
-        run: npm install --package-lock-only --ignore-scripts --no-fund --no-audit
+        shell: bash
+        run: |
+          echo '80dae27a041c88a5aeaf51a5bf7c5f1747152a4633003e5b9546ef95f529034f  package-lock.json' | sha256sum --check
       - name: Instalar e auditar Wrangler
         working-directory: tools/publicacao/wrangler
         run: |
@@ -224,15 +235,14 @@ jobs:
         run: ./node_modules/.bin/wrangler deploy --dry-run --config wrangler.jsonc --outdir "$RUNNER_TEMP/cash-wrangler"
       - name: Verificar candidato após ensaio
         run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
-      - name: Arquivar lockfile para revisão
-        if: ${{ !cancelled() && steps.lock.outcome == 'success' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: cash-wrangler-lock-${{ github.sha }}
-          path: tools/publicacao/wrangler/package-lock.json
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
+      - name: Expor lockfile verificado para incorporação ao Git
+        working-directory: tools/publicacao/wrangler
+        shell: bash
+        run: |
+          # Apenas o lockfile público de dependências. Não imprimir env, configurações ou credenciais.
+          base64 -w 2048 package-lock.json | while IFS= read -r linha || [[ -n "$linha" ]]; do
+            printf 'CASH_LOCK_CHUNK:%s\n' "$linha"
+          done
 
   validar-portabilidade:
     name: Compatibilidade com GitHub Pages

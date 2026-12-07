@@ -1,0 +1,66 @@
+name: Preparar release
+
+on:
+  workflow_dispatch:
+    inputs:
+      incremento:
+        description: Incremento da versão
+        type: choice
+        default: auto
+        options: [auto, patch, minor, major]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cash-preparar-release
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    name: Preparar candidato de release
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Obter develop e histórico
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Validar e preparar versão
+        env:
+          INCREMENTO: ${{ inputs.incremento }}
+          BRANCH_PADRAO: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          [[ "$BRANCH_PADRAO" == master || "$BRANCH_PADRAO" == main ]]
+          base="$(git rev-parse "refs/remotes/origin/$BRANCH_PADRAO")"
+          node --test tests/preparar-release.test.mjs tests/sugerir-versao.test.mjs
+          node tools/publicacao/preparar-release.mjs "$base" "$INCREMENTO" --aplicar
+          npm run version:check
+          git add -- package.json package-lock.json CHANGELOG.md
+          git diff --cached --binary > "$RUNNER_TEMP/cash-release.patch"
+          test -s "$RUNNER_TEMP/cash-release.patch"
+          cp CHANGELOG.md "$RUNNER_TEMP/CHANGELOG.md"
+          {
+            echo "### Candidato preparado — sem publicação"
+            echo "- Base de produção: $base"
+            echo "- Commit de origem: $GITHUB_SHA"
+            echo "- Versão: $(node -p 'require("./package.json").version')"
+            echo 'Aplique o patch em branch de release baseada no SHA de origem e abra PR para develop.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Arquivar proposta de release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-release-proposta-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/cash-release.patch
+            ${{ runner.temp }}/CHANGELOG.md
+          if-no-files-found: error
+          retention-days: 30
