@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { criarRecibo, validarPromocao } from '../tools/publicacao/recibo-homologacao.mjs';
 
 function exemplo() {
@@ -60,4 +61,20 @@ test('Promocao_QuandoArvoreVersaoOuDigestDivergir_DeveRejeitar', () => {
   for (const alteracao of [{ arvore: 'd'.repeat(40) }, { versao: '0.2.0' }, { manifestoSha256: 'e'.repeat(64) }, { metadados: { ...dados.metadados, tentativa: '2' } }]) {
     assert.throws(() => validarPromocao({ ...dados, ...alteracao }), /difere/i);
   }
+});
+
+
+test('Homologacao_QuandoExecutar_DeveExigirGateExplicitoSemSuccessImplicito', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  const job = workflow.split('\n  publicar-homologacao-cloudflare:\n')[1];
+  assert.ok(job, 'Job de homologação ausente.');
+  const condicao = job.match(/    if: >-\n([\s\S]*?)\n    runs-on:/)?.[1].trim().replace(/\s+/g, ' ');
+  const esperado = [
+    '$' + '{{ !cancelled()',
+    "needs.validar-aplicacao.result == 'success'",
+    "vars.CASH_DEPLOY_HOMOLOGACAO == 'true'",
+    "github.ref == 'refs/heads/develop'",
+    "(github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publicar_homologacao)) }}",
+  ].join(' && ');
+  assert.equal(condicao, esperado, 'Preservar todos os gates da homologação.');
 });

@@ -7,7 +7,6 @@
 | Desenvolvimento | http://localhost:4300/ | Edição local com Angular |
 | Homologação | [C#ASH em baseweb](https://csharp-cash-homologacao.baseweb.workers.dev/) | Build de produção publicado pelo GitHub Actions |
 | Artefato de raiz | `dist/csharp-cash/` | Arquivos estáticos que a Cloudflare publica |
-| Candidato GitHub Pages | `dist/csharp-cash-subdiretorio/` | Build e fallback de subdiretório verificados na CI |
 | Produção oficial | Pendente de autorização | Futuro fluxo e credencial próprios |
 
 O C#ASH é um SPA Angular que usa SQLite WASM e OPFS no navegador. O Worker da Cloudflare serve arquivos estáticos. Os dados financeiros pertencem à origem do navegador. Uma troca de domínio, porta ou protocolo exige exportar a cópia `.db` na origem anterior e restaurá-la na nova.
@@ -47,12 +46,11 @@ $env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 npm run test:smoke
 ```
 
-Para revisar o candidato com base de subdiretório e gerar capturas:
+Para revisar o candidato Cloudflare e gerar capturas:
 
 ```powershell
-npm run prepare:pages
-npm run test:app -- --subdiretorio
-npm run test:pages
+npm run test:publicacao
+node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
 npm run demo:capturas
 ```
 
@@ -79,7 +77,7 @@ Em Linux e macOS, use `./node_modules/.bin/wrangler` no lugar de `wrangler.cmd`.
 ## Como o GitHub Actions publica
 
 1. A CI instala a partir do lockfile e valida dependências, Brain, regras Git, tipagem, lint, testes unitários, migrations e SQLite WASM/OPFS.
-2. Compila o app, roda o navegador na raiz e em subdiretório, gera evidências visuais, valida o pacote Cloudflare sem credenciais e arquiva os artefatos.
+2. Compila o app uma vez na raiz, verifica hashes e escopo da PWA, roda os testes no navegador, gera capturas somente quando solicitadas pela política, valida o pacote Cloudflare sem credenciais e arquiva o candidato.
 3. Em uma execução elegível de homologação, o job de publicação baixa o artefato da mesma execução, nomeado com o SHA.
 4. O job serializa publicações no Worker e consulta a ponta da branch imediatamente antes do deploy. Se a branch avançou, ignora o deploy antigo.
 5. O CLI publica só os arquivos estáticos, marcando a versão com o SHA. O job então compara a raiz, a rota direta do Dashboard, os dois manifestos e o WASM servido com os bytes do artefato aprovado.
@@ -97,7 +95,7 @@ As Actions usadas pela CI e pelo job de deploy estão fixadas por SHA. O token C
 | `CLOUDFLARE_API_TOKEN_HOMOLOGACAO` | Actions Secrets | Token de deploy para homologação. Depois de criar o Worker, use Editor restrito a `csharp-cash-homologacao` |
 | `CLOUDFLARE_API_TOKEN_PRODUCAO` | Reservado | Credencial futura e separada para o fluxo de produção |
 
-A CI aceita PRs para `develop` sem deploy. Um push à branch de homologação selecionada dispara o fluxo se o gate estiver ativo. O botão **Run workflow** depende da presença do workflow na branch padrão. Quando disponível, selecione a branch de homologação e marque **publicar_homologacao**. Nenhum job atual publica a partir de `master`.
+A CI aceita PRs para `develop` sem deploy. Um push à develop dispara o fluxo se o gate estiver ativo. O botão **Run workflow** depende da presença do workflow na branch padrão. Quando disponível, selecione develop e marque **publicar_homologacao**. Nenhum job atual publica a partir de `master`.
 
 Cadastre o valor do token nos [Actions Secrets](https://github.com/maicongaldino/csharp-cash/settings/secrets/actions). As chaves sem segredo ficam em [Actions Variables](https://github.com/maicongaldino/csharp-cash/settings/variables/actions). O token inicial com Workers Admin é necessário para criar um Worker inexistente. Com ele criado, o token de atualizações pode usar o escopo individual. Se um token for exposto, revogue-o e substitua o secret. [Permissões da Cloudflare](https://developers.cloudflare.com/workers/authorization/)
 
@@ -132,7 +130,7 @@ Cadastre o valor do token nos [Actions Secrets](https://github.com/maicongaldino
 [Rollback na Cloudflare](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) · [CI/CD do projeto](ci-cd.md)
 
 ## Revisão do fluxo — CASH-0050 a CASH-0059
-Após a integração e o CI do novo workflow, somente develop poderá publicar homologação. A variável CASH_HOMOLOGACAO_BRANCH será ignorada e poderá ser removida administrativamente; CASH_DEPLOY_HOMOLOGACAO=true continua habilitando a publicação. Candidato cash-cloudflare-<SHA> inclui pasta csharp-cash e SHA256SUMS.txt como arquivo irmão, fora do conteúdo publicado. O artefato é arquivado mesmo em PR sem deploy; validação visual e publicação revalidam todos os arquivos. Compatibilidade integral Pages passa a ser obrigatória em PR de release e opcional em execução manual. O restante do guia de operação permanece válido, salvo referências à branch anterior. Migração Wrangler e publicação de produção continuam pendentes.
+Após a integração e o CI do novo workflow, somente develop poderá publicar homologação. A variável CASH_HOMOLOGACAO_BRANCH será ignorada e poderá ser removida administrativamente; CASH_DEPLOY_HOMOLOGACAO=true continua habilitando a publicação. Candidato cash-cloudflare-<SHA> inclui pasta csharp-cash e SHA256SUMS.txt como arquivo irmão, fora do conteúdo publicado. O artefato é arquivado mesmo em PR sem deploy; validação visual e publicação revalidam todos os arquivos. A publicação utiliza apenas a raiz Cloudflare; a portabilidade específica de Pages foi descontinuada por decisão do proprietário na PR #27. O restante do guia de operação permanece válido, salvo referências à branch anterior. Migração Wrangler e publicação de produção continuam pendentes.
 
 O próximo candidato apresenta a identidade do build no footer, perfil e Sobre. Compare o SHA completo e a execução com o resumo do Actions; o recurso metadados-build.json também integra a verificação pós-deploy. Um build local não exibe identidade de CI. O endereço e o armazenamento permanecem inalterados.
 
@@ -141,3 +139,6 @@ A partir da integração de CASH-0052, a ferramenta ativa passa a ser Wrangler 4
 
 ### Operação oficial e recuperação
 Produção futura: Worker csharp-cash em origem própria. Após autorização e configuração, abrir PR de develop para branch padrão, preservar ancestralidade e árvore do candidato homologado; executar Validar e publicar release primeiro com publicação desmarcada. Para publicar, selecionar ID da execução real, versão exata e opção de publicação, com CASH_DEPLOY_PRODUCAO=true e token de produção já configurado para Worker existente. Release só registrada depois da verificação do site. Não habilitar agora. Em rollback, identificar SHAs da versão atual e anterior e executar `node tools/publicacao/validar-rollback.mjs SHA_ATUAL SHA_DESTINO` em clone completo. Qualquer divergência crítica bloqueia; mesmo se passar, preservar backup .db, testar cópia e compatibilidade PWA antes de acionar rollback no painel. Não reduzir número da próxima release nem restaurar dados automaticamente.
+
+### Capturas e CI mais enxuta
+A CI executa a demonstração com todos os testes sempre; imagens apenas em PRs visuais/de release ou execução manual com gerar_capturas. Para gerar imagens localmente, `npm run demo:capturas`; para validar sem imagens, `npm run demo:capturas -- --sem-capturas`. O job de build reutiliza a instalação existente. Auditoria npm completa e dry run de homologação continuam obrigatórios; dry run de produção em release, infraestrutura ou execução manual.

@@ -81,14 +81,6 @@
                   "maximumError": "10kb"
                 }
               ]
-            },
-            "subdiretorio": {
-              "outputPath": {
-                "base": "dist/csharp-cash-subdiretorio",
-                "browser": ""
-              },
-              "baseHref": "/csharp-cash/",
-              "deployUrl": "/csharp-cash/"
             }
           }
         },
