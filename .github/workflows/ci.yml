@@ -85,7 +85,7 @@ jobs:
         run: npm run test:smoke
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs
+        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs
       - name: Incorporar identidade do build
         id: identidade
         run: node tools/publicacao/metadados-build.mjs
@@ -342,9 +342,20 @@ jobs:
           conferir metadados-build.json "$dir/metadados-build.json"
           conferir "${wasm#"$dir"/}" "$wasm"
           node tools/publicacao/verificar-cache-publicado.mjs "$url" "$dir"
+          node tools/publicacao/recibo-homologacao.mjs gerar dist "$RUNNER_TEMP/cash-recibo.json" \
+            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')" "$url"
           {
             echo "### Homologação publicada e verificada"
             echo "- Commit: $GITHUB_SHA"
             echo "- Endereço: $url"
             echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Arquivar recibo de homologação verificada
+        if: steps.ponta.outputs.publicar == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-homologacao-recibo-${{ github.sha }}
+          path: ${{ runner.temp }}/cash-recibo.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30

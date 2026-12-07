@@ -28,3 +28,6 @@ CI 47723292998 aprovada, incluindo Wrangler e identidade offline; lockfile auten
 
 ## Incremento 4
 CI 47725494398 aprovada. Lockfile Wrangler recuperado integralmente (blob Git idêntico ao original), versão fixada e CLI antigo/ensaio temporário removidos. Verificação HTTP de cache e conteúdo ampliada. Preparação de release permanece em patch revisável. CI do novo incremento, deploy de homologação, automatização da PR de release e auditoria ainda pendentes.
+
+## Incremento 5
+CI 47727276379 aprovada com Wrangler e cache. Preparação opcional de PR com token temporário, recibo de homologação e gate read-only de promoção implementados. Nenhuma alteração administrativa nem deploy/tag/release de produção. CI do incremento, verificação de primeiro deploy real, automação final de release e auditoria pendentes.

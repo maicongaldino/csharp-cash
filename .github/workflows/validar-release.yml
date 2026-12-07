@@ -1,0 +1,84 @@
+name: Validar candidato de produção
+
+on:
+  workflow_dispatch:
+    inputs:
+      execucao_homologacao:
+        description: ID da execução aprovada que publicou homologação
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cash-validar-release
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    name: Conferir candidato homologado (sem deploy)
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obter código da versão de produção
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Obter evidências da execução
+        id: origem
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXECUCAO: ${{ inputs.execucao_homologacao }}
+        shell: bash
+        run: |
+          [[ "$EXECUCAO" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$EXECUCAO" > "$RUNNER_TEMP/cash-execucao.json"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .status == "completed" and .conclusion == "success" and .head_branch == "develop" and
+            (.event == "push" or .event == "workflow_dispatch") and
+            (.path | split("@")[0]) == ".github/workflows/ci.yml" and
+            .repository.full_name == $repo and .head_repository.full_name == $repo
+          ' "$RUNNER_TEMP/cash-execucao.json" >/dev/null
+          sha="$(jq -r .head_sha "$RUNNER_TEMP/cash-execucao.json")"
+          tentativa="$(jq -r .run_attempt "$RUNNER_TEMP/cash-execucao.json")"
+          [[ "$sha" =~ ^[a-f0-9]{40}$ && "$tentativa" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$EXECUCAO/attempts/$tentativa/jobs?per_page=100" > "$RUNNER_TEMP/cash-jobs.json"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Baixar candidato da execução homologada
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-cloudflare-${{ steps.origem.outputs.sha }}
+          path: dist
+          run-id: ${{ inputs.execucao_homologacao }}
+          github-token: ${{ github.token }}
+      - name: Baixar recibo da publicação verificada
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-homologacao-recibo-${{ steps.origem.outputs.sha }}
+          path: ${{ runner.temp }}/cash-recibo
+          run-id: ${{ inputs.execucao_homologacao }}
+          github-token: ${{ github.token }}
+      - name: Conferir identidade, conteúdo e árvore de produção
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
+          node tools/publicacao/validar-versao.mjs
+          node tools/publicacao/recibo-homologacao.mjs validar dist "$RUNNER_TEMP/cash-recibo/cash-recibo.json" \
+            "$RUNNER_TEMP/cash-execucao.json" "$RUNNER_TEMP/cash-jobs.json" "$GITHUB_REPOSITORY" \
+            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')"
+          {
+            echo '### Candidato de produção validado'
+            echo "- Commit de produção: $GITHUB_SHA"
+            echo "- Versão: $(node -p 'require("./package.json").version')"
+            echo 'Nenhum deploy, tag ou GitHub Release foi criado.'
+          } >> "$GITHUB_STEP_SUMMARY"

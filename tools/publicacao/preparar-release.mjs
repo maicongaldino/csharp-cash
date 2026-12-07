@@ -37,7 +37,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const pacote = JSON.parse(readFileSync('package.json', 'utf8'));
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
   const versaoBase = JSON.parse(git('show', base + ':package.json')).version;
-  const mensagens = git('log', '--first-parent', '--format=%B%x00', base + '..HEAD').split('\0').map((m) => m.trim()).filter(Boolean);
+  const mensagens = git('log', '--no-merges', '--format=%B%x00', base + '..HEAD').split('\0').map((m) => m.trim()).filter(Boolean);
   const changelog = existsSync('CHANGELOG.md') ? readFileSync('CHANGELOG.md', 'utf8') : '';
   const resultado = prepararRelease({ pacote, lock, versaoBase, mensagens, incremento, changelog, data: new Date().toISOString().slice(0, 10) });
   if (opcoes.includes('--aplicar')) {

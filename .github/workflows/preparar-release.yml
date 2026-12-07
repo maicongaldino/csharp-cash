@@ -8,6 +8,10 @@ on:
         type: choice
         default: auto
         options: [auto, patch, minor, major]
+      criar_pr:
+        description: Abrir PR de preparação para develop (não publica)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,6 +26,9 @@ jobs:
     if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      versao: ${{ steps.proposta.outputs.versao }}
+      base: ${{ steps.proposta.outputs.base }}
     steps:
       - name: Obter develop e histórico
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -34,6 +41,7 @@ jobs:
           node-version: '24.22.2'
           package-manager-cache: false
       - name: Validar e preparar versão
+        id: proposta
         env:
           INCREMENTO: ${{ inputs.incremento }}
           BRANCH_PADRAO: ${{ github.event.repository.default_branch }}
@@ -44,7 +52,11 @@ jobs:
           node --test tests/preparar-release.test.mjs tests/sugerir-versao.test.mjs
           node tools/publicacao/preparar-release.mjs "$base" "$INCREMENTO" --aplicar
           npm run version:check
+          versao="$(node -p 'require("./package.json").version')"
+          echo "versao=$versao" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           git add -- package.json package-lock.json CHANGELOG.md
+          git diff --cached --check
           git diff --cached --binary > "$RUNNER_TEMP/cash-release.patch"
           test -s "$RUNNER_TEMP/cash-release.patch"
           cp CHANGELOG.md "$RUNNER_TEMP/CHANGELOG.md"
@@ -64,3 +76,76 @@ jobs:
             ${{ runner.temp }}/CHANGELOG.md
           if-no-files-found: error
           retention-days: 30
+
+  abrir-pr:
+    name: Abrir PR de preparação
+    needs: preparar
+    if: inputs.criar_pr && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Obter código de origem
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Baixar proposta aprovada pelo preparador
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-release-proposta-${{ github.sha }}
+          path: ${{ runner.temp }}/cash-release-proposta
+      - name: Conferir patch e criar branch de release
+        id: branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ needs.preparar.outputs.versao }}
+          BASE_PRODUCAO: ${{ needs.preparar.outputs.base }}
+          BRANCH_PADRAO: ${{ github.event.repository.default_branch }}
+        run: |
+          [[ "$VERSAO" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$BRANCH_PADRAO" == master || "$BRANCH_PADRAO" == main ]]
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq '.object.sha')" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH_PADRAO" --jq '.object.sha')" = "$BASE_PRODUCAO"
+          git apply --check --index "$RUNNER_TEMP/cash-release-proposta/cash-release.patch"
+          git apply --index "$RUNNER_TEMP/cash-release-proposta/cash-release.patch"
+          test "$(git diff --cached --name-only | LC_ALL=C sort)" = "$(printf '%s\n' CHANGELOG.md package-lock.json package.json)"
+          git diff --cached --check
+          test "$(node -p 'require("./package.json").version')" = "$VERSAO"
+          node tools/publicacao/validar-versao.mjs
+          arvore="$(git write-tree)"
+          branch="release/v$VERSAO"
+          gh auth setup-git
+          remoto="$(git ls-remote --heads origin "refs/heads/$branch")"
+          if [[ -n "$remoto" ]]; then
+            git fetch --depth=2 origin "refs/heads/$branch"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$arvore"
+            test "$(git rev-parse 'FETCH_HEAD^')" = "$GITHUB_SHA"
+          else
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit \
+              -m "🔖 chore(release): preparar v$VERSAO" \
+              -m 'Sincronizar SemVer e changelog para revisão. Não publicar produção.'
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: Abrir ou recuperar PR sem aprovar nem integrar
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.branch.outputs.branch }}
+          VERSAO: ${{ needs.preparar.outputs.versao }}
+        run: |
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --base develop --head "$BRANCH" --state open --json url --jq '.[0].url // empty')"
+          if [[ -z "$pr" ]]; then
+            pr="$(gh pr create --repo "$GITHUB_REPOSITORY" --base develop --head "$BRANCH" \
+              --title "🔖 chore(release): preparar v$VERSAO" \
+              --body 'Preparação automatizada de SemVer e changelog. Revisar a proposta, aprovar a execução do CI se solicitada pelo GitHub e integrar somente após os checks. Não publica produção.')"
+          fi
+          {
+            echo '### PR de preparação'
+            echo "$pr"
+            echo 'Aprove o CI se solicitado pelo GitHub. Nenhum merge, tag ou deploy de produção foi realizado.'
+          } >> "$GITHUB_STEP_SUMMARY"
