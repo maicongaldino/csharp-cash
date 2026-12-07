@@ -43,8 +43,11 @@ export class RascunhoTransacaoService {
   private sincronizarProtecao(): void {
     const atual = this.atual();
     const mesmaBase = atual?.geracao === this.estado.geracaoDados();
+    // Não deixar os signals de operação atrás da leitura não reativa de dirty.
+    const salvando = atual?.salvando() ?? false;
+    const removendo = atual?.removendo() ?? false;
     this.protecao.atualizar(
-      !!atual && mesmaBase && (atual.formulario.dirty || atual.salvando() || atual.removendo()),
+      !!atual && mesmaBase && (atual.formulario.dirty || salvando || removendo),
     );
   }
 

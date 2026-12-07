@@ -85,7 +85,11 @@
           </div>
           <div>
             <dt>Build</dt>
-            <dd [attr.data-build-execucao]="build.execucao">#{{ build.execucao }}.{{ build.tentativa }}</dd>
+            @if (build.execucao && build.tentativa) {
+              <dd [attr.data-build-execucao]="build.execucao">#{{ build.execucao }}.{{ build.tentativa }}</dd>
+            } @else {
+              <dd>Ensaio local</dd>
+            }
           </div>
           <div>
             <dt>Compilado em (UTC)</dt>

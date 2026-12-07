@@ -11,7 +11,12 @@ export function protegerFormularios(
 ): void {
   const destroy = inject(DestroyRef);
   const protecao = criarProtecaoSaida();
-  const sincronizar = () => protecao.atualizar(possuiRascunho() || ocupado());
+  const sincronizar = () => {
+    // Ler os signals de operação mesmo quando o formulário está sujo. Após reset durante
+    // a gravação, a mudança para ocioso precisa remover o listener.
+    const operacaoPendente = ocupado();
+    protecao.atualizar(possuiRascunho() || operacaoPendente);
+  };
   for (const controle of controles) {
     controle.events.pipe(takeUntilDestroyed(destroy)).subscribe(sincronizar);
   }

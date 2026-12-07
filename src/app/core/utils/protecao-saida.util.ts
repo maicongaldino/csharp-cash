@@ -5,7 +5,7 @@ export function criarProtecaoSaida(alvo: EventTarget = window) {
     evento.preventDefault();
     // Compatibilidade com navegadores que ainda exigem returnValue no beforeunload.
     if (typeof BeforeUnloadEvent !== 'undefined' && evento instanceof BeforeUnloadEvent) {
-      evento.returnValue = '';
+      evento.returnValue = 'Há alterações não salvas.';
     }
   };
 

@@ -170,6 +170,12 @@ export class TransacoesPageComponent {
   readonly editandoId = this.edicao.editandoId;
   readonly formularioAberto = signal(false);
 
+  podeSair(): boolean {
+    if (!this.salvando() && !this.removendo()) return true;
+    this.toast.info('Aguarde a conclusão da operação antes de sair.');
+    return false;
+  }
+
   fecharFormulario(): void {
     if (this.salvando()) return;
     // O rascunho permanece no formulário até salvar ou descartar explicitamente.

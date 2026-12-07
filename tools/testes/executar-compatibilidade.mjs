@@ -129,22 +129,29 @@ async function preencher(seletor, valor) {
 
 async function conferirMeta(valor) {
   await navegar('Planejamento', '#metaEconomiaPorcentagem');
-  await esperar('return document.querySelector("#metaEconomiaPorcentagem")?.value === arguments[0] && document.querySelector("app-planejamento-page")?.innerText.includes(arguments[0] + "%");', 'Meta não persistiu: ' + valor, String(valor));
+  await esperar('return document.querySelector("#metaEconomiaPorcentagem")?.value === arguments[0] && document.querySelector("app-planejamento-page .cash-resumo-linha strong")?.innerText.includes(arguments[0] + "%");', 'Meta não persistiu: ' + valor, String(valor));
 }
 
 async function gravarMeta(valor) {
   await navegar('Planejamento', '#metaEconomiaPorcentagem');
   await avaliar('document.querySelector("#editar-planejamento[aria-expanded=false]")?.click();');
   await preencher('#metaEconomiaPorcentagem', String(valor));
-  await esperar('return document.querySelector(".cash-gravacao")?.dataset.estado === "salvo" && document.querySelector("app-planejamento-page")?.innerText.includes(arguments[0] + "%");', 'Gravação não confirmada: ' + valor, String(valor));
+  await esperar('return document.querySelector(".cash-gravacao")?.dataset.estado === "salvo" && document.querySelector("app-planejamento-page .cash-resumo-linha strong")?.innerText.includes(arguments[0] + "%");', 'Gravação não confirmada: ' + valor, String(valor));
 }
 
 async function conferirCache(build) {
   await esperar('return !!navigator.serviceWorker?.controller;', 'Service Worker não controla a página.');
   const recursos = [...new Set(build.manifesto.assetGroups.filter(g => g.installMode === 'prefetch').flatMap(g => g.urls))];
-  const faltantes = await avaliarAsync(`const urls = arguments[0]; const done = arguments[arguments.length - 1];
-    Promise.all(urls.map(async u => (await caches.match(new URL(u, location.origin))) ? null : u))
-      .then(r => done(r.filter(Boolean)), e => done({ erro: String(e) }));`, recursos);
+  const fim = Date.now() + 90_000;
+  let faltantes;
+  do {
+    faltantes = await avaliarAsync(`const urls = arguments[0]; const done = arguments[arguments.length - 1];
+      Promise.all(urls.map(async u => (await caches.match(new URL(u, location.origin).href)) ? null : u))
+        .then(r => done(r.filter(Boolean)), e => done({ erro: String(e) }));`, recursos);
+    assert.ok(Array.isArray(faltantes), 'Erro consultando cache: ' + JSON.stringify(faltantes));
+    if (faltantes.length === 0) return;
+    await aguardar(250);
+  } while (Date.now() < fim);
   assert.deepEqual(faltantes, [], 'Cache de prefetch incompleto.');
 }
 
@@ -253,7 +260,13 @@ try {
   await avaliar('const campo = document.querySelector("#restaurar-dados input[type=checkbox]"); if (!campo.checked) campo.click();');
   await botao('Restaurar backup');
   await esperar('return document.body.innerText.includes("Senha incorreta ou backup danificado");', 'Senha incorreta não rejeitada.');
+  await conferirMeta(anterior ? 42 : 37);
+  await navegar('Configurações', '#restaurar-dados');
+  await clicar('.cash-configuracoes-abas a[href$="#restaurar-dados"]');
+  const campoAposFalha = await comando('POST', '/element', { using: 'css selector', value: '#arquivo-restauracao' });
+  await comando('POST', '/element/' + encodeURIComponent(campoAposFalha['element-6066-11e4-a52e-4f735466cecf']) + '/value', { text: arquivo });
   await preencher('#senha-restauracao', senha);
+  await avaliar('const campo = document.querySelector("#restaurar-dados input[type=checkbox]"); if (!campo.checked) campo.click();');
   await botao('Restaurar backup');
   await esperar('return document.body.innerText.includes("Banco restaurado. Cópia de segurança:");', 'Restauração não confirmada.');
   await conferirMeta(20);

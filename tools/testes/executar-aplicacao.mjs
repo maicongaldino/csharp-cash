@@ -771,6 +771,7 @@ try {
     await avaliar(primeiro, "(() => { const moeda = document.querySelector('#formulario-fixo app-input-moeda input'); moeda.value = '160000'; moeda.dispatchEvent(new Event('input', { bubbles: true })); })()");
     await avaliar(primeiro, "document.querySelector('#formulario-fixo button[type=submit]').click()");
     await esperar(primeiro, "!document.querySelector('#formulario-fixo') && " + localizarMoradia + "?.innerText.includes('1.600,00')", 'Reajuste não aplicado na competência atual');
+    await esperar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))", 'Reajuste salvo deixou proteção de saída ativa');
     await avaliar(primeiro, "document.querySelector('app-botao-filtros button').click()");
     await esperar(primeiro, "!!document.querySelector('.cash-filtro-periodo app-input-data')", 'Filtro de competência indisponível após reajuste');
     await avaliar(primeiro, "document.querySelector('.cash-filtro-periodo button[aria-label=\"Mês anterior\"]').click()");
@@ -802,6 +803,7 @@ try {
       await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Confirmação ausente: ' + rota);
       await avaliar(primeiro, `document.querySelector('${confirmacao}').dispatchEvent(new Event('cancel', { cancelable: true }))`);
       await esperar(primeiro, entrada + "?.value === 'Rascunho fictício' && !document.querySelector(" + JSON.stringify(confirmacao) + ")", 'Rascunho perdido ao cancelar: ' + rota);
+      assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Cancelar descarte liberou proteção: ' + rota);
       await avaliar(primeiro, fechar);
       await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Confirmação não reabriu: ' + rota);
       await avaliar(primeiro, `document.querySelector('${confirmacao} app-botao button').click()`);
@@ -815,7 +817,7 @@ try {
   } else {
   const pronto = "!!document.querySelector('app-planejamento-page input[type=range]')";
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
-  const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
+  const confirmada = "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('37%')";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
   await verificarCsp(primeiro);
   const abrirMetas = "document.querySelector('#editar-planejamento[aria-expanded=false]')?.click()";
@@ -988,6 +990,7 @@ try {
   await avaliar(segundo, enviar);
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Nova tentativa não gravou');
   await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Modal não fechou após confirmação');
+  await esperar(segundo, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))", 'Transação salva deixou proteção de saída ativa');
   await avaliar(segundo, "document.querySelector('#abrir-transacao').click()");
   await esperar(segundo, "document.querySelector('#descricao-transacao')?.value === ''", 'Formulário não limpou após confirmação');
   // Este valor é válido individualmente, mas somado aos 1234 centavos já
