@@ -15,6 +15,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ServicoDeInsights } from '../../../core/services/servico-de-insights.service';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { PrivacidadeService } from '../../../core/services/privacidade.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
@@ -73,6 +74,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPageComponent {
+  readonly privacidade = inject(PrivacidadeService);
   readonly config = inject(ConfigService);
   readonly insights = inject(ServicoDeInsights).insights;
   private readonly fixos = inject(FixosService);
@@ -80,7 +82,7 @@ export class DashboardPageComponent {
   private readonly carteira = inject(CarteiraService);
   private readonly toast = inject(ServicoDeAvisos);
 
-  readonly valoresOcultos = signal(false);
+  readonly valoresOcultos = this.privacidade.valoresOcultos;
   private readonly parametrosDaRota = toSignal(inject(ActivatedRoute).queryParamMap);
   readonly mostrandoIndicadores = computed(
     () => this.parametrosDaRota()?.get('visao') === 'indicadores',
@@ -291,6 +293,7 @@ export class DashboardPageComponent {
 
   @HostListener('document:keydown', ['$event'])
   handleAtalho(e: KeyboardEvent) {
+    if (this.valoresOcultos()) return;
     const alvo = e.target;
     if (alvo instanceof HTMLElement && alvo.closest('input, textarea, select, [contenteditable]')) {
       return;

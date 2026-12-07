@@ -1,4 +1,4 @@
-<div class="cash-shell font-sans">
+<div class="cash-shell font-sans" [attr.data-privacidade]="privacidade.valoresOcultos()">
   <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
   <app-header [tabs]="tabs" [totalNaoLidos]="naoLidos().length" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
@@ -9,6 +9,12 @@
           <a class="cash-acao-secundaria" routerLink="/configuracoes" fragment="backup-dados">Revisar backup</a>
           <button type="button" class="cash-acao-secundaria" aria-label="Dispensar lembretes de backup" [disabled]="backupOcupado()" (click)="dispensarLembreteBackup()">Dispensar</button>
         </div>
+      </aside>
+    }
+    @if (privacidade.valoresOcultos()) {
+      <aside data-valores-ocultos class="cash-panel flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Privacidade financeira">
+        <p role="status">Valores financeiros ocultos.</p>
+        <button type="button" class="cash-acao-secundaria" (click)="privacidade.alternar(); conteudo.focus()">Mostrar valores</button>
       </aside>
     }
     <router-outlet></router-outlet>
@@ -98,6 +104,9 @@
       <h2 id="cash-central-titulo">Notificações</h2>
       <button type="button" (click)="centralDialogo.close()">Fechar</button>
     </div>
+    @if (privacidade.valoresOcultos()) {
+      <p class="cash-busca-dica" data-notificacoes-ocultas role="status">Detalhes ocultos pelo modo de privacidade.</p>
+    } @else {
     <p class="cash-busca-dica">Acompanhe as situações identificadas nos seus registros. Marcar como lida não resolve a situação.</p>
     <div class="cash-central-filtros">
       <button type="button" [attr.aria-pressed]="!apenasNaoLidos()" (click)="apenasNaoLidos.set(false)">Todas</button>
@@ -139,6 +148,7 @@
         <p>Nenhuma situação anterior armazenada.</p>
       }
     </details>
+    }
   </dialog>
   <div class="cash-avisos" aria-label="Avisos da aplicação">
     @for (aviso of toast.mensagens(); track aviso.id) {
@@ -151,7 +161,11 @@
         </svg>
         <div class="cash-aviso-texto" [attr.role]="aviso.tipo === 'erro' ? 'alert' : 'status'">
           <p class="cash-aviso-titulo">{{ aviso.titulo }}</p>
-          <p>{{ aviso.texto }}</p>
+          @if (privacidade.valoresOcultos()) {
+            <p>Detalhes do aviso ocultos.</p>
+          } @else {
+            <p>{{ aviso.texto }}</p>
+          }
         </div>
         <button type="button" aria-label="Fechar aviso" (click)="toast.remover(aviso.id)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>

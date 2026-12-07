@@ -594,8 +594,28 @@ try {
     await esperar(primeiro, "!!document.querySelector('.cash-dashboard-analise .cash-trilho-graficos')", 'Gráficos indisponíveis antes do teste de privacidade');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.getAttribute('aria-label') === 'Ocultar valores').click()");
     await esperar(primeiro, "!document.querySelector('[data-indicador=despesas]') && !document.querySelector('app-objetivo-economia-card') && !document.querySelector('app-dashboard-page .cash-dashboard-graficos')", 'Privacidade visual não ocultou resumo, objetivo ou gráficos');
-    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.getAttribute('aria-label') === 'Mostrar valores').click()");
+    for (const [rotulo, pagina, seletor] of [
+      ['Transações', 'app-transacoes-page', '.cash-lista'],
+      ['Fixos', 'app-fixos-page', 'app-botao'],
+      ['Carteira', 'app-carteira-page', '.cash-cartao-premium'],
+      ['Planejamento', 'app-planejamento-page', 'progress'],
+    ]) {
+      await navegar(rotulo);
+      await esperar(primeiro, `!!document.querySelector('[data-valores-ocultos]') && !!document.querySelector('${pagina} h1')`, 'Privacidade global ausente em ' + rotulo);
+      assert.equal(await avaliar(primeiro, `document.querySelector('${pagina} ${seletor}') === null`), true);
+    }
+    await recarregar(primeiro);
+    await esperar(primeiro, "!!document.querySelector('[data-valores-ocultos]') && !document.querySelector('app-planejamento-page progress')", 'Privacidade não persistiu após recarga');
+    await avaliar(primeiro, "document.querySelector('.cash-notificacoes-abrir').click()");
+    await esperar(primeiro, "!!document.querySelector('.cash-central[open] [data-notificacoes-ocultas]') && !document.querySelector('.cash-central .cash-central-item')", 'Detalhes de notificações expostos');
+    await avaliar(primeiro, "document.querySelector('.cash-central .cash-busca-cabecalho button').click()");
+    await navegar('Dashboard');
+    const mostrarValores = "document.querySelector('app-dashboard-page button[aria-label=\"Mostrar valores\"]')";
+    await esperar(primeiro, '!!' + mostrarValores, 'Controle de privacidade indisponível no Dashboard');
+    assert.equal(await avaliar(primeiro, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'N', shiftKey: true, bubbles: true, cancelable: true }))"), true);
+    await avaliar(primeiro, mostrarValores + '.click()');
     await esperar(primeiro, "!!document.querySelector('[data-indicador=despesas]')", 'Resumo não reapareceu');
+    assert.equal(await avaliar(primeiro, "!!document.querySelector('app-novo-gasto-modal dialog[open]')"), false, 'Atalho abriu formulário ao revelar valores');
     await avaliar(primeiro, "document.querySelector('app-dashboard-page .cash-resumo-link').click()");
     await esperar(primeiro, "new URLSearchParams(location.search).get('tipo') === 'despesa' && !!document.querySelector('app-transacoes-page .cash-lista')", 'Navegação filtrada do Dashboard falhou');
     assert.ok(await avaliar(primeiro, "document.querySelector('.cash-historico-modos button[aria-pressed=true]')?.checkVisibility() && document.querySelector('.cash-historico-acoes .cash-acao-secundaria')?.checkVisibility()"), 'Modo e exportação devem estar visíveis sem abrir opções');

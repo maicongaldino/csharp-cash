@@ -738,6 +738,7 @@ dialog.cash-busca::backdrop { background: rgb(0 0 0 / 0.65); }
   }
   .cash-carteira-palco { padding: 8px 4px; }
 }
+.cash-shell[data-privacidade='true'] .cash-cartao-premium { display: none; }
 .cash-cartao-premium {
   display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
   width: 100%; max-width: 440px; min-height: 220px; padding: clamp(16px, 3vw, 28px);

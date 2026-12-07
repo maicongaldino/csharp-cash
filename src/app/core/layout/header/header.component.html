@@ -249,6 +249,9 @@
       >
         {{ nomeTemaAlternativo() }}
       </button>
+      <button type="button" class="cash-acao-secundaria" (click)="privacidade.alternar()">
+        {{ privacidade.valoresOcultos() ? 'Mostrar valores financeiros' : 'Ocultar valores financeiros' }}
+      </button>
       <a routerLink="/configuracoes" fragment="aparencia" (click)="perfil.hidePopover()"
         >Configurações</a
       >

@@ -1,3 +1,6 @@
+@if (privacidade.valoresOcultos()) {
+  <h1 class="text-xl font-semibold">Carteira</h1>
+} @else {
 <section class="cash-cadastro cash-carteira space-y-6">
   <app-cabecalho-pagina [compacto]="true" titulo="Carteira">
     <app-botao [desabilitado]="salvando() || removendo()" (aoClicar)="abrirNovoCartao()">
@@ -146,3 +149,4 @@
 </section>
 
 <app-dialogo-confirmacao />
+}

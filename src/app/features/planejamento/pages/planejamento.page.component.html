@@ -1,3 +1,6 @@
+@if (privacidade.valoresOcultos()) {
+  <h1 class="text-xl font-semibold">Planejamento</h1>
+} @else {
 <section class="cash-cadastro cash-planejamento space-y-6">
   <app-cabecalho-pagina titulo="Planejamento" [compacto]="true">
     <button
@@ -103,3 +106,4 @@
     </form>
   </section>
 </section>
+}

@@ -1,3 +1,6 @@
+@if (privacidade.valoresOcultos()) {
+  <h1 class="text-xl font-semibold">Gastos fixos</h1>
+} @else {
 <section class="cash-cadastro cash-fixos space-y-6">
   <app-cabecalho-pagina [compacto]="true" titulo="Gastos fixos">
     <button type="button" class="cash-acao-principal" (click)="abrirCadastro()">
@@ -245,3 +248,4 @@
 </section>
 
 <app-dialogo-confirmacao />
+}

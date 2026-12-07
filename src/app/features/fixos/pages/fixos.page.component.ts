@@ -43,6 +43,8 @@ import { SomenteNumerosDirective } from '../../../shared/directives/somente-nume
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 
+import { PrivacidadeService } from '../../../core/services/privacidade.service';
+
 @Component({
   selector: 'app-fixos-page',
   imports: [
@@ -68,6 +70,7 @@ import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
   templateUrl: './fixos.page.component.html',
 })
 export class FixosPageComponent {
+  readonly privacidade = inject(PrivacidadeService);
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly fixos = inject(FixosService);
   private readonly transacoes = inject(TransacoesService);

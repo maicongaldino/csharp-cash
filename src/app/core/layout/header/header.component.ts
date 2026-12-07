@@ -16,6 +16,7 @@ import {
 import { Router, RouterModule } from '@angular/router';
 import { buscarDestinos, type DestinoBusca } from '../busca-navegacao';
 import { TemaService } from '../../services/tema.service';
+import { PrivacidadeService } from '../../services/privacidade.service';
 import { METADADOS_BUILD, VERSAO_APLICACAO } from '../../versao-aplicacao';
 
 @Component({
@@ -26,6 +27,7 @@ import { METADADOS_BUILD, VERSAO_APLICACAO } from '../../versao-aplicacao';
   templateUrl: './header.component.html',
 })
 export class HeaderComponent {
+  readonly privacidade = inject(PrivacidadeService);
   @Input() tabs: { id: string; label: string; curto: string }[] = [];
   @Input() totalNaoLidos = 0;
   @Output() notificar = new EventEmitter<void>();

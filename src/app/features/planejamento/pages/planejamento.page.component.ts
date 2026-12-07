@@ -12,6 +12,8 @@ import {
 } from '../../../core/repositories/conversao-monetaria';
 import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 
+import { PrivacidadeService } from '../../../core/services/privacidade.service';
+
 @Component({
   selector: 'app-planejamento-page',
   imports: [CabecalhoPaginaComponent, CommonModule, ReactiveFormsModule, InputMoedaComponent],
@@ -19,6 +21,7 @@ import { criarFormularioPlanejamento } from '../forms/planejamento.form';
   templateUrl: './planejamento.page.component.html',
 })
 export class PlanejamentoPageComponent {
+  readonly privacidade = inject(PrivacidadeService);
   readonly config = inject(ConfigService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ServicoDeAvisos);

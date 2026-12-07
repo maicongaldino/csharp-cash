@@ -14,6 +14,7 @@ import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
 import { ServicoDeNotificacoes } from '../../services/servico-de-notificacoes.service';
 import type { InsightFinanceiro } from '../../services/insights-financeiros';
 import { BackupService } from '../../services/backup.service';
+import { PrivacidadeService } from '../../services/privacidade.service';
 
 @Component({
   selector: 'app-shell',
@@ -22,6 +23,7 @@ import { BackupService } from '../../services/backup.service';
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {
+  readonly privacidade = inject(PrivacidadeService);
   readonly versao = VERSAO_APLICACAO;
   readonly build = METADADOS_BUILD;
   readonly dataBuild = DATA_BUILD_APLICACAO;

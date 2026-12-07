@@ -35,6 +35,8 @@ import { Cartao } from '../../../shared/models/cartao.model';
 import { somarValores } from '../../../core/repositories/conversao-monetaria';
 import { criarFormularioCartao } from '../forms/carteira.form';
 
+import { PrivacidadeService } from '../../../core/services/privacidade.service';
+
 @Component({
   selector: 'app-carteira-page',
   imports: [
@@ -59,6 +61,7 @@ import { criarFormularioCartao } from '../forms/carteira.form';
   templateUrl: './carteira.page.component.html',
 })
 export class CarteiraPageComponent {
+  readonly privacidade = inject(PrivacidadeService);
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly carteira = inject(CarteiraService);
   private readonly transacoes = inject(TransacoesService);

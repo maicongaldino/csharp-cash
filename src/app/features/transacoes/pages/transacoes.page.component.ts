@@ -50,6 +50,8 @@ import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { Transacao } from '../../../shared/models/transacao.model';
 import { gerarCsvTransacoes } from '../utils/exportacao-csv.util';
 
+import { PrivacidadeService } from '../../../core/services/privacidade.service';
+
 @Component({
   selector: 'app-transacoes-page',
   imports: [
@@ -76,6 +78,7 @@ import { gerarCsvTransacoes } from '../utils/exportacao-csv.util';
   templateUrl: './transacoes.page.component.html',
 })
 export class TransacoesPageComponent {
+  readonly privacidade = inject(PrivacidadeService);
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
