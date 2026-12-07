@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 
 import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+import { obterOpcoesCategoria } from '../../utils/formatacao.util';
 import {
   OpcaoSeletor,
   SeletorOpcoesComponent,
@@ -36,25 +37,10 @@ export class CategoriaSelectComponent implements ControlValueAccessor {
   @Input() obrigatorio = false;
   @Input() tocado = false;
 
-  categorias = [
-    { value: 'Alimentacao', label: 'Alimentação' },
-    { value: 'Transporte', label: 'Transporte' },
-    { value: 'Lazer', label: 'Lazer' },
-    { value: 'Saude', label: 'Saúde' },
-    { value: 'Casa', label: 'Casa' },
-    { value: 'Educacao', label: 'Educação' },
-    { value: 'Streaming', label: 'Streaming' },
-  ];
+  @Input() categoriasDisponiveis: readonly string[] = [];
 
   get opcoesSeletor(): OpcaoSeletor[] {
-    const opcoes = [
-      ...this.categorias.map((categoria) => ({ valor: categoria.value, rotulo: categoria.label })),
-      { valor: 'Outros', rotulo: 'Outros' },
-    ];
-    if (this.valor && !opcoes.some((opcao) => opcao.valor === this.valor)) {
-      opcoes.push({ valor: this.valor, rotulo: this.valor });
-    }
-    return opcoes;
+    return obterOpcoesCategoria(this.categoriasDisponiveis, this.valor);
   }
 
   alterarValor(v: string) {

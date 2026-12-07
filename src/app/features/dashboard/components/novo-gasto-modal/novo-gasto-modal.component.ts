@@ -24,7 +24,6 @@ import { InputDataComponent } from '../../../../shared/components/input-data/inp
 import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
 import { criarFormularioNovoGasto } from '../../forms/novo-gasto.form';
 import { NovoGastoPayload } from '../../models/novo-gasto-payload.model';
-import { criarValidadorAssincronoCategoria } from '../../../../shared/validators/categoria-existe.validator';
 import { CarteiraService } from '../../../../core/services/carteira.service';
 import { TipoBotaoEnum } from '../../../../design-system/models/enums.model';
 
@@ -57,7 +56,6 @@ export class NovoGastoModalComponent implements OnChanges {
   @Output() closed = new EventEmitter<void>();
   @Output() saved = new EventEmitter<NovoGastoPayload>();
 
-  valorExibicao = '';
   idDescricao = 'desc-' + Math.random().toString(36).slice(2, 9);
   idValor = 'val-' + Math.random().toString(36).slice(2, 9);
   idData = 'date-' + Math.random().toString(36).slice(2, 9);
@@ -74,7 +72,10 @@ export class NovoGastoModalComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['open'] && !this.open) this.resetar();
+    if (changes['open']) {
+      if (this.open) this.form.controls.data.setValue(obterDataLocalISO());
+      else this.resetar();
+    }
     if (changes['initialValues'] && this.initialValues) {
       this.form.patchValue({
         descricao: this.initialValues.descricao ?? '',
@@ -83,17 +84,6 @@ export class NovoGastoModalComponent implements OnChanges {
         categoria: this.initialValues.categoria ?? 'Geral',
         metodoPagamento: this.initialValues.metodoPagamento ?? 'DINHEIRO',
       });
-      const valorInicial = this.initialValues.valor ?? null;
-      this.valorExibicao = valorInicial != null ? this.formatValorNumber(valorInicial) : '';
-    } else {
-      const valorAtual = this.form.get('valor')!.value as number | null;
-      this.valorExibicao = valorAtual != null ? this.formatValorNumber(valorAtual) : '';
-    }
-
-    const categoriaCtrl = this.form.get('categoria');
-    if (categoriaCtrl) {
-      categoriaCtrl.setAsyncValidators(criarValidadorAssincronoCategoria(this.categorias));
-      categoriaCtrl.updateValueAndValidity();
     }
   }
 
@@ -134,29 +124,5 @@ export class NovoGastoModalComponent implements OnChanges {
       categoria: 'Geral',
       metodoPagamento: 'DINHEIRO',
     });
-    this.valorExibicao = '';
-  }
-
-  onValorInput(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const bruto = input.value;
-    this.valorExibicao = bruto;
-    const valorNormalizado = this.parsePtBrNumber(bruto);
-    this.form.get('valor')!.setValue(valorNormalizado);
-  }
-  formatValor() {
-    const num = this.form.get('valor')!.value as number | null;
-    this.valorExibicao = num != null ? this.formatValorNumber(num) : '';
-  }
-  private parsePtBrNumber(v: string): number | null {
-    const cleaned = v
-      .replace(/[^\d,.-]/g, '')
-      .replace(/\./g, '')
-      .replace(',', '.');
-    const n = Number(cleaned);
-    return Number.isFinite(n) ? n : null;
-  }
-  private formatValorNumber(n: number): string {
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
   }
 }

@@ -31,3 +31,6 @@
 - CI 47119448303 aprovada no HEAD 08d93c2; 72 combinações de responsividade, acessibilidade automatizada, SQLite/PWA e interações premium. PNGs do README serão substituídos pelo proprietário; artefato 15726394845 disponível temporariamente. Ver CASH-0042.
 - Detecção do navegador de testes multiplataforma preparada; validar CI e execução real Windows. Revisão de tema claro renderizado, zoom 200%, leitor de tela, toque físico e homologação humana ainda não comprovadas.
 - Revisar critérios individuais, registrar integração somente após merge real. CASH-0030/publicação permanece condicionada à autorização específica.
+
+## Atualização 2026-12-07
+CI/CD e homologação Cloudflare encerradas operacionalmente pela PR #29; Pages não é destino ativo. Pendências anteriores de implantação e vulnerabilidades npm são históricas, não achados atuais. Proteção administrativa, fallback real, release oficial e revisão independente permanecem pendentes. Novo [lote de auditoria integral e limpeza](roadmap/lote-auditoria-integral.md) aprovado: integridade financeira, backups compatíveis, segurança, acessibilidade, UX, performance e código morto. Não alterar produção.

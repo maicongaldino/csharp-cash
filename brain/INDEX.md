@@ -18,3 +18,5 @@ Estado: aplicação local-first; Angular 22.3.2 e esbuild/Vite integrados em dev
 - [Pendências](PENDENCIAS.md)
 
 - [Especificação premium](design-system/amethyst-graphite.md)
+
+Lote CI/CD encerrado operacionalmente: PR #29, d7660da; CI 47750834268 aprovada (185 testes, 114 cenários, 36 hashes PWA, zero achados npm) e CD 47751396460 aprovada com reuso de artefato. Proteções administrativas, fallback operacional e produção pendentes. Proprietário aprovou [lote auditoria integral CASH-0060 a CASH-0083](roadmap/lote-auditoria-integral.md), iniciado pela limpeza conservadora e correções de cadastro. Preservar dados e não publicar produção.
