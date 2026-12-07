@@ -347,7 +347,7 @@ test('Migration3_QuandoBancoV2_DevePreservarCartaoEVigenciaDesconhecida', () => 
 });
 
 test('Restauracao_QuandoBackupV2OuV3_DevePreservarEstadoEInicioConhecido', () => {
-  for (const versao of [2, 3, VERSAO_BANCO]) {
+  for (const versao of [2, 3, 4, VERSAO_BANCO]) {
     const origem = criarBanco();
     const ativo = criarBanco();
     try {
@@ -396,5 +396,42 @@ test('Schema4_QuandoPagamentosEmAtraso_DeveDistinguirCompetenciasEValidarRestaur
     assert.deepEqual(ativo.db.prepare('SELECT data, competencia_fixo FROM transacoes ORDER BY id').all().map(linha => [linha.data, linha.competencia_fixo]), [
       ['2026-03-05', '2026-01'], ['2026-03-05', '2026-02'],
     ]);
+  } finally { origem.close(); ativo.close(); }
+});
+
+test('Migration5_QuandoLegado_DeveCriarHistoricoVazioSemAlterarDados', () => {
+  const banco = criarBanco();
+  try {
+    aplicarMigrations(banco, undefined, 4);
+    banco.exec("INSERT INTO gastos_fixos (id,descricao,valor_centavos,dia_vencimento,categoria,metodo_pagamento) VALUES ('f','Conta',100,5,'Casa','PIX')");
+    assert.throws(() => aplicarMigrations(banco), /cópia de segurança/);
+    aplicarMigrations(banco, 4);
+    assert.equal(banco.selectValue('SELECT COUNT(*) FROM gastos_fixos_historico'), 0);
+    assert.equal(banco.selectValue('SELECT vigente_desde FROM gastos_fixos'), null);
+    assert.equal(banco.selectValue('SELECT valor_centavos FROM gastos_fixos'), 100);
+  } finally { banco.close(); }
+});
+
+test('Schema5_QuandoVersoesSobrepostas_DeveRejeitarERestaurarHistoricoValido', () => {
+  const origem = criarBanco();
+  const ativo = criarBanco();
+  try {
+    aplicarMigrations(origem); aplicarMigrations(ativo);
+    origem.exec("INSERT INTO gastos_fixos (id,descricao,valor_centavos,dia_vencimento,categoria,metodo_pagamento,vigente_desde) VALUES ('f','Conta',150,15,'Casa','PIX','2026-04')");
+    const inserir = origem.db.prepare('INSERT INTO gastos_fixos_historico (fixo_id,descricao,valor_centavos,dia_vencimento,categoria,metodo_pagamento,vigente_ate,vigente_desde) VALUES (?,?,?,?,?,?,?,?)');
+    inserir.run('f', 'Conta antiga', 100, 5, 'Casa', 'PIX', '2026-03', null);
+    assert.throws(() => inserir.run('f', 'Conta antiga', 100, 5, 'Casa', 'PIX', '2026-04', '2026-03'), /Sobreposição/);
+    assert.throws(() => inserir.run('f', 'Conta antiga', 100, 5, 'Casa', 'PIX', '2026-02', '2026-01'), /Sobreposição/);
+    assert.throws(() => origem.exec("UPDATE gastos_fixos SET vigente_desde = '2026-03' WHERE id = 'f'"), /Sobreposição/);
+    assert.throws(() => inserir.run('f', 'Conta antiga', 0, 5, 'Casa', 'PIX', '2026-02', null));
+    validarBancoRestauracao(origem, ativo, criarBanco);
+    restaurarRegistros(prepararRestauracao(origem), ativo);
+    assert.equal(ativo.selectValue('SELECT valor_centavos FROM gastos_fixos'), 150);
+    assert.equal(ativo.selectValue('SELECT valor_centavos FROM gastos_fixos_historico'), 100);
+    assert.equal(ativo.selectValue('SELECT vigente_desde FROM gastos_fixos_historico'), null);
+    assert.equal(ativo.selectValue('PRAGMA integrity_check'), 'ok');
+    // Restaurar novamente também deve substituir versões, não duplicá-las.
+    restaurarRegistros(prepararRestauracao(origem), ativo);
+    assert.equal(ativo.selectValue('SELECT COUNT(*) FROM gastos_fixos_historico'), 1);
   } finally { origem.close(); ativo.close(); }
 });

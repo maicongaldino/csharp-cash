@@ -688,6 +688,21 @@ try {
     await navegar('Transações');
     await esperar(primeiro, "Array.from(document.querySelectorAll('.cash-transacao-linha')).some(linha => linha.innerText.includes('Moradia exemplo') && linha.innerText.includes(" + JSON.stringify(competenciaAnterior) + "))", 'Histórico não exibiu competência anterior na data efetiva');
     console.log('Pagamento de competência anterior registrado na data efetiva e exibido no histórico.');
+    await navegar('Fixos');
+    await esperar(primeiro, localizarMoradia + "?.innerText.includes('Registrar pagamento')", 'Competência atual indisponível para reajuste');
+    await avaliar(primeiro, localizarMoradia + ".querySelector('summary').click()");
+    await avaliar(primeiro, "Array.from((" + localizarMoradia + ").querySelectorAll('button')).find(b => b.textContent.trim() === 'Editar').click()");
+    await esperar(primeiro, "!!document.querySelector('#formulario-fixo app-input-moeda input')", 'Edição de recorrência indisponível');
+    await avaliar(primeiro, "(() => { const moeda = document.querySelector('#formulario-fixo app-input-moeda input'); moeda.value = '160000'; moeda.dispatchEvent(new Event('input', { bubbles: true })); })()");
+    await avaliar(primeiro, "document.querySelector('#formulario-fixo button[type=submit]').click()");
+    await esperar(primeiro, "!document.querySelector('#formulario-fixo') && " + localizarMoradia + "?.innerText.includes('1.600,00')", 'Reajuste não aplicado na competência atual');
+    await avaliar(primeiro, "document.querySelector('app-botao-filtros button').click()");
+    await esperar(primeiro, "!!document.querySelector('.cash-filtro-periodo app-input-data')", 'Filtro de competência indisponível após reajuste');
+    await avaliar(primeiro, "document.querySelector('.cash-filtro-periodo button[aria-label=\"Mês anterior\"]').click()");
+    await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape .cash-acao-principal').click()");
+    await esperar(primeiro, "(() => { const linha = " + localizarMoradia + "; return linha?.innerText.includes('1.450,00') && linha.innerText.includes('Condições anteriores') && linha.innerText.includes('Pagamento registrado'); })()", 'Reajuste alterou condições ou pagamento anteriores');
+    console.log('Reajuste preservou valor previsto e pagamento da competência anterior.');
+
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log(gerarCapturas ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.');
   } else {

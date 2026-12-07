@@ -23,3 +23,6 @@ Backups v1/v2 continuam compatíveis com as migrations originais. v3 acrescenta 
 
 ## Evolução schema v4
 Separar competência da data registrada em transações recorrentes. Preservar coluna de competência nula em legados, com fallback de identidade da parcela pelo mês da data original. Novo índice único por origem e competência efetiva; não alterar o SQL das migrations v1–v3. Restauração de v1–v4 mantém competência quando conhecida, valida schema e registros, preserva cópias anteriores e não infere datas efetivas. CI pendente.
+
+## Evolução schema v5
+Histórico de condições de gastos fixos em tabela própria, com FK para recorrência, vigências não sobrepostas e centavos inteiros. Schema anterior intocado; histórico vazio na migração de bancos antigos. Restauração de v1–v5 e atualização das condições em transação, preservando registros e versões. Limite conservador calculado pelo maior valor por recorrência, para proteger qualquer total mensal histórico.

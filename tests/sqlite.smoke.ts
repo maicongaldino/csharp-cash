@@ -40,6 +40,17 @@ async function testarRepositories(cliente: SqliteClient): Promise<void> {
   exigir((await transacoes.listar())[0]?.metodoPagamento === 'cartao', 'Vínculo da transação perdido.');
   await cartoes.definirArquivamento('cartao', false);
   exigir((await cartoes.listar())[0]?.arquivado === false, 'Cartão não reativado.');
+  const original = (await fixos.listar())[0];
+  exigir(!!original, 'Gasto fixo ausente antes do reajuste.');
+  if (!original) throw new Error('Gasto fixo ausente.');
+  await fixos.salvar(
+    { ...original, valor: 35.19, vigenteDesde: '2026-03' },
+    { ...original, vigenteAte: '2026-02' },
+  );
+  const atualizado = (await fixos.listar())[0];
+  exigir(atualizado?.valor === 35.19, 'Reajuste não persistido.');
+  exigir(atualizado?.historico?.[0]?.valor === 25.19, 'Valor histórico perdido.');
+  exigir(atualizado?.historico?.[0]?.vigenteAte === '2026-02', 'Vigência histórica perdida.');
   await fixos.remover('fixo');
   exigir((await fixos.listar()).length === 0, 'Gasto fixo não removido.');
   exigir((await transacoes.listar())[0]?.origemFixoId === 'fixo', 'Histórico perdido.');

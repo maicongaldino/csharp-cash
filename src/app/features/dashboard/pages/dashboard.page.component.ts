@@ -282,7 +282,10 @@ export class DashboardPageComponent {
   readonly categoriasDisponiveis = computed(() => {
     const set = new Set<string>();
     for (const t of this.transacoes.transacoes()) set.add(t.categoria);
-    for (const f of this.fixos.fixos()) set.add(f.categoria);
+    for (const f of this.fixos.fixos()) {
+      set.add(f.categoria);
+      for (const versao of f.historico ?? []) set.add(versao.categoria);
+    }
     return Array.from(set.values());
   });
 

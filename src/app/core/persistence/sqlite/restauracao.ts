@@ -30,6 +30,19 @@ const TABELAS = [
     ],
   },
   {
+    nome: 'gastos_fixos_historico',
+    colunas: [
+      'fixo_id',
+      'descricao',
+      'valor_centavos',
+      'dia_vencimento',
+      'categoria',
+      'metodo_pagamento',
+      'vigente_ate',
+      'vigente_desde',
+    ],
+  },
+  {
     nome: 'transacoes',
     colunas: [
       'id',

@@ -1,6 +1,6 @@
-import type { GastoFixo } from '../../shared/models/gasto-fixo.model';
+import type { CondicoesGastoFixo, GastoFixo } from '../../shared/models/gasto-fixo.model';
 import type { SqliteClient } from '../persistence/sqlite/sqlite-client';
-import type { LinhaSql } from '../persistence/sqlite/sqlite-protocol.model';
+import type { ComandoSql, LinhaSql } from '../persistence/sqlite/sqlite-protocol.model';
 import { paraCentavos, paraReais } from './conversao-monetaria';
 import { lerNumero, lerTexto } from './leitura-sql';
 import {
@@ -18,10 +18,24 @@ export class GastoFixoRepository {
       sql: 'SELECT * FROM gastos_fixos ORDER BY rowid DESC',
       parametros: [],
     });
-    return linhas.map((linha) => this.mapear(linha));
+    const historico = await this.cliente.consultar({
+      sql: 'SELECT * FROM gastos_fixos_historico ORDER BY vigente_ate',
+      parametros: [],
+    });
+    const porFixo = new Map<string, CondicoesGastoFixo[]>();
+    for (const linha of historico) {
+      const id = lerTexto(linha, 'fixo_id');
+      const versoes = porFixo.get(id) ?? [];
+      versoes.push(this.mapearCondicoes(linha));
+      porFixo.set(id, versoes);
+    }
+    return linhas.map((linha) => {
+      const id = lerTexto(linha, 'id');
+      return { ...this.mapearCondicoes(linha), id, historico: porFixo.get(id) };
+    });
   }
 
-  async salvar(registro: GastoFixo): Promise<void> {
+  async salvar(registro: GastoFixo, anterior?: CondicoesGastoFixo): Promise<void> {
     if (
       !textoFinanceiroValido(registro.descricao, 2) ||
       !textoFinanceiroValido(registro.id) ||
@@ -41,7 +55,7 @@ export class GastoFixoRepository {
     ) {
       throw new Error('Valor, vencimento ou competência inválida.');
     }
-    await this.cliente.executar([
+    const comandos: ComandoSql[] = [
       {
         sql: `INSERT INTO gastos_fixos (id, descricao, valor_centavos, dia_vencimento, categoria, metodo_pagamento, vigente_ate, vigente_desde)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -64,7 +78,25 @@ export class GastoFixoRepository {
           registro.vigenteDesde ?? null,
         ],
       },
-    ]);
+    ];
+    if (anterior) {
+      comandos.push({
+        sql: `INSERT INTO gastos_fixos_historico
+          (fixo_id, descricao, valor_centavos, dia_vencimento, categoria, metodo_pagamento, vigente_ate, vigente_desde)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        parametros: [
+          registro.id,
+          anterior.descricao,
+          paraCentavos(anterior.valor),
+          anterior.diaVencimento,
+          anterior.categoria,
+          anterior.metodoPagamento,
+          anterior.vigenteAte ?? null,
+          anterior.vigenteDesde ?? null,
+        ],
+      });
+    }
+    await this.cliente.executar(comandos);
   }
 
   async remover(id: string): Promise<void> {
@@ -73,9 +105,8 @@ export class GastoFixoRepository {
     ]);
   }
 
-  private mapear(linha: LinhaSql): GastoFixo {
+  private mapearCondicoes(linha: LinhaSql): CondicoesGastoFixo {
     return {
-      id: lerTexto(linha, 'id'),
       descricao: lerTexto(linha, 'descricao'),
       valor: paraReais(lerNumero(linha, 'valor_centavos')),
       diaVencimento: lerNumero(linha, 'dia_vencimento'),
