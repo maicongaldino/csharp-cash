@@ -96,11 +96,12 @@ npm run typecheck
 npm run lint
 npm run build -- --configuration production
 npm run test:app
-npm run audit:deps
+npm run demo:capturas -- --sem-capturas
+npm run test:publicacao
 npm audit --audit-level=low
 ```
 
-A CI também verifica o build em subdiretório e o fallback de navegação para hospedagem estática. A cobertura reportada corresponde aos módulos empacotados pelos testes, não à totalidade das fontes Angular.
+A CI verifica o build de raiz para Cloudflare Workers Static Assets, integridade da PWA, navegação direta por SPA e atualização offline. A cobertura reportada corresponde aos módulos empacotados pelos testes, não à totalidade das fontes Angular.
 
 ## Privacidade e recuperação
 
@@ -113,17 +114,7 @@ A CI também verifica o build em subdiretório e o fallback de navegação para 
 
 ## Hospedagem estática
 
-O projeto possui perfil de build para GitHub Pages. Para preparar um candidato sem publicar:
-
-```bash
-npm run prepare:pages
-npm run test:pages
-npm run test:app -- --subdiretorio
-```
-
-A CI prepara o artefato em `dist/csharp-cash-subdiretorio/`, com fallback `404.html`, `.nojekyll` e manifesto de integridade SHA-256. Não há deploy automático neste fluxo.
-
-A publicação e a homologação na hospedagem real dependem de aprovação. Não há demonstração pública homologada nesta etapa.
+Cloudflare Workers Static Assets é o único destino ativo, com Wrangler fixado pelo lockfile. A CI gera o candidato em `dist/csharp-cash/` e valida SPA, PWA, integridade dos recursos e segurança antes de publicar. A homologação é publicada exclusivamente por `develop` quando autorizada; produção exige release e autorização explícita. Consulte o [guia de hospedagem](brain/infraestrutura/hospedagem.md).
 
 ## Documentação e evolução
 

@@ -4,7 +4,7 @@ Aprovado pelo proprietário em 2026-12-06. Base: develop f957adc. Cloudflare Wor
 
 ## Plano
 - [ ] [CASH-0050 — Arquitetura profissional de CI/CD](../tarefas/CASH-0050.md): Registrar arquitetura aprovada, escopo, gates e plano de migração sem ativar produção.
-- [ ] [CASH-0051 — Otimização de jobs e artefatos](../tarefas/CASH-0051.md): Preservar check agregado, validar build de raiz, capturas em job próprio, cancelar PRs obsoletas, portabilidade opcional ou obrigatória na release. Medir CI real antes de alegar ganho.
+- [ ] [CASH-0051 — Otimização de jobs e artefatos](../tarefas/CASH-0051.md): Preservar check agregado, validar build de raiz, capturas condicionais no job de build, cancelar PRs obsoletas, validar apenas a raiz Cloudflare. Medir CI real antes de alegar ganho.
 - [ ] [CASH-0052 — Migrar para Wrangler estável](../tarefas/CASH-0052.md): Gerar lockfile confiável no registry, auditar e comparar dry run/configuração e publicação com CLI atual; preservar Worker e origem.
 - [ ] [CASH-0053 — Homologação automática pela develop](../tarefas/CASH-0053.md): Deploy somente de develop após todos os checks, artefato íntegro e SHA atual. Gate administrativo CASH_DEPLOY_HOMOLOGACAO preservado; validar publicação HTTPS.
 - [ ] [CASH-0054 — Cache, PWA e verificação pós-deploy](../tarefas/CASH-0054.md): Validar headers, recursos WASM, Service Worker e atualização voluntária no mesmo endereço, inclusive cliente com versão anterior.
@@ -34,3 +34,6 @@ CI 47727276379 aprovada com Wrangler e cache. Preparação opcional de PR com to
 
 ## Incremento 6
 CI 47729250826 aprovada. Fluxo opcional de produção protegido por habilitação e confirmação explícita, promoção de artefato exato, registro idempotente de release e pacote; triagem de rollback manual. Novos testes e dry run de produção na CI; auditoria consolidada, execução real de homologação e permissões administrativas ainda pendentes. Produção permanece desabilitada.
+
+## Revisão do escopo de hospedagem
+Proprietário aprovou a retirada de Pages na PR #27. Cloudflare é o único destino; preservar testes de PWA, SPA, segurança e SemVer no candidato de raiz. As decisões anteriores sobre portabilidade são históricas e não compõem o aceite atual.
