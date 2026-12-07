@@ -20,3 +20,5 @@ Bloqueio: checkout local e registry npm indisponíveis por DNS. Não inventar lo
 
 ## Incremento 2
 CI do primeiro incremento aprovada (47711842755). Gerador de identidade offline e interface implementados; 4 testes isolados aprovados. Ensaio Wrangler temporário sem credenciais para obter lockfile autêntico e auditar, preservando cf até revisão. Preparação de release/changelog, cache e rollback seguem pendentes.
+
+CI 47718872223 falhou por formatação de import e consequência na identidade do build. Corrigido encadeamento de geração, compilação e smoke; nenhuma redução de checks. Wrangler não chegou a executar.

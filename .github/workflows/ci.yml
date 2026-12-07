@@ -87,10 +87,11 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs
       - name: Incorporar identidade do build
+        id: identidade
         run: node tools/publicacao/metadados-build.mjs
       - name: Build de produção
         id: build
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ success() && steps.identidade.outcome == 'success' }}
         run: npm run build -- --configuration production
       - name: Validar pacote de homologação sem credenciais
         shell: bash
@@ -111,7 +112,7 @@ jobs:
       - name: Gerar manifesto de integridade antes dos testes funcionais
         run: node tools/publicacao/integridade-candidato.mjs gerar dist/csharp-cash dist/SHA256SUMS.txt
       - name: Testar aplicação compilada no Chrome
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ success() && steps.build.outcome == 'success' }}
         run: npm run test:app
       - name: Testar preparação de artefatos Pages e versão
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
