@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   conferir:
-    name: Conferir candidato homologado (sem deploy)
+    name: Conferir candidato e publicar somente se autorizado
     if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -140,6 +140,7 @@ jobs:
         run: |
           : "${CLOUDFLARE_ACCOUNT_ID:?Conta Cloudflare não configurada}"
           : "${CLOUDFLARE_API_TOKEN:?Token de produção não configurado}"
+          WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deployments list --config producao.jsonc
           WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config producao.jsonc --tag "$GITHUB_SHA" --message "C#ASH v$VERSAO"
       - name: Verificar produção e preparar arquivos da release
         if: inputs.publicar_producao

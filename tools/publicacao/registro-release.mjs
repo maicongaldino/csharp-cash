@@ -29,6 +29,22 @@ export function validarRegistro({ versao, commit, manifesto, tags, releases }) {
   return { tag, estado: release.draft ? 'rascunho' : 'publicada', tagExiste: true };
 }
 
+export function extrairNotas(changelog, versao) {
+  const tag = 'v' + versao;
+  if (!semver.test(tag)) throw new Error('Versão do changelog inválida.');
+  const linhas = changelog.split(/\r?\n/);
+  const inicios = linhas.flatMap((linha, i) => linha.startsWith('## ' + tag + ' — ') ? [i] : []);
+  if (inicios.length !== 1) throw new Error('Changelog da versão ausente ou duplicado.');
+  const inicio = inicios[0];
+  const fim = linhas.findIndex((linha, i) => i > inicio && linha.startsWith('## '));
+  const secao = linhas.slice(inicio, fim < 0 ? undefined : fim);
+  if (!secao.slice(1).some((linha) => /^- \S/.test(linha)) ||
+      secao.some((linha) => /^CASH-(?:COMMIT|MANIFESTO-SHA256):/i.test(linha))) {
+    throw new Error('Changelog sem alterações ou com marcadores reservados.');
+  }
+  return secao.join('\n').trim();
+}
+
 function executar(...args) {
   return execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 }
@@ -47,18 +63,13 @@ function hash(arquivo) {
 
 function registrar(repo, dados, pasta) {
   const atual = consultar(repo, dados);
+  const notas = extrairNotas(readFileSync('CHANGELOG.md', 'utf8'), dados.versao);
   const { tag } = atual;
   const arquivos = ['csharp-cash-' + tag + '.zip', 'SHA256SUMS.txt'];
   if (!atual.tagExiste) executar('api', '--method', 'POST', 'repos/' + repo + '/git/refs', '-f', 'ref=refs/tags/' + tag, '-f', 'sha=' + dados.commit);
   const temporaria = mkdtempSync(join(tmpdir(), 'cash-release-'));
   try {
     if (atual.estado === 'nova') {
-      const changelog = readFileSync('CHANGELOG.md', 'utf8');
-      const linhas = changelog.split('\n');
-      const inicio = linhas.findIndex((linha) => linha.startsWith('## ' + tag + ' — '));
-      if (inicio < 0) throw new Error('Changelog da versão ausente.');
-      const fim = linhas.findIndex((linha, i) => i > inicio && linha.startsWith('## '));
-      const notas = linhas.slice(inicio, fim < 0 ? undefined : fim).join('\n').trim();
       const arquivoNotas = join(temporaria, 'notas.md');
       writeFileSync(arquivoNotas, notas + '\n\nCASH-COMMIT: ' + dados.commit + '\nCASH-MANIFESTO-SHA256: ' + dados.manifesto + '\n');
       executar('release', 'create', tag, '--repo', repo, '--verify-tag', '--draft', '--title', 'C#ASH ' + tag, '--notes-file', arquivoNotas);
@@ -88,7 +99,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const repo = process.env.GITHUB_REPOSITORY;
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo ?? '')) throw new Error('Repositório inválido.');
   const dados = { versao, commit, manifesto };
-  if (modo === 'conferir') console.log(consultar(repo, dados).estado);
+  if (modo === 'conferir') {
+    extrairNotas(readFileSync('CHANGELOG.md', 'utf8'), versao);
+    console.log(consultar(repo, dados).estado);
+  }
   else if (modo === 'registrar' && pasta) registrar(repo, dados, pasta);
   else throw new Error('Modo de registro inválido.');
 }

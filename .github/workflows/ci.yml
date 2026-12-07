@@ -310,6 +310,7 @@ jobs:
         run: |
           : "${CLOUDFLARE_ACCOUNT_ID:?Configure o ID da conta em Actions secrets}"
           : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN_HOMOLOGACAO em Actions secrets}"
+          WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deployments list --config wrangler.jsonc
           WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config wrangler.jsonc --tag "$GITHUB_SHA" --message "C#ASH homologação $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
       - name: Verificar HTTPS e integridade dos arquivos publicados
         if: steps.ponta.outputs.publicar == 'true'
