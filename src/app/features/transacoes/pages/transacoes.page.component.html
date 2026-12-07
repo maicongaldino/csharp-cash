@@ -3,7 +3,7 @@
 } @else {
 <section class="cash-cadastro cash-transacoes space-y-6">
   <app-cabecalho-pagina [compacto]="true" titulo="Transações">
-    <button type="button" id="abrir-transacao" class="cash-acao-principal" (click)="formularioAberto.set(true)">{{ transacaoForm.dirty ? 'Continuar rascunho' : 'Nova transação' }}</button>
+    <button type="button" id="abrir-transacao" class="cash-acao-principal" [disabled]="salvando() || removendo()" (click)="formularioAberto.set(true)">{{ transacaoForm.dirty ? 'Continuar rascunho' : 'Nova transação' }}</button>
   </app-cabecalho-pagina>
   <div class="cash-transacoes-fluxo">
   @if (formularioAberto()) {

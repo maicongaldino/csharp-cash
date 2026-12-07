@@ -664,6 +664,14 @@ try {
     await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Modal não fechou antes de navegar');
     await navegar('Carteira');
     await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Controles dos cartões ausentes');
+    await navegar('Transações');
+    await esperar(primeiro, "document.querySelector('#abrir-transacao')?.textContent.includes('Continuar rascunho')", 'Navegação descartou o rascunho de transação');
+    await avaliar(primeiro, "document.querySelector('#abrir-transacao').click()");
+    await esperar(primeiro, "document.querySelector('#descricao-transacao')?.value === 'Rascunho de acessibilidade'", 'Retorno não recuperou a descrição do rascunho');
+    await avaliar(primeiro, "document.querySelector('#formulario-transacao').closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
+    await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Modal não fechou após recuperar o rascunho');
+    await navegar('Carteira');
+    await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Controles dos cartões ausentes após sair de Transações');
     await avaliar(primeiro, "document.querySelector('.cash-carteira-selecao button').click(); document.querySelector('.cash-carteira-selecao button').focus()");
     await esperar(primeiro, "document.activeElement === document.querySelector('.cash-carteira-selecao button')", 'Primeiro cartão não recebeu foco');
     await primeiro('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
