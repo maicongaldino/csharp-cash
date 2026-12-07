@@ -16,6 +16,7 @@
 <app-campo-formulario class="cash-campo-largo" rotulo="Descrição" [nomeControle]="'descricao'" idInput="descricao-transacao" [obrigatorio]="true">
         <input
           id="descricao-transacao"
+          aria-describedby="descricao-transacao-erro"
           data-foco-inicial
           type="text"
           formControlName="descricao"
@@ -26,12 +27,12 @@
 <app-campo-formulario rotulo="Valor (R$)" idInput="valor-transacao" [nomeControle]="'valor'" [obrigatorio]="true">
         <app-input-moeda [id]="'valor-transacao'" formControlName="valor"></app-input-moeda>
       </app-campo-formulario>
-<app-campo-formulario rotulo="Data" [nomeControle]="'data'" [obrigatorio]="true">
-        <app-input-data formControlName="data"></app-input-data>
+<app-campo-formulario rotulo="Data" idInput="data-transacao-campo" [nomeControle]="'data'" [obrigatorio]="true">
+        <app-input-data id="data-transacao" formControlName="data"></app-input-data>
       </app-campo-formulario>
 <h3 class="cash-formulario-grupo">Classificação e pagamento</h3>
 <app-campo-formulario
-        rotulo="Categoria"
+        rotulo="Categoria" idInput="transacoes-categoria-formulario"
         [nomeControle]="'categoria'"
         [obrigatorio]="true"
         [mensagensErro]="{ categoriaNaoExistente: 'Categoria nova — será criada ao salvar' }"
@@ -43,7 +44,7 @@
         ></app-categoria-select>
       </app-campo-formulario>
 <app-campo-formulario
-        rotulo="Forma de pagamento"
+        rotulo="Forma de pagamento" idInput="transacoes-pagamento-formulario"
         [nomeControle]="'metodoPagamento'"
         [obrigatorio]="true"
       >

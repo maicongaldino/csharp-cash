@@ -1292,6 +1292,20 @@ try {
   await esperar(segundo, "!!document.querySelector('#formulario-transacao')", 'Formulário de transação não abriu');
   const gatilhoData = "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]')";
   await esperar(segundo, '!!' + gatilhoData, 'Gatilho de data indisponível');
+  assert.ok(await avaliar(segundo, `(() => {
+    const data = ${gatilhoData};
+    const valor = document.querySelector('input#valor-transacao');
+    const categoria = document.querySelector('button#transacoes-categoria-formulario');
+    const atalho = new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true, cancelable: true });
+    return document.querySelector('label[for="data-transacao-campo"]').control === data &&
+      data.getAttribute('aria-label').startsWith('Data: ') &&
+      document.getElementById(data.getAttribute('aria-describedby')) &&
+      document.querySelector('label[for="valor-transacao"]').control === valor &&
+      document.getElementById(valor.getAttribute('aria-describedby')) &&
+      document.querySelector('label[for="transacoes-categoria-formulario"]').control === categoria &&
+      document.getElementById(categoria.getAttribute('aria-describedby')) &&
+      valor.dispatchEvent(atalho);
+  })()`), 'Rótulo, descrição ou atalho do controle financeiro indisponível');
   await avaliar(segundo, gatilhoData + '.focus()');
   await avaliar(segundo, gatilhoData + '.click()');
   await esperar(segundo, gatilhoData + ".getAttribute('aria-expanded') === 'true'", 'Calendário não anunciou abertura');

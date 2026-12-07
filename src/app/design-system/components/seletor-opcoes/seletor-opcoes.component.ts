@@ -28,6 +28,7 @@ export class SeletorOpcoesComponent {
   readonly opcoes = input.required<readonly OpcaoSeletor[]>();
   readonly desabilitado = input(false);
   readonly invalido = input(false);
+  readonly descricao = input<string | null>(null);
   readonly obrigatorio = input(false);
   readonly alterado = output<string>();
   readonly tocado = output<void>();

@@ -36,6 +36,12 @@ export class CampoFormularioComponent implements DoCheck, OnDestroy {
     return this.container.control?.get(this.nomeControle) ?? null;
   }
 
+  get descricaoControle(): string | null {
+    if (!this.idInput) return null;
+    const erro = this.idInput + '-erro';
+    return this.dica ? erro + ' ' + this.idInput + '-dica' : erro;
+  }
+
   ngDoCheck(): void {
     const controle = this.control;
     if (controle === this.controleObservado) return;

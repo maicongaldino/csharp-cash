@@ -1,5 +1,6 @@
 <button #gatilho type="button" [id]="id()" class="cash-seletor-gatilho"
-  [disabled]="desabilitado()" [attr.aria-label]="rotulo() + ': ' + selecionado()"
+  [disabled]="desabilitado()" [attr.aria-label]="rotulo() + ': ' + selecionado() + (obrigatorio() ? ', obrigatório' : '')"
+  [attr.aria-describedby]="descricao()"
   [attr.aria-expanded]="aberto()" [attr.aria-invalid]="invalido()" aria-haspopup="dialog"
   [attr.aria-controls]="id() + '-opcoes'" (click)="abrir()">
   <span>{{ selecionado() }}</span>

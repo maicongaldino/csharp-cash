@@ -67,20 +67,20 @@
     <section class="cash-detalhes-corpo" aria-label="Indicadores">
       <div class="cash-resumo" aria-label="Outros indicadores financeiros">
     <article class="cash-resumo-item">
-      <h2 class="text-sm font-medium text-slate-400">Renda mensal</h2>
+      <h2 class="text-sm font-medium text-slate-400">Renda mensal cadastrada</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
         {{ config.config().rendaMensal | currency: 'BRL' }}
       </p>
       <a routerLink="/planejamento" class="mt-2 inline-block text-sm text-purple-300">Ver planejamento</a>
     </article>
     <article class="cash-resumo-item">
-      <h2 class="text-sm font-medium text-slate-400">Previsão global de gastos fixos</h2>
+      <h2 class="text-sm font-medium text-slate-400">Gastos fixos previstos</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
         @for (valor of [totalFixos()]; track valor) {
           <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
         }
       </p>
-      <p class="mt-2 text-xs text-slate-400">{{ mesFormatado() }}</p>
+      <p class="mt-2 text-xs text-slate-400">Competência {{ mesFormatado() }}. Inclui parcelas pagas e pendentes.</p>
     </article>
     <article class="cash-resumo-item">
       <h2 class="text-sm font-medium text-slate-400">Meta mensal de economia</h2>
@@ -96,7 +96,7 @@
       <div>
         <h2 class="font-semibold">Renda cadastrada menos despesas</h2>
         <p class="mt-1 text-sm text-[var(--texto-secundario)]">
-          Referência mensal atual, não saldo bancário nem economia efetivamente guardada.
+          Compara a renda cadastrada hoje com as despesas registradas no mês selecionado.
         </p>
       </div>
       <p class="break-words text-xl font-semibold tabular-nums">

@@ -24,6 +24,7 @@
         >
           <input
             id="descFix"
+            aria-describedby="descFix-erro"
             data-foco-inicial
             placeholder="Ex.: internet residencial"
             type="text"
@@ -40,7 +41,7 @@
           <app-input-moeda [id]="'valFix'" formControlName="valor"></app-input-moeda>
         </app-campo-formulario>
 <app-campo-formulario
-          rotulo="Categoria"
+          rotulo="Categoria" idInput="fixos-categoria-formulario"
           [nomeControle]="'categoria'"
           [obrigatorio]="true"
           [mensagensErro]="{ categoriaNaoExistente: 'Categoria nova — será criada ao salvar' }"
@@ -61,6 +62,7 @@
         >
           <input
             id="diaFix"
+            aria-describedby="diaFix-erro"
             type="number"
             min="1"
             max="31"
@@ -80,14 +82,15 @@
         </app-campo-formulario>
 <app-campo-formulario
           rotulo="Última competência (opcional)"
+          idInput="fim-fixo-campo"
           dica="Sem término ou até o mês escolhido, inclusive. Depois do último vencimento a recorrência é encerrada."
           [nomeControle]="'vigenteAte'"
           [obrigatorio]="false"
         >
-          <app-input-data [modo]="'mes'" [opcional]="true" placeholder="Sem término" formControlName="vigenteAte"></app-input-data>
+          <app-input-data id="fim-fixo" rotulo="Última competência" [modo]="'mes'" [opcional]="true" placeholder="Sem término" formControlName="vigenteAte"></app-input-data>
         </app-campo-formulario>
 <app-campo-formulario class="cash-campo-largo"
-          rotulo="Forma de pagamento"
+          rotulo="Forma de pagamento" idInput="fixos-pagamento-formulario"
           [nomeControle]="'metodoPagamento'"
           [obrigatorio]="true"
         >
@@ -128,8 +131,8 @@
         </p>
         <div class="cash-campo-largo">
           <label for="data-pagamento-fixo-campo">Data efetiva do pagamento</label>
-          <app-input-data [id]="'data-pagamento-fixo'" [formControl]="dataPagamento" />
-          <p class="text-xs text-[var(--texto-secundario)]">Informe o dia em que pagou, mesmo que seja de outro mês.</p>
+          <app-input-data [id]="'data-pagamento-fixo'" rotulo="Data efetiva do pagamento" descricao="data-pagamento-fixo-dica" [formControl]="dataPagamento" />
+          <p id="data-pagamento-fixo-dica" class="text-xs text-[var(--texto-secundario)]">Informe o dia em que pagou, mesmo que seja de outro mês.</p>
         </div>
         <div class="cash-campo-largo">
           <p class="text-sm">Forma de pagamento utilizada</p>
