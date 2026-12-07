@@ -17,3 +17,13 @@ test('recorrência sem término continua vigente', () => {
   assert.equal(recorrenciaEncerrada({ diaVencimento: 31 }, '2099-12-31'), false);
   assert.equal(vigenteNaCompetencia({}, '2099-12'), true);
 });
+
+
+test('vigência inicial e final são inclusivas e legado não inventa início', () => {
+  const fixo = { vigenteDesde: '2026-12', vigenteAte: '2027-02' };
+  assert.equal(vigenteNaCompetencia(fixo, '2026-11'), false);
+  assert.equal(vigenteNaCompetencia(fixo, '2026-12'), true);
+  assert.equal(vigenteNaCompetencia(fixo, '2027-02'), true);
+  assert.equal(vigenteNaCompetencia(fixo, '2027-03'), false);
+  assert.equal(vigenteNaCompetencia({ vigenteAte: '2027-02' }, '2020-01'), true);
+});

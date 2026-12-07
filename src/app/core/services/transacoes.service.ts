@@ -1,3 +1,4 @@
+import { CarteiraService } from './carteira.service';
 import { Injectable, signal } from '@angular/core';
 import { Transacao } from '../../shared/models/transacao.model';
 
@@ -6,7 +7,10 @@ import { normalizarValor } from '../repositories/conversao-monetaria';
 
 @Injectable({ providedIn: 'root' })
 export class TransacoesService {
-  constructor(private readonly sqlite: SqliteService) {}
+  constructor(
+    private readonly sqlite: SqliteService,
+    private readonly carteira: CarteiraService,
+  ) {}
 
   private fila = Promise.resolve();
   private readonly _transacoes = signal<Transacao[]>([]);
@@ -22,6 +26,10 @@ export class TransacoesService {
         valor: normalizarValor(transacao.valor),
       };
       this.validarOrigemFixa(registro);
+      await this.carteira.aguardarPendencias();
+      if (!this.carteira.metodoDisponivel(registro.metodoPagamento)) {
+        throw new Error('Selecione uma forma de pagamento disponível.');
+      }
       await this.sqlite.obterRepositories().transacoes.salvar(registro);
       this._transacoes.update((lista) => [registro, ...lista]);
     });
@@ -45,6 +53,13 @@ export class TransacoesService {
       const atualizado = { ...atual, ...parcial, id };
       atualizado.valor = normalizarValor(atualizado.valor);
       this.validarOrigemFixa(atualizado);
+      await this.carteira.aguardarPendencias();
+      if (
+        atualizado.metodoPagamento !== atual.metodoPagamento &&
+        !this.carteira.metodoDisponivel(atualizado.metodoPagamento)
+      ) {
+        throw new Error('Selecione uma forma de pagamento disponível.');
+      }
       await this.sqlite.obterRepositories().transacoes.salvar(atualizado);
       this._transacoes.update((lista) =>
         lista.map((registro) => (registro.id === id ? atualizado : registro)),

@@ -33,21 +33,26 @@ export class GastoFixoRepository {
     if (
       !valorMonetarioValido(registro.valor, 1) ||
       !diaVencimentoValido(registro.diaVencimento) ||
-      (registro.vigenteAte !== undefined && !competenciaValida(registro.vigenteAte))
+      (registro.vigenteAte !== undefined && !competenciaValida(registro.vigenteAte)) ||
+      (registro.vigenteDesde !== undefined && !competenciaValida(registro.vigenteDesde)) ||
+      (!!registro.vigenteDesde &&
+        !!registro.vigenteAte &&
+        registro.vigenteDesde > registro.vigenteAte)
     ) {
       throw new Error('Valor, vencimento ou competência inválida.');
     }
     await this.cliente.executar([
       {
-        sql: `INSERT INTO gastos_fixos (id, descricao, valor_centavos, dia_vencimento, categoria, metodo_pagamento, vigente_ate)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
+        sql: `INSERT INTO gastos_fixos (id, descricao, valor_centavos, dia_vencimento, categoria, metodo_pagamento, vigente_ate, vigente_desde)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             descricao = excluded.descricao,
             valor_centavos = excluded.valor_centavos,
             dia_vencimento = excluded.dia_vencimento,
             categoria = excluded.categoria,
             metodo_pagamento = excluded.metodo_pagamento,
-            vigente_ate = excluded.vigente_ate`,
+            vigente_ate = excluded.vigente_ate,
+            vigente_desde = excluded.vigente_desde`,
         parametros: [
           registro.id,
           registro.descricao,
@@ -56,6 +61,7 @@ export class GastoFixoRepository {
           registro.categoria,
           registro.metodoPagamento,
           registro.vigenteAte ?? null,
+          registro.vigenteDesde ?? null,
         ],
       },
     ]);
@@ -76,6 +82,7 @@ export class GastoFixoRepository {
       categoria: lerTexto(linha, 'categoria'),
       metodoPagamento: lerTexto(linha, 'metodo_pagamento'),
       vigenteAte: linha['vigente_ate'] === null ? undefined : lerTexto(linha, 'vigente_ate'),
+      vigenteDesde: linha['vigente_desde'] === null ? undefined : lerTexto(linha, 'vigente_desde'),
     };
   }
 }

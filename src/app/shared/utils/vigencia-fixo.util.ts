@@ -13,10 +13,13 @@ export function vencimentoNaCompetencia(
 
 /** A última competência é inclusiva, mesmo após o vencimento. */
 export function vigenteNaCompetencia(
-  fixo: Pick<GastoFixo, 'vigenteAte'>,
+  fixo: Pick<GastoFixo, 'vigenteAte' | 'vigenteDesde'>,
   competencia: string,
 ): boolean {
-  return !fixo.vigenteAte || competencia <= fixo.vigenteAte;
+  return (
+    (!fixo.vigenteDesde || competencia >= fixo.vigenteDesde) &&
+    (!fixo.vigenteAte || competencia <= fixo.vigenteAte)
+  );
 }
 
 /** Encerramento operacional não implica quitação das parcelas. */

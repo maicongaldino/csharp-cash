@@ -5,6 +5,7 @@ import { criarFormularioNovoGasto } from '../src/app/features/dashboard/forms/no
 import { criarFormularioTransacao } from '../src/app/features/transacoes/forms/transacoes.form.js';
 import { criarFormularioFixos } from '../src/app/features/fixos/forms/fixos.form.js';
 import { criarFormularioCartao } from '../src/app/features/carteira/forms/carteira.form.js';
+import { obterOpcoesPagamento } from '../src/app/shared/utils/opcoes-pagamento.util.js';
 import { obterOpcoesCategoria, getIconeCategoria } from '../src/app/shared/utils/formatacao.util.js';
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
@@ -213,4 +214,17 @@ test('Formularios_QuandoValoresInvalidos_DeveBloquearAntesDaPersistencia', () =>
   fixos.controls.vigenteAte.setValue('2026-13');
   assert.ok(fixos.controls.vigenteAte.hasError('competencia'));
   assert.equal(valorMonetarioValido(0), true);
+});
+
+
+test('Pagamento_QuandoCartaoArquivado_DeveExcluirDeNovasOpcoesEPreservarVinculoAtual', () => {
+  const cartoes = [
+    { id: 'ativo', nome: 'Cartão ativo', arquivado: false },
+    { id: 'antigo', nome: 'Cartão antigo', arquivado: true },
+  ];
+  assert.equal(obterOpcoesPagamento(cartoes, 'PIX').some(opcao => opcao.valor === 'antigo'), false);
+  const atual = obterOpcoesPagamento(cartoes, 'antigo').find(opcao => opcao.valor === 'antigo');
+  assert.deepEqual(atual, { valor: 'antigo', rotulo: 'Cartão antigo (arquivado)', desabilitada: true });
+  assert.equal(obterOpcoesPagamento(cartoes, 'ativo').find(opcao => opcao.valor === 'ativo')?.desabilitada, undefined);
+  assert.equal(obterOpcoesPagamento(cartoes, 'legado').find(opcao => opcao.valor === 'legado')?.desabilitada, true);
 });

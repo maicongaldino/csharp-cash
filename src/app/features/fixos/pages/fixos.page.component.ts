@@ -85,6 +85,10 @@ export class FixosPageComponent {
 
   readonly fixoForm = criarFormularioFixos(this.fb);
   readonly editandoId = signal<string | null>(null);
+  readonly inicioObrigatorio = computed(() => {
+    const id = this.editandoId();
+    return !id || !!this.fixos.fixos().find((fixo) => fixo.id === id)?.vigenteDesde;
+  });
   readonly cadastroAberto = signal(false);
   readonly filtrosAbertos = signal(false);
   readonly filtro = signal({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
@@ -189,6 +193,7 @@ export class FixosPageComponent {
   }
 
   abrirCadastro(): void {
+    if (!this.editandoId()) this.fixoForm.controls.vigenteDesde.setValue(this.anoMesAtual());
     this.cadastroAberto.set(true);
   }
 
@@ -236,6 +241,15 @@ export class FixosPageComponent {
       return;
     }
     if (this.salvando() || this.removendo() || this.lancando()) return;
+    const { vigenteDesde, vigenteAte } = this.fixoForm.getRawValue();
+    if (vigenteDesde && vigenteAte && vigenteDesde > vigenteAte) {
+      this.toast.erro('A primeira competência não pode ser posterior à última.');
+      return;
+    }
+    if (this.inicioObrigatorio() && !vigenteDesde) {
+      this.toast.erro('Informe a primeira competência do gasto fixo.');
+      return;
+    }
     this.salvando.set(true);
     this.fixoForm.disable({ emitEvent: false });
     try {
@@ -249,6 +263,7 @@ export class FixosPageComponent {
           categoria: (valor.categoria ?? 'Outros').trim(),
           metodoPagamento: valor.metodoPagamento ?? 'DINHEIRO',
           vigenteAte: valor.vigenteAte ?? undefined,
+          vigenteDesde: valor.vigenteDesde ?? undefined,
         });
         this.editandoId.set(null);
       } else {
@@ -259,6 +274,7 @@ export class FixosPageComponent {
           categoria: (valor.categoria ?? 'Outros').trim(),
           metodoPagamento: valor.metodoPagamento ?? 'DINHEIRO',
           vigenteAte: valor.vigenteAte ?? undefined,
+          vigenteDesde: valor.vigenteDesde ?? undefined,
         });
       }
       this.cadastroAberto.set(false);
@@ -270,6 +286,7 @@ export class FixosPageComponent {
         categoria: 'Outros',
         metodoPagamento: 'DINHEIRO',
         vigenteAte: null,
+        vigenteDesde: null,
       });
     } catch {
       this.toast.erro('Não foi possível salvar. Seus dados continuam no formulário.');
@@ -304,6 +321,7 @@ export class FixosPageComponent {
           categoria: 'Outros',
           metodoPagamento: 'DINHEIRO',
           vigenteAte: null,
+          vigenteDesde: null,
         });
       }
       this.toast.sucesso('Gasto fixo excluído.');
@@ -317,6 +335,10 @@ export class FixosPageComponent {
   async lancarGastoFixoNoHistorico(fixo: GastoFixo): Promise<void> {
     if (this.lancando() || this.salvando() || this.removendo()) return;
     if (!this.fixosComStatus().some((item) => item.id === fixo.id && !item.pagoEsteMes)) return;
+    if (!this.carteira.metodoDisponivel(fixo.metodoPagamento)) {
+      this.toast.erro('Edite o gasto fixo e selecione uma forma de pagamento disponível.');
+      return;
+    }
     this.lancando.set(true);
     try {
       const data = vencimentoNaCompetencia(fixo, this.anoMesAtual());
@@ -359,6 +381,7 @@ export class FixosPageComponent {
       categoria: fixo.categoria,
       metodoPagamento: fixo.metodoPagamento,
       vigenteAte: fixo.vigenteAte ?? null,
+      vigenteDesde: fixo.vigenteDesde ?? null,
     });
   }
 
@@ -372,6 +395,7 @@ export class FixosPageComponent {
       categoria: 'Outros',
       metodoPagamento: 'DINHEIRO',
       vigenteAte: null,
+      vigenteDesde: null,
     });
   }
 }

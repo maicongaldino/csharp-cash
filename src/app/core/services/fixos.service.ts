@@ -1,3 +1,5 @@
+import { obterAnoMesLocal } from '../../shared/utils/data.util';
+import { CarteiraService } from './carteira.service';
 import { vigenteNaCompetencia } from '../../shared/utils/vigencia-fixo.util';
 import { Injectable, signal } from '@angular/core';
 import { GastoFixo } from '../../shared/models/gasto-fixo.model';
@@ -9,7 +11,10 @@ import { normalizarValor, somarValores } from '../repositories/conversao-monetar
 
 @Injectable({ providedIn: 'root' })
 export class FixosService {
-  constructor(private readonly sqlite: SqliteService) {}
+  constructor(
+    private readonly sqlite: SqliteService,
+    private readonly carteira: CarteiraService,
+  ) {}
 
   private fila = Promise.resolve();
   private readonly _fixos = signal<GastoFixo[]>([]);
@@ -21,8 +26,13 @@ export class FixosService {
       const registro: GastoFixo = {
         ...fixo,
         id: crypto.randomUUID(),
+        vigenteDesde: fixo.vigenteDesde ?? obterAnoMesLocal(),
         valor: normalizarValor(fixo.valor),
       };
+      await this.carteira.aguardarPendencias();
+      if (!this.carteira.metodoDisponivel(registro.metodoPagamento)) {
+        throw new Error('Selecione uma forma de pagamento disponível.');
+      }
       await this.sqlite.obterRepositories().fixos.salvar(registro);
       this._fixos.update((lista) => [registro, ...lista]);
     });
@@ -70,7 +80,17 @@ export class FixosService {
       const atual = this._fixos().find((registro) => registro.id === id);
       if (!atual) throw new Error('Registro não encontrado.');
       const atualizado = { ...atual, ...parcial, id };
+      if (atual.vigenteDesde && !atualizado.vigenteDesde) {
+        throw new Error('A primeira competência conhecida deve ser preservada.');
+      }
       atualizado.valor = normalizarValor(atualizado.valor);
+      await this.carteira.aguardarPendencias();
+      if (
+        atualizado.metodoPagamento !== atual.metodoPagamento &&
+        !this.carteira.metodoDisponivel(atualizado.metodoPagamento)
+      ) {
+        throw new Error('Selecione uma forma de pagamento disponível.');
+      }
       await this.sqlite.obterRepositories().fixos.salvar(atualizado);
       this._fixos.update((lista) =>
         lista.map((registro) => (registro.id === id ? atualizado : registro)),

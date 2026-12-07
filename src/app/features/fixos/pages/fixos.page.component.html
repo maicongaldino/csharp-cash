@@ -70,6 +70,15 @@
           />
         </app-campo-formulario>
 <app-campo-formulario
+          rotulo="Primeira competência"
+          dica="Em registros antigos, deixe em branco se o início for desconhecido."
+          [nomeControle]="'vigenteDesde'"
+          [idInput]="'inicio-fixo-campo'"
+          [obrigatorio]="inicioObrigatorio()"
+        >
+          <app-input-data id="inicio-fixo" [modo]="'mes'" [opcional]="!inicioObrigatorio()" placeholder="Início desconhecido" formControlName="vigenteDesde"></app-input-data>
+        </app-campo-formulario>
+<app-campo-formulario
           rotulo="Última competência (opcional)"
           dica="Sem término ou até o mês escolhido, inclusive. Depois do último vencimento a recorrência é encerrada."
           [nomeControle]="'vigenteAte'"
@@ -146,6 +155,9 @@
               <p class="text-xs text-slate-400">
                 Vence dia {{ fixo.diaVencimento }} · {{ fixo.categoria }} · {{ getNomeMetodo(fixo.metodoPagamento) }}
               </p>
+              @if (fixo.vigenteDesde) {
+                <p class="text-xs text-[var(--texto-secundario)]">Primeira competência: {{ fixo.vigenteDesde }}</p>
+              }
               @if (fixo.vigenteAte) {
                 <p class="text-xs text-[var(--texto-secundario)]">Última competência: {{ fixo.vigenteAte }}</p>
               }

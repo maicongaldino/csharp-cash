@@ -6,4 +6,6 @@ export interface GastoFixo {
   categoria: string;
   metodoPagamento: string;
   vigenteAte?: string;
+  /** Ausente em registros legados cuja competência inicial é desconhecida. */
+  vigenteDesde?: string;
 }

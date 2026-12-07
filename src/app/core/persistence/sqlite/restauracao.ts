@@ -15,7 +15,7 @@ export interface BancoRestauravel {
 }
 
 const TABELAS = [
-  { nome: 'cartoes', colunas: ['id', 'nome', 'limite_centavos', 'cor'] },
+  { nome: 'cartoes', colunas: ['id', 'nome', 'limite_centavos', 'cor', 'arquivado'] },
   {
     nome: 'gastos_fixos',
     colunas: [
@@ -26,6 +26,7 @@ const TABELAS = [
       'categoria',
       'metodo_pagamento',
       'vigente_ate',
+      'vigente_desde',
     ],
   },
   {

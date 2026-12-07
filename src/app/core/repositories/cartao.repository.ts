@@ -30,24 +30,28 @@ export class CartaoRepository {
     }
     await this.cliente.executar([
       {
-        sql: `INSERT INTO cartoes (id, nome, limite_centavos, cor)
-          VALUES (?, ?, ?, ?)
+        sql: `INSERT INTO cartoes (id, nome, limite_centavos, cor, arquivado)
+          VALUES (?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             nome = excluded.nome,
             limite_centavos = excluded.limite_centavos,
-            cor = excluded.cor`,
+            cor = excluded.cor,
+            arquivado = excluded.arquivado`,
         parametros: [
           registro.id,
           registro.nome,
           registro.limite === undefined ? null : paraCentavos(registro.limite),
           registro.cor,
+          registro.arquivado ? 1 : 0,
         ],
       },
     ]);
   }
 
-  async remover(id: string): Promise<void> {
-    await this.cliente.executar([{ sql: 'DELETE FROM cartoes WHERE id = ?', parametros: [id] }]);
+  async definirArquivamento(id: string, arquivado: boolean): Promise<void> {
+    await this.cliente.executar([
+      { sql: 'UPDATE cartoes SET arquivado = ? WHERE id = ?', parametros: [arquivado ? 1 : 0, id] },
+    ]);
   }
 
   private mapear(linha: LinhaSql): Cartao {
@@ -59,6 +63,7 @@ export class CartaoRepository {
           ? undefined
           : paraReais(lerNumero(linha, 'limite_centavos')),
       cor: lerTexto(linha, 'cor'),
+      arquivado: lerNumero(linha, 'arquivado') === 1,
     };
   }
 }

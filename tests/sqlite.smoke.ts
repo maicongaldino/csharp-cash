@@ -2,6 +2,7 @@ import { DIRETORIO_BACKUPS_SEGURANCA } from '../src/app/core/persistence/sqlite/
 import { obterDestino, removerDestino, salvarDestino } from '../src/app/core/backup/armazenamento-destino';
 import { selecionarDestinoBackup, type DestinoAutorizado } from '../src/app/core/backup/destino-de-backup';
 import { ErroSqlite, SqliteClient } from '../src/app/core/persistence/sqlite/sqlite-client';
+import { VERSAO_BANCO } from '../src/app/core/persistence/sqlite/migrations/migrations';
 
 import { DadosFinanceirosRepository } from '../src/app/core/repositories/dados-financeiros.repository';
 import { CartaoRepository } from '../src/app/core/repositories/cartao.repository';
@@ -20,19 +21,25 @@ async function testarRepositories(cliente: SqliteClient): Promise<void> {
   exigir((await cartoes.listar())[0]?.limite === undefined, 'Limite opcional divergente.');
   await fixos.salvar({
     id: 'fixo', descricao: 'Conta', valor: 25.19, diaVencimento: 5,
-    categoria: 'Casa', metodoPagamento: 'cartao',
+    categoria: 'Casa', metodoPagamento: 'cartao', vigenteDesde: '2026-01',
   });
   exigir((await fixos.listar())[0]?.valor === 25.19, 'Gasto fixo divergente.');
+  exigir((await fixos.listar())[0]?.vigenteDesde === '2026-01', 'Competência inicial perdida.');
   await transacoes.salvar({
     id: 'transacao', descricao: "Compra 'teste'", valor: 0.1 + 0.2,
     data: '2026-01-05', tipo: 'despesa', categoria: 'Casa',
     metodoPagamento: 'cartao', origemFixoId: 'fixo',
   });
   exigir((await transacoes.listar())[0]?.valor === 0.3, 'Centavos divergentes.');
+  await cartoes.definirArquivamento('cartao', true);
+  exigir((await cartoes.listar())[0]?.arquivado === true, 'Cartão não arquivado.');
+  exigir((await cartoes.listar())[0]?.nome === 'Alterado', 'Identificação histórica perdida.');
+  exigir((await fixos.listar())[0]?.metodoPagamento === 'cartao', 'Vínculo do fixo perdido.');
+  exigir((await transacoes.listar())[0]?.metodoPagamento === 'cartao', 'Vínculo da transação perdido.');
+  await cartoes.definirArquivamento('cartao', false);
+  exigir((await cartoes.listar())[0]?.arquivado === false, 'Cartão não reativado.');
   await fixos.remover('fixo');
-  await cartoes.remover('cartao');
   exigir((await fixos.listar()).length === 0, 'Gasto fixo não removido.');
-  exigir((await cartoes.listar()).length === 0, 'Cartão não removido.');
   exigir((await transacoes.listar())[0]?.origemFixoId === 'fixo', 'Histórico perdido.');
   await transacoes.remover('transacao');
   exigir((await transacoes.listar()).length === 0, 'Transação não removida.');
@@ -184,7 +191,7 @@ async function executar(): Promise<void> {
     exigir(transacoesLegadas.length === 1 && transacoesLegadas[0]?.id === 'legado' &&
       transacoesLegadas[0].data === '2024-02-29' && transacoesLegadas[0].valor === 3.21,
       'Restauração v1 não preservou o histórico.');
-    exigir((await concorrente.consultar({ sql: 'PRAGMA user_version', parametros: [] }))[0]?.['user_version'] === 2,
+    exigir((await concorrente.consultar({ sql: 'PRAGMA user_version', parametros: [] }))[0]?.['user_version'] === VERSAO_BANCO,
       'Restauração antiga não preservou o schema atual.');
 
     const copiaReaberta = new Uint8Array(await (await handleSeguranca.getFile()).arrayBuffer());

@@ -46,10 +46,10 @@ export async function criarBancoDemonstracao(perfil) {
     const data = (dia) => `${agora.getFullYear()}-${mes}-${String(Math.min(dia, agora.getDate())).padStart(2, '0')}`;
     db.exec('BEGIN');
     db.prepare('UPDATE configuracoes SET renda_mensal_centavos = ?, meta_economia_porcentagem = ?, dinheiro_guardado_centavos = ?, objetivo_financeiro_centavos = ?').run(620000, 20, 350000, 1500000);
-    const cartao = db.prepare('INSERT INTO cartoes VALUES (?, ?, ?, ?)');
+    const cartao = db.prepare('INSERT INTO cartoes (id, nome, limite_centavos, cor) VALUES (?, ?, ?, ?)');
     cartao.run('demo-cartao-1', 'Cartão exemplo', 450000, '#7c3aed');
     cartao.run('demo-cartao-2', 'Cartão viagens', 250000, '#2563eb');
-    const fixo = db.prepare('INSERT INTO gastos_fixos VALUES (?, ?, ?, ?, ?, ?, ?)');
+    const fixo = db.prepare('INSERT INTO gastos_fixos (id, descricao, valor_centavos, dia_vencimento, categoria, metodo_pagamento, vigente_ate) VALUES (?, ?, ?, ?, ?, ?, ?)');
     fixo.run('demo-fixo-1', 'Moradia exemplo', 145000, 5, 'Casa', 'PIX', null);
     fixo.run('demo-fixo-2', 'Internet exemplo', 10990, 15, 'Casa', 'PIX', null);
     const transacao = db.prepare('INSERT INTO transacoes VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
