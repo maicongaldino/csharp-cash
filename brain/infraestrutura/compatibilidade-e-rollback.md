@@ -51,3 +51,14 @@ Em cada navegador, confirmar os seis destinos, tema claro/escuro, rascunho ao na
 ## Gate de release
 
 Depois de concluir axe-core, revisão independente, correções e validação local consolidada, integrar o lote em develop pelo fluxo aprovado. Conferir CI/CD e recibo de homologação com SHA e digest corretos. Em árvore limpa, usar o preparador existente com incremento major para propor v1.0.0 (base estável confirmada, ainda 0.0.1; verificar ancestralidade e versão antes). Revisar versão no package.json/lockfile, CHANGELOG, README e identidade exibida offline. Preparar candidato e evidências para PR de release, sem ativar variável de produção, criar secrets, publicar, criar tag ou executar rollback remoto. Validar os checks da release e solicitar autorização explícita de produção. CASH-0030 continua planejada.
+
+
+## Retorno por nova compilação do mesmo SHA
+
+O ensaio de 7c84418 → 79cfc88 comprovou a reversão e a reabertura offline; o retorno ao manifesto de 7c84418 já conhecido não foi anunciado. Não declarar ciclo completo. Manter modo original de dois builds como diagnóstico. A alternativa proposta é avançar para uma terceira compilação imutável do **mesmo SHA atual**, com identidade e manifesto novos, gerados pelo processo normal de build. Não editar o manifesto ou o JSON após compilar, não limpar cache, não desregistrar SW e não trocar origem.
+
+```sh
+node tools/testes/executar-compatibilidade.mjs chrome 9515 CAMINHO_ATUAL CAMINHO_ANTERIOR CAMINHO_RETORNO
+```
+
+O terceiro candidato deve ter SHA idêntico ao atual, data de compilação posterior, manifesto distinto dos dois anteriores e JavaScript compilado com hash novo. Produzir em checkout limpo separado com `--ensaio-local` e build normal; preservar os três diretórios e seus hashes. O runner valida todos os artefatos, mantém triagem Git da reversão, exige anúncio de versão, confere SHA exibido e identidade servida, dados escritos após a primeira atualização e reabertura offline da versão revertida e da recompilação de retorno. A restauração cifrada também é testada no candidato final. Se algum estágio falhar, conservar o erro; não considerar aprovado por apenas alcançar um manifesto novo. A validação da recompilação não substitui o procedimento de publicação de infraestrutura: antes de produção, documentar como gerar candidato de correção com a mesma fonte, validar CI/recibo e obter autorização explícita de deploy. Nenhum candidato remoto é publicado por esse script.

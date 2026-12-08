@@ -9,18 +9,19 @@ import { HEADERS_SEGURANCA } from '../publicacao/headers-seguranca.mjs';
 import { validarPwaCandidato } from '../publicacao/validar-pwa-candidato.mjs';
 import { triarRollbackGit } from '../publicacao/validar-rollback.mjs';
 import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
+import { validarRetornoRollback } from './retorno-rollback.mjs';
 
 // Apenas WebDriver local (geckodriver, safaridriver ou chromedriver). Nunca aponta para produção.
-const [navegador, porta, pastaAtual = 'dist/csharp-cash', pastaAnterior] = process.argv.slice(2);
+const [navegador, porta, pastaAtual = 'dist/csharp-cash', pastaAnterior, pastaRetorno] = process.argv.slice(2);
 if (
   !['firefox', 'safari', 'chrome'].includes(navegador) ||
   !/^\d{1,5}$/.test(porta ?? '') ||
   Number(porta) < 1 ||
   Number(porta) > 65535 ||
-  process.argv.length > 6
+  process.argv.length > 7
 ) {
   throw new Error(
-    'Uso: node tools/testes/executar-compatibilidade.mjs firefox|safari|chrome PORTA_DRIVER PASTA_ATUAL [PASTA_ANTERIOR]',
+    'Uso: node tools/testes/executar-compatibilidade.mjs firefox|safari|chrome PORTA_DRIVER PASTA_ATUAL [PASTA_ANTERIOR [PASTA_RETORNO]]',
   );
 }
 const driver = 'http://127.0.0.1:' + porta;
@@ -65,6 +66,8 @@ async function carregarCandidato(pasta) {
 
 const atual = await carregarCandidato(pastaAtual);
 const anterior = pastaAnterior ? await carregarCandidato(pastaAnterior) : null;
+const retorno = pastaRetorno ? await carregarCandidato(pastaRetorno) : null;
+if (retorno) validarRetornoRollback(atual, anterior, retorno);
 if (anterior) {
   console.log(triarRollbackGit(atual.identidade.commit, anterior.identidade.commit));
 }
@@ -253,6 +256,13 @@ async function conferirIdentidade(build) {
     'A versão em execução não corresponde ao candidato: ' + build.identidade.commit,
     build.identidade.commit,
   );
+  // Com o SW controlando, esta leitura distingue duas compilações do mesmo SHA.
+  const identidadeServida = await avaliarAsync(`const done = arguments[arguments.length - 1];
+    fetch('/metadados-build.json').then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(done, e => done({ erro: String(e) }));`);
+  assert.deepEqual(identidadeServida, build.identidade, 'Metadados da versão servida divergentes.');
 }
 
 async function trocarCandidato(build, valor) {
@@ -293,6 +303,7 @@ async function testarOffline(build, valor) {
   offline = true;
   try {
     await recarregarPagina();
+    await conferirIdentidade(build);
     await conferirMeta(valor);
     await navegar('Transações', 'app-transacoes-page');
     await conferirMeta(valor);
@@ -346,8 +357,11 @@ try {
     console.log(
       'REVERSAO_ANTERIOR_OK: atualização, escrita e reabertura offline no candidato anterior.',
     );
-    await trocarCandidato(atual, 42);
-    console.log('ROLLBACK_LOCAL_OK: retorno ao candidato atual com os dados preservados.');
+    // Sem terceiro build, preservar o ensaio original, inclusive sua falha conhecida.
+    // Com terceiro build, testar estratégia operacional de avanço por novo manifesto do mesmo SHA.
+    await trocarCandidato(retorno ?? atual, 42);
+    await testarOffline(retorno ?? atual, 42);
+    console.log('ROLLBACK_LOCAL_OK: retorno ao código atual com identidade e dados preservados.');
   } else {
     await testarOffline(atual, 37);
   }
@@ -435,7 +449,7 @@ try {
       'Alternativa manual não apresentada.',
     );
   }
-  await testarOffline(atual, 20);
+  await testarOffline(candidato, 20);
   console.log(
     'COMPATIBILIDADE_OK: gravação, exclusividade, reload, cache, offline, restauração cifrada, senha inválida e preparação de exportação.',
   );

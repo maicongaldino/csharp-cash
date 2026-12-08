@@ -87,7 +87,7 @@ jobs:
         run: npm run test:smoke
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs tests/registro-release.test.mjs tests/validar-rollback.test.mjs tests/politica-ci.test.mjs tests/publicacao.test.mjs tests/versao.test.mjs tests/selecionar-candidato.test.mjs
+        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs tests/registro-release.test.mjs tests/validar-rollback.test.mjs tests/retorno-rollback.test.mjs tests/benchmark-historico.test.mjs tests/politica-ci.test.mjs tests/publicacao.test.mjs tests/versao.test.mjs tests/selecionar-candidato.test.mjs
       - name: Incorporar identidade do build
         id: identidade
         run: node tools/publicacao/metadados-build.mjs

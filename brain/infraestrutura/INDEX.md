@@ -7,3 +7,5 @@
 - [Desenvolvimento local](desenvolvimento-local/INDEX.md)
 
 - [Compatibilidade de navegadores e ensaio de rollback](compatibilidade-e-rollback.md)
+
+- [Roteiro de revisão manual de acessibilidade](revisao-manual-acessibilidade.md)

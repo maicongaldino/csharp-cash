@@ -9,10 +9,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { createDecipheriv, pbkdf2Sync } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
+import { lerOpcoesBenchmark, medirHistorico } from './benchmark-historico.mjs';
 import { HEADERS_SEGURANCA } from '../publicacao/headers-seguranca.mjs';
 import { setTimeout as aguardar } from 'node:timers/promises';
 
 const versaoEsperada = 'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
+const benchmarkHistorico = lerOpcoesBenchmark(process.argv.slice(2));
 const demonstracao = process.argv.includes('--demonstracao');
 const gerarCapturas = demonstracao && !process.argv.includes('--sem-capturas');
 const auditarAxe = process.argv.includes('--axe');
@@ -274,8 +276,8 @@ try {
   await primeiro('Page.navigate', { url });
   await esperar(primeiro, "!!document.querySelector('app-root') && document.readyState !== 'loading'", 'HTML inicial indisponível');
   assert.equal(await avaliar(primeiro, 'document.baseURI'), new URL('/', url).href, 'Base efetiva da aplicação não aponta para a raiz');
-  if (demonstracao) {
-    const arquivo = await criarBancoDemonstracao(perfil);
+  if (demonstracao || benchmarkHistorico) {
+    const arquivo = await criarBancoDemonstracao(perfil, benchmarkHistorico?.total ?? null);
     const navegar = async (rotulo) => {
       await esperar(primeiro, "!!document.querySelector('nav a')", 'Menu indisponível');
       await avaliar(primeiro, `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`);
@@ -293,6 +295,19 @@ try {
     await esperar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)", 'Botão restaurar indisponível');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()");
     await esperar(primeiro, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Demonstração não restaurada');
+    if (benchmarkHistorico) {
+      const bytes = (await readFile(arquivo)).byteLength;
+      assert.ok(bytes <= 32 * 1024 * 1024, 'Fixture excede limite de restauração.');
+      await medirHistorico({
+        comando: primeiro,
+        avaliar: (expressao, timeout) => avaliar(primeiro, expressao, timeout),
+        esperar: (expressao, descricao) => esperar(primeiro, expressao, descricao),
+        navegar,
+        opcoes: benchmarkHistorico,
+        identidade: buildEsperado,
+        bytes,
+      });
+    } else {
     let capturas;
     if (gerarCapturas) {
       await mkdir(resolve('.test-build'), { recursive: true });
@@ -821,6 +836,7 @@ try {
     auditoria?.finalizar();
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log(gerarCapturas ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.');
+    }
   } else {
   const pronto = "!!document.querySelector('app-planejamento-page input[type=range]')";
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
