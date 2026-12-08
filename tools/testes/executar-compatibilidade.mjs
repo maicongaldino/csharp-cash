@@ -138,6 +138,16 @@ async function clicar(seletor) {
   await avaliar('document.querySelector(arguments[0]).click();', seletor);
 }
 
+async function recarregarPagina() {
+  const inicio = await avaliar('return performance.timeOrigin;');
+  await avaliar('setTimeout(() => location.reload(), 0);');
+  await esperar(
+    'return performance.timeOrigin !== arguments[0] && document.readyState === "complete";',
+    'Navegador não concluiu a recarga normal.',
+    inicio,
+  );
+}
+
 async function botao(rotulo) {
   const localizar =
     'return [...document.querySelectorAll("main button")].some(b => b.textContent.trim() === arguments[0] && !b.disabled && b.getClientRects().length);';
@@ -255,7 +265,7 @@ async function trocarCandidato(build, valor) {
     'return document.body.innerText.includes("Nova versão disponível");',
     'Versão não anunciada: ' + build.identidade.commit,
   );
-  await comando('POST', '/refresh', {});
+  await recarregarPagina();
   await conferirIdentidade(build);
   await conferirMeta(valor);
   await conferirCache(build);
@@ -282,7 +292,7 @@ async function testarOffline(build, valor) {
   await conferirCache(build);
   offline = true;
   try {
-    await comando('POST', '/refresh', {});
+    await recarregarPagina();
     await conferirMeta(valor);
     await navegar('Transações', 'app-transacoes-page');
     await conferirMeta(valor);
@@ -325,7 +335,7 @@ try {
     if (!navigator.serviceWorker) return done(false);
     navigator.serviceWorker.ready.then(registro => done(registro.active?.state === 'activated'), () => done(false));`);
   assert.ok(workerAtivo, 'Service Worker não ativou antes da primeira recarga.');
-  await comando('POST', '/refresh', {});
+  await recarregarPagina();
   await conferirMeta(37);
   await conferirCache(candidato);
   if (anterior) {
@@ -334,9 +344,10 @@ try {
     await trocarCandidato(anterior, 42);
     await testarOffline(anterior, 42);
     console.log(
-      'ROLLBACK_LOCAL_OK: versão anterior, atualização, escrita, reversão e reabertura offline na mesma origem.',
+      'REVERSAO_ANTERIOR_OK: atualização, escrita e reabertura offline no candidato anterior.',
     );
     await trocarCandidato(atual, 42);
+    console.log('ROLLBACK_LOCAL_OK: retorno ao candidato atual com os dados preservados.');
   } else {
     await testarOffline(atual, 37);
   }

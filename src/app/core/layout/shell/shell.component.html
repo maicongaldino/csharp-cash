@@ -53,7 +53,7 @@
           <span class="cash-rodape-atalho-texto">Atalhos</span>
         </button>
         <button type="button" class="cash-rodape-item cash-rodape-acao" popovertarget="cash-rodape-versao"
-                aria-label="v{{ versao }} · Sobre o C#ASH" title="Informações da versão">
+                [attr.aria-label]="'v' + versao + (build.commit ? ' · ' + build.commit.slice(0, 7) : '') + ' · Sobre o C#ASH'" title="Informações da versão">
           <span class="cash-versao" data-versao>v{{ versao }}</span>
           @if (build.commit; as commit) {
             <span class="cash-rodape-build" aria-hidden="true">· {{ commit.slice(0, 7) }}</span>

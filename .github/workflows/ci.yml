@@ -128,17 +128,17 @@ jobs:
           else
               npm run demo:capturas -- --sem-capturas --axe
           fi
-        - name: Arquivar relatório axe para revisão
-          if: ${{ !cancelled() && steps.demonstracao.outcome != 'skipped' }}
-          uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-          with:
-            name: cash-axe-${{ github.sha }}
-            path: .test-build/axe-*/relatorio.json
-            include-hidden-files: true
-            if-no-files-found: warn
-            overwrite: true
-            retention-days: 7
-        - name: Arquivar capturas fictícias para revisão
+      - name: Arquivar relatório axe para revisão
+        if: ${{ !cancelled() && steps.demonstracao.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-axe-${{ github.sha }}
+          path: .test-build/axe-*/relatorio.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
+      - name: Arquivar capturas fictícias para revisão
         if: ${{ !cancelled() && steps.demonstracao.outcome == 'success' && steps.politica.outputs.capturas == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
