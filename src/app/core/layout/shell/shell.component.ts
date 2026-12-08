@@ -48,8 +48,15 @@ export class ShellComponent {
     }
   });
 
-  dispensarLembreteBackup(): void {
-    void this.backup.configurarLembretes(false).catch(() => undefined);
+  async dispensarLembreteBackup(conteudo: HTMLElement, botao: HTMLButtonElement): Promise<void> {
+    try {
+      await this.backup.configurarLembretes(false);
+      if (document.activeElement === botao || document.activeElement === document.body) {
+        conteudo.focus();
+      }
+    } catch {
+      this.toast.erro('Não foi possível dispensar o lembrete de backup. Tente novamente.');
+    }
   }
 
   @HostListener('window:online')

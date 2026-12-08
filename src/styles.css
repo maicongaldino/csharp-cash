@@ -121,6 +121,34 @@ body {
   min-width: 0;
 }
 
+.cash-lembrete-backup {
+  display: flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+  margin-block-end: 8px;
+  border: 1px solid var(--borda-superficie);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  font-size: 0.8125rem;
+}
+.cash-lembrete-backup :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  border-radius: inherit;
+  color: var(--texto-secundario);
+}
+.cash-lembrete-backup a { gap: 8px; padding-inline: 12px; }
+.cash-lembrete-backup a svg { flex: none; color: var(--cor-atencao); }
+.cash-lembrete-backup button { min-inline-size: 44px; }
+.cash-lembrete-backup :is(a, button):hover:not(:disabled) {
+  background: var(--fundo-selecao);
+  color: var(--texto);
+}
+.cash-lembrete-backup button:disabled { opacity: 0.55; }
+
 .cash-shell {
   --altura-cabecalho: 64px;
   display: grid;

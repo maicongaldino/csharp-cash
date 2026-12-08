@@ -893,6 +893,34 @@ try {
       assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true, 'Descarte não liberou saída: ' + rota);
     }
     console.log('Proteção de rascunhos e descarte explícito: Fixos, Carteira e novo gasto.');
+    await navegar('Dashboard');
+    const lembrete = 'aside[aria-label="Proteção dos dados"]';
+    await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(lembrete) + ')', 'Lembrete de backup indisponível');
+    for (const largura of [320, 1440]) {
+      await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+      const tamanho = await avaliar(primeiro, `(() => {
+        const aviso = document.querySelector(${JSON.stringify(lembrete)});
+        const caixa = aviso.getBoundingClientRect();
+        return { altura: caixa.height, largura: caixa.width, controles: [...aviso.querySelectorAll('a, button')].map(item => item.getBoundingClientRect().height) };
+      })()`);
+      assert.ok(tamanho.altura <= 48 && tamanho.largura <= 240, 'Lembrete de backup ocupa espaço excessivo: ' + largura);
+      assert.ok(tamanho.controles.every(altura => altura >= 44), 'Alvo do lembrete de backup pequeno: ' + largura);
+    }
+    await avaliar(primeiro, `document.querySelector(${JSON.stringify(lembrete + ' a')}).click()`);
+    await esperar(primeiro, "location.pathname === '/configuracoes' && location.hash === '#backup-dados'", 'Lembrete não abriu as opções de backup');
+    await avaliar(primeiro, `(() => {
+      const botao = document.querySelector(${JSON.stringify(lembrete + ' button')});
+      botao.focus();
+      botao.click();
+    })()`);
+    await esperar(primeiro, `!document.querySelector(${JSON.stringify(lembrete)}) && document.activeElement.id === 'conteudo-principal'`, 'Dispensa não devolveu o foco ao conteúdo');
+    await recarregar(primeiro);
+    await esperar(primeiro, `(() => {
+      const rotulo = [...document.querySelectorAll('app-destino-backup label')].find(item => item.textContent.includes('Lembrar de proteger meus dados'));
+      const preferencia = rotulo?.querySelector('input');
+      return preferencia && !preferencia.disabled && !preferencia.checked && !document.querySelector(${JSON.stringify(lembrete)});
+    })()`, 'Dispensa do lembrete não persistiu após recarregar');
+    console.log('Lembrete de backup: tamanho, toque, atalho, foco e dispensa persistente confirmados.');
     auditoria?.finalizar();
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log(gerarCapturas ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.');

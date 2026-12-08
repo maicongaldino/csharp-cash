@@ -2,18 +2,31 @@
   <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
   <app-header [tabs]="tabs" [totalNaoLidos]="naoLidos().length" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
   <div #rolagem class="cash-rolagem">
-  <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container space-y-6 py-5 sm:py-8">
+  <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container py-5 sm:py-8">
     @if (situacaoBackup().atencao) {
-      <aside class="cash-panel flex flex-wrap items-center justify-between gap-2 text-sm max-sm:!px-2 max-sm:!py-1" aria-label="Proteção dos dados">
-        <span>Backup pendente.</span>
-        <div class="flex flex-wrap gap-2">
-          <a class="cash-acao-secundaria" routerLink="/configuracoes" fragment="backup-dados">Revisar backup</a>
-          <button type="button" class="cash-acao-secundaria" aria-label="Dispensar lembretes de backup" [disabled]="backupOcupado()" (click)="dispensarLembreteBackup()">Dispensar</button>
-        </div>
+      <aside class="cash-lembrete-backup" aria-label="Proteção dos dados">
+        <a routerLink="/configuracoes" fragment="backup-dados" aria-label="Revisar backup pendente">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4"/>
+          </svg>
+          Backup pendente
+        </a>
+        <button
+          #dispensarBackup
+          type="button"
+          aria-label="Dispensar lembretes de backup"
+          title="Dispensar lembretes de backup"
+          [disabled]="backupOcupado()"
+          (click)="dispensarLembreteBackup(conteudo, dispensarBackup)"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+        </button>
       </aside>
     }
     @if (privacidade.valoresOcultos()) {
-      <aside data-valores-ocultos class="cash-panel flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Privacidade financeira">
+      <aside data-valores-ocultos class="cash-panel mb-6 flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Privacidade financeira">
         <p role="status">Valores financeiros ocultos.</p>
         <button type="button" class="cash-acao-secundaria" (click)="privacidade.alternar(); conteudo.focus()">Mostrar valores</button>
       </aside>
