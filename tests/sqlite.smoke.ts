@@ -7,6 +7,10 @@ import {
 import { pastaAutorizada, selecionarDestinoBackup } from '../src/app/core/backup/destino-de-backup';
 import { ErroSqlite, SqliteClient } from '../src/app/core/persistence/sqlite/sqlite-client';
 import { VERSAO_BANCO } from '../src/app/core/persistence/sqlite/migrations/migrations';
+import {
+  criptografarBackup,
+  importarSenhaBackup,
+} from '../src/app/core/backup/criptografia-backup';
 
 import { DadosFinanceirosRepository } from '../src/app/core/repositories/dados-financeiros.repository';
 import { CartaoRepository } from '../src/app/core/repositories/cartao.repository';
@@ -360,7 +364,53 @@ async function executar(): Promise<void> {
   await testarRecuperacao(copiaParaRecuperar);
 }
 
-executar()
+async function medirBanco(): Promise<void> {
+  const cliente = criarCliente();
+  const medicoes = [];
+  try {
+    await cliente.inicializar();
+    const repo = new DadosFinanceirosRepository(cliente);
+    const chave = await importarSenhaBackup('senha fictícia benchmark');
+    let anterior = 0;
+    for (const total of [1000, 10000, 50000, 100000]) {
+      await cliente.executar([
+        {
+          sql: `WITH RECURSIVE numeros(i) AS (SELECT ? UNION ALL SELECT i+1 FROM numeros WHERE i < ?)
+          INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento)
+          SELECT 'bench-'||i, 'Registro fictício '||i, 1234, date('2024-01-01','+'||(i%800)||' days'),
+          'despesa', 'Casa', 'PIX' FROM numeros`,
+          parametros: [anterior + 1, total],
+        },
+      ]);
+      anterior = total;
+      const leituras = [];
+      for (let i = 0; i < 5; i++) {
+        const inicio = performance.now();
+        const dados = await repo.obter();
+        leituras.push(performance.now() - inicio);
+        exigir(dados.transacoes.length === total, 'Contagem divergente no benchmark.');
+      }
+      leituras.sort((a, b) => a - b);
+      const inicio = performance.now();
+      const snapshot = await cliente.exportarBackup();
+      const exportacaoMs = performance.now() - inicio;
+      const inicioCifra = performance.now();
+      await criptografarBackup(snapshot, chave);
+      medicoes.push({
+        total,
+        leituraMedianaMs: leituras[2],
+        exportacaoMs,
+        cifraMs: performance.now() - inicioCifra,
+        bytes: snapshot.byteLength,
+      });
+    }
+    document.body.dataset['benchmark'] = JSON.stringify(medicoes);
+  } finally {
+    await cliente.encerrar();
+  }
+}
+
+(location.search === '?benchmark' ? medirBanco() : executar())
   .then(() => {
     document.body.textContent = 'SMOKE_OK';
   })
