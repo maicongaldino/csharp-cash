@@ -139,7 +139,6 @@ export function resolverCartaoSelecionado<T extends { id: string }>(
   return cartoes.find((cartao) => cartao.id === id) ?? cartoes[0];
 }
 
-
 export const REGISTROS_POR_PAGINA = 50;
 
 /** Limita apenas a apresentação; a coleção filtrada permanece íntegra e ordenada. */
