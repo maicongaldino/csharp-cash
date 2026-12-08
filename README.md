@@ -32,7 +32,7 @@ Para reproduzir as capturas, consulte as [instruções de demonstração](docs/s
 | Tecnologia | Responsabilidade |
 | --- | --- |
 | Angular 22.3.2 e TypeScript 6.0.3 | Interface standalone, rotas e estado reativo |
-| Tailwind CSS 3.4 e Angular CDK/Material | Estilos e componentes de interface |
+| Tailwind CSS 3.4 e componentes Angular do design system | Estilos e componentes de interface |
 | SQLite WASM e OPFS | Persistência financeira local |
 | Web Worker | Execução das operações de banco |
 | ApexCharts | Visualização de informações financeiras |
