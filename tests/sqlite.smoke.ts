@@ -288,7 +288,7 @@ async function executar(): Promise<void> {
     let aguardandoLock = false;
     while (performance.now() < limiteLock) {
       const locks = await navigator.locks.query();
-      aguardandoLock = locks.pending.some((lock) => lock.name === 'csharp-cash-sqlite');
+      aguardandoLock = locks.pending?.some((lock) => lock.name === 'csharp-cash-sqlite') === true;
       if (aguardandoLock) break;
       await new Promise<void>((resolver) => setTimeout(resolver, 20));
     }

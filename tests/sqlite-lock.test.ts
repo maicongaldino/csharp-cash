@@ -9,7 +9,11 @@ class LocksSimulados {
   erroAbortado?: DOMException;
   readonly lock: Lock = { name: 'csharp-cash-sqlite', mode: 'exclusive' };
 
-  request(nome: string, opcoes: LockOptions, executar: LockGrantedCallback): Promise<unknown> {
+  request(
+    nome: string,
+    opcoes: LockOptions,
+    executar: (lock: Lock | null) => unknown,
+  ): Promise<unknown> {
     assert.equal(nome, this.lock.name);
     assert.notEqual(opcoes.steal, true);
     this.sinal = opcoes.signal;
