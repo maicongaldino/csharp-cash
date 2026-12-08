@@ -35,3 +35,5 @@ Checkpoint de revisão após ee219f4: proteção de saída corrigida para libera
 
 
 Lote ativo PR #33 na branch codex/CASH-0067-lote-qualidade: CI #238 aprovado para cb5d26b, build merge f4a689cd. Chrome/Edge/Firefox e benchmark SQLite WASM/OPFS têm evidências anteriores no Brain; axe 45 cenários/zero violações/43 revisões manuais. Novo benchmark opt-in do histórico com heap/DOM e CPU simulada, roteiro manual de contraste (175 ocorrências) e retorno de rollback por recompilação do mesmo SHA preparados; ver CASH-0073, CASH-0068 e CASH-0077. Ensaios reais do incremento bloqueados neste ambiente, não declarar release pronta; continuar no Codex e preservar autorização específica de produção.
+
+CI #239 aprovado em 59ea487. Revisão manual parcial das capturas CI #238 detectou sete combinações de contraste insuficiente no gráfico de categorias; corrigidas com rótulos de fundo opaco e asserção SVG no runner. Benchmark inicial de histórico passa a poder ser solicitado por etiqueta na PR, no mesmo CI e sem novo build. Resultados do incremento pendentes, preservar demais critérios e não publicar produção.

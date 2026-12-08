@@ -29,3 +29,7 @@ Conferir os alvos reais de cada entrada, especialmente texto SVG/labels de gráf
 - Touch no Safari iOS: alvos e rolagem de diálogo, calendário, seletor, navegação, teclado virtual e recuperação de foco. Validar também seleção/download/restauração, PWA instalada e reabertura offline conforme matriz de compatibilidade.
 
 Registro por cenário: SHA exato, navegador/versão, sistema/dispositivo, tema, viewport/zoom, ação, resultado esperado/observado, razão de contraste se aplicável, evidência fictícia e status (aprovado/falhou/não executado). Repetir os casos afetados após correções. Sem dados reais em capturas. Esta triagem classificou as entradas do relatório; não executou leitor de tela, zoom ou contraste visual, e não certifica conformidade WCAG. Manter CASH-0068 aberto até evidência humana e CI/homologação.
+
+## Evidência parcial das capturas CI #238
+
+Inspeção de dashboard-analise-1440-claro/escuro.png e carteira-1440-claro.png. Medição por pixels sólidos em quatro rótulos das barras e navegação ativa: sete das oito combinações texto/barra ficaram abaixo de 4,5:1, enquanto o texto da rota ativa apresentou 5,25:1 e 5,97:1. Correção de rótulos com fundo opaco em CASH-0068; aguardar novo candidato e repetir a verificação. Isto é evidência de dois estados estáticos, não aceite do contraste global, dos outros alvos, zoom ou leitores de tela.

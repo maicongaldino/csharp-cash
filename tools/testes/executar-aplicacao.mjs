@@ -536,6 +536,22 @@ try {
               await auditoria.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
               await avaliar(primeiro, seletorDados + '.open = false');
             }
+            await aguardarLayoutEstavel(primeiro, 'rótulos de categorias/' + largura + '/' + tema, 15_000);
+            assert.ok(await avaliar(primeiro, `(() => {
+              const rotulos = [...document.querySelectorAll('app-top-categorias-apex .apexcharts-datalabels text')].filter(el => el.textContent.trim());
+              return rotulos.length === 4 && rotulos.every(el => {
+                const fundo = el.previousElementSibling;
+                if (fundo?.tagName.toLowerCase() !== 'rect') return false;
+                const texto = getComputedStyle(el);
+                const estiloFundo = getComputedStyle(fundo);
+                const caixa = fundo.getBBox();
+                const caixaTexto = el.getBBox();
+                return texto.fill === 'rgb(255, 255, 255)' &&
+                  estiloFundo.fill === 'rgb(32, 32, 36)' &&
+                  Number(estiloFundo.fillOpacity) === 1 && Number(estiloFundo.opacity) === 1 &&
+                  caixa.width >= caixaTexto.width && caixa.height >= caixaTexto.height;
+              });
+            })()`), 'Rótulos das categorias sem fundo opaco de alto contraste em ' + largura + '/' + tema);
             await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
             await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=lista]').click()");
             await esperar(primeiro, "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')", 'Lista não reapareceu após a captura');

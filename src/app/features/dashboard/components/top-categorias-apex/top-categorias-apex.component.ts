@@ -40,6 +40,19 @@ export class TopCategoriasApexComponent implements OnChanges {
       },
       plotOptions: { bar: { horizontal: true, borderRadius: 6, distributed: true } },
       colors: CORES_APEX,
+      // Fundo opaco mantém o contraste inclusive quando o rótulo excede uma barra curta.
+      dataLabels: {
+        enabled: true,
+        style: { colors: dados.map(() => '#202024') },
+        background: {
+          enabled: true,
+          foreColor: '#ffffff',
+          opacity: 1,
+          borderWidth: 0,
+          borderRadius: 3,
+          padding: 3,
+        },
+      },
       tooltip: TOOLTIP_APEX,
       theme: TEMA_APEX,
       grid: GRID_APEX,
