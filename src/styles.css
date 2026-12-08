@@ -576,6 +576,9 @@ dialog.cash-busca::backdrop { background: rgb(0 0 0 / 0.65); }
 .cash-grafico-dados td, .cash-grafico-dados th { padding: 8px; border-top: 1px solid var(--borda-superficie); overflow-wrap: anywhere; text-align: start; }
 .cash-grafico-dados td:last-child, .cash-grafico-dados th:last-child { text-align: end; }
 .apexcharts-canvas, .apexcharts-svg { background: transparent !important; }
+/* O ApexCharts 3.54.1 anima o preenchimento inicial do fundo dos rótulos via atributo SVG.
+   Manter o contraste desde a primeira exibição, sem interferir nas animações das barras. */
+app-top-categorias-apex .apexcharts-datalabels .apexcharts-data-labels > rect { fill: #202024; }
 
 @media (max-width: 359px) {
   .cash-resumo { grid-template-columns: minmax(0, 1fr); }

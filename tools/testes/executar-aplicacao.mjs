@@ -537,21 +537,47 @@ try {
               await avaliar(primeiro, seletorDados + '.open = false');
             }
             await aguardarLayoutEstavel(primeiro, 'rótulos de categorias/' + largura + '/' + tema, 15_000);
-            assert.ok(await avaliar(primeiro, `(() => {
-              const rotulos = [...document.querySelectorAll('app-top-categorias-apex .apexcharts-datalabels text')].filter(el => el.textContent.trim());
-              return rotulos.length === 4 && rotulos.every(el => {
-                const fundo = el.previousElementSibling;
-                if (fundo?.tagName.toLowerCase() !== 'rect') return false;
-                const texto = getComputedStyle(el);
-                const estiloFundo = getComputedStyle(fundo);
-                const caixa = fundo.getBBox();
-                const caixaTexto = el.getBBox();
-                return texto.fill === 'rgb(255, 255, 255)' &&
-                  estiloFundo.fill === 'rgb(32, 32, 36)' &&
-                  Number(estiloFundo.fillOpacity) === 1 && Number(estiloFundo.opacity) === 1 &&
-                  caixa.width >= caixaTexto.width && caixa.height >= caixaTexto.height;
-              });
-            })()`), 'Rótulos das categorias sem fundo opaco de alto contraste em ' + largura + '/' + tema);
+            // As animações SVG do ApexCharts não aparecem necessariamente em document.getAnimations().
+            // Aguardar a montagem e exibição de todos os rótulos, sem confundir isso com aprovação.
+            const seletorRotulos = 'app-top-categorias-apex .apexcharts-datalabels text';
+            await esperar(primeiro, `(() => {
+              const rotulos = [...document.querySelectorAll(${JSON.stringify(seletorRotulos)})].filter(el => el.textContent.trim());
+              return rotulos.length === 4 && rotulos.every(el =>
+                el.previousElementSibling?.tagName.toLowerCase() === 'rect' &&
+                el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+                !el.closest('.apexcharts-element-hidden'));
+            })()`, 'Rótulos das categorias não ficaram visíveis em ' + largura + '/' + tema);
+            const rotulos = await avaliar(primeiro, `(() => {
+              return [...document.querySelectorAll(${JSON.stringify(seletorRotulos)})]
+                .filter(el => el.textContent.trim()).map(el => {
+                  const fundo = el.previousElementSibling;
+                  const texto = getComputedStyle(el);
+                  const estiloFundo = getComputedStyle(fundo);
+                  const caixa = fundo.getBBox();
+                  const caixaTexto = el.getBBox();
+                  const tolerancia = 0.5;
+                  return {
+                    valor: el.textContent.trim(),
+                    texto: texto.fill,
+                    opacidadeTexto: Number(texto.fillOpacity) * Number(texto.opacity),
+                    fundo: estiloFundo.fill,
+                    opacidadeFundo: Number(estiloFundo.fillOpacity) * Number(estiloFundo.opacity),
+                    cobertura: caixa.width > 0 && caixa.height > 0 &&
+                      caixa.x <= caixaTexto.x + tolerancia &&
+                      caixa.y <= caixaTexto.y + tolerancia &&
+                      caixa.x + caixa.width >= caixaTexto.x + caixaTexto.width - tolerancia &&
+                      caixa.y + caixa.height >= caixaTexto.y + caixaTexto.height - tolerancia,
+                  };
+                });
+            })()`);
+            assert.equal(rotulos.length, 4, 'Quantidade de rótulos divergente');
+            for (const rotulo of rotulos) {
+              assert.equal(rotulo.texto, 'rgb(255, 255, 255)', JSON.stringify(rotulo));
+              assert.equal(rotulo.fundo, 'rgb(32, 32, 36)', JSON.stringify(rotulo));
+              assert.equal(rotulo.opacidadeTexto, 1, JSON.stringify(rotulo));
+              assert.equal(rotulo.opacidadeFundo, 1, JSON.stringify(rotulo));
+              assert.ok(rotulo.cobertura, 'Fundo não cobre o texto: ' + JSON.stringify(rotulo));
+            }
             await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
             await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=lista]').click()");
             await esperar(primeiro, "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')", 'Lista não reapareceu após a captura');
