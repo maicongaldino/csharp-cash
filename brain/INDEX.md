@@ -42,3 +42,10 @@ CI #242 aprovado em e0ba8ff. Contraste dos rótulos validado e benchmark 1k medi
 
 
 CI #244 aprovado em 5b58649 (45 cenários axe, zero violações, 42 revisões manuais). Histórico paginado validado com 1k normal/4x e 10k normal: pintura 106,3/201/138,8 ms; 2.552 nós DOM. PR #33 segue em andamento. Próximo CI opt-in mede 10k/4x, 50k e 100k normal/4x e ensaia rollback de três builds reais em Chrome, isolado do candidato de promoção, conforme CASH-0073/0077. Repetição controlada, dispositivo físico, Safari e revisão manual ainda não comprovados. Não publicar produção.
+
+
+## Continuidade vigente da PR #33
+
+CI #245 aprovado em 347b7d1, build 642994af. O [benchmark](tarefas/CASH-0073.md) passou nos oito cenários de 1k/10k/50k/100k e CPU 1x/4x, com 50 linhas renderizadas, CSV integral e pintura de 100k em 134,2/403,5 ms. O [rollback](tarefas/CASH-0077.md) local completo de três builds passou em Chrome, sem apagar dados ou cache. Axe: 45 cenários, zero violações, 42 revisões manuais (174 ocorrências); [roteiro](infraestrutura/revisao-manual-acessibilidade.md) atualizado com contraste medido dos diálogos. Diagnósticos aprovados não precisam rodar em cada push.
+
+Lote de continuidade: descoberta de suítes e alinhamento test:publicacao/CI (CASH-0075), inventário diagnóstico de módulos/dependências/CSS/scripts (CASH-0082), revisão de dependências e legados (CASH-0079/0080/0081), nomenclatura de rota (CASH-0074), revisão visual parcial (CASH-0071) e guias vigentes (CASH-0083). Dois testes novos passaram isoladamente em Node22/TS5.8, validação completa e baseline real pendentes. Não excluir dependências/CSS/legados sem prova nem editar lockfile manualmente. Agrupar as correções evidenciadas, sem CI a cada ajuste. Permanecem pendentes revisão humana, Safari macOS/iOS, dispositivo físico, repetições e memória total, revisão independente final e homologação. Produção e versão de release seguem bloqueadas pelos critérios de aceite e autorização específica.

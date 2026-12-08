@@ -87,7 +87,21 @@ jobs:
         run: npm run test:smoke
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs tests/registro-release.test.mjs tests/validar-rollback.test.mjs tests/retorno-rollback.test.mjs tests/benchmark-historico.test.mjs tests/politica-ci.test.mjs tests/publicacao.test.mjs tests/versao.test.mjs tests/selecionar-candidato.test.mjs
+        run: npm run test:publicacao
+      - name: Inventariar candidatos à limpeza quando solicitado
+        id: inventario
+        if: ${{ success() && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'inventario-codigo') }}
+        run: npm run audit:codigo
+      - name: Arquivar inventário de código
+        if: ${{ !cancelled() && steps.inventario.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-inventario-${{ github.sha }}
+          path: .test-build/inventario-codigo.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
       - name: Incorporar identidade do build
         id: identidade
         run: node tools/publicacao/metadados-build.mjs

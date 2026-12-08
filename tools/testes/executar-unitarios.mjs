@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
+import { descobrirSuites } from './suites.mjs';
 
+const { unitariasTs, unitariasMjs } = descobrirSuites();
+const suites = unitariasTs.map((nome) => nome.slice('tests/'.length, -'.ts'.length));
 mkdirSync('.test-build', { recursive: true });
 const destino = mkdtempSync('.test-build/unit-');
-const suites = ['aplicacao.test', 'backup.test', 'sqlite-client.test', 'avisos.test', 'insights.test', 'analise-transacoes.test', 'vigencia-fixo.test'];
 
 try {
   execFileSync(
@@ -19,6 +21,7 @@ try {
   await build({
     entryPoints: suites.map((suite) => `${destino}/tests/${suite}.js`),
     outdir: `${destino}/runner`,
+    outbase: `${destino}/tests`,
     bundle: true,
     platform: 'node',
     format: 'esm',
@@ -32,9 +35,7 @@ try {
       '--test',
       ...(process.argv.includes('--coverage') ? ['--experimental-test-coverage'] : []),
       ...suites.map((suite) => `${destino}/runner/${suite}.js`),
-      'tests/tema.test.mjs',
-      'tests/navegador.test.mjs',
-      'tests/confirmacao.test.mjs',
+      ...unitariasMjs,
     ],
     { stdio: 'inherit' },
   );

@@ -24,7 +24,8 @@
     "test:coverage": "node tools/testes/executar-unitarios.mjs --coverage",
     "version:check": "node tools/publicacao/validar-versao.mjs",
     "demo:capturas": "node tools/testes/executar-aplicacao.mjs --demonstracao",
-    "test:publicacao": "node --test tests/publicacao.test.mjs tests/versao.test.mjs"
+    "test:publicacao": "node tools/testes/executar-infraestrutura.mjs",
+    "audit:codigo": "node tools/qualidade/inventario.mjs"
   },
   "dependencies": {
     "@angular/cdk": "22.3.0",

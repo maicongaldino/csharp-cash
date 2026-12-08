@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import type { TransacoesPageComponent } from './pages/transacoes.page.component';
 
-export const TRANSAcoes_ROUTES: Routes = [
+export const TRANSACOES_ROUTES: Routes = [
   {
     path: '',
     canDeactivate: [(pagina: TransacoesPageComponent) => pagina.podeSair()],

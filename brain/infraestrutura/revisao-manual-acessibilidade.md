@@ -33,3 +33,19 @@ Registro por cenário: SHA exato, navegador/versão, sistema/dispositivo, tema, 
 ## Evidência parcial das capturas CI #238
 
 Inspeção de dashboard-analise-1440-claro/escuro.png e carteira-1440-claro.png. Medição por pixels sólidos em quatro rótulos das barras e navegação ativa: sete das oito combinações texto/barra ficaram abaixo de 4,5:1, enquanto o texto da rota ativa apresentou 5,25:1 e 5,97:1. Correção de rótulos com fundo opaco em CASH-0068; aguardar novo candidato e repetir a verificação. Isto é evidência de dois estados estáticos, não aceite do contraste global, dos outros alvos, zoom ou leitores de tela.
+
+
+## Evidência adicional do CI #245
+
+Build 642994af9f4a60bcb323f0774de04836cbc855cd, [axe](https://github.com/maicongaldino/csharp-cash/actions/runs/47977299882/artifacts/16129759812) com 42 entradas incompletas, 174 ocorrências, exclusivamente color-contrast. [Capturas](https://github.com/maicongaldino/csharp-cash/actions/runs/47977299882/artifacts/16130594248), viewport 390×900, ambos os temas; amostragem dos pixels sólidos de texto e fundo, excluindo bordas antialiasadas, razão calculada por luminância sRGB.
+
+| Alvo | Claro: texto/fundo | Razão | Escuro: texto/fundo | Razão |
+| --- | --- | ---: | --- | ---: |
+| Cancelar exclusão | #0f655b/#ffffff | 6,92:1 | #99f6e4/#202024 | 12,88:1 |
+| Excluir transação | #ffffff/#b91c1c | 6,47:1 | #ffffff/#b91c1c | 6,47:1 |
+| Limpar filtros | #0f655b/#f0f0f2 | 6,08:1 | #99f6e4/#29292e | 11,48:1 |
+| Aplicar filtros | #ffffff/#7045c4 | 6,29:1 | #20152f/#b69af7 | 7,40:1 |
+| Cartão viagens e Cartão exemplo no seletor | #222226/#f0f0f2 | 13,93:1 | #f3f3f5/#29292e | 13,06:1 |
+| Hoje no calendário | #7045c4/#ffffff | 6,29:1 | #b69af7/#202024 | 6,92:1 |
+
+Estados estáticos dos alvos acima atendem ao contraste de texto AA. A revisão também examinou as seis telas em 390/1440 px nos dois temas, sem bloqueio visual evidente nas áreas capturadas; não comprova conteúdo fora da área, foco real, hover, zoom ou leitor de tela. Não baixar a lista de 42 entradas artificialmente: continuam registradas, inclusive SVG, gradientes de cartão, detalhes e navegação ativa. Rever estados e alvos restantes com navegador e tecnologia assistiva.
