@@ -111,7 +111,7 @@ export class AvisoRecolhivelComponent {
       motivoSemTrajeto = 'sem-api-de-animacao';
     }
     if (motivoSemTrajeto || !elementoDestino || !destino) {
-      diagnostico.avisoRecolhimento = motivoSemTrajeto ?? 'destino-indisponivel';
+      diagnostico['avisoRecolhimento'] = motivoSemTrajeto ?? 'destino-indisponivel';
       this.recolhido.emit();
       return;
     }
@@ -119,7 +119,7 @@ export class AvisoRecolhivelComponent {
     const x = destino.left + destino.width / 2 - origem.left - origem.width / 2;
     const y = destino.top + destino.height / 2 - origem.top - origem.height / 2;
     aviso.inert = true;
-    diagnostico.avisoRecolhimento = 'em-trajeto';
+    diagnostico['avisoRecolhimento'] = 'em-trajeto';
     try {
       // A trajetória começa com uma elevação, ganha velocidade e desacelera no sino.
       const curva = Math.min(32, origem.width * 0.09);
@@ -156,7 +156,7 @@ export class AvisoRecolhivelComponent {
         { duration: 1000, easing: 'linear', fill: 'both' },
       );
       await this.animacao.finished;
-      diagnostico.avisoRecolhimento = 'trajeto-concluido';
+      diagnostico['avisoRecolhimento'] = 'trajeto-concluido';
       if (!this.ciclo.destroyed && elementoDestino.isConnected) {
         // Feedback único de recebimento, simultâneo à atualização do contador.
         elementoDestino.animate(
@@ -169,8 +169,8 @@ export class AvisoRecolhivelComponent {
         );
       }
     } catch {
-      if (diagnostico.avisoRecolhimento === 'em-trajeto') {
-        diagnostico.avisoRecolhimento = 'trajeto-interrompido';
+      if (diagnostico['avisoRecolhimento'] === 'em-trajeto') {
+        diagnostico['avisoRecolhimento'] = 'trajeto-interrompido';
       }
       // Cancelamento ou falta de suporte não impede consultar o aviso na central.
     } finally {

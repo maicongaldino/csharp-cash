@@ -67,3 +67,5 @@ CI #255 aprovado em `4ab6f9f`; feedback do proprietário exige refinar o aviso r
 CI #256: movimento e estabilidade passaram, axe reprovou dois cenários por nome acessível do aviso. Refinamento CASH-0066: título/instrução como nome acessível, trajetória de 1 s ascendente e curva até o sino e pulso de 360 ms ao receber o aviso, com teste de continuidade e contador. Sem alteração de política de backup ou publicação; CI do novo incremento pendente.
 
 CI #257: falha Prettier, build não executado. Corrigir quatro literais decimais e adicionar diagnóstico de trajetória no elemento html (CASH-0066), sem alterar a duração ou ignorar movimento reduzido. Relato de ausência de movimento no navegador do proprietário ainda exige diagnóstico. Sem publicação.
+
+CI #258 falhou em cinco TS4111 no DOMStringMap do aviso. Corrigidos acessos por colchetes, preservando tipagem estrita; reprodução mínima local aprovada após correção. CI completo e avaliação visual pendentes.
