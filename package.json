@@ -5,11 +5,6 @@
   "scripts": {
     "start": "ng serve --port 4300",
     "build": "ng build",
-    "serve": "ng serve --port 4200",
-    "ng:serve": "ng serve --port 4200",
-    "preview": "ng serve --configuration production",
-    "serve:hmr": "ng serve --hmr --port 4200",
-    "start:hmr": "ng serve --hmr --port 4300",
     "format": "prettier --write \"**/*.{ts,js,cjs,mjs,json,html,css,scss,md}\"",
     "format:check": "prettier --check \"**/*.{ts,js,cjs,mjs,json,html,css,scss,md}\"",
     "typecheck": "tsc --noEmit",

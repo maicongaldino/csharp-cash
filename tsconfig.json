@@ -24,5 +24,5 @@
     "useDefineForClassFields": false,
     "lib": ["ES2022", "DOM", "DOM.AsyncIterable"]
   },
-  "exclude": ["node_modules", "dist", ".test-build", "tools/spikes/sqlite/vendor"]
+  "exclude": ["node_modules", "dist", ".test-build"]
 }
