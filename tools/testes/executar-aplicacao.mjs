@@ -1017,9 +1017,21 @@ try {
   await esperar(segundo, meta, 'Configuração perdida offline');
   await avaliar(segundo, abrirMetas);
   await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
-  await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('42%')", 'Gravação offline não confirmada');
-  await recarregar(segundo);
-  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Gravação offline perdida após reload');
+  await esperar(segundo, "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%') && !!document.querySelector('app-planejamento-page .cash-gravacao[data-estado=salvo]')", 'Gravação offline não confirmada');
+  assert.equal(await avaliar(segundo, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true, 'Gravação offline confirmada não deve bloquear recarga');
+  for (let ciclo = 1; ciclo <= 3; ciclo++) {
+    await recarregar(segundo);
+    try {
+      await esperar(segundo, pronto, 'Banco não reabriu offline após reload ' + ciclo);
+    } catch (erro) {
+      console.error('Web Locks após falha de reabertura offline: ' + JSON.stringify(await avaliar(segundo, consultarLocks).catch(() => null)));
+      throw erro;
+    }
+    await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42' && document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')", 'Gravação offline perdida após reload ' + ciclo);
+    const locksOffline = await avaliar(segundo, consultarLocks);
+    assert.deepEqual(locksOffline, { held: 1, pending: 0 }, 'Exclusividade divergente após reload offline ' + ciclo);
+  }
+  console.log('Três reloads offline: banco reaberto, gravação confirmada e lock exclusivo preservado.');
   // O formulário deve rejeitar valores fora do limite antes da gravação.
   // Testar também a falha real de persistência quando a soma exceder o limite.
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === 'Transações').click()");

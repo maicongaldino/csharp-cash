@@ -281,8 +281,20 @@ async function executar(): Promise<void> {
     await cliente.executar([
       { sql: 'UPDATE configuracoes SET renda_mensal_centavos = ?', parametros: [23456] },
     ]);
+    // O Worker novo precisa aguardar a liberação real, sem tomar o lock do anterior.
+    const reabertura = concorrente.inicializar();
+    void reabertura.catch(() => undefined);
+    const limiteLock = performance.now() + 1500;
+    let aguardandoLock = false;
+    while (performance.now() < limiteLock) {
+      const locks = await navigator.locks.query();
+      aguardandoLock = locks.pending.some((lock) => lock.name === 'csharp-cash-sqlite');
+      if (aguardandoLock) break;
+      await new Promise<void>((resolver) => setTimeout(resolver, 20));
+    }
+    exigir(aguardandoLock, 'O Worker novo não aguardou a liberação do lock exclusivo.');
     await cliente.encerrar();
-    await concorrente.inicializar();
+    await reabertura;
     exigir(
       (await concorrente.consultar(consulta))[0]?.['renda_mensal_centavos'] === 23456,
       'Reabertura não preservou os dados.',

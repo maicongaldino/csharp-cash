@@ -1,5 +1,6 @@
 import { aplicarMigrations, precisaBackupAntesDeMigrar } from './migrations/migrations';
 import { validarLimitesFinanceiros } from './limites-financeiros';
+import { solicitarLockExclusivo } from './sqlite-lock';
 import { criarCopiaDeSeguranca } from './backup-seguranca';
 import {
   prepararRestauracao,
@@ -111,9 +112,9 @@ async function inicializar(urlModulo: string, recuperacao?: ArrayBuffer): Promis
   }
 
   const adquirido = await new Promise<boolean>((resolver, rejeitar) => {
-    const solicitacaoLock = contexto.navigator.locks.request(
+    const solicitacaoLock = solicitarLockExclusivo(
+      contexto.navigator.locks,
       'csharp-cash-sqlite',
-      { ifAvailable: true },
       async (lock) => {
         if (!lock) {
           resolver(false);
