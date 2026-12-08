@@ -39,3 +39,6 @@ Lote ativo PR #33 na branch codex/CASH-0067-lote-qualidade: CI #238 aprovado par
 CI #239 aprovado em 59ea487. Revisão manual parcial das capturas CI #238 detectou sete combinações de contraste insuficiente no gráfico de categorias; corrigidas com rótulos de fundo opaco e asserção SVG no runner. Benchmark inicial de histórico passa a poder ser solicitado por etiqueta na PR, no mesmo CI e sem novo build. Resultados do incremento pendentes, preservar demais critérios e não publicar produção.
 
 CI #242 aprovado em e0ba8ff. Contraste dos rótulos validado e benchmark 1k medido (873 ms até pintura; 2235 ms com CPU 4x). Evidência de long tasks motivou paginação de 50 linhas do histórico, mantendo filtros/totais/gráficos/CSV completos. Novo CI deve comparar 1k e medir 10k. Safari, revisão humana, rollback integral e demais gates permanecem pendentes; sem produção.
+
+
+CI #244 aprovado em 5b58649 (45 cenários axe, zero violações, 42 revisões manuais). Histórico paginado validado com 1k normal/4x e 10k normal: pintura 106,3/201/138,8 ms; 2.552 nós DOM. PR #33 segue em andamento. Próximo CI opt-in mede 10k/4x, 50k e 100k normal/4x e ensaia rollback de três builds reais em Chrome, isolado do candidato de promoção, conforme CASH-0073/0077. Repetição controlada, dispositivo físico, Safari e revisão manual ainda não comprovados. Não publicar produção.

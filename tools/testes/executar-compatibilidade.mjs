@@ -256,6 +256,14 @@ async function conferirIdentidade(build) {
     'A versão em execução não corresponde ao candidato: ' + build.identidade.commit,
     build.identidade.commit,
   );
+  // No ciclo com três builds, também confirmar a identidade incorporada ao JS renderizado.
+  if (retorno && (build === atual || build === retorno)) {
+    await esperar(
+      'return document.querySelector("#sobre [data-build-compilado-em]")?.getAttribute("data-build-compilado-em") === arguments[0];',
+      'Data de compilação renderizada diverge: ' + build.identidade.compiladoEm,
+      build.identidade.compiladoEm,
+    );
+  }
   // Com o SW controlando, esta leitura distingue duas compilações do mesmo SHA.
   const identidadeServida = await avaliarAsync(`const done = arguments[arguments.length - 1];
     fetch('/metadados-build.json').then(r => {
@@ -298,14 +306,39 @@ async function conferirExclusividade(origem) {
   }
 }
 
-async function testarOffline(build, valor) {
+async function conferirMovimentacoes(movimentacoes) {
+  await navegar('Transações', 'app-transacoes-page');
+  for (const [descricao, valor] of movimentacoes) {
+    await esperar(
+      'return [...document.querySelectorAll(".cash-transacao-linha")].some(linha => linha.querySelector("p")?.textContent.trim() === arguments[0] && linha.querySelector(".cash-transacao-valor")?.textContent.includes(arguments[1]));',
+      'Movimentação fictícia ausente ou com valor divergente: ' + descricao,
+      descricao,
+      valor,
+    );
+  }
+}
+
+async function gravarMovimentacao(descricao, centavos, valor) {
+  await navegar('Transações', 'app-transacoes-page');
+  await clicar('#abrir-transacao');
+  await preencher('#descricao-transacao', descricao);
+  await preencher('#formulario-transacao app-input-moeda input', centavos);
+  await clicar('#formulario-transacao button[type=submit]');
+  await esperar(
+    'return !document.querySelector("#formulario-transacao");',
+    'Gravação de movimentação não confirmada: ' + descricao,
+  );
+  await conferirMovimentacoes([[descricao, valor]]);
+}
+
+async function testarOffline(build, valor, movimentacoes = []) {
   await conferirCache(build);
   offline = true;
   try {
     await recarregarPagina();
     await conferirIdentidade(build);
     await conferirMeta(valor);
-    await navegar('Transações', 'app-transacoes-page');
+    await conferirMovimentacoes(movimentacoes);
     await conferirMeta(valor);
   } finally {
     offline = false;
@@ -350,17 +383,22 @@ try {
   await conferirMeta(37);
   await conferirCache(candidato);
   if (anterior) {
+    const primeiroGasto = ['Gasto fictício antes da atualização', '12,34'];
+    const segundoGasto = ['Gasto fictício após a atualização', '56,78'];
+    await gravarMovimentacao(primeiroGasto[0], '1234', primeiroGasto[1]);
     await trocarCandidato(atual, 37);
+    await conferirMovimentacoes([primeiroGasto]);
     await gravarMeta(42);
+    await gravarMovimentacao(segundoGasto[0], '5678', segundoGasto[1]);
     await trocarCandidato(anterior, 42);
-    await testarOffline(anterior, 42);
+    await testarOffline(anterior, 42, [primeiroGasto, segundoGasto]);
     console.log(
       'REVERSAO_ANTERIOR_OK: atualização, escrita e reabertura offline no candidato anterior.',
     );
     // Sem terceiro build, preservar o ensaio original, inclusive sua falha conhecida.
     // Com terceiro build, testar estratégia operacional de avanço por novo manifesto do mesmo SHA.
     await trocarCandidato(retorno ?? atual, 42);
-    await testarOffline(retorno ?? atual, 42);
+    await testarOffline(retorno ?? atual, 42, [primeiroGasto, segundoGasto]);
     console.log('ROLLBACK_LOCAL_OK: retorno ao código atual com identidade e dados preservados.');
   } else {
     await testarOffline(atual, 37);

@@ -164,7 +164,7 @@
           </div>
           <div>
             <dt>Compilado em (UTC)</dt>
-            <dd>{{ dataBuild }}</dd>
+            <dd [attr.data-build-compilado-em]="build.compiladoEm">{{ dataBuild }}</dd>
           </div>
         </dl>
       } @else {

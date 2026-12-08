@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ensaio-rollback') && '0' || '2' }}
       - name: Configurar Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -150,19 +150,49 @@ jobs:
           retention-days: 7
       - name: Medir histórico fictício quando solicitado
         id: benchmark
-        if: ${{ success() && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'benchmark-historico') }}
-        timeout-minutes: 3
+        if: ${{ success() && github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'benchmark-historico') || contains(github.event.pull_request.labels.*.name, 'benchmark-historico-grande')) }}
+        timeout-minutes: 5
+        env:
+          CASH_BENCHMARK_GRANDE: ${{ contains(github.event.pull_request.labels.*.name, 'benchmark-historico-grande') }}
         shell: bash
         run: |
-          npm run test:app -- --benchmark-historico=1000
-          npm run test:app -- --benchmark-historico=1000 --cpu=4
-          npm run test:app -- --benchmark-historico=10000
+          if [[ "$CASH_BENCHMARK_GRANDE" == true ]]; then
+            npm run test:app -- --benchmark-historico=10000 --cpu=4
+            for volume in 50000 100000; do
+              npm run test:app -- --benchmark-historico="$volume"
+              npm run test:app -- --benchmark-historico="$volume" --cpu=4
+            done
+          else
+            npm run test:app -- --benchmark-historico=1000
+            npm run test:app -- --benchmark-historico=1000 --cpu=4
+            npm run test:app -- --benchmark-historico=10000
+          fi
       - name: Arquivar medições do histórico
         if: ${{ !cancelled() && steps.benchmark.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cash-benchmark-historico-${{ github.sha }}
           path: .test-build/benchmark-historico-*/relatorio.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
+      - name: Ensaiar rollback local quando solicitado
+        id: rollback
+        if: ${{ !cancelled() && steps.demonstracao.outcome == 'success' && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ensaio-rollback') }}
+        timeout-minutes: 5
+        env:
+          CASH_ROLLBACK_BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          mkdir -p .test-build/rollback-ci
+          bash tools/testes/ensaiar-rollback-ci.sh 2>&1 | tee .test-build/rollback-ci/relatorio.log
+      - name: Arquivar evidências do rollback
+        if: ${{ !cancelled() && steps.rollback.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-rollback-${{ github.sha }}
+          path: .test-build/rollback-ci/
           include-hidden-files: true
           if-no-files-found: warn
           overwrite: true
