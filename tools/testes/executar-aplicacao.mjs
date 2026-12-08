@@ -536,21 +536,39 @@ try {
               await auditoria.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
               await avaliar(primeiro, seletorDados + '.open = false');
             }
+            await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
+            // O gráfico de categorias usa @defer (on viewport) dentro do trilho horizontal.
+            // Trazer o placeholder à área visível, como no smoke dos gráficos offline.
+            const categoria = 'app-top-categorias-apex';
+            await esperar(primeiro, `(() => {
+              const elemento = document.querySelector('${categoria}');
+              const alvo = elemento ?? document.querySelector('[data-grafico-pendente="${categoria}"]');
+              if (!alvo) return false;
+              alvo.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+              return !!elemento?.querySelector('.apexcharts-svg');
+            })()`, 'Gráfico de categorias deferido não renderizou em ' + largura + '/' + tema);
             await aguardarLayoutEstavel(primeiro, 'rótulos de categorias/' + largura + '/' + tema, 15_000);
             // As animações SVG do ApexCharts não aparecem necessariamente em document.getAnimations().
             // Aguardar a montagem e exibição de todos os rótulos, sem confundir isso com aprovação.
             const seletorRotulos = 'app-top-categorias-apex .apexcharts-datalabels text';
             await esperar(primeiro, `(() => {
               const rotulos = [...document.querySelectorAll(${JSON.stringify(seletorRotulos)})].filter(el => el.textContent.trim());
-              return rotulos.length === 4 && rotulos.every(el =>
-                el.previousElementSibling?.tagName.toLowerCase() === 'rect' &&
-                el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
-                !el.closest('.apexcharts-element-hidden'));
+              return rotulos.length === 4 && rotulos.every(el => {
+                // SVG text não precisa ter uma caixa CSS própria para estar renderizado.
+                const caixa = el.getBBox();
+                const estilo = getComputedStyle(el);
+                return caixa.width > 0 && caixa.height > 0 &&
+                  estilo.visibility === 'visible' && estilo.display !== 'none' &&
+                  !el.closest('.apexcharts-element-hidden');
+              });
             })()`, 'Rótulos das categorias não ficaram visíveis em ' + largura + '/' + tema);
             const rotulos = await avaliar(primeiro, `(() => {
               return [...document.querySelectorAll(${JSON.stringify(seletorRotulos)})]
                 .filter(el => el.textContent.trim()).map(el => {
                   const fundo = el.previousElementSibling;
+                  if (fundo?.tagName.toLowerCase() !== 'rect') {
+                    throw new Error('Fundo SVG ausente para o rótulo ' + el.textContent.trim());
+                  }
                   const texto = getComputedStyle(el);
                   const estiloFundo = getComputedStyle(fundo);
                   const caixa = fundo.getBBox();
@@ -578,7 +596,7 @@ try {
               assert.equal(rotulo.opacidadeFundo, 1, JSON.stringify(rotulo));
               assert.ok(rotulo.cobertura, 'Fundo não cobre o texto: ' + JSON.stringify(rotulo));
             }
-            await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
+            await salvarCaptura('dashboard-categorias-' + largura + '-' + tema + '.png');
             await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=lista]').click()");
             await esperar(primeiro, "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')", 'Lista não reapareceu após a captura');
           }
