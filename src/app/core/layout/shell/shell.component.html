@@ -3,14 +3,26 @@
   <app-header #cabecalho [tabs]="tabs" [totalNaoLidos]="totalNaoLidos()" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
   <div #rolagem class="cash-rolagem">
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container py-5 sm:py-8">
+    @if (privacidade.valoresOcultos()) {
+      <aside data-valores-ocultos class="cash-panel mb-6 flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Privacidade financeira">
+        <p role="status">Valores financeiros ocultos.</p>
+        <button type="button" class="cash-acao-secundaria" (click)="privacidade.alternar(); conteudo.focus()">Mostrar valores</button>
+      </aside>
+    }
+    <router-outlet (activate)="rolagem.scrollTop = 0"></router-outlet>
+  </main>
+  </div>
     @if (backupPendente() && !backupRecolhido()) {
-      <app-aviso-recolhivel rotulo="Backup pendente" [destino]="cabecalho.botaoNotificacoes()?.nativeElement" (recolhido)="backupRecolhido.set(true)">
+      <app-aviso-recolhivel [destino]="cabecalho.botaoNotificacoes()?.nativeElement" (recolhido)="backupRecolhido.set(true)">
       <aside class="cash-lembrete-backup" aria-label="Proteção dos dados">
         <a routerLink="/configuracoes" fragment="backup-dados" aria-label="Revisar backup pendente" (click)="revisarBackup()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4"/>
           </svg>
-          Backup pendente
+          <span class="cash-lembrete-backup-texto">
+            <strong>Backup pendente</strong>
+            <span>Proteja seus dados fora do navegador.</span>
+          </span>
         </a>
         <button
           #dispensarBackup
@@ -27,15 +39,6 @@
       </aside>
       </app-aviso-recolhivel>
     }
-    @if (privacidade.valoresOcultos()) {
-      <aside data-valores-ocultos class="cash-panel mb-6 flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Privacidade financeira">
-        <p role="status">Valores financeiros ocultos.</p>
-        <button type="button" class="cash-acao-secundaria" (click)="privacidade.alternar(); conteudo.focus()">Mostrar valores</button>
-      </aside>
-    }
-    <router-outlet (activate)="rolagem.scrollTop = 0"></router-outlet>
-  </main>
-  </div>
   <footer class="cash-rodape" aria-label="Estado da aplicação">
     <div class="cash-rodape-conteudo">
       <div class="cash-rodape-grupo">

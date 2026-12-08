@@ -24,56 +24,34 @@ import {
     >
       <ng-content />
     </div>
-    <div #trajeto class="trajeto" popover="manual" inert aria-hidden="true">{{ rotulo() }}</div>
   `,
   styles: `
     :host {
-      display: block;
+      position: fixed;
+      z-index: 45;
+      pointer-events: none;
+      inset-inline-end: clamp(12px, 2vw, 28px);
+      inset-block-end: calc(52px + env(safe-area-inset-bottom, 0px));
+      inline-size: min(22rem, calc(100% - 24px));
     }
     .aviso {
-      display: flow-root;
-      inline-size: fit-content;
-      max-inline-size: 100%;
-      margin-inline-start: auto;
-    }
-    .trajeto {
-      position: fixed;
-      inset: 0 auto auto 0;
-      margin: 0;
-      padding: 0;
-      pointer-events: none;
+      pointer-events: auto;
+      inline-size: 100%;
       transform-origin: center;
-      border: 1px solid var(--borda-superficie);
-      border-radius: var(--raio-controle);
-      background: var(--fundo-selecao);
-      color: var(--texto);
-      font:
-        500 0.8125rem/1.2 system-ui,
-        sans-serif;
     }
-    .trajeto:popover-open {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .trajeto::before {
-      content: '';
-      inline-size: 8px;
-      block-size: 8px;
-      border-radius: 50%;
-      background: var(--foco);
+    @media (max-width: 767px) {
+      :host {
+        inset-block-end: calc(84px + env(safe-area-inset-bottom, 0px));
+      }
     }
   `,
   host: { '(document:visibilitychange)': 'sincronizar()' },
 })
 export class AvisoRecolhivelComponent {
   readonly destino = input<HTMLElement>();
-  readonly rotulo = input.required<string>();
   readonly recolhido = output<void>();
   protected mouseSobre = false;
   private readonly aviso = viewChild<ElementRef<HTMLElement>>('aviso');
-  private readonly trajeto = viewChild.required<ElementRef<HTMLElement>>('trajeto');
   private readonly ciclo = inject(DestroyRef);
   private temporizador?: ReturnType<typeof setTimeout>;
   private restante = 5000;
@@ -106,6 +84,8 @@ export class AvisoRecolhivelComponent {
       this.inicio = performance.now();
       this.temporizador = setTimeout(() => {
         this.temporizador = undefined;
+        this.restante = 0;
+        if (document.hidden || this.mouseSobre || aviso.contains(document.activeElement)) return;
         void this.recolher(aviso);
       }, this.restante);
     }
@@ -113,45 +93,52 @@ export class AvisoRecolhivelComponent {
 
   private async recolher(aviso: HTMLElement): Promise<void> {
     this.recolhendo = true;
-    const trajeto = this.trajeto().nativeElement;
-    const origem = aviso.firstElementChild?.getBoundingClientRect();
+    const origem = aviso.getBoundingClientRect();
     const destino = this.destino()?.getBoundingClientRect();
     if (
-      !origem?.width ||
+      !origem.width ||
       origem.bottom <= 0 ||
       origem.top >= window.innerHeight ||
       !destino?.width ||
       document.querySelector('dialog:modal') ||
       matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      typeof trajeto.showPopover !== 'function'
+      typeof aviso.animate !== 'function'
     ) {
       this.recolhido.emit();
       return;
     }
 
-    trajeto.style.width = `${origem.width}px`;
-    trajeto.style.height = `${origem.height}px`;
+    const x = destino.left + destino.width / 2 - origem.left - origem.width / 2;
+    const y = destino.top + destino.height / 2 - origem.top - origem.height / 2;
     aviso.inert = true;
-    aviso.style.visibility = 'hidden';
-    const x = destino.left + (destino.width - origem.width) / 2;
-    const y = destino.top + (destino.height - origem.height) / 2;
     try {
-      trajeto.showPopover();
-      this.animacao = trajeto.animate(
+      // O mesmo elemento permanece visível até chegar ao sino: sem cópia ou reflow.
+      this.animacao = aviso.animate(
         [
-          { transform: `translate(${origem.left}px, ${origem.top}px)`, opacity: 1 },
-          { transform: `translate(${x}px, ${y}px) scale(.16)`, opacity: 0 },
+          { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, offset: 0 },
+          {
+            transform: `translate3d(${x * 0.18}px, ${y * 0.18}px, 0) scale(.94)`,
+            opacity: 1,
+            offset: 0.22,
+          },
+          {
+            transform: `translate3d(${x * 0.94}px, ${y * 0.94}px, 0) scale(.32)`,
+            opacity: 0.96,
+            offset: 0.82,
+          },
+          {
+            transform: `translate3d(${x}px, ${y}px, 0) scale(.12)`,
+            opacity: 0,
+            offset: 1,
+          },
         ],
-        { duration: 420, easing: 'cubic-bezier(.35, 0, .2, 1)', fill: 'both' },
+        { duration: 700, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'both' },
       );
       await this.animacao.finished;
     } catch {
-      // Uma animação cancelada ainda pode concluir o recolhimento sem movimento.
+      // Cancelamento ou falta de suporte não impede consultar o aviso na central.
     } finally {
-      if (!this.ciclo.destroyed) {
-        if (trajeto.matches(':popover-open')) trajeto.hidePopover();
-        this.recolhido.emit();
-      }
+      if (!this.ciclo.destroyed) this.recolhido.emit();
     }
   }
 }

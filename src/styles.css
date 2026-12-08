@@ -123,26 +123,30 @@ body {
 
 .cash-lembrete-backup {
   display: flex;
-  inline-size: fit-content;
+  align-items: center;
+  inline-size: 100%;
   max-inline-size: 100%;
-  margin-inline-start: auto;
-  margin-block-end: 8px;
-  border: 1px solid var(--borda-superficie);
-  border-radius: var(--raio-controle);
-  background: var(--superficie);
-  font-size: 0.8125rem;
+  min-block-size: 76px;
+  padding: 8px;
+  border-radius: var(--raio-painel);
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  box-shadow: 0 8px 28px rgb(0 0 0 / .2);
+  font-size: 0.875rem;
 }
 .cash-lembrete-backup :is(a, button) {
   display: flex;
   align-items: center;
-  justify-content: center;
   min-block-size: 44px;
-  border-radius: inherit;
-  color: var(--texto-secundario);
+  border-radius: var(--raio-controle);
+  color: var(--texto);
 }
-.cash-lembrete-backup a { gap: 8px; padding-inline: 12px; }
+.cash-lembrete-backup a { flex: 1; min-inline-size: 0; gap: 12px; padding: 8px 10px; }
 .cash-lembrete-backup a svg { flex: none; color: var(--cor-atencao); }
-.cash-lembrete-backup button { min-inline-size: 44px; }
+.cash-lembrete-backup-texto { display: grid; min-inline-size: 0; gap: 4px; line-height: 1.35; }
+.cash-lembrete-backup-texto strong { font-size: 0.9375rem; font-weight: 650; }
+.cash-lembrete-backup-texto > span { color: var(--texto-secundario); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.cash-lembrete-backup button { flex: none; min-inline-size: 44px; justify-content: center; color: var(--texto-secundario); }
 .cash-lembrete-backup :is(a, button):hover:not(:disabled) {
   background: var(--fundo-selecao);
   color: var(--texto);

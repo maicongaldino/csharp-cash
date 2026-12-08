@@ -902,32 +902,50 @@ try {
     const contarNaoLidos = () => avaliar(primeiro, `Number(${sino}?.querySelector('.cash-notificacoes-contador')?.textContent || 0)`);
     const contadorInicial = await contarNaoLidos();
     await avaliar(primeiro, `document.querySelector(${JSON.stringify(lembrete + ' a')}).focus()`);
-    for (const largura of [320, 1440]) {
+    for (const largura of [320, 390, 768, 2560, 3440, 1440]) {
       await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
       const tamanho = await avaliar(primeiro, `(() => {
         const aviso = document.querySelector(${JSON.stringify(lembrete)});
         const caixa = aviso.getBoundingClientRect();
-        return { altura: caixa.height, largura: caixa.width, controles: [...aviso.querySelectorAll('a, button')].map(item => item.getBoundingClientRect().height) };
+        const host = aviso.closest('app-aviso-recolhivel');
+        const sino = document.querySelector('.cash-notificacoes-abrir').getBoundingClientRect();
+        const nav = document.querySelector('.cash-nav').getBoundingClientRect();
+        return { altura: caixa.height, largura: caixa.width, esquerda: caixa.left, direita: caixa.right, topo: caixa.top, fundo: caixa.bottom, fixo: getComputedStyle(host).position, sinoFundo: sino.bottom, navTopo: nav.top, controles: [...aviso.querySelectorAll('a, button')].map(item => item.getBoundingClientRect().height) };
       })()`);
-      assert.ok(tamanho.altura <= 48 && tamanho.largura <= 240, 'Lembrete de backup ocupa espaço excessivo: ' + largura);
+      assert.equal(tamanho.fixo, 'fixed', 'Aviso não flutua sobre a página');
+      assert.ok(tamanho.altura >= 70 && tamanho.altura <= 144 && tamanho.largura >= 280 && tamanho.largura <= 352, 'Tamanho do aviso inadequado: ' + largura);
+      assert.ok(tamanho.esquerda >= 8 && tamanho.direita <= largura - 8 && tamanho.topo > tamanho.sinoFundo, 'Aviso fora da área útil: ' + largura);
+      if (largura < 768) assert.ok(tamanho.fundo <= tamanho.navTopo - 8, 'Aviso encobre navegação mobile');
       assert.ok(tamanho.controles.every(altura => altura >= 44), 'Alvo do lembrete de backup pequeno: ' + largura);
+      if (largura === 390) await salvarCaptura('backup-aviso-390.png');
     }
     await aguardar(5100);
     assert.equal(await avaliar(primeiro, avisoPresente), true, 'Lembrete sumiu com foco no controle');
     await salvarCaptura('backup-aviso-1440.png');
-    assert.equal(await avaliar(primeiro, `new Promise(resolve => {
-      const painel = document.querySelector('app-aviso-recolhivel [popover]');
-      if (!painel) return resolve(false);
-      const prazo = setTimeout(() => resolve(false), 6500);
-      painel.addEventListener('beforetoggle', evento => {
-        if (evento.newState !== 'open') return;
-        clearTimeout(prazo);
-        queueMicrotask(() => resolve(painel.getAnimations().length === 1));
-      }, { once: true });
+    const topoConteudo = await avaliar(primeiro, "document.querySelector('app-dashboard-page h1').getBoundingClientRect().top");
+    const movimento = await avaliar(primeiro, `new Promise(resolve => {
+      const aviso = document.querySelector('app-aviso-recolhivel .aviso');
+      const inicial = aviso.getBoundingClientRect();
+      const destino = ${sino}.getBoundingClientRect();
+      const distancia = caixa => Math.hypot(caixa.x + caixa.width / 2 - destino.x - destino.width / 2, caixa.y + caixa.height / 2 - destino.y - destino.height / 2);
+      const prazo = performance.now() + 8000;
+      const medir = () => {
+        const animacao = aviso.getAnimations().find(item => item.effect?.getTiming().duration === 700);
+        if (animacao && Number(animacao.currentTime) >= 300 && Number(animacao.currentTime) <= 530) {
+          const atual = aviso.getBoundingClientRect();
+          return resolve({ original: aviso.isConnected && aviso.contains(document.querySelector(${JSON.stringify(lembrete)})), visivel: Number(getComputedStyle(aviso).opacity), distancia: distancia(atual), inicial: distancia(inicial), largura: atual.width, larguraInicial: inicial.width });
+        }
+        if (performance.now() > prazo || !aviso.isConnected) return resolve(null);
+        requestAnimationFrame(medir);
+      };
       ${sino}.focus();
-    })`), true, 'Animação para o sino não iniciou');
+      requestAnimationFrame(medir);
+    })`);
+    assert.ok(movimento?.original && movimento.visivel >= 0.75, 'O próprio aviso deve permanecer visível durante o trajeto');
+    assert.ok(movimento.distancia < movimento.inicial * 0.8 && movimento.largura < movimento.larguraInicial, 'Aviso não percorreu o trajeto até o sino');
     await salvarCaptura('backup-trajeto-1440.png');
     await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu');
+    assert.equal(await avaliar(primeiro, "document.querySelector('app-dashboard-page h1').getBoundingClientRect().top"), topoConteudo, 'Recolhimento deslocou o conteúdo');
     assert.equal(await contarNaoLidos(), contadorInicial + 1, 'Sino não recebeu o aviso');
     await avaliar(primeiro, `${sino}.click()`);
     const avisoCentral = '[data-notificacao-backup]';
@@ -940,9 +958,14 @@ try {
     await recarregar(primeiro);
     await esperar(primeiro, avisoPresente, 'Lembrete indisponível após reabrir');
     await avaliar(primeiro, `(() => {
-      const painel = document.querySelector('app-aviso-recolhivel [popover]');
+      const aviso = document.querySelector('app-aviso-recolhivel .aviso');
       window.cashAnimouBackup = false;
-      painel?.addEventListener('beforetoggle', evento => { if (evento.newState === 'open') window.cashAnimouBackup = true; });
+      const observar = () => {
+        if (!aviso?.isConnected) return;
+        if (aviso.getAnimations().length) window.cashAnimouBackup = true;
+        requestAnimationFrame(observar);
+      };
+      observar();
     })()`);
     await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu em movimento reduzido');
     assert.equal(await avaliar(primeiro, 'window.cashAnimouBackup'), false, 'Movimento reduzido ativou a animação');
