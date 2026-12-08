@@ -171,7 +171,7 @@
                     <span class="tabular-nums">{{ grupo.total | currency: 'BRL' }}</span>
                   </span>
                   <span class="mt-2 block h-2 overflow-hidden rounded bg-slate-800" aria-hidden="true">
-                    <span class="block h-full rounded bg-[var(--foco)] transition-[width] duration-200 motion-reduce:transition-none" [style.width.%]="grupo.total / grafico.maximo * 100"></span>
+                    <span class="block h-full rounded bg-[var(--foco)] transition-[width] duration-200" [style.width.%]="grupo.total / grafico.maximo * 100"></span>
                   </span>
                 </button>
               }

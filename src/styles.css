@@ -257,9 +257,6 @@ body {
 @media (max-width: 1023px) {
   .cash-rodape-atalho-texto, .cash-rodape-build { display: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cash-rodape-popover, .cash-rodape-acao, .cash-rodape-ponto { transition: none; }
-}
 @media (max-width: 767px) {
   .cash-rodape { display: none; }
   .cash-shell {
@@ -375,16 +372,6 @@ body {
   .cash-nav-rotulo { display: inline; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-in,
-  .animate-slide-down {
-    animation: none;
-  }
-
-  .cash-nav a {
-    transition: none;
-  }
-}
 
 .cash-panel {
   min-width: 0;
@@ -473,13 +460,17 @@ body {
 .cash-tema-preferencia p { color: var(--texto-secundario); }
 .cash-tema-preferencia label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .cash-tema-preferencia input { accent-color: var(--acao-primaria); }
+.cash-movimento-preferencia { gap: 12px; }
+.cash-movimento-preferencia label { width: 100%; align-items: center; padding: 8px 0; }
+.cash-movimento-preferencia input { flex: none; }
+.cash-movimento-opcao { display: grid; gap: 4px; min-width: 0; }
+.cash-movimento-opcao strong { font-size: .9375rem; font-weight: 600; }
+.cash-movimento-opcao > span { font-size: .875rem; color: var(--texto-secundario); }
+.cash-movimento-atual { font-size: .875rem; }
 
 @media (min-width: 768px) {
   #cash-busca { right: anchor(--cash-ancora-busca right); }
   #cash-perfil { right: anchor(--cash-ancora-perfil right); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cash-popover, .cash-nav-indicador { transition: none; }
 }
 
 .cash-busca {
@@ -627,9 +618,6 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
   .cash-campo-largo { grid-column: 1 / -1; }
   .cash-lista-item { flex-direction: row; justify-content: space-between; align-items: center; }
 }
-@media (prefers-reduced-motion: reduce) {
-  app-botao button .animate-spin { animation: none; }
-}
 
 @media (max-width: 359px) {
   .cash-nav a { padding-inline: 1px; }
@@ -654,9 +642,6 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
 .cash-central-preferencias label { display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .cash-central-preferencias input[type='checkbox'] { width: 18px; min-height: 18px; flex: none; }
 .cash-central-preferencias p { color: var(--texto-secundario); }
-@media (prefers-reduced-motion: reduce) {
-  .cash-shell button, .cash-shell a, .cash-shell input { transition: none; }
-}
 
 /* Ajustes da primeira rodada de inspeção visual (18 capturas). */
 .cash-resumo-item p.tabular-nums { font-size: clamp(1.05rem, 2.6vw, 1.5rem); }
@@ -757,9 +742,6 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
 @media (max-width: 639px) {
   .cash-cartao-saindo { inset-block-start: 8px; inset-inline: 4px; width: calc(100% - 8px); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cash-cartao-entrando, .cash-cartao-saindo { animation: none; }
-}
 
 /* A leitura do resumo segue a importância das despesas e não altera seus valores. */
 .cash-resumo-principal { background: var(--superficie-elevada); }
@@ -774,7 +756,6 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
 .cash-dashboard-detalhes > * { min-width: 0; }
 @media (min-width: 1280px) { .cash-dashboard-detalhes { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 @media (min-width: 2560px) { .cash-container { max-width: var(--largura-conteudo); } .cash-dashboard-graficos { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .cash-valor-atualizado { animation: none; } }
 
 /* Acabamento após inspeção das capturas premium em 390, 1440 e 3440 px. */
 .cash-transacoes-fluxo { display: grid; gap: 16px; min-width: 0; align-items: start; }
@@ -837,9 +818,6 @@ body:has(.cash-dialogo[open]) { overflow: hidden; }
   .cash-dialogo-rodape { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
   .cash-dialogo-cabecalho { padding: 12px 16px; }
   .cash-dialogo-corpo { padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cash-dialogo[open], .cash-dialogo-lateral[open].cash-dialogo-saindo, .cash-dialogo::backdrop { animation: none; }
 }
 
 /* Calendário compartilhado — usa a top layer também dentro de cadastros. */
@@ -1002,7 +980,6 @@ app-seletor-opcoes { display: block; min-width: 0; }
   .cash-seletor-painel[open] { animation-name: cash-dialogo-sheet-entrada; animation-duration: 220ms; }
   .cash-seletor-gatilho, .cash-seletor-busca { font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .cash-seletor-painel[open] { animation: none; } }
 
 /* Grupos de cadastro: ordem visual e de foco idênticas. */
 .cash-filtro-campo { display: grid; gap: 6px; min-width: 0; }
@@ -1100,7 +1077,6 @@ app-seletor-opcoes { display: block; min-width: 0; }
 .cash-modo-periodo { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; padding: 4px; border: 1px solid var(--borda-superficie); border-radius: var(--raio-controle); background: var(--fundo-aplicacao); min-width: 0; }
 .cash-modo-periodo button { min-height: 44px; padding: 8px 12px; color: var(--texto-secundario); border-radius: 9px; font-size: .875rem; font-weight: 550; transition: background-color 160ms ease, color 160ms ease; }
 .cash-modo-periodo button[aria-pressed="true"] { background: var(--fundo-selecao); color: var(--foco); font-weight: 650; }
-@media (prefers-reduced-motion: reduce) { .cash-modo-periodo button { transition: none; } }
 @media (max-width: 639px) { .cash-modo-periodo { width: 100%; } }
 
 /* Campo de arquivo: mantém input nativo e teclado, com apresentação local em português. */
@@ -1262,7 +1238,6 @@ app-seletor-opcoes { display: block; min-width: 0; }
   .cash-historico-acoes { justify-content: space-between; }
   .cash-historico-modos button { padding-inline: 4px; overflow-wrap: anywhere; }
 }
-@media (prefers-reduced-motion: reduce) { .cash-historico-modos button { transition: none; } }
 
 .cash-opcoes-fixo[open] {
   flex-basis: 100%;
@@ -1284,5 +1259,28 @@ app-seletor-opcoes { display: block; min-width: 0; }
 
   .cash-carteira-selecao {
     display: none;
+  }
+}
+
+/* Preferência efetiva global: CSS e animações programáticas usam o mesmo serviço. */
+:root[data-movimento='reduzido'],
+:root[data-movimento='reduzido'] *,
+:root[data-movimento='reduzido'] *::before,
+:root[data-movimento='reduzido'] *::after,
+:root[data-movimento='reduzido'] *::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+/* Antes da inicialização do serviço, não ignorar a preferência do dispositivo. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-movimento]),
+  :root:not([data-movimento]) *,
+  :root:not([data-movimento]) *::before,
+  :root:not([data-movimento]) *::after,
+  :root:not([data-movimento]) *::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

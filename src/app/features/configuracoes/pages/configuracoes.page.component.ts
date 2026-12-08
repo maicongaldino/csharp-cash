@@ -1,4 +1,5 @@
 import { TemaService } from '../../../core/services/tema.service';
+import { MovimentoService } from '../../../core/services/movimento.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   DATA_BUILD_APLICACAO,
@@ -52,6 +53,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
   readonly tema = inject(TemaService);
+  readonly movimento = inject(MovimentoService);
   readonly instalacao = inject(InstalacaoPwaService);
   readonly secoes = [
     { id: 'backup-dados', nome: 'Backup' },

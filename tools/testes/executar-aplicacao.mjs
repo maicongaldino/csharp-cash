@@ -787,8 +787,37 @@ try {
     await navegar('Dashboard');
     await esperar(primeiro, "!!document.querySelector('.cash-valor-atualizado')", 'Indicador animado ausente');
     assert.equal(await avaliar(primeiro, "getComputedStyle(document.querySelector('.cash-valor-atualizado')).animationName"), 'none', 'Movimento reduzido não respeitado no Dashboard');
-    await primeiro('Emulation.setEmulatedMedia', { features: [] });
-    console.log('Acessibilidade premium: teclado, foco, rascunho e movimento reduzido confirmados.');
+    async function abrirAparenciaMovimento() {
+      await navegar('Configurações');
+      await esperar(primeiro, "!!document.querySelector('a[href$='#aparencia']')", 'Aparência indisponível');
+      await avaliar(primeiro, "document.querySelector('a[href$='#aparencia']').click()");
+      await esperar(primeiro, "document.querySelector('#aparencia')?.checkVisibility()", 'Aparência não abriu');
+    }
+    async function escolherMovimento(preferencia, efetivo) {
+      await avaliar(primeiro, `document.querySelector('#movimento-${preferencia}').click()`);
+      await esperar(primeiro, `document.querySelector('#movimento-${preferencia}')?.checked && document.documentElement.dataset.movimento === '${efetivo}'`, 'Preferência de movimento não aplicada: ' + preferencia);
+    }
+    await abrirAparenciaMovimento();
+    assert.equal(await avaliar(primeiro, "document.querySelector('#movimento-sistema').checked && document.documentElement.dataset.movimento === 'reduzido'"), true, 'Padrão não segue o sistema');
+    await escolherMovimento('completas', 'completo');
+    await navegar('Dashboard');
+    await esperar(primeiro, "!!document.querySelector('.cash-valor-atualizado') && getComputedStyle(document.querySelector('.cash-valor-atualizado')).animationName !== 'none'", 'Escolha explícita não ativou animação CSS');
+    await abrirAparenciaMovimento();
+    await recarregar(primeiro);
+    await esperar(primeiro, "document.querySelector('#movimento-completas')?.checked && document.documentElement.dataset.movimento === 'completo'", 'Preferência completa não persistiu');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await escolherMovimento('reduzidas', 'reduzido');
+    await navegar('Dashboard');
+    await esperar(primeiro, "!!document.querySelector('.cash-valor-atualizado') && getComputedStyle(document.querySelector('.cash-valor-atualizado')).animationName === 'none'", 'Escolha reduzida não desativou animação CSS');
+    await abrirAparenciaMovimento();
+    await recarregar(primeiro);
+    await esperar(primeiro, "document.querySelector('#movimento-reduzidas')?.checked && document.documentElement.dataset.movimento === 'reduzido'", 'Preferência reduzida não persistiu');
+    await escolherMovimento('sistema', 'completo');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await esperar(primeiro, "document.documentElement.dataset.movimento === 'reduzido'", 'Mudança do sistema não foi aplicada em tempo real');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await esperar(primeiro, "document.documentElement.dataset.movimento === 'completo'", 'Retorno do sistema não foi aplicado');
+    console.log('Acessibilidade premium: teclado, foco, rascunho e três preferências de movimento confirmados.');
     await navegar('Carteira');
     await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Cartões indisponíveis para arquivamento');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('.cash-carteira-selecao button')).find(b => b.textContent.includes('Cartão viagens')).click()");
@@ -893,6 +922,9 @@ try {
       assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true, 'Descarte não liberou saída: ' + rota);
     }
     console.log('Proteção de rascunhos e descarte explícito: Fixos, Carteira e novo gasto.');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await abrirAparenciaMovimento();
+    await escolherMovimento('completas', 'completo');
     await navegar('Dashboard');
     await recarregar(primeiro);
     const lembrete = 'aside[aria-label="Proteção dos dados"]';
@@ -983,7 +1015,11 @@ try {
     await avaliar(primeiro, `document.querySelector('${avisoCentral} a').click()`);
     await esperar(primeiro, "location.pathname === '/configuracoes' && location.hash === '#backup-dados'", 'Lembrete não abriu as opções de backup');
     assert.equal(await contarNaoLidos(), contadorInicial, 'Revisar backup não marcou a notificação como lida');
-    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await abrirAparenciaMovimento();
+    await escolherMovimento('reduzidas', 'reduzido');
+    await avaliar(primeiro, "document.querySelector('a[href$='#backup-dados]').click()");
+    await esperar(primeiro, "location.hash === '#backup-dados'", 'Backup indisponível');
     await recarregar(primeiro);
     await esperar(primeiro, avisoPresente, 'Lembrete indisponível após reabrir');
     await avaliar(primeiro, `(() => {
@@ -1012,7 +1048,9 @@ try {
       const preferencia = rotulo?.querySelector('input');
       return preferencia && !preferencia.disabled && !preferencia.checked && !document.querySelector(${JSON.stringify(lembrete)});
     })()`, 'Dispensa do lembrete não persistiu após recarregar');
-    console.log('Lembrete de backup: tamanho, toque, atalho, foco e dispensa persistente confirmados.');
+    await abrirAparenciaMovimento();
+    await escolherMovimento('sistema', 'completo');
+    console.log('Lembrete de backup: trajetória com opção completa, ausência de trajetória com opção reduzida, foco e dispensa persistente confirmados.');
     auditoria?.finalizar();
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log(gerarCapturas ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.');

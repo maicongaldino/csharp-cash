@@ -142,6 +142,35 @@
         Claro
       </label>
     </fieldset>
+    <fieldset class="cash-painel cash-tema-preferencia cash-movimento-preferencia" aria-describedby="movimento-dica">
+      <legend class="text-lg font-semibold">Animações da interface</legend>
+      <p id="movimento-dica">Escolha como o C#ASH apresenta movimentos e transições neste dispositivo.</p>
+      <label>
+        <input type="radio" name="movimento-aplicacao" id="movimento-sistema"
+          [checked]="movimento.preferencia() === 'sistema'" (change)="movimento.alterar('sistema')" />
+        <span class="cash-movimento-opcao">
+          <strong>Seguir o sistema (recomendado)</strong>
+          <span>Respeita a preferência de acessibilidade do dispositivo.</span>
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="movimento-aplicacao" id="movimento-completas"
+          [checked]="movimento.preferencia() === 'completas'" (change)="movimento.alterar('completas')" />
+        <span class="cash-movimento-opcao">
+          <strong>Completas</strong>
+          <span>Ativa as animações do C#ASH mesmo que o sistema solicite movimento reduzido.</span>
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="movimento-aplicacao" id="movimento-reduzidas"
+          [checked]="movimento.preferencia() === 'reduzidas'" (change)="movimento.alterar('reduzidas')" />
+        <span class="cash-movimento-opcao">
+          <strong>Reduzidas</strong>
+          <span>Evita deslocamentos e transições não essenciais, mantendo o feedback das ações.</span>
+        </span>
+      </label>
+      <p role="status" class="cash-movimento-atual">Em uso: {{ movimento.reduzido() ? 'movimento reduzido' : 'animações completas' }}.</p>
+    </fieldset>
   </section>
 
   <section id="sobre" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'sobre'" aria-label="Sobre o C#ASH">

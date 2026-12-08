@@ -69,3 +69,5 @@ CI #256: movimento e estabilidade passaram, axe reprovou dois cenários por nome
 CI #257: falha Prettier, build não executado. Corrigir quatro literais decimais e adicionar diagnóstico de trajetória no elemento html (CASH-0066), sem alterar a duração ou ignorar movimento reduzido. Relato de ausência de movimento no navegador do proprietário ainda exige diagnóstico. Sem publicação.
 
 CI #258 falhou em cinco TS4111 no DOMStringMap do aviso. Corrigidos acessos por colchetes, preservando tipagem estrita; reprodução mínima local aprovada após correção. CI completo e avaliação visual pendentes.
+
+CI #259 aprovado em `f147e0a`; proprietário confirmou que movimento reduzido do Windows explicava o aviso sem trajetória. Aprovada preferência global de animações (CASH-0071/0067/0066): serviço local, CSS, aviso, gráficos, rolagem e configuração com três opções. Regra pura aprovada isoladamente, testes integrados preparados; CI e revisão visual pendentes. Sem alteração financeira ou publicação.

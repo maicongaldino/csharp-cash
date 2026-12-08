@@ -1,4 +1,5 @@
 import { TemaService } from '../../../../core/services/tema.service';
+import { MovimentoService } from '../../../../core/services/movimento.service';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -67,6 +68,7 @@ import {
 export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy {
   private readonly zona = inject(NgZone);
   private readonly tema = inject(TemaService);
+  private readonly movimento = inject(MovimentoService);
   @Input({ required: true }) opcoes: OpcoesGrafico = {};
   @Input({ required: true }) titulo = '';
   @ViewChild('grafico', { static: true }) private elemento?: ElementRef<HTMLDivElement>;
@@ -109,6 +111,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   constructor() {
     effect(() => {
       this.tema.tema();
+      this.movimento.reduzido();
       if (this.pronto) this.atualizar();
     });
   }
@@ -147,7 +150,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
     if (this.destruido || largura <= 0) return;
     this.larguraGrafico = largura;
     const revisao = ++this.revisao;
-    const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduzir = this.movimento.reduzido();
     const estilos = getComputedStyle(document.documentElement);
     const modo = this.tema.tema() === 'claro' ? 'light' : 'dark';
     const opcoes: OpcoesGrafico = {

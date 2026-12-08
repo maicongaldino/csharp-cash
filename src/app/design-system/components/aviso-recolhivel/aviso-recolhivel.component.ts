@@ -4,11 +4,13 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  effect,
   inject,
   input,
   output,
   viewChild,
 } from '@angular/core';
+import { MovimentoService } from '../../../core/services/movimento.service';
 
 @Component({
   selector: 'app-aviso-recolhivel',
@@ -53,6 +55,7 @@ export class AvisoRecolhivelComponent {
   protected mouseSobre = false;
   private readonly aviso = viewChild<ElementRef<HTMLElement>>('aviso');
   private readonly ciclo = inject(DestroyRef);
+  private readonly movimento = inject(MovimentoService);
   private temporizador?: ReturnType<typeof setTimeout>;
   private restante = 5000;
   private inicio = 0;
@@ -61,6 +64,9 @@ export class AvisoRecolhivelComponent {
 
   constructor() {
     afterNextRender(() => this.sincronizar());
+    effect(() => {
+      if (this.movimento.reduzido()) this.animacao?.cancel();
+    });
     this.ciclo.onDestroy(() => {
       clearTimeout(this.temporizador);
       this.animacao?.cancel();
@@ -105,7 +111,7 @@ export class AvisoRecolhivelComponent {
       motivoSemTrajeto = 'destino-indisponivel';
     } else if (document.querySelector('dialog:modal')) {
       motivoSemTrajeto = 'dialogo-aberto';
-    } else if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    } else if (this.movimento.reduzido()) {
       motivoSemTrajeto = 'movimento-reduzido';
     } else if (typeof aviso.animate !== 'function') {
       motivoSemTrajeto = 'sem-api-de-animacao';
@@ -157,7 +163,7 @@ export class AvisoRecolhivelComponent {
       );
       await this.animacao.finished;
       diagnostico['avisoRecolhimento'] = 'trajeto-concluido';
-      if (!this.ciclo.destroyed && elementoDestino.isConnected) {
+      if (!this.ciclo.destroyed && elementoDestino.isConnected && !this.movimento.reduzido()) {
         // Feedback único de recebimento, simultâneo à atualização do contador.
         elementoDestino.animate(
           [
@@ -170,7 +176,9 @@ export class AvisoRecolhivelComponent {
       }
     } catch {
       if (diagnostico['avisoRecolhimento'] === 'em-trajeto') {
-        diagnostico['avisoRecolhimento'] = 'trajeto-interrompido';
+        diagnostico['avisoRecolhimento'] = this.movimento.reduzido()
+          ? 'movimento-reduzido'
+          : 'trajeto-interrompido';
       }
       // Cancelamento ou falta de suporte não impede consultar o aviso na central.
     } finally {

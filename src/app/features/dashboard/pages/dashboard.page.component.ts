@@ -1,3 +1,4 @@
+import { MovimentoService } from '../../../core/services/movimento.service';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
@@ -91,6 +92,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 export class DashboardPageComponent {
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   readonly privacidade = inject(PrivacidadeService);
+  private readonly movimento = inject(MovimentoService);
   readonly config = inject(ConfigService);
   readonly insights = inject(ServicoDeInsights).insights;
   private readonly fixos = inject(FixosService);
@@ -194,7 +196,7 @@ export class DashboardPageComponent {
     const largura = primeiro?.getBoundingClientRect().width ?? trilho.clientWidth;
     trilho.scrollBy({
       left: direcao * (largura + 16),
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      behavior: this.movimento.reduzido() ? 'instant' : 'smooth',
     });
   }
   readonly parametrosHistorico = computed(() => ({
