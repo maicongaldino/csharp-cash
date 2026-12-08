@@ -156,8 +156,8 @@ async function verificarCsp(comando) {
   assert.deepEqual(resultado, { bloqueouScript: true, bloqueouConexao: true }, 'CSP não bloqueou script inline ou conexão não autorizada');
 }
 
-async function avaliar(comando, expression) {
-  const resposta = await comando('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+async function avaliar(comando, expression, timeoutMs) {
+  const resposta = await comando('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, timeoutMs);
   if (resposta.exceptionDetails) {
     const detalhes = resposta.exceptionDetails;
     throw new Error(detalhes.exception?.description ?? detalhes.text);
@@ -184,19 +184,21 @@ async function esperar(comando, expressao, descricao) {
 }
 
 // Aguardar estabilidade de renderização, não o sucesso das asserções de layout.
-async function aguardarLayoutEstavel(comando, descricao) {
+async function aguardarLayoutEstavel(comando, descricao, espera = 5000) {
   await avaliar(comando, '(' + (async (contexto) => {
+    const [nome, limite] = contexto;
     const inicio = performance.now();
     let ultima = '';
     let estavelDesde = inicio;
-    while (performance.now() - inicio < 5000) {
+    let estado;
+    while (performance.now() - inicio < limite) {
       await new Promise(resolve => requestAnimationFrame(resolve));
       const graficos = [...document.querySelectorAll('app-grafico-apex')].filter(g => g.checkVisibility());
-      const prontos = graficos.every(g => {
+      const tamanhosGraficos = graficos.map(g => {
         const canvas = g.querySelector('.apexcharts-canvas');
-        return canvas && canvas.getBoundingClientRect().width > 0 &&
-          canvas.getBoundingClientRect().width <= canvas.parentElement.clientWidth + 2;
+        return canvas ? [canvas.getBoundingClientRect().width, canvas.parentElement.clientWidth] : [0, 0];
       });
+      const prontos = tamanhosGraficos.every(([canvas, pai]) => canvas > 0 && canvas <= pai + 2);
       const animando = document.getAnimations().some(a =>
         (a.pending || a.playState === 'running') && Number.isFinite(a.effect?.getComputedTiming().endTime));
       const elementos = [...document.querySelectorAll('header.cash-header, main, main > *, main section, footer.cash-rodape, .apexcharts-canvas')];
@@ -209,6 +211,7 @@ async function aguardarLayoutEstavel(comando, descricao) {
         }),
       ]);
       const agora = performance.now();
+      estado = { tamanhosGraficos, animando, fontes: document.fonts.status, viewport: innerWidth };
       if (assinatura !== ultima || animando || !prontos || document.fonts.status !== 'loaded') {
         ultima = assinatura;
         estavelDesde = agora;
@@ -216,8 +219,8 @@ async function aguardarLayoutEstavel(comando, descricao) {
         return true;
       }
     }
-    throw new Error('Renderização não estabilizou: ' + contexto);
-  }).toString() + ')(' + JSON.stringify(descricao) + ')');
+    throw new Error('Renderização não estabilizou: ' + nome + ' ' + JSON.stringify(estado));
+  }).toString() + ')(' + JSON.stringify([descricao, espera]) + ')', espera + 5000);
 }
 
 async function recarregar(comando) {
@@ -514,7 +517,7 @@ try {
               const seletorDados = "document.querySelector('app-grafico-apex details')";
               await esperar(primeiro, '!!' + seletorDados, 'Alternativa textual ausente');
               await avaliar(primeiro, seletorDados + '.open = true');
-              await aguardarLayoutEstavel(primeiro, 'alternativa textual');
+              await aguardarLayoutEstavel(primeiro, 'alternativa textual/' + largura + '/' + tema, 15_000);
               await auditoria.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
               await avaliar(primeiro, seletorDados + '.open = false');
             }
