@@ -14,6 +14,9 @@ Atualize o Markdown da tarefa a cada incremento: mudanças, arquivos, decisões,
 ## Interfaces
 Consulte brain/design-system/qualidade-ux-ui.md antes de alterar UI. Use Impeccable quando disponível, registre limitações, valide interface renderizada, acessibilidade e responsividade na própria tarefa. Não deixe defeitos conhecidos para auditoria final.
 
+## Organização de conteúdo
+Evitar accordions (`details/summary`) e expansões verticais como padrão de navegação ou organização de ações. Preferir painéis visíveis, abas para visões equivalentes, menus para ações contextuais e diálogos adaptativos para fluxos focados. Preferências permanentes pertencem a Configurações, não a modais operacionais. Não esconder informações essenciais nem remover alternativas acessíveis. Ao revisar uma tela, substituir expansões desnecessárias de acordo com a função, preservando foco e comportamento.
+
 ## Reutilização obrigatória de componentes
 Antes de criar ou alterar uma interface, verificar os componentes existentes. Se um componente será utilizado em mais de uma tela ou feature, **é obrigatório criar ou extrair um componente compartilhado e reutilizá-lo**; não duplicar templates, estilos ou comportamento entre telas. Componentes genéricos de UI pertencem a `src/app/design-system/components`; componentes compartilhados com responsabilidade funcional pertencem a `src/app/shared/components`. Componentes exclusivos de uma feature permanecem nela. Manter contratos explícitos, composição, acessibilidade, responsividade e tipagem estrita; regras de negócio permanecem nas features ou serviços responsáveis. Evitar abstrações especulativas para reutilização apenas hipotética. No code review, conferir reaproveitamento e extrair duplicações relacionadas ao escopo antes de concluir a tarefa. Consulte [componentes](brain/design-system/componentes.md).
 

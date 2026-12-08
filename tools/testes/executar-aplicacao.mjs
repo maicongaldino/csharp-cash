@@ -527,7 +527,7 @@ try {
             await esperar(primeiro, periodo + ' === ' + JSON.stringify(inicial), 'Mês atual não restaurado: ' + rota);
           }
           if (rota === 'configuracoes' && largura === 390) {
-            for (const aba of ['restaurar-dados', 'sobre', 'backup-dados']) {
+            for (const aba of ['restaurar-dados', 'notificacoes', 'sobre', 'backup-dados']) {
               await avaliar(primeiro, `document.querySelector('.cash-configuracoes-abas a[href$=${aba}]').click()`);
               await esperar(primeiro, `document.querySelector('#${aba}')?.checkVisibility() && ['backup-dados', 'restaurar-dados', 'sobre'].filter(id => document.getElementById(id)?.checkVisibility()).length === 1`, 'Mais de uma seção de Ajustes visível: ' + aba);
               if (aba === 'sobre') {
@@ -1034,7 +1034,24 @@ try {
     await avaliar(primeiro, `${sino}.click()`);
     const avisoCentral = '[data-notificacao-backup]';
     await esperar(primeiro, `!!document.querySelector('.cash-central[open] ${avisoCentral}')`, 'Backup indisponível na central');
-    await salvarCaptura('backup-central-1440.png');
+    for (const largura of [320, 390, 1440, 3440]) {
+      await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+      await esperar(primeiro, `innerWidth === ${largura} && (() => {
+        const central = document.querySelector('.cash-central');
+        const caixa = central.getBoundingClientRect();
+        return caixa.left >= -1 && caixa.right <= innerWidth + 1 && caixa.top >= -1 && caixa.bottom <= innerHeight + 1 && central.scrollWidth <= central.clientWidth + 1;
+      })()`, 'Central fora da tela: ' + largura);
+      assert.equal(await avaliar(primeiro, "document.querySelectorAll('.cash-central details').length"), 0);
+      if (largura === 390 || largura === 1440) {
+        await auditoria?.auditar(primeiro, 'central/' + largura);
+        await salvarCaptura('backup-central-' + largura + '.png');
+      }
+    }
+    await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await avaliar(primeiro, "document.querySelectorAll('.cash-central-filtros button')[2].click()");
+    await esperar(primeiro, "document.querySelectorAll('.cash-central-filtros button')[2].getAttribute('aria-pressed') === 'true' && !document.querySelector('.cash-central [data-notificacao-backup]') && !!document.querySelector('.cash-central-lista')", 'Histórico não substituiu a lista ativa');
+    await avaliar(primeiro, "document.querySelectorAll('.cash-central-filtros button')[0].click()");
+    await esperar(primeiro, `!!document.querySelector('.cash-central[open] ${avisoCentral}')`, 'Retorno ao filtro Todas perdeu o backup');
     await avaliar(primeiro, `document.querySelector('${avisoCentral} a').click()`);
     await esperar(primeiro, "location.pathname === '/configuracoes' && location.hash === '#backup-dados'", 'Lembrete não abriu as opções de backup');
     assert.equal(await contarNaoLidos(), contadorInicial, 'Revisar backup não marcou a notificação como lida');
@@ -1616,20 +1633,22 @@ try {
   await esperar(segundo, "document.querySelector('.cash-central').open", 'Central não abriu offline');
   await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }))");
   assert.equal(await avaliar(segundo, "document.querySelector('#cash-busca').matches(':popover-open')"), false);
-  await avaliar(segundo, "document.querySelector('.cash-central-preferencias summary').click()");
-  const preferencia = ".cash-central-preferencias input[type=checkbox]";
-  const preferenciaInicial = await avaliar(segundo, "document.querySelector('" + preferencia + "').checked");
-  await avaliar(segundo, "document.querySelector('" + preferencia + "').click()");
-  await esperar(segundo, "document.querySelector('" + preferencia + "').checked === " + !preferenciaInicial, 'Preferência não alterada');
-  await avaliar(segundo, "document.querySelector('.cash-central-cabecalho button, .cash-central .cash-busca-cabecalho button').click()");
-  await esperar(segundo, "document.activeElement.classList.contains('cash-notificacoes-abrir')", 'Central não restaurou foco');
-  await recarregar(segundo);
-  await esperar(segundo, "!!document.querySelector('.cash-notificacoes-abrir')", 'Central indisponível após reload');
-  await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').click()");
-  await esperar(segundo, "document.querySelector('.cash-central').open && document.querySelector('" + preferencia + "').checked === " + !preferenciaInicial, 'Preferência não persistiu');
-  await avaliar(segundo, "document.querySelector('.cash-central-preferencias summary').click()");
-  await avaliar(segundo, "document.querySelector('" + preferencia + "').click()");
+  assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-central details').length"), 0, 'Central não deve expandir accordions');
   await avaliar(segundo, "document.querySelector('.cash-central .cash-busca-cabecalho button').click()");
+  await esperar(segundo, "document.activeElement.classList.contains('cash-notificacoes-abrir')", 'Central não restaurou foco');
+  await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').click()");
+  await esperar(segundo, "document.querySelector('.cash-central').open", 'Central não reabriu');
+  await avaliar(segundo, `document.querySelector('.cash-central a[href$="#notificacoes"]').click()`);
+  const preferencia = '#notificacoes input[type=checkbox]';
+  const preferenciaConsulta = `document.querySelector(${JSON.stringify(preferencia)})`;
+  await esperar(segundo, `location.hash === '#notificacoes' && document.querySelector('#notificacoes')?.checkVisibility() && !!${preferenciaConsulta} && !document.querySelector('.cash-central').open`, 'Atalho não abriu preferências offline');
+  const preferenciaInicial = await avaliar(segundo, preferenciaConsulta + '.checked');
+  await avaliar(segundo, preferenciaConsulta + '.click()');
+  await esperar(segundo, preferenciaConsulta + '.checked === ' + !preferenciaInicial, 'Preferência não alterada');
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('#notificacoes')?.checkVisibility() && " + preferenciaConsulta + '?.checked === ' + !preferenciaInicial, 'Preferência não persistiu');
+  await avaliar(segundo, preferenciaConsulta + '.click()');
+  await esperar(segundo, preferenciaConsulta + '.checked === ' + preferenciaInicial, 'Preferência original não restaurada');
   await navegar('Dashboard');
   await esperar(segundo, "!!document.querySelector('app-dashboard-page')", 'Dashboard não reabriu após busca');
   console.log('Busca global e central: navegação offline, preferência persistente e retorno de foco.');
@@ -1762,7 +1781,7 @@ try {
   // A preferência visual não modifica dados financeiros e funciona offline.
   await navegar('Configurações');
   await esperar(segundo, "!!document.querySelector('.cash-configuracoes-abas')", 'Ajustes indisponível');
-  assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-configuracoes-abas a').length"), 4);
+  assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-configuracoes-abas a').length"), 5);
   assert.equal(await avaliar(segundo, "!!document.querySelector('app-configuracoes-page #aparencia')?.getClientRects().length"), false);
   await avaliar(segundo, "document.querySelector('.cash-configuracoes-abas a[href$=sobre]').click()");
   await esperar(segundo, "document.querySelector('#sobre')?.checkVisibility()", 'Sobre indisponível offline');

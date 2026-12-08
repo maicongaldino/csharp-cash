@@ -176,6 +176,28 @@
     </app-painel>
   </section>
 
+  <section id="notificacoes" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'notificacoes'" aria-label="Notificações">
+    <app-painel titulo="Preferências de notificações">
+      <p id="notificacoes-dica" class="text-sm text-[var(--texto-secundario)]">Escolha os avisos que deseja receber na central. Seus dados financeiros e os indicadores do Dashboard não são alterados.</p>
+      <fieldset class="cash-tema-preferencia" aria-describedby="notificacoes-dica">
+        <legend class="sr-only">Categorias de notificações</legend>
+        @for (categoria of categoriasNotificacao; track categoria.id) {
+          <label>
+            <input type="checkbox" [checked]="!notificacoes.preferencias().includes(categoria.id)" (change)="notificacoes.alternarCategoria(categoria.id)" />
+            <span class="cash-movimento-opcao">
+              <strong>{{ categoria.nome }}</strong>
+              <span>{{ categoria.descricao }}</span>
+            </span>
+          </label>
+        }
+      </fieldset>
+    </app-painel>
+    <app-painel titulo="Lembretes de backup">
+      <p class="text-sm text-[var(--texto-secundario)]">Gerencie os lembretes de proteção de dados nas opções de backup.</p>
+      <a class="cash-acao-secundaria" routerLink="/configuracoes" fragment="backup-dados">Configurar lembretes de backup</a>
+    </app-painel>
+  </section>
+
   <section id="sobre" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'sobre'" aria-label="Sobre o C#ASH">
     <div class="cash-panel space-y-2">
       <h2 class="text-lg font-semibold">Sobre o C#ASH</h2>

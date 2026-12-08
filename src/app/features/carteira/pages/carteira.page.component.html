@@ -133,15 +133,12 @@
         }
       </section>
     </div>
-    <details class="cash-detalhes">
-      <summary>Limites da carteira</summary>
-      <div class="cash-detalhes-corpo">
-  <div class="cash-carteira-resumo grid grid-cols-1 gap-3 sm:grid-cols-2">
-    <app-indicador-resumo rotulo="Cartões ativos" [valor]="quantidadeAtivos()" />
-    <app-indicador-resumo rotulo="Limites dos cartões ativos" [valor]="limiteTotal() | currency: 'BRL'" dica="Não representa crédito disponível ou saldo da fatura." />
-  </div>
+    <app-painel titulo="Limites da carteira">
+      <div class="cash-carteira-resumo grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <app-indicador-resumo rotulo="Cartões ativos" [valor]="quantidadeAtivos()" />
+        <app-indicador-resumo rotulo="Limites dos cartões ativos" [valor]="limiteTotal() | currency: 'BRL'" dica="Não representa crédito disponível ou saldo da fatura." />
       </div>
-    </details>
+    </app-painel>
   } @else {
     <app-estado-vazio class="cash-panel" titulo="Nenhum cartão cadastrado" descricao="Use Adicionar cartão para vinculá-lo às movimentações.">
     </app-estado-vazio>

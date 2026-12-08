@@ -121,6 +121,7 @@ export class ShellComponent {
     this.retornoFoco =
       document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     dialogo.showModal();
+    dialogo.querySelector<HTMLElement>('#cash-central-titulo')?.focus();
   }
 
   async abrirInsight(insight: InsightFinanceiro, dialogo: HTMLDialogElement): Promise<void> {

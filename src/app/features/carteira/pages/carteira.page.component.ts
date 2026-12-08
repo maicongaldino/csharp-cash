@@ -1,3 +1,4 @@
+import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
 import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
@@ -46,6 +47,7 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
     EstadoVazioComponent,
     CabecalhoPaginaComponent,
     IndicadorResumoComponent,
+    PainelComponent,
     AcoesFiltrosComponent,
     DialogoAdaptativoComponent,
     DialogoConfirmacaoComponent,

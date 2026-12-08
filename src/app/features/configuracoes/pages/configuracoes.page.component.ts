@@ -1,3 +1,4 @@
+import { ServicoDeNotificacoes } from '../../../core/services/servico-de-notificacoes.service';
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { TemaService } from '../../../core/services/tema.service';
 import { MovimentoService } from '../../../core/services/movimento.service';
@@ -56,11 +57,18 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   private readonly estado = inject(AppStateService);
   readonly tema = inject(TemaService);
   readonly movimento = inject(MovimentoService);
+  readonly notificacoes = inject(ServicoDeNotificacoes);
+  readonly categoriasNotificacao = [
+    { id: 'fixos', nome: 'Contas recorrentes', descricao: 'Vencimentos e pagamentos.' },
+    { id: 'planejamento', nome: 'Objetivos', descricao: 'Progresso e conquistas das metas.' },
+    { id: 'transacoes', nome: 'Comparação de gastos', descricao: 'Variações nas despesas.' },
+  ] as const;
   readonly instalacao = inject(InstalacaoPwaService);
   readonly secoes = [
     { id: 'backup-dados', nome: 'Backup' },
     { id: 'restaurar-dados', nome: 'Restaurar' },
     { id: 'aparencia', nome: 'Aparência' },
+    { id: 'notificacoes', nome: 'Notificações' },
     { id: 'sobre', nome: 'Sobre' },
   ] as const;
   private readonly fragmento = toSignal(inject(ActivatedRoute).fragment);

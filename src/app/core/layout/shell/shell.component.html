@@ -123,76 +123,96 @@
       <a routerLink="/configuracoes" fragment="sobre" (click)="fecharRodape('cash-rodape-versao')">Sobre o C#ASH</a>
     </section>
   </footer>
-  <dialog #centralDialogo class="cash-busca cash-central" aria-labelledby="cash-central-titulo" (close)="restaurarFocoNotificacoes()">
-    <div class="cash-busca-cabecalho">
-      <h2 #tituloCentral id="cash-central-titulo" tabindex="-1">Notificações</h2>
-      <button type="button" (click)="centralDialogo.close()">Fechar</button>
-    </div>
-    @if (privacidade.valoresOcultos()) {
-      <p class="cash-busca-dica" data-notificacoes-ocultas role="status">Detalhes ocultos pelo modo de privacidade.</p>
-    } @else {
-    <p class="cash-busca-dica">Acompanhe as situações identificadas nos seus registros. Marcar como lida não resolve a situação.</p>
-    <div class="cash-central-filtros">
-      <button type="button" [attr.aria-pressed]="!apenasNaoLidos()" (click)="apenasNaoLidos.set(false)">Todas</button>
-      <button type="button" [attr.aria-pressed]="apenasNaoLidos()" (click)="apenasNaoLidos.set(true)">Não lidas ({{ totalNaoLidos() }})</button>
-      <button type="button" [disabled]="!totalNaoLidos()" (click)="marcarTodosLidos()">Marcar todas como lidas</button>
-    </div>
-    <details class="cash-central-preferencias">
-      <summary>Preferências de notificações</summary>
-      @for (categoria of [{id: 'fixos', nome: 'Contas recorrentes'}, {id: 'planejamento', nome: 'Objetivos'}, {id: 'transacoes', nome: 'Comparação de gastos'}]; track categoria.id) {
-        <label><input type="checkbox" [checked]="!central.preferencias().includes(categoria.id)" (change)="central.alternarCategoria(categoria.id)" /> {{ categoria.nome }}</label>
+  <dialog #centralDialogo class="cash-dialogo cash-dialogo-lateral cash-central" aria-labelledby="cash-central-titulo" (close)="restaurarFocoNotificacoes()">
+    <div class="cash-dialogo-estrutura">
+      <header class="cash-dialogo-cabecalho cash-busca-cabecalho">
+        <h2 #tituloCentral id="cash-central-titulo" tabindex="-1">Notificações</h2>
+        <button type="button" class="cash-dialogo-fechar" aria-label="Fechar notificações" (click)="centralDialogo.close()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      @if (privacidade.valoresOcultos()) {
+        <p class="cash-central-privacidade" data-notificacoes-ocultas role="status">Detalhes financeiros ocultos pelo modo de privacidade.</p>
+      } @else {
+        <div class="cash-central-controles">
+          <div class="cash-historico-modos cash-central-filtros" role="group" aria-label="Filtrar notificações">
+            <button type="button" [attr.aria-pressed]="!mostrarHistorico() && !apenasNaoLidos()" (click)="mostrarHistorico.set(false); apenasNaoLidos.set(false)">Todas</button>
+            <button type="button" [attr.aria-pressed]="!mostrarHistorico() && apenasNaoLidos()" (click)="mostrarHistorico.set(false); apenasNaoLidos.set(true)">Não lidas ({{ totalNaoLidos() }})</button>
+            <button type="button" [attr.aria-pressed]="mostrarHistorico()" (click)="mostrarHistorico.set(true)">Histórico</button>
+          </div>
+          @if (!mostrarHistorico()) {
+            <div class="cash-central-barra">
+              <span>Marcar como lida não resolve a situação.</span>
+              <button type="button" class="cash-central-texto" [disabled]="!totalNaoLidos()" (click)="marcarTodosLidos()">Marcar todas como lidas</button>
+            </div>
+          }
+        </div>
       }
-      <p>As preferências alteram a central, não os dados financeiros ou os insights do Dashboard.</p>
-    </details>
-    }
-    @if (mostrarBackupNaCentral()) {
-      <article class="cash-central-item" data-tipo="atencao" data-notificacao-backup>
-        <div>
-          <p class="cash-central-estado">{{ backupLido() ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}</p>
-          <h3>Backup pendente</h3>
-          <p>Confira suas opções para guardar uma cópia fora do navegador.</p>
-        </div>
-        <div class="cash-central-acoes">
-          <a class="cash-acao-secundaria" routerLink="/configuracoes" fragment="backup-dados" (click)="revisarBackup(centralDialogo)">Revisar backup</a>
-          @if (!backupLido()) {
-            <button type="button" (click)="backupLido.set(true); tituloCentral.focus()">Marcar como lida</button>
+      <div class="cash-dialogo-corpo cash-central-lista">
+        @if (mostrarHistorico() && !privacidade.valoresOcultos()) {
+          <p class="cash-central-descricao">Situações que não estão mais ativas.</p>
+          @for (registro of central.historico(); track registro.chave) {
+            <article class="cash-central-item" data-notificacao-historico>
+              <p class="cash-central-estado">Encerrada</p>
+              <h3>{{ registro.categoria === 'fixos' ? 'Contas recorrentes' : registro.categoria === 'planejamento' ? 'Objetivos' : 'Comparação de gastos' }}</h3>
+              <p>Esta situação não está mais ativa na central.</p>
+            </article>
+          } @empty {
+            <div class="cash-central-vazio" role="status">
+              <h3>Nenhuma situação encerrada</h3>
+              <p>O histórico aparecerá aqui quando uma situação deixar de estar ativa.</p>
+            </div>
           }
-          <button #dispensarNaCentral type="button" aria-label="Dispensar lembretes de backup" [disabled]="backupOcupado()" (click)="dispensarLembreteBackup(tituloCentral, dispensarNaCentral)">Dispensar lembrete</button>
-        </div>
-      </article>
-    }
-    @if (!privacidade.valoresOcultos()) {
-    @for (insight of notificacoes(); track insight.id) {
-      <article class="cash-central-item" [attr.data-tipo]="insight.tipo">
-        <div>
-          <p class="cash-central-estado">{{ lidos().has(insight.id) ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}</p>
-          <h3>{{ insight.titulo }}</h3>
-          <p>{{ insight.descricao }}</p>
-        </div>
-        <div class="cash-central-acoes">
-          <button type="button" (click)="abrirInsight(insight, centralDialogo)">{{ insight.acao }}</button>
-          @if (!lidos().has(insight.id)) {
-            <button type="button" (click)="marcarLido(insight.id)">Marcar como lida</button>
+        } @else {
+          @if (mostrarBackupNaCentral()) {
+            <article class="cash-central-item" data-tipo="atencao" data-notificacao-backup>
+              <div>
+                <p class="cash-central-estado">{{ backupLido() ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}</p>
+                <h3>Backup pendente</h3>
+                <p>Confira suas opções para guardar uma cópia fora do navegador.</p>
+              </div>
+              <div class="cash-central-acoes">
+                <a class="cash-acao-secundaria" routerLink="/configuracoes" fragment="backup-dados" (click)="revisarBackup(centralDialogo)">Revisar backup</a>
+                @if (!backupLido()) {
+                  <button type="button" (click)="backupLido.set(true); tituloCentral.focus()">Marcar como lida</button>
+                }
+                <button #dispensarNaCentral type="button" aria-label="Dispensar lembretes de backup" [disabled]="backupOcupado()" (click)="dispensarLembreteBackup(tituloCentral, dispensarNaCentral)">Dispensar lembrete</button>
+              </div>
+            </article>
           }
-        </div>
-      </article>
-    } @empty {
-      @if (!mostrarBackupNaCentral()) {
-      <div class="cash-central-vazio" role="status">
-        <h3>{{ apenasNaoLidos() ? 'Tudo lido por aqui' : 'Nenhum aviso no momento' }}</h3>
-        <p>{{ apenasNaoLidos() ? 'Você não tem notificações não lidas.' : 'Novas informações aparecem conforme seus registros mudam.' }}</p>
+          @if (!privacidade.valoresOcultos()) {
+            @for (insight of notificacoes(); track insight.id) {
+              <article class="cash-central-item" [attr.data-tipo]="insight.tipo">
+                <div>
+                  <p class="cash-central-estado">{{ lidos().has(insight.id) ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}</p>
+                  <h3>{{ insight.titulo }}</h3>
+                  <p>{{ insight.descricao }}</p>
+                </div>
+                <div class="cash-central-acoes">
+                  <button type="button" class="cash-acao-secundaria" (click)="abrirInsight(insight, centralDialogo)">{{ insight.acao }}</button>
+                  @if (!lidos().has(insight.id)) {
+                    <button type="button" (click)="marcarLido(insight.id); tituloCentral.focus()">Marcar como lida</button>
+                  }
+                </div>
+              </article>
+            } @empty {
+              @if (!mostrarBackupNaCentral()) {
+                <div class="cash-central-vazio" role="status">
+                  <h3>{{ apenasNaoLidos() ? 'Tudo lido por aqui' : 'Nenhum aviso no momento' }}</h3>
+                  <p>{{ apenasNaoLidos() ? 'Você não tem notificações não lidas.' : 'Novas informações aparecem conforme seus registros mudam.' }}</p>
+                </div>
+              }
+            }
+          }
+        }
       </div>
-      }
-    }
-    <details class="cash-central-preferencias">
-      <summary>Histórico de situações encerradas ({{ central.historico().length }})</summary>
-      @for (registro of central.historico(); track registro.chave) {
-        <p class="cash-central-item">Situação de {{ registro.categoria === 'fixos' ? 'contas recorrentes' : registro.categoria === 'planejamento' ? 'objetivos' : 'gastos' }} não está mais ativa na central.</p>
-      } @empty {
-        <p>Nenhuma situação anterior armazenada.</p>
-      }
-    </details>
-    }
+      <footer class="cash-central-rodape">
+        <a routerLink="/configuracoes" fragment="notificacoes" (click)="centralDialogo.close()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M9 16v4"/></svg>
+          Preferências de notificações
+        </a>
+      </footer>
+    </div>
   </dialog>
   <div class="cash-avisos" role="group" aria-label="Avisos da aplicação">
     @for (aviso of toast.mensagens(); track aviso.id) {

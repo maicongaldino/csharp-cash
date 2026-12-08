@@ -22,3 +22,7 @@ Para novos grupos de conteúdo com título de segundo nível, usar `PainelCompon
 ## Reutilização obrigatória entre telas
 
 É obrigatório compartilhar componentes com reutilização prevista ou identificada em outra tela ou feature. Consultar os componentes existentes primeiro; extrair duplicações relacionadas ao escopo e reutilizar a mesma implementação. A localização, contratos e critérios de revisão estão no [guia de componentes](componentes.md). A regra não exige abstrair elementos exclusivos nem antecipar reutilização hipotética.
+
+## Organização sem accordions por padrão
+
+Preferir conteúdo essencial visível, painéis compartilhados e abas para alternar visões equivalentes. Ações contextuais devem usar menus, e fluxos que exigem atenção ou confirmação devem usar diálogos adaptativos. Não usar accordions como solução automática de composição. Preservar alternativas textuais e acessibilidade; substituir expansões restantes de acordo com sua função. Preferências permanentes ficam em Configurações. A central usa painel lateral desktop e bottom sheet mobile, lista de cartões de notificações e filtros Todas, Não lidas e Histórico, com atalho para Configurações → Notificações. Não misturar histórico com avisos ativos.
