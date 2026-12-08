@@ -15,13 +15,13 @@
     @if (backupPendente() && !backupRecolhido()) {
       <app-aviso-recolhivel [destino]="cabecalho.botaoNotificacoes()?.nativeElement" (recolhido)="backupRecolhido.set(true)">
       <aside class="cash-lembrete-backup" aria-label="Proteção dos dados">
-        <a routerLink="/configuracoes" fragment="backup-dados" aria-label="Revisar backup pendente" (click)="revisarBackup()">
+        <a routerLink="/configuracoes" fragment="backup-dados" (click)="revisarBackup()">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4"/>
           </svg>
           <span class="cash-lembrete-backup-texto">
             <strong>Backup pendente</strong>
-            <span>Proteja seus dados fora do navegador.</span>
+            <span>Revise as opções para proteger seus dados.</span>
           </span>
         </a>
         <button

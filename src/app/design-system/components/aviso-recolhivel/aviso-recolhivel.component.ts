@@ -94,11 +94,13 @@ export class AvisoRecolhivelComponent {
   private async recolher(aviso: HTMLElement): Promise<void> {
     this.recolhendo = true;
     const origem = aviso.getBoundingClientRect();
-    const destino = this.destino()?.getBoundingClientRect();
+    const elementoDestino = this.destino();
+    const destino = elementoDestino?.getBoundingClientRect();
     if (
       !origem.width ||
       origem.bottom <= 0 ||
       origem.top >= window.innerHeight ||
+      !elementoDestino ||
       !destino?.width ||
       document.querySelector('dialog:modal') ||
       matchMedia('(prefers-reduced-motion: reduce)').matches ||
@@ -112,29 +114,52 @@ export class AvisoRecolhivelComponent {
     const y = destino.top + destino.height / 2 - origem.top - origem.height / 2;
     aviso.inert = true;
     try {
-      // O mesmo elemento permanece visível até chegar ao sino: sem cópia ou reflow.
+      // A trajetória começa com uma elevação, ganha velocidade e desacelera no sino.
+      const curva = Math.min(32, origem.width * 0.09);
       this.animacao = aviso.animate(
         [
-          { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, offset: 0 },
           {
-            transform: `translate3d(${x * 0.18}px, ${y * 0.18}px, 0) scale(.94)`,
+            transform: 'translate3d(0, 0, 0) scale(1)',
             opacity: 1,
-            offset: 0.22,
+            offset: 0,
+            easing: 'cubic-bezier(.42, 0, .8, .65)',
           },
           {
-            transform: `translate3d(${x * 0.94}px, ${y * 0.94}px, 0) scale(.32)`,
-            opacity: 0.96,
-            offset: 0.82,
+            transform: `translate3d(${x * 0.10 - curva * 0.25}px, ${y * 0.13}px, 0) scale(.98)`,
+            opacity: 1,
+            offset: 0.18,
           },
           {
-            transform: `translate3d(${x}px, ${y}px, 0) scale(.12)`,
-            opacity: 0,
+            transform: `translate3d(${x * 0.45 - curva}px, ${y * 0.50}px, 0) scale(.78)`,
+            opacity: 1,
+            offset: 0.50,
+          },
+          {
+            transform: `translate3d(${x * 0.80 - curva * 0.4}px, ${y * 0.82}px, 0) scale(.45)`,
+            opacity: 1,
+            offset: 0.78,
+            easing: 'cubic-bezier(.15, .65, .35, 1)',
+          },
+          {
+            transform: `translate3d(${x}px, ${y}px, 0) scale(.07, .24)`,
+            opacity: 0.88,
             offset: 1,
           },
         ],
-        { duration: 700, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'both' },
+        { duration: 1000, easing: 'linear', fill: 'both' },
       );
       await this.animacao.finished;
+      if (!this.ciclo.destroyed && elementoDestino.isConnected) {
+        // Feedback único de recebimento, simultâneo à atualização do contador.
+        elementoDestino.animate(
+          [
+            { transform: 'scale(1)' },
+            { transform: 'scale(1.16)', backgroundColor: 'var(--fundo-selecao)', offset: 0.35 },
+            { transform: 'scale(1)' },
+          ],
+          { duration: 360, easing: 'cubic-bezier(.2, .65, .3, 1)' },
+        );
+      }
     } catch {
       // Cancelamento ou falta de suporte não impede consultar o aviso na central.
     } finally {

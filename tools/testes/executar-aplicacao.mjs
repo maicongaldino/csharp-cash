@@ -928,22 +928,50 @@ try {
       const inicial = aviso.getBoundingClientRect();
       const destino = ${sino}.getBoundingClientRect();
       const distancia = caixa => Math.hypot(caixa.x + caixa.width / 2 - destino.x - destino.width / 2, caixa.y + caixa.height / 2 - destino.y - destino.height / 2);
-      const prazo = performance.now() + 8000;
+      const prazo = performance.now() + 8500;
       const medir = () => {
-        const animacao = aviso.getAnimations().find(item => item.effect?.getTiming().duration === 700);
-        if (animacao && Number(animacao.currentTime) >= 300 && Number(animacao.currentTime) <= 530) {
+        const animacao = aviso.getAnimations().find(item => item.effect?.getTiming().duration === 1000);
+        if (animacao && Number(animacao.currentTime) >= 430 && Number(animacao.currentTime) <= 650) {
           const atual = aviso.getBoundingClientRect();
-          return resolve({ original: aviso.isConnected && aviso.contains(document.querySelector(${JSON.stringify(lembrete)})), visivel: Number(getComputedStyle(aviso).opacity), distancia: distancia(atual), inicial: distancia(inicial), largura: atual.width, larguraInicial: inicial.width });
+          animacao.pause();
+          return resolve({ original: aviso.isConnected && aviso.contains(document.querySelector(${JSON.stringify(lembrete)})), visivel: Number(getComputedStyle(aviso).opacity), distancia: distancia(atual), inicial: distancia(inicial), largura: atual.width, larguraInicial: inicial.width, subiu: atual.top < inicial.top });
         }
         if (performance.now() > prazo || !aviso.isConnected) return resolve(null);
         requestAnimationFrame(medir);
       };
       ${sino}.focus();
       requestAnimationFrame(medir);
-    })`);
-    assert.ok(movimento?.original && movimento.visivel >= 0.75, 'O próprio aviso deve permanecer visível durante o trajeto');
-    assert.ok(movimento.distancia < movimento.inicial * 0.8 && movimento.largura < movimento.larguraInicial, 'Aviso não percorreu o trajeto até o sino');
+    })`, 11000);
+    assert.ok(movimento?.original && movimento.visivel >= 0.9 && movimento.subiu, 'O aviso deve subir visível, sem trocar de elemento');
+    assert.ok(movimento.distancia < movimento.inicial * 0.75 && movimento.distancia > movimento.inicial * 0.15 && movimento.largura < movimento.larguraInicial && movimento.largura > movimento.larguraInicial * 0.5, 'Trajetória intermediária ilegível');
+    assert.equal(await contarNaoLidos(), contadorInicial, 'Contador mudou antes da chegada');
     await salvarCaptura('backup-trajeto-1440.png');
+    const chegada = await avaliar(primeiro, `new Promise(resolve => {
+      const aviso = document.querySelector('app-aviso-recolhivel .aviso');
+      const destino = ${sino};
+      const animacao = aviso.getAnimations().find(item => item.effect?.getTiming().duration === 1000);
+      if (!animacao) return resolve(null);
+      const prazo = performance.now() + 3000;
+      let proximo = null;
+      const medir = () => {
+        const tempo = Number(animacao.currentTime);
+        if (aviso.isConnected && tempo >= 840 && tempo < 990) {
+          const atual = aviso.getBoundingClientRect();
+          const alvo = destino.getBoundingClientRect();
+          proximo = { distancia: Math.hypot(atual.x + atual.width / 2 - alvo.x - alvo.width / 2, atual.y + atual.height / 2 - alvo.y - alvo.height / 2), opacidade: Number(getComputedStyle(aviso).opacity) };
+        }
+        if (!aviso.isConnected) {
+          const pulso = destino.getAnimations().some(item => item.effect?.getTiming().duration === 360);
+          if (pulso) return resolve({ proximo, pulso });
+        }
+        if (performance.now() > prazo) return resolve(null);
+        requestAnimationFrame(medir);
+      };
+      animacao.play();
+      requestAnimationFrame(medir);
+    })`);
+    assert.ok(chegada?.pulso && chegada.proximo?.distancia < movimento.inicial * 0.15 && chegada.proximo.opacidade >= 0.8, 'Aviso deve chegar visível ao sino e provocar feedback de chegada');
+    await salvarCaptura('backup-chegada-1440.png');
     await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu');
     assert.equal(await avaliar(primeiro, "document.querySelector('app-dashboard-page h1').getBoundingClientRect().top"), topoConteudo, 'Recolhimento deslocou o conteúdo');
     assert.equal(await contarNaoLidos(), contadorInicial + 1, 'Sino não recebeu o aviso');
