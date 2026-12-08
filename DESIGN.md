@@ -1,4 +1,10 @@
-# C#ASH — Amethyst Graphite
+# C#ASH — Direção visual vigente
+
+A referência ativa é [Obsidian Violet](brain/design-system/obsidian-violet.md), com superfícies neutras, violeta pontual e dois temas. A navegação vigente é exclusivamente superior no desktop e inferior no mobile (CASH-0049); sidebar e Dock foram descartados. Cadastro e edição usam diálogos adaptativos, filtros em painel lateral/bottom sheet, busca não modal, rodapé funcional desktop e componentes compartilhados. Preservar acessibilidade, foco, contraste, movimento reduzido, responsividade de 320 a 3440 px, dados e funcionamento offline. Consulte [qualidade UX/UI](brain/design-system/qualidade-ux-ui.md) e as tarefas vigentes para evidência de aceite. Não redesenhar nem publicar sem autorização aplicável.
+
+## Histórico de decisões — Amethyst Graphite e evoluções
+
+Os trechos abaixo são registros históricos, não instruções ativas quando conflitam com decisões posteriores. Menções a implementação pendente refletem o momento da decisão; o status atual está no Brain.
 
 Proposta aprovada pelo proprietário para o próximo lote CASH-0032 a CASH-0047 após a integração do portfólio. A implementação inicial está na PR #22; esta direção premium é a referência definitiva dos refinamentos, não descrição de tudo já entregue. Interface de operação financeira pessoal, local-first, com prioridade para leitura, confiança e agilidade. Não é uma landing page.
 

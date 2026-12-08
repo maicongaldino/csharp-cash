@@ -21,7 +21,7 @@ Para reproduzir as capturas, consulte as [instruções de demonstração](docs/s
 - **Dashboard:** visão financeira, gráficos acessíveis por tabela de dados, acompanhamento de objetivos e insights baseados nos registros locais.
 - **Navegação:** busca de páginas por Ctrl/Cmd + K, atalhos e interface responsiva.
 - **Notificações:** situações financeiras identificadas localmente, leitura persistente, preferências por categoria e histórico limitado.
-- **Transações:** cadastro recolhível, edição, modos Lista/Gráficos/Combinado, filtros interativos por categoria, pagamento e período, agrupamento diário/semanal/mensal, histórico paginado em 50 registros e exportação CSV integral do recorte.
+- **Transações:** cadastro e edição em diálogo adaptativo, modos Lista/Gráficos/Combinado, filtros interativos por categoria, pagamento e período, agrupamento diário/semanal/mensal, histórico paginado em 50 registros e exportação CSV integral do recorte.
 - **Gastos fixos:** organização de despesas recorrentes e registro de pagamentos.
 - **Carteira:** cartões personalizados, navegação por teclado e gestos, limites cadastrados e histórico de movimentações vinculadas.
 - **Planejamento:** renda, metas de economia e acompanhamento do progresso.

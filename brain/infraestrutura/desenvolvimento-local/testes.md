@@ -22,6 +22,6 @@ npm run demo:capturas -- --sem-capturas --axe
 - `test:smoke` exercita SQLite WASM, Worker, OPFS, migrations, concorrência e restauração. `test:app` usa o build de raiz e valida as jornadas reais, PWA e armazenamento em perfil descartável. O ambiente SQLite ativo substituiu IndexedDB/Dexie.
 - `demo:capturas -- --axe` gera capturas fictícias e relatório de acessibilidade. `--sem-capturas` economiza arquivos, não elimina a demonstração ou auditoria. Zero violações automáticas não equivale a WCAG integral.
 - Defina `CHROME_BIN` com caminho do Chrome/Edge/Chromium quando necessário. Todos os smokes usam origem e perfil temporários, nunca dados reais.
-- `npm run audit:codigo` gera inventário diagnóstico em `.test-build/inventario-codigo.json`: módulos alcançados, referências de dependências, CSS sem ocorrência literal e scripts históricos. Resultados são candidatos a revisão, não prova de código morto.
+- `npm run audit:codigo` gera inventário diagnóstico em `.test-build/inventario-codigo.json`: módulos alcançados desde src/main.ts, referências literais e implícitas de dependências, consumidores e binários do lockfile (somente leitura), CSS/SCSS sem ocorrência literal e todos os caminhos históricos versionados. Resultados são candidatos a revisão, não prova de código morto.
 
 Para WebDriver, Safari e rollback, veja o [protocolo](../compatibilidade-e-rollback.md). Para escala de histórico, veja [CASH-0073](../../tarefas/CASH-0073.md). O histórico inicial de IndexedDB permanece em [CASH-0004](../../tarefas/CASH-0004.md), não como procedimento vigente.

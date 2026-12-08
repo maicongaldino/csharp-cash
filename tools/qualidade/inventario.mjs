@@ -42,10 +42,30 @@ function resolver(arquivos, origem, referencia) {
     .find((nome) => arquivos.has(nome));
 }
 
-export function inventariar(arquivos, manifesto) {
+function configuracoesImplicitas(ativos, nome) {
+  return ativos.filter(([caminho, texto]) => {
+    if (!/^tsconfig[^/]*\.json$/.test(caminho)) return false;
+    const opcoes = ts.parseConfigFileTextToJson(caminho, texto).config?.compilerOptions;
+    return (nome.startsWith('@types/') && Array.isArray(opcoes?.types) &&
+      opcoes.types.includes(nome.slice('@types/'.length).replace('__', '/'))) ||
+      (nome === 'tslib' && opcoes?.importHelpers === true);
+  }).map(([caminho]) => caminho).sort();
+}
+
+function consumidoresLock(pacotes, nome) {
+  return Object.entries(pacotes).filter(([caminho]) => caminho).flatMap(([caminho, pacote]) =>
+    ['dependencies', 'optionalDependencies', 'peerDependencies'].filter((tipo) =>
+      Object.hasOwn(pacote[tipo] ?? {}, nome)).map((tipo) => ({
+        caminho, tipo,
+        opcional: tipo === 'optionalDependencies' ||
+          (tipo === 'peerDependencies' && pacote.peerDependenciesMeta?.[nome]?.optional === true),
+      })));
+}
+
+export function inventariar(arquivos, manifesto, lock = {}, caminhos = [...arquivos.keys()]) {
   const fontes = [...arquivos.keys()].filter((nome) => fonte.test(nome)).sort();
   const modulos = fontes.filter((nome) => nome.endsWith('.ts'));
-  const entradas = ['src/main.ts', ...modulos.filter((nome) => nome.endsWith('.worker.ts'))];
+  const entradas = ['src/main.ts'];
   const visitados = new Set();
   const naoResolvidos = [];
   function visitar(nome) {
@@ -59,23 +79,30 @@ export function inventariar(arquivos, manifesto) {
   }
   entradas.forEach(visitar);
   const ativos = [...arquivos].filter(([nome]) => !historico.test(nome));
+  const pacotes = lock.packages ?? {};
   const dependencias = Object.entries({ ...manifesto.dependencies, ...manifesto.devDependencies })
     .map(([nome, versao]) => {
       const padrao = token(nome);
+      const bin = pacotes['node_modules/' + nome]?.bin;
+      const executaveis = typeof bin === 'string' ? [nome.split('/').pop()] : Object.keys(bin ?? {});
       return {
         nome, versao,
         fonte: fontes.filter((caminho) => padrao.test(arquivos.get(caminho))),
         configuracao: ativos.filter(([caminho, texto]) => config.test(caminho) && caminho !== 'package.json' && padrao.test(texto)).map(([caminho]) => caminho),
         ferramentas: ativos.filter(([caminho, texto]) => ferramenta.test(caminho) && padrao.test(texto)).map(([caminho]) => caminho),
-        scriptsNpm: Object.entries(manifesto.scripts ?? {}).filter(([, comando]) => padrao.test(comando)).map(([nomeScript]) => nomeScript),
+        configuracaoImplicita: configuracoesImplicitas(ativos, nome),
+        consumidoresLock: consumidoresLock(pacotes, nome),
+        scriptsNpm: Object.entries(manifesto.scripts ?? {}).filter(([, comando]) =>
+          padrao.test(comando) || executaveis.some((binario) => token(binario).test(comando)))
+          .map(([nomeScript]) => nomeScript),
       };
     });
   // Apenas indícios: nomes dinâmicos e dependências implícitas de build podem não aparecer literalmente.
-  const css = arquivos.get('src/styles.css') ?? '';
+  const css = fontes.filter((nome) => /\.(?:css|scss)$/.test(nome)).map((nome) => arquivos.get(nome)).join('\n');
   const marcacoes = fontes.filter((nome) => /\.(?:html|ts)$/.test(nome)).map((nome) => arquivos.get(nome));
   const classes = [...new Set([...css.matchAll(/\.(cash-[a-z0-9-]+)/g)].map((item) => item[1]))].sort();
   const cssSemReferenciaLiteral = classes.filter((nome) => !marcacoes.some((texto) => token(nome).test(texto)));
-  const scriptsHistoricos = [...arquivos.keys()].filter((nome) => historico.test(nome)).sort();
+  const scriptsHistoricos = caminhos.filter((nome) => historico.test(nome)).sort();
   const referenciasHistoricasAtivas = ativos.filter(([nome]) => config.test(nome) || ferramenta.test(nome) || fonte.test(nome))
     .filter(([nome, texto]) => nome !== 'tools/qualidade/inventario.mjs' && /tools\/(?:spikes|migracoes)\//.test(texto)).map(([nome]) => nome);
   return {
@@ -92,7 +119,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     .filter((nome) => !nome.endsWith('package-lock.json'))
     .map((nome) => [nome, readFileSync(nome, 'utf8')]));
   const manifesto = JSON.parse(readFileSync('package.json', 'utf8'));
-  const resultado = inventariar(arquivos, manifesto);
+  const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+  const resultado = inventariar(arquivos, manifesto, lock, caminhos);
   mkdirSync('.test-build', { recursive: true });
   writeFileSync('.test-build/inventario-codigo.json', JSON.stringify({
     commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
