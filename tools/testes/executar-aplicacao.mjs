@@ -975,6 +975,7 @@ try {
     await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu');
     assert.equal(await avaliar(primeiro, "document.querySelector('app-dashboard-page h1').getBoundingClientRect().top"), topoConteudo, 'Recolhimento deslocou o conteúdo');
     assert.equal(await contarNaoLidos(), contadorInicial + 1, 'Sino não recebeu o aviso');
+    assert.equal(await avaliar(primeiro, 'document.documentElement.dataset.avisoRecolhimento'), 'trajeto-concluido', 'Diagnóstico não confirmou a conclusão da trajetória');
     await avaliar(primeiro, `${sino}.click()`);
     const avisoCentral = '[data-notificacao-backup]';
     await esperar(primeiro, `!!document.querySelector('.cash-central[open] ${avisoCentral}')`, 'Backup indisponível na central');
@@ -997,6 +998,7 @@ try {
     })()`);
     await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu em movimento reduzido');
     assert.equal(await avaliar(primeiro, 'window.cashAnimouBackup'), false, 'Movimento reduzido ativou a animação');
+    assert.equal(await avaliar(primeiro, 'document.documentElement.dataset.avisoRecolhimento'), 'movimento-reduzido', 'Motivo de ausência de trajetória divergente');
     await avaliar(primeiro, `${sino}.click()`);
     await avaliar(primeiro, `(() => {
       const botao = document.querySelector('${avisoCentral} button[aria-label="Dispensar lembretes de backup"]');

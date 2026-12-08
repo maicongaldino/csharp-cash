@@ -65,3 +65,5 @@ CI #250 (`26828b3`): smoke SQLite WASM/OPFS real passou, incluindo transição c
 CI #255 aprovado em `4ab6f9f`; feedback do proprietário exige refinar o aviso recolhível (CASH-0066/0067). Incremento mantém a central e política de backup, retira o aviso do fluxo, amplia a superfície e anima o próprio elemento até o sino. Novas asserções de geometria e continuidade; validação renderizada pendente. Sem merge ou publicação.
 
 CI #256: movimento e estabilidade passaram, axe reprovou dois cenários por nome acessível do aviso. Refinamento CASH-0066: título/instrução como nome acessível, trajetória de 1 s ascendente e curva até o sino e pulso de 360 ms ao receber o aviso, com teste de continuidade e contador. Sem alteração de política de backup ou publicação; CI do novo incremento pendente.
+
+CI #257: falha Prettier, build não executado. Corrigir quatro literais decimais e adicionar diagnóstico de trajetória no elemento html (CASH-0066), sem alterar a duração ou ignorar movimento reduzido. Relato de ausência de movimento no navegador do proprietário ainda exige diagnóstico. Sem publicação.

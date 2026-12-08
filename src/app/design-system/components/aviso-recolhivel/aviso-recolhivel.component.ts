@@ -96,16 +96,22 @@ export class AvisoRecolhivelComponent {
     const origem = aviso.getBoundingClientRect();
     const elementoDestino = this.destino();
     const destino = elementoDestino?.getBoundingClientRect();
-    if (
-      !origem.width ||
-      origem.bottom <= 0 ||
-      origem.top >= window.innerHeight ||
-      !elementoDestino ||
-      !destino?.width ||
-      document.querySelector('dialog:modal') ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      typeof aviso.animate !== 'function'
-    ) {
+    // Diagnóstico de UI: apenas o resultado da transição, sem dados financeiros.
+    const diagnostico = document.documentElement.dataset;
+    let motivoSemTrajeto: string | undefined;
+    if (!origem.width || origem.bottom <= 0 || origem.top >= window.innerHeight) {
+      motivoSemTrajeto = 'origem-fora-da-tela';
+    } else if (!elementoDestino?.isConnected || !destino?.width || !destino.height) {
+      motivoSemTrajeto = 'destino-indisponivel';
+    } else if (document.querySelector('dialog:modal')) {
+      motivoSemTrajeto = 'dialogo-aberto';
+    } else if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      motivoSemTrajeto = 'movimento-reduzido';
+    } else if (typeof aviso.animate !== 'function') {
+      motivoSemTrajeto = 'sem-api-de-animacao';
+    }
+    if (motivoSemTrajeto || !elementoDestino || !destino) {
+      diagnostico.avisoRecolhimento = motivoSemTrajeto ?? 'destino-indisponivel';
       this.recolhido.emit();
       return;
     }
@@ -113,6 +119,7 @@ export class AvisoRecolhivelComponent {
     const x = destino.left + destino.width / 2 - origem.left - origem.width / 2;
     const y = destino.top + destino.height / 2 - origem.top - origem.height / 2;
     aviso.inert = true;
+    diagnostico.avisoRecolhimento = 'em-trajeto';
     try {
       // A trajetória começa com uma elevação, ganha velocidade e desacelera no sino.
       const curva = Math.min(32, origem.width * 0.09);
@@ -125,17 +132,17 @@ export class AvisoRecolhivelComponent {
             easing: 'cubic-bezier(.42, 0, .8, .65)',
           },
           {
-            transform: `translate3d(${x * 0.10 - curva * 0.25}px, ${y * 0.13}px, 0) scale(.98)`,
+            transform: `translate3d(${x * 0.1 - curva * 0.25}px, ${y * 0.13}px, 0) scale(.98)`,
             opacity: 1,
             offset: 0.18,
           },
           {
-            transform: `translate3d(${x * 0.45 - curva}px, ${y * 0.50}px, 0) scale(.78)`,
+            transform: `translate3d(${x * 0.45 - curva}px, ${y * 0.5}px, 0) scale(.78)`,
             opacity: 1,
-            offset: 0.50,
+            offset: 0.5,
           },
           {
-            transform: `translate3d(${x * 0.80 - curva * 0.4}px, ${y * 0.82}px, 0) scale(.45)`,
+            transform: `translate3d(${x * 0.8 - curva * 0.4}px, ${y * 0.82}px, 0) scale(.45)`,
             opacity: 1,
             offset: 0.78,
             easing: 'cubic-bezier(.15, .65, .35, 1)',
@@ -149,6 +156,7 @@ export class AvisoRecolhivelComponent {
         { duration: 1000, easing: 'linear', fill: 'both' },
       );
       await this.animacao.finished;
+      diagnostico.avisoRecolhimento = 'trajeto-concluido';
       if (!this.ciclo.destroyed && elementoDestino.isConnected) {
         // Feedback único de recebimento, simultâneo à atualização do contador.
         elementoDestino.animate(
@@ -161,6 +169,9 @@ export class AvisoRecolhivelComponent {
         );
       }
     } catch {
+      if (diagnostico.avisoRecolhimento === 'em-trajeto') {
+        diagnostico.avisoRecolhimento = 'trajeto-interrompido';
+      }
       // Cancelamento ou falta de suporte não impede consultar o aviso na central.
     } finally {
       if (!this.ciclo.destroyed) this.recolhido.emit();
