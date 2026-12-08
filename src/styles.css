@@ -1,5 +1,3 @@
-@import '@angular/material/prebuilt-themes/deeppurple-amber.css';
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -62,40 +60,6 @@ body {
     Cantarell,
     Noto Sans,
     sans-serif;
-}
-
-/* Angular Material — ajustes visuais para tema escuro personalizado */
-.mat-mdc-raised-button {
-  --mat-button-filled-container-color: var(--acao-primaria);
-  --mat-button-filled-label-text-color: var(--texto-acao-primaria);
-}
-
-.mat-mdc-stroked-button {
-  --mat-button-outlined-outline-color: var(--borda-controle);
-  --mat-button-outlined-label-text-color: var(--foco);
-  border-color: var(--borda-controle);
-}
-
-.mat-mdc-form-field .mdc-text-field--filled {
-  --mat-form-field-filled-container-color: var(--cor-preto-2);
-  --mat-form-field-filled-label-text-color: var(--texto-secundario);
-  --mat-form-field-filled-focus-active-indicator-color: var(--acao-primaria);
-  --mat-form-field-filled-input-text-color: var(--texto);
-  border-radius: var(--raio-controle);
-}
-
-.mat-mdc-select {
-  color: var(--texto);
-}
-.mat-mdc-option.mdc-list-item--selected .mdc-list-item__primary-text {
-  color: var(--foco);
-}
-
-.mat-mdc-dialog-container .mdc-dialog__surface {
-  background: var(--cor-preto);
-  color: var(--texto);
-  border: 1px solid var(--borda-superficie);
-  border-radius: var(--raio-painel);
 }
 
 @keyframes fadeIn {
@@ -592,9 +556,6 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
   .cash-dashboard-graficos { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
 }
 
-.cash-fluxo-cadastro { display: grid; gap: 24px; align-items: start; min-width: 0; }
-.cash-fluxo-cadastro > * { min-width: 0; }
-.cash-formulario { min-width: 0; }
 .cash-formulario-intro { color: var(--texto-secundario); font-size: 0.875rem; max-width: 65ch; margin-bottom: 20px; }
 .cash-formulario-grade { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .cash-formulario-grade app-campo-formulario { min-width: 0; }
@@ -634,9 +595,6 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
   .cash-campo-largo { grid-column: 1 / -1; }
   .cash-lista-item { flex-direction: row; justify-content: space-between; align-items: center; }
 }
-@media (min-width: 1440px) {
-  .cash-fluxo-cadastro { grid-template-columns: minmax(20rem, 0.8fr) minmax(0, 1.3fr); }
-}
 @media (prefers-reduced-motion: reduce) {
   app-botao button .animate-spin { animation: none; }
 }
@@ -647,9 +605,7 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
 }
 
 /* Planejamento e proteção de dados: composição sem alterar a persistência. */
-.cash-planejamento-resumo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.cash-planejamento-corpo, .cash-configuracoes-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
-.cash-planejamento-corpo > *, .cash-configuracoes-coluna { min-width: 0; }
+.cash-configuracoes-coluna { min-width: 0; }
 .cash-configuracoes-coluna { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .cash-configuracoes-coluna > * { min-width: 0; }
 .cash-configuracoes-coluna :is(p, [role='status'], [role='alert']) { overflow-wrap: anywhere; }
@@ -660,13 +616,6 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
 .cash-orientacao { border: 1px solid var(--borda-controle); border-radius: var(--raio-controle); padding: 12px; font-size: 0.875rem; line-height: 1.6; overflow-wrap: anywhere; }
 .cash-orientacao-atencao { color: var(--cor-atencao); }
 .cash-orientacao-perigo { color: var(--cor-erro); }
-@media (min-width: 768px) {
-  .cash-planejamento-resumo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (min-width: 1440px) {
-  .cash-planejamento-corpo { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-  .cash-configuracoes-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-}
 
 .cash-central-preferencias { margin-block: 16px; font-size: 0.875rem; }
 .cash-central-preferencias summary { color: var(--foco); cursor: pointer; padding-block: 12px; }
@@ -691,7 +640,6 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
 .cash-planejamento progress::-webkit-progress-value, app-objetivo-economia-card progress::-webkit-progress-value { background: var(--acao-primaria); border-radius: 999px; }
 .cash-planejamento progress::-moz-progress-bar, app-objetivo-economia-card progress::-moz-progress-bar { background: var(--acao-primaria); border-radius: 999px; }
 .cash-dashboard button[aria-pressed='true'], .cash-cadastro button[aria-pressed='true'] { background: var(--fundo-selecao); color: var(--foco); }
-.cash-formulario-grade .cash-campo-data { grid-column: 1 / -1; }
 @media (max-width: 479px) {
   .cash-resumo { grid-template-columns: minmax(0, 1fr); }
   .cash-resumo-item:nth-child(even) { border-inline-start: 0; }
@@ -701,7 +649,6 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
 @media (min-width: 1920px) {
   .cash-container { max-width: var(--largura-conteudo); margin-inline: auto; padding-inline: 32px; }
   .cash-dashboard-graficos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cash-configuracoes-grade { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 }
 
 /* Carteira: a cor identifica o cartão; os textos permanecem sobre base escura. */
@@ -800,20 +747,11 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
 /* Acabamento após inspeção das capturas premium em 390, 1440 e 3440 px. */
 .cash-transacoes-fluxo { display: grid; gap: 16px; min-width: 0; align-items: start; }
 .cash-transacoes-fluxo > * { min-width: 0; }
-.cash-transacoes-resumo { cursor: pointer; font-weight: 600; min-height: 44px; line-height: 44px; color: var(--foco); }
-.cash-transacoes-formulario[open] .cash-transacoes-resumo { margin-bottom: 12px; }
 .cash-configuracoes p { max-width: 75ch; }
-@media (min-width: 1440px) {
-  .cash-transacoes-fluxo:has(.cash-transacoes-formulario[open]) { grid-template-columns: minmax(20rem, 0.8fr) minmax(0, 1.3fr); }
-  .cash-transacoes-fluxo:has(.cash-transacoes-formulario:not([open])) > div { display: grid; gap: 16px; align-items: start; }
-  .cash-transacoes-fluxo:has(.cash-transacoes-formulario:not([open])) > div > * { min-width: 0; margin-bottom: 0; }
-  .cash-transacoes-fluxo:has(.cash-transacoes-formulario:not([open])) .cash-transacoes-graficos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cash-transacoes-fluxo:has(.cash-transacoes-formulario:not([open])) .cash-transacoes-graficos > app-painel-grafico:last-child { grid-column: 1 / -1; }
-}
 @media (max-width: 639px) {
-  .cash-carteira-resumo, .cash-fixos-resumo, .cash-planejamento-resumo { gap: 8px; }
-  .cash-carteira-resumo > :is(article, app-indicador-resumo), .cash-fixos-resumo > :is(article, app-indicador-resumo), .cash-planejamento-resumo > :is(article, app-indicador-resumo) { padding: 12px; }
-  .cash-carteira-resumo p.tabular-nums, .cash-fixos-resumo p.tabular-nums, .cash-planejamento-resumo p.tabular-nums { font-size: 1.125rem; }
+  .cash-carteira-resumo { gap: 8px; }
+  .cash-carteira-resumo > :is(article, app-indicador-resumo) { padding: 12px; }
+  .cash-carteira-resumo p.tabular-nums { font-size: 1.125rem; }
   .cash-resumo-item { padding: 12px; }
   .cash-resumo-item p.tabular-nums { font-size: 1.25rem; }
 }
@@ -823,11 +761,6 @@ app-top-categorias-apex .apexcharts-datalabels rect { fill: #202024; }
   .cash-resumo-item:last-child { grid-column: 1 / -1; }
   .cash-resumo-item:nth-child(3) { border-inline-start: 1px solid var(--borda-superficie); }
   .cash-carteira-resumo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
-  .cash-fixos-resumo, .cash-planejamento-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cash-fixos-resumo > :is(article, app-indicador-resumo):first-child, .cash-planejamento-resumo > :is(article, app-indicador-resumo):first-child { grid-column: 1 / -1; }
-}
-@media (min-width: 2560px) {
-  .cash-configuracoes-grade { max-width: 110rem; }
 }
 
 /* Diálogo nativo: top layer, foco protegido e adaptação por espaço disponível. */
@@ -956,7 +889,6 @@ body:has(.cash-dialogo[open]) { overflow: hidden; }
 }
 .cash-configuracoes-abas a:is(:hover, [aria-current]) { background: var(--fundo-selecao); color: var(--foco); }
 .cash-configuracoes > [hidden] { display: none; }
-.cash-configuracoes-titulo { color: var(--texto-secundario); font-size: .875rem; font-weight: 600; margin: 0 0 12px; }
 .cash-configuracoes section[id] { scroll-margin-top: 90px; }
 .cash-grafico-interativo { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
 .cash-grupo-grafico { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; text-align: left; min-height: 44px; border: 1px solid var(--borda-superficie); border-radius: var(--raio-controle); padding: 10px; font-size: .875rem; }
@@ -968,12 +900,9 @@ body:has(.cash-dialogo[open]) { overflow: hidden; }
 .cash-dialogo .cash-dialogo-acoes { position: sticky; bottom: 0; z-index: 1; background: var(--superficie); border-top: 1px solid var(--borda-superficie); padding-block: 12px; }
 .cash-dialogo .cash-dialogo-corpo { scroll-padding-bottom: 80px; }
 .cash-dialogo-lateral .cash-dialogo-corpo { flex: 1 1 auto; scroll-padding: 16px 0; }
-.cash-ordenacao { display: flex; gap: 8px; align-items: center; font-size: .875rem; color: var(--texto-secundario); }
-.cash-ordenacao .cash-filtro-controle { width: auto; }
 .cash-transacoes-fluxo { grid-template-columns: minmax(0, 1fr); }
 .cash-dialogo input:not([type="color"]):not([type="range"]), .cash-dialogo select { min-height: 44px; }
 @media(min-width: 1200px) { .cash-transacoes-graficos { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media(max-width: 380px) { .cash-ordenacao { width: 100%; } .cash-ordenacao .cash-filtro-controle { flex: 1; } }
 
 /* Midnight: hierarquia e densidade por conteúdo, não por largura bruta da tela. */
 .cash-container { max-width: var(--largura-conteudo); margin-inline: auto; }
@@ -992,8 +921,7 @@ body:has(.cash-dialogo[open]) { overflow: hidden; }
 .cash-dialogo :is(input:not([type="range"]):not([type="color"]):not([type="checkbox"]),select), .cash-planejamento-form input:not([type="range"]) { border: 1px solid var(--borda-controle); border-radius: var(--raio-controle); background: var(--fundo-aplicacao); color: var(--texto); min-width: 0; }
 .cash-dialogo .cash-formulario-grade .cash-formulario-acoes { margin-top: 4px; }
 .cash-dialogo-cabecalho { background: var(--superficie-elevada); }
-.cash-fixos-resumo, .cash-planejamento-resumo, .cash-carteira-resumo { align-items: stretch; }
-.cash-planejamento-corpo { max-width: 82rem; }
+.cash-carteira-resumo { align-items: stretch; }
 .cash-listagem-fixos .cash-fixo-linha { align-items: center; padding-block: 14px; }
 .cash-filtros-barra { align-items: center; }
 .cash-dialogo select, .cash-filtro-controle:is(select) { appearance: auto; }
@@ -1047,8 +975,6 @@ app-seletor-opcoes { display: block; min-width: 0; }
 /* Grupos de cadastro: ordem visual e de foco idênticas. */
 .cash-filtro-campo { display: grid; gap: 6px; min-width: 0; }
 .cash-filtro-campo > label { color: var(--texto); font-size: .875rem; font-weight: 550; }
-.cash-filtro-campo.cash-ordenacao { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.cash-ordenacao app-seletor-opcoes { flex: 1; min-width: min(10rem, 100%); }
 .cash-formulario-grupo { grid-column: 1 / -1; color: var(--foco); font-size: .875rem; font-weight: 650; padding-top: 12px; border-top: 1px solid var(--borda-superficie); margin: 0; }
 .cash-formulario-grupo:first-child { border-top: 0; padding-top: 0; }
 .cash-campo-largo { grid-column: 1 / -1; }
@@ -1165,11 +1091,6 @@ app-seletor-opcoes { display: block; min-width: 0; }
 @media (min-width: 1200px) { .cash-transacoes-graficos > app-painel-grafico:last-child { grid-column: 1 / -1; } }
 
 
-@media (max-width: 767px) {
-
-  .cash-historico-controles h2 { font-size: 1rem; }
-  .cash-historico-controles > div { width: 100%; }
-}
 
 /* A largura de leitura acompanha a tarefa, dentro da área útil ao lado da navegação. */
 .cash-dashboard { max-inline-size: 90rem; }
@@ -1203,9 +1124,6 @@ app-seletor-opcoes { display: block; min-width: 0; }
     gap: 20px;
   }
   .cash-dashboard-modos { width: 100%; }
-}
-@media (min-width: 1100px) {
-  .cash-configuracoes-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 359px) {
