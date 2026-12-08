@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   inject,
+  linkedSignal,
   signal,
   ChangeDetectionStrategy,
   HostListener,
@@ -15,10 +16,11 @@ import { ServicoDeNotificacoes } from '../../services/servico-de-notificacoes.se
 import type { InsightFinanceiro } from '../../services/insights-financeiros';
 import { BackupService } from '../../services/backup.service';
 import { PrivacidadeService } from '../../services/privacidade.service';
+import { AvisoRecolhivelComponent } from '../../../design-system/components/aviso-recolhivel/aviso-recolhivel.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterModule, HeaderComponent],
+  imports: [RouterModule, HeaderComponent, AvisoRecolhivelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html',
 })
@@ -47,6 +49,17 @@ export class ShellComponent {
         return { texto: 'Backup', atencao: false };
     }
   });
+  readonly backupPendente = computed(() => this.situacaoBackup().atencao);
+  readonly backupRecolhido = linkedSignal({
+    source: this.backupPendente,
+    computation: () => false,
+  });
+  readonly backupLido = linkedSignal({ source: this.backupPendente, computation: () => false });
+  readonly mostrarBackupNaCentral = computed(
+    () =>
+      this.backupPendente() &&
+      (!this.apenasNaoLidos() || (this.backupRecolhido() && !this.backupLido())),
+  );
 
   async dispensarLembreteBackup(conteudo: HTMLElement, botao: HTMLButtonElement): Promise<void> {
     try {
@@ -72,6 +85,11 @@ export class ShellComponent {
   readonly mostrarHistorico = signal(false);
   readonly apenasNaoLidos = signal(false);
   readonly naoLidos = computed(() => this.insights().filter((i) => !this.lidos().has(i.id)));
+  readonly totalNaoLidos = computed(
+    () =>
+      this.naoLidos().length +
+      Number(this.backupPendente() && this.backupRecolhido() && !this.backupLido()),
+  );
   readonly notificacoes = computed(() =>
     this.apenasNaoLidos() ? this.naoLidos() : this.insights(),
   );
@@ -87,6 +105,13 @@ export class ShellComponent {
 
   marcarTodosLidos(): void {
     this.central.marcarTodosLidos();
+    if (this.backupPendente()) this.backupLido.set(true);
+  }
+
+  revisarBackup(dialogo?: HTMLDialogElement): void {
+    this.backupLido.set(true);
+    this.backupRecolhido.set(true);
+    dialogo?.close();
   }
 
   abrirNotificacoes(dialogo: HTMLDialogElement): void {

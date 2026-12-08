@@ -1,11 +1,12 @@
 <div class="cash-shell font-sans" [attr.data-privacidade]="privacidade.valoresOcultos()">
   <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
-  <app-header [tabs]="tabs" [totalNaoLidos]="naoLidos().length" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
+  <app-header #cabecalho [tabs]="tabs" [totalNaoLidos]="totalNaoLidos()" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
   <div #rolagem class="cash-rolagem">
   <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container py-5 sm:py-8">
-    @if (situacaoBackup().atencao) {
+    @if (backupPendente() && !backupRecolhido()) {
+      <app-aviso-recolhivel rotulo="Backup pendente" [destino]="cabecalho.botaoNotificacoes()?.nativeElement" (recolhido)="backupRecolhido.set(true)">
       <aside class="cash-lembrete-backup" aria-label="Proteção dos dados">
-        <a routerLink="/configuracoes" fragment="backup-dados" aria-label="Revisar backup pendente">
+        <a routerLink="/configuracoes" fragment="backup-dados" aria-label="Revisar backup pendente" (click)="revisarBackup()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4"/>
           </svg>
@@ -24,6 +25,7 @@
           </svg>
         </button>
       </aside>
+      </app-aviso-recolhivel>
     }
     @if (privacidade.valoresOcultos()) {
       <aside data-valores-ocultos class="cash-panel mb-6 flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Privacidade financeira">
@@ -120,7 +122,7 @@
   </footer>
   <dialog #centralDialogo class="cash-busca cash-central" aria-labelledby="cash-central-titulo" (close)="restaurarFocoNotificacoes()">
     <div class="cash-busca-cabecalho">
-      <h2 id="cash-central-titulo">Notificações</h2>
+      <h2 #tituloCentral id="cash-central-titulo" tabindex="-1">Notificações</h2>
       <button type="button" (click)="centralDialogo.close()">Fechar</button>
     </div>
     @if (privacidade.valoresOcultos()) {
@@ -129,8 +131,8 @@
     <p class="cash-busca-dica">Acompanhe as situações identificadas nos seus registros. Marcar como lida não resolve a situação.</p>
     <div class="cash-central-filtros">
       <button type="button" [attr.aria-pressed]="!apenasNaoLidos()" (click)="apenasNaoLidos.set(false)">Todas</button>
-      <button type="button" [attr.aria-pressed]="apenasNaoLidos()" (click)="apenasNaoLidos.set(true)">Não lidas ({{ naoLidos().length }})</button>
-      <button type="button" [disabled]="!naoLidos().length" (click)="marcarTodosLidos()">Marcar todas como lidas</button>
+      <button type="button" [attr.aria-pressed]="apenasNaoLidos()" (click)="apenasNaoLidos.set(true)">Não lidas ({{ totalNaoLidos() }})</button>
+      <button type="button" [disabled]="!totalNaoLidos()" (click)="marcarTodosLidos()">Marcar todas como lidas</button>
     </div>
     <details class="cash-central-preferencias">
       <summary>Preferências de notificações</summary>
@@ -139,6 +141,24 @@
       }
       <p>As preferências alteram a central, não os dados financeiros ou os insights do Dashboard.</p>
     </details>
+    }
+    @if (mostrarBackupNaCentral()) {
+      <article class="cash-central-item" data-tipo="atencao" data-notificacao-backup>
+        <div>
+          <p class="cash-central-estado">{{ backupLido() ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}</p>
+          <h3>Backup pendente</h3>
+          <p>Confira suas opções para guardar uma cópia fora do navegador.</p>
+        </div>
+        <div class="cash-central-acoes">
+          <a class="cash-acao-secundaria" routerLink="/configuracoes" fragment="backup-dados" (click)="revisarBackup(centralDialogo)">Revisar backup</a>
+          @if (!backupLido()) {
+            <button type="button" (click)="backupLido.set(true); tituloCentral.focus()">Marcar como lida</button>
+          }
+          <button #dispensarNaCentral type="button" aria-label="Dispensar lembretes de backup" [disabled]="backupOcupado()" (click)="dispensarLembreteBackup(tituloCentral, dispensarNaCentral)">Dispensar lembrete</button>
+        </div>
+      </article>
+    }
+    @if (!privacidade.valoresOcultos()) {
     @for (insight of notificacoes(); track insight.id) {
       <article class="cash-central-item" [attr.data-tipo]="insight.tipo">
         <div>
@@ -154,10 +174,12 @@
         </div>
       </article>
     } @empty {
+      @if (!mostrarBackupNaCentral()) {
       <div class="cash-central-vazio" role="status">
         <h3>{{ apenasNaoLidos() ? 'Tudo lido por aqui' : 'Nenhum aviso no momento' }}</h3>
         <p>{{ apenasNaoLidos() ? 'Você não tem notificações não lidas.' : 'Novas informações aparecem conforme seus registros mudam.' }}</p>
       </div>
+      }
     }
     <details class="cash-central-preferencias">
       <summary>Histórico de situações encerradas ({{ central.historico().length }})</summary>

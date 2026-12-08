@@ -705,7 +705,7 @@ try {
     await recarregar(primeiro);
     await esperar(primeiro, "!!document.querySelector('[data-valores-ocultos]') && !document.querySelector('app-planejamento-page progress')", 'Privacidade não persistiu após recarga');
     await avaliar(primeiro, "document.querySelector('.cash-notificacoes-abrir').click()");
-    await esperar(primeiro, "!!document.querySelector('.cash-central[open] [data-notificacoes-ocultas]') && !document.querySelector('.cash-central .cash-central-item')", 'Detalhes de notificações expostos');
+    await esperar(primeiro, "!!document.querySelector('.cash-central[open] [data-notificacoes-ocultas]') && !document.querySelector('.cash-central .cash-central-item:not([data-notificacao-backup])')", 'Detalhes financeiros de notificações expostos');
     await avaliar(primeiro, "document.querySelector('.cash-central .cash-busca-cabecalho button').click()");
     await navegar('Dashboard');
     const mostrarValores = "document.querySelector('app-dashboard-page button[aria-label=\"Mostrar valores\"]')";
@@ -894,8 +894,14 @@ try {
     }
     console.log('Proteção de rascunhos e descarte explícito: Fixos, Carteira e novo gasto.');
     await navegar('Dashboard');
+    await recarregar(primeiro);
     const lembrete = 'aside[aria-label="Proteção dos dados"]';
     await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(lembrete) + ')', 'Lembrete de backup indisponível');
+    const avisoPresente = '!!document.querySelector(' + JSON.stringify(lembrete) + ')';
+    const sino = "document.querySelector('.cash-notificacoes-abrir')";
+    const contarNaoLidos = () => avaliar(primeiro, `Number(${sino}?.querySelector('.cash-notificacoes-contador')?.textContent || 0)`);
+    const contadorInicial = await contarNaoLidos();
+    await avaliar(primeiro, `document.querySelector(${JSON.stringify(lembrete + ' a')}).focus()`);
     for (const largura of [320, 1440]) {
       await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
       const tamanho = await avaliar(primeiro, `(() => {
@@ -906,14 +912,47 @@ try {
       assert.ok(tamanho.altura <= 48 && tamanho.largura <= 240, 'Lembrete de backup ocupa espaço excessivo: ' + largura);
       assert.ok(tamanho.controles.every(altura => altura >= 44), 'Alvo do lembrete de backup pequeno: ' + largura);
     }
-    await avaliar(primeiro, `document.querySelector(${JSON.stringify(lembrete + ' a')}).click()`);
+    await aguardar(5100);
+    assert.equal(await avaliar(primeiro, avisoPresente), true, 'Lembrete sumiu com foco no controle');
+    await salvarCaptura('backup-aviso-1440.png');
+    assert.equal(await avaliar(primeiro, `new Promise(resolve => {
+      const painel = document.querySelector('app-aviso-recolhivel [popover]');
+      if (!painel) return resolve(false);
+      const prazo = setTimeout(() => resolve(false), 6500);
+      painel.addEventListener('beforetoggle', evento => {
+        if (evento.newState !== 'open') return;
+        clearTimeout(prazo);
+        queueMicrotask(() => resolve(painel.getAnimations().length === 1));
+      }, { once: true });
+      ${sino}.focus();
+    })`), true, 'Animação para o sino não iniciou');
+    await salvarCaptura('backup-trajeto-1440.png');
+    await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu');
+    assert.equal(await contarNaoLidos(), contadorInicial + 1, 'Sino não recebeu o aviso');
+    await avaliar(primeiro, `${sino}.click()`);
+    const avisoCentral = '[data-notificacao-backup]';
+    await esperar(primeiro, `!!document.querySelector('.cash-central[open] ${avisoCentral}')`, 'Backup indisponível na central');
+    await salvarCaptura('backup-central-1440.png');
+    await avaliar(primeiro, `document.querySelector('${avisoCentral} a').click()`);
     await esperar(primeiro, "location.pathname === '/configuracoes' && location.hash === '#backup-dados'", 'Lembrete não abriu as opções de backup');
+    assert.equal(await contarNaoLidos(), contadorInicial, 'Revisar backup não marcou a notificação como lida');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await recarregar(primeiro);
+    await esperar(primeiro, avisoPresente, 'Lembrete indisponível após reabrir');
     await avaliar(primeiro, `(() => {
-      const botao = document.querySelector(${JSON.stringify(lembrete + ' button')});
+      const painel = document.querySelector('app-aviso-recolhivel [popover]');
+      window.cashAnimouBackup = false;
+      painel?.addEventListener('beforetoggle', evento => { if (evento.newState === 'open') window.cashAnimouBackup = true; });
+    })()`);
+    await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu em movimento reduzido');
+    assert.equal(await avaliar(primeiro, 'window.cashAnimouBackup'), false, 'Movimento reduzido ativou a animação');
+    await avaliar(primeiro, `${sino}.click()`);
+    await avaliar(primeiro, `(() => {
+      const botao = document.querySelector('${avisoCentral} button[aria-label="Dispensar lembretes de backup"]');
       botao.focus();
       botao.click();
     })()`);
-    await esperar(primeiro, `!document.querySelector(${JSON.stringify(lembrete)}) && document.activeElement.id === 'conteudo-principal'`, 'Dispensa não devolveu o foco ao conteúdo');
+    await esperar(primeiro, `!document.querySelector('${avisoCentral}') && document.activeElement.id === 'cash-central-titulo'`, 'Dispensa não devolveu o foco à central');
     await recarregar(primeiro);
     await esperar(primeiro, `(() => {
       const rotulo = [...document.querySelectorAll('app-destino-backup label')].find(item => item.textContent.includes('Lembrar de proteger meus dados'));

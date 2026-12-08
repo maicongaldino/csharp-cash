@@ -31,6 +31,7 @@ export class HeaderComponent {
   @Input() tabs: { id: string; label: string; curto: string }[] = [];
   @Input() totalNaoLidos = 0;
   @Output() notificar = new EventEmitter<void>();
+  readonly botaoNotificacoes = viewChild<ElementRef<HTMLButtonElement>>('botaoNotificacoes');
   private readonly router = inject(Router);
   private readonly busca = viewChild.required<ElementRef<HTMLElement>>('busca');
   private readonly campo = viewChild.required<ElementRef<HTMLInputElement>>('campo');
