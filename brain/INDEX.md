@@ -71,3 +71,5 @@ CI #257: falha Prettier, build não executado. Corrigir quatro literais decimais
 CI #258 falhou em cinco TS4111 no DOMStringMap do aviso. Corrigidos acessos por colchetes, preservando tipagem estrita; reprodução mínima local aprovada após correção. CI completo e avaliação visual pendentes.
 
 CI #259 aprovado em `f147e0a`; proprietário confirmou que movimento reduzido do Windows explicava o aviso sem trajetória. Aprovada preferência global de animações (CASH-0071/0067/0066): serviço local, CSS, aviso, gráficos, rolagem e configuração com três opções. Regra pura aprovada isoladamente, testes integrados preparados; CI e revisão visual pendentes. Sem alteração financeira ou publicação.
+
+CI #260: build e smoke passaram, demonstração falhou em seletor CDP com aspas inválidas. Corrigidos os seletores e padronizada a Aparência com `PainelComponent` reutilizável também em Restaurar (CASH-0071), preservando preferências e dados. Testes de geometria e capturas nos dois temas preparados; novo CI e revisão visual pendentes.

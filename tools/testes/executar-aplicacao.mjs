@@ -339,6 +339,28 @@ try {
       await esperar(primeiro, `!!document.querySelector('a[href$="#aparencia"]')`, 'Aparência indisponível');
       await avaliar(primeiro, `document.querySelector('a[href$="#aparencia"]').click()`);
       await esperar(primeiro, `document.querySelector('#tema-${tema}')?.checked && !document.querySelector('#navegacao-dock')`, 'Aparência não reflete tema atual');
+      for (const largura of [320, 390, 1440, 3440]) {
+        await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+        await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport de Aparência não aplicado');
+        assert.ok(await avaliar(primeiro, `(() => {
+          const paineis = [...document.querySelectorAll('#aparencia > app-painel.cash-panel')];
+          const referencia = getComputedStyle(document.querySelector('#restaurar-dados'));
+          if (paineis.length !== 2) return false;
+          const [tema, movimento] = paineis.map(painel => painel.getBoundingClientRect());
+          return paineis.every(painel => {
+            const estilo = getComputedStyle(painel);
+            const caixa = painel.getBoundingClientRect();
+            return estilo.backgroundColor === referencia.backgroundColor &&
+              estilo.borderRadius === referencia.borderRadius &&
+              estilo.borderTopWidth === referencia.borderTopWidth &&
+              estilo.paddingInlineStart === referencia.paddingInlineStart &&
+              caixa.width > 0 && painel.scrollWidth <= painel.clientWidth + 1 &&
+              caixa.right <= document.documentElement.clientWidth + 1 &&
+              [...painel.querySelectorAll('label')].every(rotulo => rotulo.getBoundingClientRect().height >= 44);
+          }) && Math.abs(tema.width - movimento.width) <= 1 && movimento.top >= tema.bottom + 16;
+        })()`), 'Painéis de Aparência divergentes: ' + tema + '/' + largura);
+        if (largura === 390 || largura === 1440) await salvarCaptura('aparencia-paineis-' + largura + '-' + tema + '.png');
+      }
       await navegar('Dashboard');
       await esperar(primeiro, "!!document.querySelector('app-dashboard-page')", 'Início indisponível para captura');
       for (const largura of [390, 1440]) {
@@ -789,8 +811,9 @@ try {
     assert.equal(await avaliar(primeiro, "getComputedStyle(document.querySelector('.cash-valor-atualizado')).animationName"), 'none', 'Movimento reduzido não respeitado no Dashboard');
     async function abrirAparenciaMovimento() {
       await navegar('Configurações');
-      await esperar(primeiro, "!!document.querySelector('a[href$='#aparencia']')", 'Aparência indisponível');
-      await avaliar(primeiro, "document.querySelector('a[href$='#aparencia']').click()");
+      const seletor = 'a[href$="#aparencia"]';
+      await esperar(primeiro, `!!document.querySelector(${JSON.stringify(seletor)})`, 'Aparência indisponível');
+      await avaliar(primeiro, `document.querySelector(${JSON.stringify(seletor)}).click()`);
       await esperar(primeiro, "document.querySelector('#aparencia')?.checkVisibility()", 'Aparência não abriu');
     }
     async function escolherMovimento(preferencia, efetivo) {
@@ -1018,7 +1041,7 @@ try {
     await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await abrirAparenciaMovimento();
     await escolherMovimento('reduzidas', 'reduzido');
-    await avaliar(primeiro, "document.querySelector('a[href$='#backup-dados]').click()");
+    await avaliar(primeiro, `document.querySelector('.cash-configuracoes-abas a[href$="#backup-dados"]').click()`);
     await esperar(primeiro, "location.hash === '#backup-dados'", 'Backup indisponível');
     await recarregar(primeiro);
     await esperar(primeiro, avisoPresente, 'Lembrete indisponível após reabrir');

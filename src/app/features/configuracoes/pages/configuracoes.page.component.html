@@ -72,8 +72,7 @@
 
   </div>
   <div class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'restaurar-dados'">
-  <section class="cash-panel space-y-4" id="restaurar-dados">
-    <h2 class="text-lg font-semibold text-white">Restaurar dados</h2>
+  <app-painel id="restaurar-dados" titulo="Restaurar dados">
     <p class="cash-orientacao cash-orientacao-perigo">
       Restaure um backup criptografado ou um arquivo .db anterior (banco de até 32 MiB). Os registros financeiros atuais serão substituídos.
       Uma cópia de segurança local será criada antes da alteração.
@@ -120,7 +119,7 @@
     @if (erroRestauracao()) {
       <p role="alert" class="text-sm text-red-300">{{ erroRestauracao() }}</p>
     }
-  </section>
+  </app-painel>
 
   @if (!restaurando()) {
     <app-copias-seguranca />
@@ -128,49 +127,53 @@
 
   </div>
   <section id="aparencia" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'aparencia'" aria-label="Aparência">
-    <fieldset class="cash-painel cash-tema-preferencia">
-      <legend class="text-lg font-semibold">Tema da aplicação</legend>
-      <p>Escolha a aparência que prefere usar neste dispositivo.</p>
-      <label>
-        <input type="radio" name="tema-aplicacao" id="tema-escuro"
-          [checked]="tema.tema() === 'escuro'" (change)="tema.alterar('escuro')" />
-        Escuro
-      </label>
-      <label>
-        <input type="radio" name="tema-aplicacao" id="tema-claro"
-          [checked]="tema.tema() === 'claro'" (change)="tema.alterar('claro')" />
-        Claro
-      </label>
-    </fieldset>
-    <fieldset class="cash-painel cash-tema-preferencia cash-movimento-preferencia" aria-describedby="movimento-dica">
-      <legend class="text-lg font-semibold">Animações da interface</legend>
-      <p id="movimento-dica">Escolha como o C#ASH apresenta movimentos e transições neste dispositivo.</p>
-      <label>
-        <input type="radio" name="movimento-aplicacao" id="movimento-sistema"
-          [checked]="movimento.preferencia() === 'sistema'" (change)="movimento.alterar('sistema')" />
-        <span class="cash-movimento-opcao">
-          <strong>Seguir o sistema (recomendado)</strong>
-          <span>Respeita a preferência de acessibilidade do dispositivo.</span>
-        </span>
-      </label>
-      <label>
-        <input type="radio" name="movimento-aplicacao" id="movimento-completas"
-          [checked]="movimento.preferencia() === 'completas'" (change)="movimento.alterar('completas')" />
-        <span class="cash-movimento-opcao">
-          <strong>Completas</strong>
-          <span>Ativa as animações do C#ASH mesmo que o sistema solicite movimento reduzido.</span>
-        </span>
-      </label>
-      <label>
-        <input type="radio" name="movimento-aplicacao" id="movimento-reduzidas"
-          [checked]="movimento.preferencia() === 'reduzidas'" (change)="movimento.alterar('reduzidas')" />
-        <span class="cash-movimento-opcao">
-          <strong>Reduzidas</strong>
-          <span>Evita deslocamentos e transições não essenciais, mantendo o feedback das ações.</span>
-        </span>
-      </label>
+    <app-painel titulo="Tema da aplicação">
+      <p class="text-sm text-[var(--texto-secundario)]" id="tema-dica">Escolha a aparência que prefere usar neste dispositivo.</p>
+      <fieldset class="cash-tema-preferencia" aria-describedby="tema-dica">
+        <legend class="sr-only">Tema da aplicação</legend>
+        <label>
+          <input type="radio" name="tema-aplicacao" id="tema-escuro"
+            [checked]="tema.tema() === 'escuro'" (change)="tema.alterar('escuro')" />
+          Escuro
+        </label>
+        <label>
+          <input type="radio" name="tema-aplicacao" id="tema-claro"
+            [checked]="tema.tema() === 'claro'" (change)="tema.alterar('claro')" />
+          Claro
+        </label>
+      </fieldset>
+    </app-painel>
+    <app-painel titulo="Animações da interface">
+      <p class="text-sm text-[var(--texto-secundario)]" id="movimento-dica">Escolha como o C#ASH apresenta movimentos e transições neste dispositivo.</p>
+      <fieldset class="cash-tema-preferencia" aria-describedby="movimento-dica">
+        <legend class="sr-only">Animações da interface</legend>
+        <label>
+          <input type="radio" name="movimento-aplicacao" id="movimento-sistema"
+            [checked]="movimento.preferencia() === 'sistema'" (change)="movimento.alterar('sistema')" />
+          <span class="cash-movimento-opcao">
+            <strong>Seguir o sistema (recomendado)</strong>
+            <span>Respeita a preferência de acessibilidade do dispositivo.</span>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="movimento-aplicacao" id="movimento-completas"
+            [checked]="movimento.preferencia() === 'completas'" (change)="movimento.alterar('completas')" />
+          <span class="cash-movimento-opcao">
+            <strong>Completas</strong>
+            <span>Ativa as animações do C#ASH mesmo que o sistema solicite movimento reduzido.</span>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="movimento-aplicacao" id="movimento-reduzidas"
+            [checked]="movimento.preferencia() === 'reduzidas'" (change)="movimento.alterar('reduzidas')" />
+          <span class="cash-movimento-opcao">
+            <strong>Reduzidas</strong>
+            <span>Evita deslocamentos e transições não essenciais, mantendo o feedback das ações.</span>
+          </span>
+        </label>
+      </fieldset>
       <p role="status" class="cash-movimento-atual">Em uso: {{ movimento.reduzido() ? 'movimento reduzido' : 'animações completas' }}.</p>
-    </fieldset>
+    </app-painel>
   </section>
 
   <section id="sobre" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'sobre'" aria-label="Sobre o C#ASH">

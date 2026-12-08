@@ -14,3 +14,7 @@ Use `AvisoRecolhivelComponent` quando a pessoa puder consultar o mesmo aviso e s
 ## Preferência global de movimento
 
 Decisão aprovada pelo proprietário: em Configurações → Aparência → Animações da interface, oferecer Seguir o sistema (padrão), Completas (escolha explícita, inclusive quando o dispositivo solicita redução) e Reduzidas. Explicar o efeito de cada opção e informar o modo efetivo. Persistir somente a escolha visual local em `cash.ui.movimento`; ausência, valor inválido ou falha de armazenamento não impedem o uso. O `MovimentoService` acompanha a preferência do dispositivo em tempo real, expõe o modo efetivo por sinal e sincroniza `data-movimento` no documento. CSS usa o atributo; Web Animations, gráficos e rolagem consultam o serviço. Não consultar `prefers-reduced-motion` diretamente em componentes novos. Antes de inicializar o serviço, CSS respeita a preferência do sistema. No modo reduzido, retirar movimento não essencial e conservar estados, feedback textual, foco e destino das ações. Sem mudanças no banco ou backup financeiro.
+
+## Painéis reutilizáveis
+
+Para novos grupos de conteúdo com título de segundo nível, usar `PainelComponent` (`app-painel`, `titulo` obrigatório, projeção de conteúdo). O host utiliza `cash-panel`, a superfície semântica já existente, com padding, borda e raio compartilhados. Não recriar estilos de card nas features; manter agrupamentos de formulário semânticos no conteúdo projetado. A adoção inicial é Aparência e Restaurar, sem reescrever painéis especializados ou outros fluxos fora do escopo.

@@ -1,3 +1,4 @@
+import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { TemaService } from '../../../core/services/tema.service';
 import { MovimentoService } from '../../../core/services/movimento.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -36,6 +37,7 @@ interface BackupPreparado {
   selector: 'app-configuracoes-page',
   imports: [
     CabecalhoPaginaComponent,
+    PainelComponent,
     RouterLink,
     SeletorArquivoComponent,
     BotaoComponent,
