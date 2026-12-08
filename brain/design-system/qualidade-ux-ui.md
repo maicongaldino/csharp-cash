@@ -18,3 +18,7 @@ Decisão aprovada pelo proprietário: em Configurações → Aparência → Anim
 ## Painéis reutilizáveis
 
 Para novos grupos de conteúdo com título de segundo nível, usar `PainelComponent` (`app-painel`, `titulo` obrigatório, projeção de conteúdo). O host utiliza `cash-panel`, a superfície semântica já existente, com padding, borda e raio compartilhados. Não recriar estilos de card nas features; manter agrupamentos de formulário semânticos no conteúdo projetado. A adoção inicial é Aparência e Restaurar, sem reescrever painéis especializados ou outros fluxos fora do escopo.
+
+## Reutilização obrigatória entre telas
+
+É obrigatório compartilhar componentes com reutilização prevista ou identificada em outra tela ou feature. Consultar os componentes existentes primeiro; extrair duplicações relacionadas ao escopo e reutilizar a mesma implementação. A localização, contratos e critérios de revisão estão no [guia de componentes](componentes.md). A regra não exige abstrair elementos exclusivos nem antecipar reutilização hipotética.
