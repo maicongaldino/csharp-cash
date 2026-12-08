@@ -103,6 +103,8 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   private pronto = false;
   private destruido = false;
   private revisao = 0;
+  private larguraGrafico = 0;
+  private observador?: ResizeObserver;
 
   constructor() {
     effect(() => {
@@ -113,6 +115,15 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
 
   ngAfterViewInit(): void {
     this.pronto = true;
+    const elemento = this.elemento?.nativeElement;
+    if (elemento) {
+      this.zona.runOutsideAngular(() => {
+        this.observador = new ResizeObserver(() => {
+          if (elemento.clientWidth !== this.larguraGrafico) this.atualizar();
+        });
+        this.observador.observe(elemento);
+      });
+    }
     this.atualizar();
   }
 
@@ -123,6 +134,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
 
   ngOnDestroy(): void {
     this.destruido = true;
+    this.observador?.disconnect();
     this.revisao++;
     this.zona.runOutsideAngular(() => {
       void this.fila.finally(() => this.liberarGrafico()).catch(() => undefined);
@@ -131,6 +143,9 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
 
   /** Serializa renderização e atualização, descartando configurações obsoletas. */
   private atualizar(): void {
+    const largura = this.elemento?.nativeElement.clientWidth ?? 0;
+    if (this.destruido || largura <= 0) return;
+    this.larguraGrafico = largura;
     const revisao = ++this.revisao;
     const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const estilos = getComputedStyle(document.documentElement);
@@ -139,6 +154,9 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
       ...this.opcoes,
       chart: {
         ...this.opcoes.chart,
+        width: largura,
+        redrawOnParentResize: false,
+        redrawOnWindowResize: false,
         background: 'transparent',
         foreColor: estilos.getPropertyValue('--texto-secundario').trim(),
         animations: {
