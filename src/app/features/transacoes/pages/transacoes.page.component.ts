@@ -11,7 +11,9 @@ import { DialogoConfirmacaoComponent } from '../../../design-system/components/d
 import {
   Component,
   computed,
+  ElementRef,
   inject,
+  linkedSignal,
   signal,
   ChangeDetectionStrategy,
   viewChild,
@@ -27,6 +29,7 @@ import {
   interpretarFiltroTransacoes,
   interpretarModoVisualizacao,
   ModoVisualizacao,
+  paginarRegistros,
 } from '../../../shared/utils/analise-transacoes.util';
 import { somarValores } from '../../../core/repositories/conversao-monetaria';
 import { CommonModule } from '@angular/common';
@@ -297,6 +300,27 @@ export class TransacoesPageComponent {
     }),
   );
 
+  private readonly paginaSolicitada = linkedSignal(() => {
+    // Reiniciar a apresentação sempre que o recorte ou a ordenação mudar.
+    this.filtroAtual();
+    this.ordenacao();
+    return 1;
+  });
+  readonly paginacao = computed(() =>
+    paginarRegistros(this.transacoesFiltradas(), this.paginaSolicitada()),
+  );
+  private readonly inicioHistorico = viewChild<ElementRef<HTMLElement>>('inicioHistorico');
+
+  alterarPagina(pagina: number): void {
+    const atual = this.paginacao();
+    if (this.salvando() || this.removendo() || pagina < 1 || pagina > atual.paginas) return;
+    if (pagina === atual.pagina) return;
+    this.paginaSolicitada.set(pagina);
+    const inicio = this.inicioHistorico()?.nativeElement;
+    inicio?.focus({ preventScroll: true });
+    inicio?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+
   readonly totalSelecionado = computed(() =>
     somarValores(this.transacoesFiltradas().map((t) => t.valor)),
   );
@@ -413,6 +437,7 @@ export class TransacoesPageComponent {
     this.removendo.set(true);
     try {
       await this.transacoes.remover(id);
+      this.paginaSolicitada.set(this.paginacao().pagina);
       if (this.editandoId() === id) {
         this.editandoId.set(null);
         this.transacaoForm.reset({

@@ -185,8 +185,15 @@
     }
 
     @if (modoVisualizacao() !== 'graficos') {
-    <div class="cash-lista">
-      @for (t of transacoesFiltradas(); track t.id) {
+    @let pagina = paginacao();
+    @if (pagina.paginas > 1) {
+      <h2 #inicioHistorico tabindex="-1" class="cash-historico-inicio" aria-live="polite" [attr.data-total-registros]="pagina.total" [attr.data-pagina]="pagina.pagina">
+        Registros {{ pagina.inicio }} a {{ pagina.fim }} de {{ pagina.total }}
+      </h2>
+      <ng-container *ngTemplateOutlet="controlesPaginacao; context: { rotulo: 'Paginação do histórico, superior' }" />
+    }
+    <div class="cash-lista" id="historico-transacoes">
+      @for (t of pagina.registros; track t.id) {
         <div
           class="cash-lista-item cash-transacao-linha"
         >
@@ -239,6 +246,18 @@
         <app-estado-vazio class="cash-panel" titulo="Nenhuma transação encontrada." descricao="Confira os filtros do histórico ou use Nova movimentação para registrar um gasto." />
       }
     </div>
+    @if (pagina.paginas > 1) {
+      <ng-container *ngTemplateOutlet="controlesPaginacao; context: { rotulo: 'Paginação do histórico, inferior' }" />
+    }
+      <ng-template #controlesPaginacao let-rotulo="rotulo">
+        <nav class="cash-paginacao-historico" [attr.aria-label]="rotulo">
+          <button type="button" class="cash-acao-secundaria" aria-controls="historico-transacoes" aria-label="Primeira página" [disabled]="pagina.pagina === 1 || salvando() || removendo()" (click)="alterarPagina(1)">Primeira</button>
+          <button type="button" class="cash-acao-secundaria" aria-controls="historico-transacoes" aria-label="Página anterior" [disabled]="pagina.pagina === 1 || salvando() || removendo()" (click)="alterarPagina(pagina.pagina - 1)">Anterior</button>
+          <span class="cash-paginacao-posicao">Página {{ pagina.pagina }} de {{ pagina.paginas }}</span>
+          <button type="button" class="cash-acao-secundaria" aria-controls="historico-transacoes" aria-label="Próxima página" [disabled]="pagina.pagina === pagina.paginas || salvando() || removendo()" (click)="alterarPagina(pagina.pagina + 1)">Próxima</button>
+          <button type="button" class="cash-acao-secundaria" aria-controls="historico-transacoes" aria-label="Última página" [disabled]="pagina.pagina === pagina.paginas || salvando() || removendo()" (click)="alterarPagina(pagina.paginas)">Última</button>
+        </nav>
+      </ng-template>
     }
   </div>
   </div>

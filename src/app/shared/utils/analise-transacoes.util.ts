@@ -138,3 +138,23 @@ export function resolverCartaoSelecionado<T extends { id: string }>(
 ): T | undefined {
   return cartoes.find((cartao) => cartao.id === id) ?? cartoes[0];
 }
+
+
+export const REGISTROS_POR_PAGINA = 50;
+
+/** Limita apenas a apresentação; a coleção filtrada permanece íntegra e ordenada. */
+export function paginarRegistros<T>(registros: readonly T[], paginaSolicitada: number) {
+  const total = registros.length;
+  const paginas = Math.max(1, Math.ceil(total / REGISTROS_POR_PAGINA));
+  const pagina = Math.min(paginas, Math.max(1, Math.trunc(paginaSolicitada) || 1));
+  const deslocamento = (pagina - 1) * REGISTROS_POR_PAGINA;
+  const fim = Math.min(total, deslocamento + REGISTROS_POR_PAGINA);
+  return {
+    total,
+    paginas,
+    pagina,
+    inicio: total ? deslocamento + 1 : 0,
+    fim,
+    registros: registros.slice(deslocamento, fim),
+  };
+}

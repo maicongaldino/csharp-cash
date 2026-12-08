@@ -1230,6 +1230,14 @@ app-seletor-opcoes { display: block; min-width: 0; }
 
 .cash-transacao-metadados { font-size: .8125rem; line-height: 1.45; overflow-wrap: anywhere; }
 .cash-transacao-valor { overflow-wrap: anywhere; }
+.cash-historico-inicio { margin-block: 12px 8px; color: var(--texto-secundario); font-size: .875rem; font-weight: 600; scroll-margin-block-start: 100px; }
+.cash-paginacao-historico { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-block: 12px; }
+.cash-paginacao-historico button { min-block-size: 44px; padding-inline: 12px; font-size: .8125rem; }
+.cash-paginacao-posicao { color: var(--texto-secundario); font-size: .8125rem; text-align: center; padding-inline: 4px; }
+@media (max-width: 639px) {
+  .cash-paginacao-posicao { flex-basis: 100%; order: -1; }
+  .cash-paginacao-historico button { flex: 1 1 calc(50% - 8px); }
+}
 
 .cash-detalhes {
   border-block: 1px solid var(--borda-superficie);
