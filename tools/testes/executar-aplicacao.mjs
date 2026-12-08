@@ -527,9 +527,17 @@ try {
             await esperar(primeiro, periodo + ' === ' + JSON.stringify(inicial), 'Mês atual não restaurado: ' + rota);
           }
           if (rota === 'configuracoes' && largura === 390) {
-            for (const aba of ['restaurar-dados', 'notificacoes', 'sobre', 'backup-dados']) {
-              await avaliar(primeiro, `document.querySelector('.cash-configuracoes-abas a[href$=${aba}]').click()`);
-              await esperar(primeiro, `document.querySelector('#${aba}')?.checkVisibility() && ['backup-dados', 'restaurar-dados', 'sobre'].filter(id => document.getElementById(id)?.checkVisibility()).length === 1`, 'Mais de uma seção de Ajustes visível: ' + aba);
+            const abas = await avaliar(primeiro, `Array.from(document.querySelectorAll('.cash-configuracoes-abas a'), link => link.hash.slice(1))`);
+            assert.deepEqual(abas, ['backup-dados', 'restaurar-dados', 'aparencia', 'notificacoes', 'sobre'], 'Seções de Configurações divergentes');
+            // Visitar todas as seções e retornar à inicial, sem manter uma segunda lista parcial.
+            for (const aba of [...abas.slice(1), abas[0]]) {
+              await avaliar(primeiro, `document.querySelector('.cash-configuracoes-abas a[href$="#${aba}"]').click()`);
+              await esperar(primeiro, `(() => {
+                const painel = document.getElementById(${JSON.stringify(aba)});
+                const visiveis = [...document.querySelectorAll('.cash-configuracoes > .cash-configuracoes-coluna')].filter(secao => secao.checkVisibility());
+                const atuais = [...document.querySelectorAll('.cash-configuracoes-abas a[aria-current="location"]')];
+                return painel?.checkVisibility() && visiveis.length === 1 && visiveis[0].contains(painel) && atuais.length === 1 && atuais[0].hash === '#' + ${JSON.stringify(aba)};
+              })()`, 'Seção ativa ou exclusividade de Ajustes incorreta: ' + aba);
               if (aba === 'sobre') {
                 assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-versao]').textContent.trim()"), versaoEsperada);
                 assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-build-commit]')?.getAttribute('data-build-commit') ?? null"), buildEsperado.commit);

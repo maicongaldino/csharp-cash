@@ -75,3 +75,5 @@ CI #259 aprovado em `f147e0a`; proprietário confirmou que movimento reduzido do
 CI #260: build e smoke passaram, demonstração falhou em seletor CDP com aspas inválidas. Corrigidos os seletores e padronizada a Aparência com `PainelComponent` reutilizável também em Restaurar (CASH-0071), preservando preferências e dados. Testes de geometria e capturas nos dois temas preparados; novo CI e revisão visual pendentes.
 
 CI #262 aprovado em `b07ea2f`; refinamento CASH-0071: central lateral/bottom sheet, histórico em visão separada, preferências em Configurações e limites da Carteira visíveis. Regra anti-accordion no AGENTS/guia. Restam opções Fixos, redefinição de senha de backup e dados de gráficos, a revisar conforme função. Novo CI e avaliação visual pendentes.
+
+CI #263: build e smoke aprovados; demonstração falhou pela lista antiga de seções visíveis em Configurações. Teste atualizado para incluir todas as abas e verificar exclusividade e link ativo; predicado isolado com DOM simulado aprovado. Novo CI pendente.
