@@ -10,11 +10,13 @@ import { DatePipe } from '@angular/common';
 import { BackupService } from '../../../../core/services/backup.service';
 import type { EventoBackup } from '../../../../core/backup/agendamento-backup';
 import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
+import { SenhaBackupComponent } from '../../../../shared/components/senha-backup/senha-backup.component';
+import { novaSenhaBackupValida } from '../../../../core/backup/politica-senha-backup';
 import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 
 @Component({
   selector: 'app-destino-backup',
-  imports: [BotaoComponent, DatePipe, DialogoAdaptativoComponent],
+  imports: [BotaoComponent, DatePipe, DialogoAdaptativoComponent, SenhaBackupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './destino-backup.component.html',
 })
@@ -32,6 +34,11 @@ export class DestinoBackupComponent {
   readonly aviso = this.backup.aviso;
   readonly senha = signal('');
   readonly confirmacao = signal('');
+  readonly senhaValida = computed(() =>
+    this.senhaConfigurada()
+      ? this.senha().length >= 12 && this.senha().length <= 1024
+      : novaSenhaBackupValida(this.senha(), this.confirmacao()),
+  );
   readonly mensagem = signal('');
   readonly erro = signal('');
   readonly confirmarRedefinicao = signal(false);

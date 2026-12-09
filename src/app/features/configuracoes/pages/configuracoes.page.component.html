@@ -8,38 +8,20 @@
     }
   </nav>
   <div class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'backup-dados'">
-  <section class="cash-panel space-y-4" id="backup-dados">
-    <div class="space-y-2">
-      <h2 class="text-lg font-semibold text-white">Backup dos seus dados</h2>
-      <p class="text-sm leading-relaxed text-slate-300">
-        Guarde uma cópia criptografada dos dados fora do navegador.
-      </p>
-      <p class="cash-orientacao cash-orientacao-atencao">
-        Guarde sua senha de recuperação em local seguro. Sem ela, não será possível restaurar o backup.
-      </p>
+  <app-painel id="backup-dados" titulo="Backup dos seus dados">
+    <p class="text-sm text-[var(--texto-secundario)]">Crie uma cópia criptografada para guardar fora do navegador.</p>
+    <div class="cash-senha-aviso">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="M12 8v4m0 4h.01" stroke-linecap="round"/></svg>
+      <div><p class="font-semibold">Guarde sua senha de recuperação em local seguro</p><p>O C#ASH não salva sua senha. Sem ela, não é possível abrir o arquivo criptografado.</p></div>
     </div>
 
-    <div class="grid gap-3 sm:grid-cols-2">
-      <label class="grid gap-1 text-sm" for="senha-backup-manual">
-        Senha de recuperação
-        <input id="senha-backup-manual" type="password" autocomplete="new-password"
-          class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
-          minlength="12" maxlength="1024" [value]="senhaBackup()"
-          [disabled]="preparando()" #campoSenhaBackup (input)="senhaBackup.set(campoSenhaBackup.value)" />
-      </label>
-      <label class="grid gap-1 text-sm" for="confirmar-senha-backup-manual">
-        Confirmar senha
-        <input id="confirmar-senha-backup-manual" type="password" autocomplete="new-password"
-          class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
-          minlength="12" maxlength="1024" [value]="confirmacaoSenhaBackup()"
-          [disabled]="preparando()" #campoConfirmacaoBackup (input)="confirmacaoSenhaBackup.set(campoConfirmacaoBackup.value)" />
-      </label>
-    </div>
-    <p class="text-sm text-[var(--texto-secundario)]">Use pelo menos 12 caracteres, de preferência uma frase longa e exclusiva.</p>
+    <app-senha-backup idSenha="senha-backup-manual" idConfirmacao="confirmar-senha-backup-manual"
+      [(senha)]="senhaBackup" [(confirmacao)]="confirmacaoSenhaBackup"
+      [desabilitado]="preparando() || restaurando() || backupOcupado()" />
     <div class="flex flex-wrap items-center gap-2">
     <app-botao
       [carregando]="preparando()"
-      [desabilitado]="restaurando() || backupOcupado() || senhaBackup().length < 12 || senhaBackup() !== confirmacaoSenhaBackup()"
+      [desabilitado]="restaurando() || backupOcupado() || !senhaBackupValida()"
       (aoClicar)="prepararBackup()"
     >
       {{ preparando() ? 'Gerando backup...' : 'Gerar backup criptografado' }}
@@ -63,7 +45,7 @@
     @if (erro()) {
       <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
     }
-  </section>
+  </app-painel>
 
   @if (!restaurando()) {
     <app-destino-backup />

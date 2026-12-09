@@ -1308,3 +1308,21 @@ app-seletor-opcoes { display: block; min-width: 0; }
 .cash-menu-acoes button:hover:not(:disabled) { background: var(--fundo-selecao); }
 .cash-menu-acoes button:disabled { opacity: .55; }
 .cash-menu-acoes .cash-menu-perigo { color: var(--cor-erro); }
+
+/* Criação e desbloqueio de proteção de backup: composição compartilhada. */
+.cash-senha-backup { display: grid; gap: 12px; min-width: 0; }
+.cash-senha-cabecalho { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.cash-senha-cabecalho button { display: inline-flex; align-items: center; gap: 8px; }
+.cash-senha-cabecalho button svg { flex: none; }
+.cash-senha-aviso, .cash-senha-requisitos { padding: 14px; border: 1px solid var(--borda-superficie); border-radius: var(--raio-controle); background: var(--fundo-aplicacao); }
+.cash-senha-aviso { display: flex; align-items: flex-start; gap: 12px; color: var(--cor-atencao); font-size: .875rem; line-height: 1.5; }
+.cash-senha-aviso svg { flex: none; }
+.cash-senha-aviso p + p { color: var(--texto-secundario); margin-top: 4px; }
+.cash-senha-requisitos { display: grid; gap: 10px; }
+.cash-senha-lista { display: grid; gap: 8px 16px; font-size: .875rem; color: var(--texto-secundario); }
+.cash-senha-lista li { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.cash-senha-lista svg { flex: none; margin-top: 2px; }
+.cash-senha-estado { color: var(--texto-secundario); font-size: .8125rem; }
+.cash-senha-lista [data-valido='true'], .cash-senha-estado[data-valido='true'] { color: var(--cor-sucesso); }
+.cash-senha-backup [aria-invalid='true'] { border-color: var(--cor-erro); }
+@media (min-width: 640px) { .cash-senha-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

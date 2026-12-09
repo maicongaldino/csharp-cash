@@ -20,6 +20,7 @@ import {
   importarSenhaBackup,
   validarChaveBackup,
 } from '../backup/criptografia-backup';
+import { exigirNovaSenhaBackup } from '../backup/politica-senha-backup';
 import { gravarCopiaAutomatica, type ResultadoRotacao } from '../backup/rotacao-backup';
 import type { EventoBackup } from '../backup/agendamento-backup';
 
@@ -110,9 +111,7 @@ export class BackupService implements OnDestroy {
       await this.inicializar();
       this.exigirPreferencias();
       const atual = this.preferencias();
-      if (!atual.verificador && senha !== confirmacao) {
-        throw new Error('As senhas de recuperação não coincidem.');
-      }
+      if (!atual.verificador) exigirNovaSenhaBackup(senha, confirmacao);
       const chave = await importarSenhaBackup(senha);
       if (atual.verificador) {
         await validarChaveBackup(atual.verificador, chave);
@@ -237,7 +236,7 @@ export class BackupService implements OnDestroy {
   /** Download manual independente da adesão ao backup automático. */
   preparar(senha: string, confirmacao: string): Promise<ArquivoDeBackup> {
     return this.executarExclusivo(async () => {
-      if (senha !== confirmacao) throw new Error('As senhas de recuperação não coincidem.');
+      exigirNovaSenhaBackup(senha, confirmacao);
       const chave = await importarSenhaBackup(senha);
       const snapshot = await this.sqlite.exportarBackup();
       try {

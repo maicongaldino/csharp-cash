@@ -1,7 +1,19 @@
-import { Component, OnDestroy, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  computed,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
+import { SenhaBackupComponent } from '../senha-backup/senha-backup.component';
+import {
+  exigirNovaSenhaBackup,
+  novaSenhaBackupValida,
+} from '../../../core/backup/politica-senha-backup';
 import { criptografarBackup, importarSenhaBackup } from '../../../core/backup/criptografia-backup';
 import {
   listarCopiasSeguranca,
@@ -11,7 +23,7 @@ import {
 
 @Component({
   selector: 'app-copias-seguranca',
-  imports: [BotaoComponent, DatePipe],
+  imports: [BotaoComponent, DatePipe, SenhaBackupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './copias-seguranca.component.html',
 })
@@ -25,6 +37,7 @@ export class CopiasSegurancaComponent implements OnDestroy {
   readonly erro = signal('');
   readonly senha = signal('');
   readonly confirmacao = signal('');
+  readonly senhaValida = computed(() => novaSenhaBackupValida(this.senha(), this.confirmacao()));
   readonly download = signal<{ nome: string; url: SafeUrl } | null>(null);
 
   async consultar(): Promise<void> {
@@ -37,20 +50,23 @@ export class CopiasSegurancaComponent implements OnDestroy {
   async preparar(nome: string): Promise<void> {
     await this.executar(async () => {
       this.liberarUrl();
-      if (this.senha() !== this.confirmacao()) throw new Error('As senhas não coincidem.');
-      const chave = await importarSenhaBackup(this.senha());
-      const arquivo = await obterCopiaSeguranca(nome);
-      const snapshot = await arquivo.arrayBuffer();
       try {
-        const cifrado = await criptografarBackup(snapshot, chave);
-        if (this.destruido) return;
-        this.url = URL.createObjectURL(new Blob([cifrado]));
-        this.download.set({
-          nome: nome.replace(/\.db$/, '.cashbackup'),
-          url: this.sanitizer.bypassSecurityTrustUrl(this.url),
-        });
+        exigirNovaSenhaBackup(this.senha(), this.confirmacao());
+        const chave = await importarSenhaBackup(this.senha());
+        const arquivo = await obterCopiaSeguranca(nome);
+        const snapshot = await arquivo.arrayBuffer();
+        try {
+          const cifrado = await criptografarBackup(snapshot, chave);
+          if (this.destruido) return;
+          this.url = URL.createObjectURL(new Blob([cifrado]));
+          this.download.set({
+            nome: nome.replace(/\.db$/, '.cashbackup'),
+            url: this.sanitizer.bypassSecurityTrustUrl(this.url),
+          });
+        } finally {
+          new Uint8Array(snapshot).fill(0);
+        }
       } finally {
-        new Uint8Array(snapshot).fill(0);
         this.senha.set('');
         this.confirmacao.set('');
       }
