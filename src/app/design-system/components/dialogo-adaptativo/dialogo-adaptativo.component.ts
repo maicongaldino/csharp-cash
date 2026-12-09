@@ -20,6 +20,7 @@ import { FundoDialogoDirective } from '../../directives/fundo-dialogo.directive'
       class="cash-dialogo"
       [class.cash-dialogo-lateral]="variante() === 'filtros'"
       [class.cash-dialogo-confirmacao]="variante() === 'confirmacao'"
+      [class.cash-dialogo-jornada]="variante() === 'jornada'"
       [attr.aria-describedby]="variante() === 'confirmacao' ? 'descricao-confirmacao' : null"
       [attr.aria-label]="titulo()"
       aria-modal="true"
@@ -54,6 +55,11 @@ import { FundoDialogoDirective } from '../../directives/fundo-dialogo.directive'
         <div class="cash-dialogo-corpo" [attr.tabindex]="corpoFocavel() ? 0 : null">
           <ng-content />
         </div>
+        @if (variante() === 'jornada') {
+          <footer class="cash-dialogo-rodape">
+            <ng-content select="[acoes-jornada]" />
+          </footer>
+        }
         @if (variante() === 'filtros') {
           <footer class="cash-dialogo-rodape">
             <ng-content select="app-acoes-filtros" />
@@ -65,7 +71,7 @@ import { FundoDialogoDirective } from '../../directives/fundo-dialogo.directive'
 })
 export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
   readonly titulo = input.required<string>();
-  readonly variante = input<'cadastro' | 'filtros' | 'confirmacao'>('cadastro');
+  readonly variante = input<'cadastro' | 'filtros' | 'confirmacao' | 'jornada'>('cadastro');
   readonly ocupado = input(false);
   readonly corpoFocavel = input(false);
   readonly fechar = output<void>();
@@ -73,12 +79,25 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
   private elemento: HTMLDialogElement | null = null;
   private acionador: HTMLElement | null = null;
   private fechando = false;
+  private viewport?: VisualViewport;
+
+  private readonly ajustarViewport = (): void => {
+    if (!this.elemento || !this.viewport) return;
+    this.elemento.style.setProperty('--jornada-altura', this.viewport.height + 'px');
+    this.elemento.style.setProperty('--jornada-topo', this.viewport.offsetTop + 'px');
+  };
 
   ngAfterViewInit(): void {
     this.acionador = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const elemento = this.dialogo().nativeElement;
     this.elemento = elemento;
     elemento.showModal();
+    if (this.variante() === 'jornada' && window.visualViewport) {
+      this.viewport = window.visualViewport;
+      this.viewport.addEventListener('resize', this.ajustarViewport);
+      this.viewport.addEventListener('scroll', this.ajustarViewport);
+      this.ajustarViewport();
+    }
     elemento.querySelector<HTMLElement>('[data-foco-inicial]')?.focus();
   }
 
@@ -109,6 +128,8 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.viewport?.removeEventListener('resize', this.ajustarViewport);
+    this.viewport?.removeEventListener('scroll', this.ajustarViewport);
     if (this.elemento?.open) this.elemento.close();
     this.elemento = null;
     if (this.acionador?.isConnected) {

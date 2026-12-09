@@ -35,6 +35,7 @@ export class CopiasSegurancaComponent implements OnDestroy {
   readonly consultado = signal(false);
   readonly ocupado = signal(false);
   readonly erro = signal('');
+  readonly nomeSelecionado = signal<string | null>(null);
   readonly senha = signal('');
   readonly confirmacao = signal('');
   readonly senhaValida = computed(() => novaSenhaBackupValida(this.senha(), this.confirmacao()));
@@ -47,7 +48,24 @@ export class CopiasSegurancaComponent implements OnDestroy {
     });
   }
 
+  abrirExportacao(nome: string): void {
+    if (this.ocupado() || !this.copias().some((copia) => copia.nome === nome)) return;
+    this.senha.set('');
+    this.confirmacao.set('');
+    this.erro.set('');
+    this.liberarUrl();
+    this.nomeSelecionado.set(nome);
+  }
+
+  fecharExportacao(): void {
+    if (this.ocupado()) return;
+    this.senha.set('');
+    this.confirmacao.set('');
+    this.nomeSelecionado.set(null);
+  }
+
   async preparar(nome: string): Promise<void> {
+    if (this.nomeSelecionado() !== nome || !this.senhaValida()) return;
     await this.executar(async () => {
       this.liberarUrl();
       try {
@@ -75,6 +93,8 @@ export class CopiasSegurancaComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.destruido = true;
+    this.senha.set('');
+    this.confirmacao.set('');
     this.liberarUrl();
   }
 

@@ -592,6 +592,29 @@ try {
               }
             }
           }
+          if (rota === 'configuracoes' && [390, 1440].includes(largura)) {
+            const abrirSenha = "Array.from(document.querySelectorAll('#backup-dados button')).find(b => b.textContent.trim() === 'Criar backup')";
+            const dialogoSenhaDemo = "document.querySelector('app-senha-backup dialog[open]')";
+            await avaliar(primeiro, abrirSenha + '.focus(); ' + abrirSenha + '.click()');
+            await esperar(primeiro, "!!document.getElementById('senha-backup-manual')", 'Jornada indisponível na demonstração');
+            await aguardarLayoutEstavel(primeiro, 'backup/jornada/' + largura + '/' + tema);
+            await auditoria?.auditar(primeiro, 'backup/jornada-criacao/' + largura + '/' + tema);
+            await salvarCaptura('backup-jornada-criacao-' + largura + '-' + tema + '.png');
+            await avaliar(primeiro, `(() => {
+              const campo = document.getElementById('senha-backup-manual');
+              campo.value = 'Senha fictícia exclusiva demo 27!';
+              campo.dispatchEvent(new Event('input', { bubbles: true }));
+            })()`);
+            const continuar = dialogoSenhaDemo + ".querySelector('button[type=submit]')";
+            await esperar(primeiro, '!' + continuar + '.disabled', 'Requisitos não habilitaram continuação na demonstração');
+            await avaliar(primeiro, continuar + '.click()');
+            await esperar(primeiro, "!!document.getElementById('confirmar-senha-backup-manual')", 'Confirmação não abriu na demonstração');
+            await aguardarLayoutEstavel(primeiro, 'backup/confirmacao/' + largura + '/' + tema);
+            await auditoria?.auditar(primeiro, 'backup/jornada-confirmacao/' + largura + '/' + tema);
+            await salvarCaptura('backup-jornada-confirmacao-' + largura + '-' + tema + '.png');
+            await avaliar(primeiro, dialogoSenhaDemo + ".dispatchEvent(new Event('cancel', { cancelable: true }))");
+            await esperar(primeiro, '!' + dialogoSenhaDemo + ' && document.activeElement === ' + abrirSenha, 'Jornada não restaurou foco na demonstração');
+          }
           if (rota === 'dashboard' && [390, 1440].includes(largura)) {
             await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=analise]').click()");
             await esperar(primeiro, "!!document.querySelector('.cash-dashboard-analise .apexcharts-svg') && !document.querySelector('.cash-recentes')", 'Análise não apareceu no lugar das movimentações');
@@ -1441,23 +1464,65 @@ try {
       campo.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
   };
-  const gerarBackup = "Array.from(document.querySelectorAll('#backup-dados button')).find(b => b.textContent.trim() === 'Gerar backup criptografado')";
+  const dialogoSenha = "document.querySelector('app-senha-backup dialog[open]')";
+  const botaoJornada = (rotulo) => `Array.from((${dialogoSenha}).querySelectorAll('button')).find(b => b.textContent.trim() === ${JSON.stringify(rotulo)})`;
+  const clicarJornada = async (rotulo) => {
+    const botao = botaoJornada(rotulo);
+    await esperar(segundo, '!!' + botao + ' && !' + botao + '.disabled', 'Ação indisponível na jornada: ' + rotulo);
+    await avaliar(segundo, botao + '.click()');
+  };
+  const abrirBackup = "Array.from(document.querySelectorAll('#backup-dados button')).find(b => b.textContent.trim() === 'Criar backup')";
+  assert.equal(await avaliar(segundo, "document.querySelector('#senha-backup-manual') === null"), true, 'Senha exposta fora da jornada');
+  await avaliar(segundo, abrirBackup + '.focus(); ' + abrirBackup + '.click()');
+  await esperar(segundo, '!!' + dialogoSenha, 'Jornada de backup não abriu');
   await preencherSenha('senha-backup-manual', 'senha antiga 12');
-  await preencherSenha('confirmar-senha-backup-manual', 'senha antiga 12');
-  await esperar(segundo, gerarBackup + '?.disabled', 'Senha antiga não deveria criar novo backup');
+  await esperar(segundo, botaoJornada('Continuar') + '?.disabled', 'Senha antiga não deveria criar novo backup');
+  await avaliar(segundo, dialogoSenha + ".dispatchEvent(new Event('cancel', { cancelable: true }))");
+  await esperar(segundo, '!' + dialogoSenha + ' && document.activeElement === ' + abrirBackup, 'Cancelar senha não fechou ou devolveu foco');
+  await avaliar(segundo, abrirBackup + '.click()');
+  await esperar(segundo, "document.getElementById('senha-backup-manual')?.value === ''", 'Senha anterior permaneceu após cancelar');
   await preencherSenha('senha-backup-manual');
-  await esperar(segundo, gerarBackup + '?.disabled', 'Confirmação divergente não bloqueou geração');
-  await preencherSenha('confirmar-senha-backup-manual');
-  await esperar(segundo, "document.querySelectorAll('#senha-backup-manual-requisitos li[data-valido=true]').length === 5 && !" + gerarBackup + '.disabled', 'Requisitos não habilitaram geração');
-  const mostrarSenha = "Array.from(document.querySelectorAll('#backup-dados app-senha-backup button')).find(b => b.textContent.trim() === 'Mostrar senha')";
-  await avaliar(segundo, mostrarSenha + '.click()');
+  await esperar(segundo, "document.querySelectorAll('#senha-backup-manual-requisitos li[data-valido=true]').length === 5 && !" + botaoJornada('Continuar') + '.disabled', 'Requisitos não habilitaram continuação');
+  await avaliar(segundo, dialogoSenha + ".querySelector('[aria-label=\"Mostrar senha\"]').click()");
   await esperar(segundo, "document.getElementById('senha-backup-manual').type === 'text'", 'Exibir senha não funcionou');
-  await avaliar(segundo, mostrarSenha.replace('Mostrar senha', 'Ocultar senha') + '.click()');
+  await avaliar(segundo, dialogoSenha + ".querySelector('[aria-label=\"Ocultar senha\"]').click()");
   await esperar(segundo, "document.getElementById('senha-backup-manual').type === 'password'", 'Ocultar senha não funcionou');
-  await avaliar(segundo, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Gerar backup criptografado').click()");
+  for (const largura of [320, 390, 1440]) {
+    await segundo('Emulation.setDeviceMetricsOverride', { width: largura, height: 640, deviceScaleFactor: 1, mobile: false });
+    await esperar(segundo, `innerWidth === ${largura} && (() => {
+      const d = ${dialogoSenha};
+      const caixa = d.getBoundingClientRect();
+      const acao = d.querySelector('.cash-dialogo-rodape button').getBoundingClientRect();
+      return caixa.left >= -1 && caixa.right <= innerWidth + 1 && caixa.top >= -1 && caixa.bottom <= innerHeight + 1 &&
+        d.scrollWidth <= d.clientWidth + 1 && acao.bottom <= innerHeight + 1 && acao.height >= 44 &&
+        (innerWidth >= 768 || (Math.abs(caixa.width - innerWidth) <= 1 && Math.abs(caixa.height - visualViewport.height) <= 1));
+    })()`, 'Jornada fora da área útil: ' + largura);
+  }
+  await clicarJornada('Continuar');
+  await esperar(segundo, "!!document.getElementById('confirmar-senha-backup-manual') && !document.getElementById('senha-backup-manual')", 'Segunda etapa não substituiu a primeira');
+  await preencherSenha('confirmar-senha-backup-manual', 'senha antiga 12');
+  await esperar(segundo, botaoJornada('Gerar backup criptografado') + '?.disabled', 'Confirmação divergente não bloqueou geração');
+  await clicarJornada('Voltar');
+  await esperar(segundo, `document.getElementById('senha-backup-manual')?.value === ${JSON.stringify(senhaTeste)}`, 'Voltar perdeu a senha em memória');
+  await clicarJornada('Continuar');
+  await preencherSenha('confirmar-senha-backup-manual');
+  await esperar(segundo, botaoJornada('Gerar backup criptografado') + '?.disabled', 'Geração liberada sem ciência da responsabilidade');
+  await avaliar(segundo, dialogoSenha + ".querySelector('input[type=checkbox]').click()");
+  for (const largura of [320, 390, 1440]) {
+    await segundo('Emulation.setDeviceMetricsOverride', { width: largura, height: 640, deviceScaleFactor: 1, mobile: false });
+    await esperar(segundo, `innerWidth === ${largura} && (() => {
+      const d = ${dialogoSenha};
+      const caixa = d.getBoundingClientRect();
+      const acao = d.querySelector('.cash-dialogo-rodape button[type=submit]').getBoundingClientRect();
+      return caixa.left >= -1 && caixa.right <= innerWidth + 1 && caixa.bottom <= innerHeight + 1 &&
+        d.scrollWidth <= d.clientWidth + 1 && acao.bottom <= innerHeight + 1 && acao.height >= 44;
+    })()`, 'Confirmação fora da área útil: ' + largura);
+  }
+  await segundo('Emulation.clearDeviceMetricsOverride');
+  await clicarJornada('Gerar backup criptografado');
   const seletorDownload = 'app-configuracoes-page a[download]';
   await esperar(segundo, `!!document.querySelector('${seletorDownload}')`, 'Backup não preparado');
-  await esperar(segundo, "document.getElementById('senha-backup-manual').value === '' && document.getElementById('confirmar-senha-backup-manual').value === ''", 'Senha permaneceu nos campos após geração');
+  await esperar(segundo, "document.getElementById('senha-backup-manual') === null && document.getElementById('confirmar-senha-backup-manual') === null", 'Campos de senha permaneceram após geração');
   const posicao = await avaliar(segundo, `(() => {
     const link = document.querySelector('${seletorDownload}');
     link.scrollIntoView({ block: 'center' });
@@ -1497,7 +1562,9 @@ try {
   } finally {
     copia.close();
   }
-  console.log('Backup criptografado offline confirmado; decriptação independente e SQLite nativo aprovados.');
+  await clicarJornada('Concluir');
+  await esperar(segundo, '!' + dialogoSenha + ' && document.activeElement === ' + abrirBackup, 'Conclusão não fechou a jornada ou devolveu foco');
+  console.log('Jornada de senha, backup criptografado offline, decriptação independente e SQLite nativo aprovados.');
 
   // O seletor é simulado; o handle de pasta OPFS, escrita e IndexedDB são reais.
   const clicarDestino = async (rotulo) => avaliar(segundo, `(() => {
@@ -1530,17 +1597,28 @@ try {
   await clicarDestino('Escolher pasta');
   await esperarDestino('Pasta vinculada.');
   await esperarDestino('Acesso autorizado');
+  await clicarDestino('Configurar proteção');
+  await esperar(segundo, "!!document.getElementById('senha-backup-automatico')", 'Configuração da proteção não abriu');
   await preencherSenha('senha-backup-automatico');
+  await clicarJornada('Continuar');
+  await esperar(segundo, "!!document.getElementById('confirmar-senha-backup-automatico')", 'Confirmação automática indisponível');
   await preencherSenha('confirmar-senha-backup-automatico');
-  await clicarDestino('Ativar proteção');
+  await avaliar(segundo, dialogoSenha + ".querySelector('input[type=checkbox]').click()");
+  await clicarJornada('Ativar proteção');
+  await clicarJornada('Concluir');
+  await esperar(segundo, '!' + dialogoSenha, 'Jornada automática não fechou');
   await esperarDestino('Automático — Gravado e conferido');
   await esperarDestino('Última cópia confirmada:');
   assert.equal(await contarCopias(), 1);
   await recarregar(segundo);
   await esperarDestino('destino-ui-smoke');
   await esperarDestino('Desbloqueie o backup nesta sessão');
+  await clicarDestino('Desbloquear proteção');
+  await esperar(segundo, "!!document.getElementById('senha-backup-automatico') && !document.getElementById('confirmar-senha-backup-automatico')", 'Desbloqueio deve pedir somente a senha original');
   await preencherSenha('senha-backup-automatico');
-  await clicarDestino('Desbloquear backup');
+  await clicarJornada('Desbloquear backup');
+  await clicarJornada('Concluir');
+  await esperar(segundo, '!' + dialogoSenha, 'Desbloqueio não fechou');
   await esperarDestino('Proteção criptográfica desbloqueada');
   await esperar(segundo, "Array.from(document.querySelectorAll('app-destino-backup button')).some(b => b.textContent.trim() === 'Verificar backup agora' && !b.disabled)", 'Backup não encerrou');
   await clicarDestino('Verificar backup agora');
@@ -1713,14 +1791,17 @@ try {
   await fecharCentral();
   await avaliar(segundo, "Array.from(document.querySelectorAll('app-copias-seguranca button')).find(b => b.textContent.trim() === 'Consultar cópias').click()");
   await esperar(segundo, "document.querySelector('app-copias-seguranca')?.innerText.includes('seguranca-')", 'Cópia anterior indisponível');
-  await avaliar(segundo, `(() => {
-    for (const campo of document.querySelectorAll('app-copias-seguranca input[type=password]')) {
-      campo.value = ${JSON.stringify(senhaTeste)};
-      campo.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-  })()`);
   await avaliar(segundo, "Array.from(document.querySelectorAll('app-copias-seguranca button')).find(b => b.textContent.trim() === 'Preparar download').click()");
+  await esperar(segundo, "!!document.getElementById('senha-copia-local')", 'Exportação não abriu jornada');
+  await preencherSenha('senha-copia-local');
+  await clicarJornada('Continuar');
+  await esperar(segundo, "!!document.getElementById('confirmar-senha-copia-local')", 'Confirmação da cópia indisponível');
+  await preencherSenha('confirmar-senha-copia-local');
+  await avaliar(segundo, dialogoSenha + ".querySelector('input[type=checkbox]').click()");
+  await clicarJornada('Gerar cópia criptografada');
   await esperar(segundo, "document.querySelector('app-copias-seguranca a[download]')?.download.endsWith('.cashbackup')", 'Download da cópia criptografada indisponível');
+  await clicarJornada('Concluir');
+  await esperar(segundo, '!' + dialogoSenha, 'Exportação não encerrou');
   await navegar('Planejamento');
   await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Signals não reidratados');
   await recarregar(segundo);

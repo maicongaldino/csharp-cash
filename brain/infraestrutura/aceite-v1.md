@@ -52,3 +52,7 @@ Nenhuma alteração funcional ou de produção é necessária apenas para regist
 ### Evidência física de Safari iOS — 2026-12-09
 
 O proprietário confirmou funcionamento no Safari do iPhone e enviou captura da aba Início em tema escuro, com dados exibidos, navegação inferior e aviso de backup. A captura não comprova versão exata do navegador/build, instalação PWA, persistência após recarga, offline, restauração ou animação concluída. Identificou desalinhamento horizontal do aviso em relação ao viewport. Correção restrita ao CSS mobile de `AvisoRecolhivelComponent`: margens automáticas e dois insets horizontais iguais; sem transform adicional, preservando trajetória, safe area e posição desktop. Asserções de centralização e margem desktop acrescentadas ao runner. Novo CI e conferência visual no Safari pendentes. Não armazenar a captura com registros financeiros no repositório.
+
+### Refinamento após evidência física
+
+O proprietário aprovou a jornada dedicada de senha após observar o formulário longo no Safari iOS. PR #35 inclui correção de centralização e nova composição de criação/desbloqueio/exportação; repetir H03/H04/H07 afetados no novo candidato, incluindo teclado aberto, retorno de foco, cancelamento, geração e download. CI #272 aprovado para o ajuste anterior; novo CI do refinamento pendente. Não registrar aceite por protótipo.

@@ -85,6 +85,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   readonly arquivoRestauracao = signal<File | null>(null);
   readonly confirmaRestauracao = signal(false);
   readonly senhaRestauracao = signal('');
+  readonly jornadaBackupAberta = signal(false);
   readonly senhaBackup = signal('');
   readonly confirmacaoSenhaBackup = signal('');
   readonly senhaBackupValida = computed(() =>
@@ -102,8 +103,33 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   readonly mensagem = signal('');
   readonly erro = signal('');
 
-  async prepararBackup(): Promise<void> {
+  abrirJornadaBackup(): void {
     if (this.preparando() || this.restaurando() || this.backupOcupado()) return;
+    this.senhaBackup.set('');
+    this.confirmacaoSenhaBackup.set('');
+    this.erro.set('');
+    this.mensagem.set('');
+    this.liberarArquivo();
+    this.jornadaBackupAberta.set(true);
+  }
+
+  fecharJornadaBackup(): void {
+    if (this.preparando() || this.backupOcupado()) return;
+    this.senhaBackup.set('');
+    this.confirmacaoSenhaBackup.set('');
+    this.jornadaBackupAberta.set(false);
+  }
+
+  async prepararBackup(): Promise<void> {
+    if (
+      !this.jornadaBackupAberta() ||
+      !this.senhaBackupValida() ||
+      this.preparando() ||
+      this.restaurando() ||
+      this.backupOcupado()
+    ) {
+      return;
+    }
     this.preparando.set(true);
     this.mensagem.set('');
     this.erro.set('');
@@ -198,6 +224,9 @@ export class ConfiguracoesPageComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.destruido = true;
+    this.senhaBackup.set('');
+    this.confirmacaoSenhaBackup.set('');
+    this.senhaRestauracao.set('');
     this.liberarArquivo();
   }
 

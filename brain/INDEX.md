@@ -91,3 +91,5 @@ CI #267 aprovado em `053a130`: 238 testes de regras/unitários/migrations/infrae
 PR #33 integrada em develop `2fbe718`, CI #269 aprovado; CD #48211089405 reportou sucesso. Novo incremento CASH-0066: aprimorar campos de senha de backup em componente compartilhado, política de criação central e compatibilidade com senhas anteriores; revisão humana da release permanece pendente. Nova branch/PR para develop, sem publicação em produção.
 
 Safari iOS: proprietário confirmou abertura e funcionamento, com Dashboard renderizado; registramos evidência parcial no aceite e CASH-0076. Ajuste de centralização do aviso mobile em CASH-0066, mantendo desktop e trajetória. Novo CI e confirmação física pendentes; nenhum aceite integral de Safari.
+
+CI #272 aprovado para a centralização do aviso mobile. Proprietário aprovou refinamento da jornada de senha após captura Safari: componente compartilhado em duas etapas, uma para desbloqueio, modal desktop/tela imersiva mobile e ação de download após geração. Três fluxos migrados, testes e capturas preparados; novo CI e revisão física pendentes. PR #35 mantém o lote, sem produção.
