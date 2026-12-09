@@ -79,3 +79,5 @@ CI #262 aprovado em `b07ea2f`; refinamento CASH-0071: central lateral/bottom she
 CI #263: build e smoke aprovados; demonstração falhou pela lista antiga de seções visíveis em Configurações. Teste atualizado para incluir todas as abas e verificar exclusividade e link ativo; predicado isolado com DOM simulado aprovado. Novo CI pendente.
 
 CI #264: demonstração funcional executada, Axe reprovou duas ocorrências de nome acessível do botão de dispensa. Corrigido texto visível. Implementados os três pontos restantes do inventário (menu compartilhado de Fixos, redefinição do backup em diálogo com confirmação e dados de gráficos em diálogo acessível). Testes e documentação atualizados; novo CI e revisão visual pendentes.
+
+CI #265: ESLint reprovou um import de Fixos por formatação Prettier. Corrigida a quebra de linha indicada no log; novo CI pendente.

@@ -42,7 +42,10 @@ import { criarFormularioFixos } from '../forms/fixos.form';
 import { protegerFormularios } from '../../../core/utils/protecao-formulario.util';
 import { SomenteNumerosDirective } from '../../../shared/directives/somente-numeros.directive';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
-import { MenuAcoesComponent, type AcaoContextual } from '../../../design-system/components/menu-acoes/menu-acoes.component';
+import {
+  MenuAcoesComponent,
+  type AcaoContextual,
+} from '../../../design-system/components/menu-acoes/menu-acoes.component';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 
 import { PrivacidadeService } from '../../../core/services/privacidade.service';
