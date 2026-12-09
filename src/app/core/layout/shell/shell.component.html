@@ -176,7 +176,7 @@
                 @if (!backupLido()) {
                   <button type="button" (click)="backupLido.set(true); tituloCentral.focus()">Marcar como lida</button>
                 }
-                <button #dispensarNaCentral type="button" aria-label="Dispensar lembretes de backup" [disabled]="backupOcupado()" (click)="dispensarLembreteBackup(tituloCentral, dispensarNaCentral)">Dispensar lembrete</button>
+                <button #dispensarNaCentral type="button" aria-label="Dispensar lembretes de backup" [disabled]="backupOcupado()" (click)="dispensarLembreteBackup(tituloCentral, dispensarNaCentral)">Dispensar lembretes de backup</button>
               </div>
             </article>
           }

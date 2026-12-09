@@ -558,14 +558,25 @@ try {
               const larguraEsperada = innerWidth < 1200 ? trilho.clientWidth : (trilho.clientWidth - 16) / 2;
               return Math.abs(trilho.firstElementChild.getBoundingClientRect().width - larguraEsperada) <= 2;
             })()`), 'Gráfico comprimido no trilho em ' + largura);
-            if (auditoria) {
-              const seletorDados = "document.querySelector('app-grafico-apex details')";
-              await esperar(primeiro, '!!' + seletorDados, 'Alternativa textual ausente');
-              await avaliar(primeiro, seletorDados + '.open = true');
-              await aguardarLayoutEstavel(primeiro, 'alternativa textual/' + largura + '/' + tema, 15_000);
-              await auditoria.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
-              await avaliar(primeiro, seletorDados + '.open = false');
-            }
+            await auditoria?.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
+            const seletorDados = "document.querySelector('app-grafico-apex .cash-grafico-dados app-botao button')";
+            const dialogoDados = "document.querySelector('app-grafico-apex app-dialogo-adaptativo dialog[open]')";
+            await esperar(primeiro, '!!' + seletorDados, 'Alternativa textual ausente');
+            await avaliar(primeiro, seletorDados + '.focus(); ' + seletorDados + '.click()');
+            await esperar(primeiro, dialogoDados + "?.querySelectorAll('tbody tr').length > 0", 'Tabela de dados indisponível');
+            await aguardarLayoutEstavel(primeiro, 'alternativa textual/' + largura + '/' + tema, 15_000);
+            assert.ok(await avaliar(primeiro, `(() => {
+              const dialogo = ${dialogoDados};
+              const tabela = dialogo.querySelector('table');
+              const caixa = dialogo.getBoundingClientRect();
+              return !!tabela.querySelector('caption') && tabela.querySelectorAll('thead th[scope=col]').length === 2 &&
+                [...tabela.querySelectorAll('tbody tr')].every(linha => linha.querySelector('th[scope=row]')?.textContent.trim() && linha.querySelector('td')?.textContent.includes('R$')) &&
+                caixa.left >= -1 && caixa.right <= innerWidth + 1 && caixa.top >= -1 && caixa.bottom <= innerHeight + 1;
+            })()`), 'Dados tabulares ou geometria do diálogo incorretos');
+            await auditoria?.auditar(primeiro, 'dashboard/dados/' + largura + '/' + tema);
+            await salvarCaptura('dashboard-dados-' + largura + '-' + tema + '.png');
+            await avaliar(primeiro, dialogoDados + ".dispatchEvent(new Event('cancel', { cancelable: true }))");
+            await esperar(primeiro, '!' + dialogoDados + ' && document.activeElement === ' + seletorDados, 'Diálogo de dados não restaurou foco');
             await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
             // O gráfico de categorias usa @defer (on viewport) dentro do trilho horizontal.
             // Trazer o placeholder à área visível, como no smoke dos gráficos offline.
@@ -903,8 +914,33 @@ try {
     console.log('Pagamento de competência anterior registrado na data efetiva e exibido no histórico.');
     await navegar('Fixos');
     await esperar(primeiro, localizarMoradia + "?.innerText.includes('Registrar pagamento')", 'Competência atual indisponível para reajuste');
-    await avaliar(primeiro, localizarMoradia + ".querySelector('summary').click()");
-    await avaliar(primeiro, "Array.from((" + localizarMoradia + ").querySelectorAll('button')).find(b => b.textContent.trim() === 'Editar').click()");
+    const gatilhoAcoesFixo = localizarMoradia + ".querySelector('.cash-menu-gatilho')";
+    const menuFixo = localizarMoradia + ".querySelector('.cash-menu-acoes')";
+    await avaliar(primeiro, gatilhoAcoesFixo + '.focus()');
+    const alturaFixo = await avaliar(primeiro, localizarMoradia + '.getBoundingClientRect().height');
+    await avaliar(primeiro, gatilhoAcoesFixo + '.click()');
+    await esperar(primeiro, menuFixo + "?.matches(':popover-open') && " + gatilhoAcoesFixo + ".getAttribute('aria-expanded') === 'true' && document.activeElement === " + menuFixo + ".querySelector('button[data-acao=editar]')", 'Menu contextual não abriu ou não recebeu foco');
+    assert.equal(await avaliar(primeiro, localizarMoradia + '.getBoundingClientRect().height'), alturaFixo, 'Menu alterou altura da linha');
+    assert.ok(await avaliar(primeiro, `(() => {
+      const caixa = ${menuFixo}.getBoundingClientRect();
+      return caixa.left >= 0 && caixa.right <= innerWidth + 1 && caixa.top >= 0 && caixa.bottom <= innerHeight + 1;
+    })()`), 'Menu contextual fora da tela');
+    await auditoria?.auditar(primeiro, 'fixos/menu-acoes');
+    await salvarCaptura('fixos-menu-acoes.png');
+    await primeiro('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await primeiro('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await esperar(primeiro, '!' + menuFixo + ".matches(':popover-open') && document.activeElement === " + gatilhoAcoesFixo, 'Escape não fechou menu ou restaurou foco');
+    await avaliar(primeiro, gatilhoAcoesFixo + '.click()');
+    await esperar(primeiro, menuFixo + ".matches(':popover-open')", 'Menu não reabriu');
+    if (await avaliar(primeiro, '!!' + menuFixo + ".querySelector('button[data-acao=excluir]')")) {
+      await avaliar(primeiro, menuFixo + ".querySelector('button[data-acao=excluir]').click()");
+      await esperar(primeiro, "!!document.querySelector('app-dialogo-confirmacao dialog[open]')", 'Exclusão não exigiu confirmação');
+      await avaliar(primeiro, "document.querySelector('app-dialogo-confirmacao dialog[open]').dispatchEvent(new Event('cancel', { cancelable: true }))");
+      await esperar(primeiro, "!document.querySelector('app-dialogo-confirmacao dialog[open]') && document.activeElement === " + gatilhoAcoesFixo, 'Cancelar exclusão não restaurou foco');
+      await avaliar(primeiro, gatilhoAcoesFixo + '.click()');
+      await esperar(primeiro, menuFixo + ".matches(':popover-open')", 'Menu não reabriu após cancelar exclusão');
+    }
+    await avaliar(primeiro, menuFixo + ".querySelector('button[data-acao=editar]').click()");
     await esperar(primeiro, "!!document.querySelector('#formulario-fixo app-input-moeda input')", 'Edição de recorrência indisponível');
     await avaliar(primeiro, "(() => { const moeda = document.querySelector('#formulario-fixo app-input-moeda input'); moeda.value = '160000'; moeda.dispatchEvent(new Event('input', { bubbles: true })); })()");
     await avaliar(primeiro, "document.querySelector('#formulario-fixo button[type=submit]').click()");
@@ -915,7 +951,8 @@ try {
     await avaliar(primeiro, "document.querySelector('.cash-filtro-periodo button[aria-label=\"Mês anterior\"]').click()");
     await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape .cash-acao-principal').click()");
     await esperar(primeiro, "(() => { const linha = " + localizarMoradia + "; return linha?.innerText.includes('1.450,00') && linha.innerText.includes('Condições anteriores') && linha.innerText.includes('Pagamento registrado'); })()", 'Reajuste alterou condições ou pagamento anteriores');
-    console.log('Reajuste preservou valor previsto e pagamento da competência anterior.');
+    assert.equal(await avaliar(primeiro, '!!' + menuFixo + ".querySelector('button[data-acao=excluir]')"), false, 'Exclusão oferecida a recorrência com versões');
+    console.log('Menu de ações, cancelamento, reajuste e histórico da competência anterior confirmados.');
 
     // Conferir os três formulários sem gravar dados financeiros nem simular sucesso.
     for (const [rota, acao, modal, campo] of [
@@ -1434,6 +1471,21 @@ try {
   await clicarDestino('Verificar backup agora');
   await esperarDestino('O backup já está atualizado.');
   assert.equal(await contarCopias(), 1, 'Backup duplicado sem alterações.');
+  const redefinirBackup = "Array.from(document.querySelectorAll('app-destino-backup button')).find(b => b.textContent.trim() === 'Esqueci a senha de recuperação')";
+  const dialogoRedefinicao = "document.querySelector('app-destino-backup app-dialogo-adaptativo dialog[open]')";
+  await avaliar(segundo, redefinirBackup + '.focus(); ' + redefinirBackup + '.click()');
+  await esperar(segundo, '!!' + dialogoRedefinicao, 'Diálogo de redefinição não abriu');
+  assert.ok(await avaliar(segundo, dialogoRedefinicao + ".querySelector('app-botao button').disabled"), 'Redefinição permitida sem confirmação');
+  await avaliar(segundo, dialogoRedefinicao + ".querySelector('input[type=checkbox]').click()");
+  await esperar(segundo, '!' + dialogoRedefinicao + ".querySelector('app-botao button').disabled", 'Confirmação não habilitou redefinição');
+  await avaliar(segundo, dialogoRedefinicao + ".dispatchEvent(new Event('cancel', { cancelable: true }))");
+  await esperar(segundo, '!' + dialogoRedefinicao + ' && document.activeElement === ' + redefinirBackup, 'Cancelar redefinição não devolveu o foco');
+  await clicarDestino('Esqueci a senha de recuperação');
+  await esperar(segundo, dialogoRedefinicao + "?.querySelector('app-botao button').disabled && !" + dialogoRedefinicao + ".querySelector('input[type=checkbox]').checked", 'Confirmação antiga foi mantida');
+  await avaliar(segundo, dialogoRedefinicao + ".dispatchEvent(new Event('cancel', { cancelable: true }))");
+  await esperar(segundo, '!' + dialogoRedefinicao, 'Redefinição não fechou');
+  assert.equal(await contarCopias(), 1, 'Cancelar redefinição alterou arquivos');
+  await esperarDestino('Proteção criptográfica desbloqueada');
   const conteudo = await avaliar(segundo, `(async () => {
     const raiz = await navigator.storage.getDirectory();
     const pasta = await raiz.getDirectoryHandle('destino-ui-smoke');
@@ -1479,7 +1531,35 @@ try {
   assert.equal(await contarCopias(), 1, 'Desvinculação apagou cópia.');
   await recarregar(segundo);
   await esperarDestino('Nenhuma pasta vinculada.');
-  console.log('Pasta vinculada, criptografia, desbloqueio por sessão, deduplicação, revogação e desvinculação aprovados (seletor simulado/handle OPFS real).');
+  await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const pasta = await raiz.getDirectoryHandle('destino-ui-smoke');
+    window.showDirectoryPicker = async () => pasta;
+    return true;
+  })()`);
+  await clicarDestino('Escolher pasta');
+  await esperarDestino('Pasta vinculada.');
+  await esperar(segundo, redefinirBackup + ' && !' + redefinirBackup + '.disabled', 'Redefinição indisponível após vincular pasta');
+  await clicarDestino('Esqueci a senha de recuperação');
+  await esperar(segundo, '!!' + dialogoRedefinicao, 'Redefinição não abriu para confirmação');
+  await avaliar(segundo, dialogoRedefinicao + ".querySelector('input[type=checkbox]').click()");
+  await esperar(segundo, '!' + dialogoRedefinicao + ".querySelector('app-botao button').disabled", 'Redefinição não habilitou');
+  await clicarDestino('Redefinir proteção');
+  await esperar(segundo, '!' + dialogoRedefinicao, 'Redefinição não concluiu');
+  await esperarDestino('Proteção redefinida.');
+  await esperarDestino('Nenhuma pasta vinculada.');
+  assert.equal(await contarCopias(), 1, 'Redefinição apagou ou criou cópia');
+  const conteudoAposRedefinir = await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const pasta = await raiz.getDirectoryHandle('destino-ui-smoke');
+    for await (const entrada of pasta.values()) {
+      if (entrada.kind !== 'file' || !entrada.name.endsWith('.cashbackup')) continue;
+      return btoa(Array.from(new Uint8Array(await (await entrada.getFile()).arrayBuffer()), byte => String.fromCharCode(byte)).join(''));
+    }
+    throw new Error('Cópia ausente após redefinição');
+  })()`);
+  assert.equal(conteudoAposRedefinir, conteudo, 'Redefinição alterou os bytes da cópia antiga');
+  console.log('Pasta vinculada, criptografia, desbloqueio, deduplicação, revogação, desvinculação e redefinição com arquivos intactos aprovados (seletor simulado/handle OPFS real).');
 
   // Restauração real de arquivo baixado, sem modificar os dados da origem fora da UI.
   const navegar = (rotulo) => avaliar(segundo, `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`);

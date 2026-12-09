@@ -219,23 +219,13 @@
                   <span>Pagamento registrado</span>
                 </div>
               }
-              <details class="cash-opcoes-fixo">
-                <summary class="cash-acao-secundaria" [attr.aria-label]="'Opções de ' + fixo.descricao">Opções</summary>
-              @if (!fixo.possuiHistorico) {
-                <app-botao
-                  [tipo]="TipoBotaoEnum.Texto"
-                  [desabilitado]="salvando() || removendo() || lancando()"
-                  (aoClicar)="removerGastoFixo(fixo.id)"
-                >Excluir</app-botao>
-              }
-              <app-botao
-                [tipo]="TipoBotaoEnum.Texto"
+              <app-menu-acoes
+                [id]="'acoes-fixo-' + fixo.id"
+                [rotulo]="'Opções de ' + fixo.descricao"
+                [acoes]="acoesFixo(fixo.possuiHistorico, fixo.versaoAnterior)"
                 [desabilitado]="salvando() || removendo() || lancando()"
-                (aoClicar)="iniciarEdicaoFixo(fixo)"
-              >
-                {{ fixo.versaoAnterior ? 'Editar condições atuais' : 'Editar' }}
-              </app-botao>
-              </details>
+                (selecionado)="executarAcaoFixo($event, fixo)"
+              />
             </div>
           </div>
         </div>

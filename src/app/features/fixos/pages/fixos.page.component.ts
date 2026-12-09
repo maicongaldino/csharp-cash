@@ -42,6 +42,7 @@ import { criarFormularioFixos } from '../forms/fixos.form';
 import { protegerFormularios } from '../../../core/utils/protecao-formulario.util';
 import { SomenteNumerosDirective } from '../../../shared/directives/somente-numeros.directive';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
+import { MenuAcoesComponent, type AcaoContextual } from '../../../design-system/components/menu-acoes/menu-acoes.component';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 
 import { PrivacidadeService } from '../../../core/services/privacidade.service';
@@ -66,6 +67,7 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
     InputDataComponent,
     SomenteNumerosDirective,
     BotaoComponent,
+    MenuAcoesComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fixos.page.component.html',
@@ -346,6 +348,19 @@ export class FixosPageComponent {
       this.fixoForm.enable({ emitEvent: false });
       this.salvando.set(false);
     }
+  }
+
+  acoesFixo(possuiHistorico: boolean, versaoAnterior: boolean): readonly AcaoContextual[] {
+    const acoes: AcaoContextual[] = [
+      { id: 'editar', rotulo: versaoAnterior ? 'Editar condições atuais' : 'Editar' },
+    ];
+    if (!possuiHistorico) acoes.push({ id: 'excluir', rotulo: 'Excluir', perigo: true });
+    return acoes;
+  }
+
+  executarAcaoFixo(acao: string, fixo: GastoFixo): void {
+    if (acao === 'editar') this.iniciarEdicaoFixo(fixo);
+    if (acao === 'excluir') this.removerGastoFixo(fixo.id);
   }
 
   removerGastoFixo(id: string): void {

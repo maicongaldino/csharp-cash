@@ -17,3 +17,5 @@ Usar Angular standalone, OnPush, inputs e outputs tipados e projeção de conte�
 - Validar os consumidores afetados nos testes e registrar alterações no Brain.
 
 Exemplo vigente: `PainelComponent` centraliza a superfície, o título e a projeção de conteúdo de Tema, Animações e Restaurar. Estender componentes existentes com composição quando necessário, em vez de duplicar estilos e estrutura.
+
+`MenuAcoesComponent` (`app-menu-acoes`) centraliza ações contextuais com gatilho de reticências, popover nativo posicionado no viewport, nome acessível e retorno ao gatilho antes de disparar `selecionado`. A feature fornece `id`, `rotulo`, `acoes` tipadas e estado desabilitado; mantém regras de edição, exclusão e confirmações no consumidor. Usar para novas listas que precisem do mesmo menu, sem copiar markup. Diálogos focados e tabelas de dados usam `DialogoAdaptativoComponent` existente.

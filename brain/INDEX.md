@@ -77,3 +77,5 @@ CI #260: build e smoke passaram, demonstração falhou em seletor CDP com aspas 
 CI #262 aprovado em `b07ea2f`; refinamento CASH-0071: central lateral/bottom sheet, histórico em visão separada, preferências em Configurações e limites da Carteira visíveis. Regra anti-accordion no AGENTS/guia. Restam opções Fixos, redefinição de senha de backup e dados de gráficos, a revisar conforme função. Novo CI e avaliação visual pendentes.
 
 CI #263: build e smoke aprovados; demonstração falhou pela lista antiga de seções visíveis em Configurações. Teste atualizado para incluir todas as abas e verificar exclusividade e link ativo; predicado isolado com DOM simulado aprovado. Novo CI pendente.
+
+CI #264: demonstração funcional executada, Axe reprovou duas ocorrências de nome acessível do botão de dispensa. Corrigido texto visível. Implementados os três pontos restantes do inventário (menu compartilhado de Fixos, redefinição do backup em diálogo com confirmação e dados de gráficos em diálogo acessível). Testes e documentação atualizados; novo CI e revisão visual pendentes.

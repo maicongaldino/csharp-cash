@@ -10,10 +10,11 @@ import { DatePipe } from '@angular/common';
 import { BackupService } from '../../../../core/services/backup.service';
 import type { EventoBackup } from '../../../../core/backup/agendamento-backup';
 import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
+import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 
 @Component({
   selector: 'app-destino-backup',
-  imports: [BotaoComponent, DatePipe],
+  imports: [BotaoComponent, DatePipe, DialogoAdaptativoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './destino-backup.component.html',
 })
@@ -34,6 +35,7 @@ export class DestinoBackupComponent {
   readonly mensagem = signal('');
   readonly erro = signal('');
   readonly confirmarRedefinicao = signal(false);
+  readonly redefinicaoAberta = signal(false);
   private readonly operando = signal(false);
   readonly ocupado = computed(() => this.operando() || this.backup.ocupado());
   readonly permissao = signal<PermissionState>('prompt');
@@ -125,11 +127,25 @@ export class DestinoBackupComponent {
     await this.executar(() => this.backup.configurarLembretes(!this.lembretes()));
   }
 
+  abrirRedefinicao(): void {
+    if (this.ocupado() || !this.senhaConfigurada()) return;
+    this.confirmarRedefinicao.set(false);
+    this.erro.set('');
+    this.redefinicaoAberta.set(true);
+  }
+
+  fecharRedefinicao(): void {
+    if (this.ocupado()) return;
+    this.confirmarRedefinicao.set(false);
+    this.redefinicaoAberta.set(false);
+  }
+
   async redefinir(): Promise<void> {
-    if (!this.confirmarRedefinicao()) return;
+    if (!this.redefinicaoAberta() || !this.confirmarRedefinicao()) return;
     await this.executar(async () => {
       await this.backup.redefinirProtecao();
       this.confirmarRedefinicao.set(false);
+      this.redefinicaoAberta.set(false);
       this.permissao.set('prompt');
       this.mensagem.set('Proteção redefinida. Os backups anteriores não foram alterados.');
     });

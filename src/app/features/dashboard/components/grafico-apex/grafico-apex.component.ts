@@ -1,3 +1,5 @@
+import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
+import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
 import { TemaService } from '../../../../core/services/tema.service';
 import { MovimentoService } from '../../../../core/services/movimento.service';
 import {
@@ -24,6 +26,7 @@ import {
 @Component({
   selector: 'app-grafico-apex',
   standalone: true,
+  imports: [DialogoAdaptativoComponent, BotaoComponent],
   host: { class: 'block w-full min-w-0' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -34,31 +37,45 @@ import {
       role="img"
     ></div>
     @if (linhas().length) {
-      <details class="cash-grafico-dados">
-        <summary>Consultar dados do gráfico</summary>
-        <table>
-          <caption class="sr-only">
-            Dados de
-            {{
-              titulo
-            }}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Período ou categoria</th>
-              <th scope="col">Valor</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (linha of linhas(); track $index) {
+      <div class="cash-grafico-dados">
+        <app-botao tipo="texto" (aoClicar)="dadosAbertos.set(true)">
+          Consultar dados do gráfico
+        </app-botao>
+      </div>
+    }
+    @if (dadosAbertos()) {
+      <app-dialogo-adaptativo
+        [titulo]="'Dados do gráfico: ' + titulo"
+        (fechar)="dadosAbertos.set(false)"
+      >
+        <div class="cash-grafico-dados">
+          <table>
+            <caption class="sr-only">
+              Dados de
+              {{
+                titulo
+              }}
+            </caption>
+            <thead>
               <tr>
-                <th scope="row">{{ linha.rotulo }}</th>
-                <td>{{ linha.valor }}</td>
+                <th scope="col">Período ou categoria</th>
+                <th scope="col">Valor</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </details>
+            </thead>
+            <tbody>
+              @for (linha of linhas(); track $index) {
+                <tr>
+                  <th scope="row">{{ linha.rotulo }}</th>
+                  <td>{{ linha.valor }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (!linhas().length) {
+            <p role="status">Nenhum dado disponível.</p>
+          }
+        </div>
+      </app-dialogo-adaptativo>
     }
     @if (erro()) {
       <p role="alert" class="text-sm text-red-300">Não foi possível exibir o gráfico.</p>
@@ -74,6 +91,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   @ViewChild('grafico', { static: true }) private elemento?: ElementRef<HTMLDivElement>;
 
   readonly erro = signal(false);
+  readonly dadosAbertos = signal(false);
   readonly linhas = signal<{ rotulo: string; valor: string }[]>([]);
 
   private prepararLinhas(): void {

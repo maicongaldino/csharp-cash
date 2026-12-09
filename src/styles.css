@@ -577,7 +577,7 @@ dialog.cash-busca::backdrop { background: rgb(0 0 0 / 0.65); }
 .cash-estado-vazio { display: grid; gap: 12px; justify-items: start; }
 .cash-estado-vazio p { color: var(--texto-secundario); font-size: 0.875rem; max-width: 65ch; }
 .cash-grafico-dados { margin-top: 8px; font-size: 0.8125rem; color: var(--texto-secundario); }
-.cash-grafico-dados summary { cursor: pointer; padding-block: 12px; color: var(--foco); }
+.cash-grafico-dados app-botao { display: inline-block; }
 .cash-grafico-dados table { width: 100%; table-layout: fixed; text-align: start; }
 .cash-grafico-dados td, .cash-grafico-dados th { padding: 8px; border-top: 1px solid var(--borda-superficie); overflow-wrap: anywhere; text-align: start; }
 .cash-grafico-dados td:last-child, .cash-grafico-dados th:last-child { text-align: end; }
@@ -1182,44 +1182,9 @@ app-seletor-opcoes { display: block; min-width: 0; }
   .cash-paginacao-historico button { flex: 1 1 calc(50% - 8px); }
 }
 
-.cash-detalhes {
-  border-block: 1px solid var(--borda-superficie);
-}
-
-.cash-detalhes > summary {
-  min-block-size: 44px;
-  padding: 12px 4px;
-  cursor: pointer;
-  color: var(--foco);
-  font-size: .875rem;
-  font-weight: 600;
-}
-
 .cash-planejamento-edicao:not([hidden]) { display: grid; gap: 12px; }
 .cash-planejamento-edicao .cash-gravacao { margin: 0; }
 
-.cash-opcoes-fixo > summary {
-  cursor: pointer;
-  list-style: none;
-}
-.cash-opcoes-fixo > summary::-webkit-details-marker { display: none; }
-.cash-opcoes-fixo > summary::after {
-  content: '';
-  inline-size: 6px;
-  block-size: 6px;
-  border-inline-end: 1.5px solid currentColor;
-  border-block-end: 1.5px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-}
-.cash-opcoes-fixo[open] > summary { margin-block-end: 8px; }
-.cash-opcoes-fixo[open] > summary::after { transform: translateY(1px) rotate(225deg); }
-
-.cash-detalhes-corpo {
-  display: grid;
-  gap: 16px;
-  padding-block: 4px 16px;
-  min-width: 0;
-}
 
 .cash-historico-barra {
   display: flex;
@@ -1256,9 +1221,6 @@ app-seletor-opcoes { display: block; min-width: 0; }
   .cash-historico-modos button { padding-inline: 4px; overflow-wrap: anywhere; }
 }
 
-.cash-opcoes-fixo[open] {
-  flex-basis: 100%;
-}
 
 @media (max-width: 639px) {
   .cash-transacao-linha {
@@ -1301,3 +1263,31 @@ app-seletor-opcoes { display: block; min-width: 0; }
     scroll-behavior: auto !important;
   }
 }
+
+/* Menu de ações compartilhado: top layer, sem alterar o tamanho da linha. */
+.cash-menu-gatilho { min-inline-size: 44px; padding-inline: 10px; }
+.cash-menu-acoes {
+  position: fixed;
+  inset: var(--menu-topo, auto) auto var(--menu-base, auto) var(--menu-esquerda, 12px);
+  margin: 0;
+  width: var(--menu-largura, 16rem);
+  max-height: var(--menu-altura, calc(100dvh - 24px));
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--borda-superficie);
+  border-radius: var(--raio-controle);
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  box-shadow: 0 8px 24px rgb(0 0 0 / .22);
+}
+.cash-menu-acoes:popover-open { display: grid; gap: 4px; }
+.cash-menu-acoes button {
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: start;
+  border-radius: var(--raio-controle);
+  overflow-wrap: anywhere;
+}
+.cash-menu-acoes button:hover:not(:disabled) { background: var(--fundo-selecao); }
+.cash-menu-acoes button:disabled { opacity: .55; }
+.cash-menu-acoes .cash-menu-perigo { color: var(--cor-erro); }

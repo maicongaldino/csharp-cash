@@ -26,3 +26,5 @@ Para novos grupos de conteúdo com título de segundo nível, usar `PainelCompon
 ## Organização sem accordions por padrão
 
 Preferir conteúdo essencial visível, painéis compartilhados e abas para alternar visões equivalentes. Ações contextuais devem usar menus, e fluxos que exigem atenção ou confirmação devem usar diálogos adaptativos. Não usar accordions como solução automática de composição. Preservar alternativas textuais e acessibilidade; substituir expansões restantes de acordo com sua função. Preferências permanentes ficam em Configurações. A central usa painel lateral desktop e bottom sheet mobile, lista de cartões de notificações e filtros Todas, Não lidas e Histórico, com atalho para Configurações → Notificações. Não misturar histórico com avisos ativos.
+
+Refinamentos de CASH-0071: menu contextual de Fixos não expande a linha; redefinição de proteção do backup exige confirmação explícita em diálogo adaptativo, não recupera senha anterior e conserva arquivos; gráficos apresentam alternativa tabular em diálogo próprio com cabeçalhos semânticos e retorno de foco. A regra não remove conteúdo essencial nem elimina edições protegidas de formulários.
