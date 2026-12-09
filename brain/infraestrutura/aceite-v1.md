@@ -31,7 +31,7 @@ Usar exclusivamente dados fictícios, perfis de navegador novos e separados dos 
 | H04 | Navegador que suporta pasta: autorização real, recusa/revogação, cinco cópias confirmadas após alterações e desbloqueio por sessão | Permissões preservadas, nunca apagar arquivo alheio, cópia anterior mantida em falha; sem travar uso | Pendente |
 | H05 | Firefox atual: executar runner e jornada manual de backup/cache; verificar instalação disponível | Persistência, exclusividade, offline e exportação/restauração; alternativa manual quando pasta não suportada | Pendente no candidato |
 | H06 | Safari macOS: runner e testes reais de instalação quando disponível, backup e VoiceOver | Mesma integridade, navegação e alternativa acessível | Pendente; sem dispositivo neste ambiente |
-| H07 | Safari iOS: Adicionar à Tela de Início, abrir PWA, gravar, recarregar, ficar offline e exportar/importar via Arquivos | Dados persistentes, acesso por toque e alternativa manual funcional | Pendente; sem dispositivo neste ambiente |
+| H07 | Safari iOS: Adicionar à Tela de Início, abrir PWA, gravar, recarregar, ficar offline e exportar/importar via Arquivos | Dados persistentes, acesso por toque e alternativa manual funcional | Parcial: proprietário confirmou funcionamento no Safari e exibiu Dashboard com aviso de backup; instalação, offline, backup e identidade exata ainda não comprovados |
 | H08 | Teclado, zoom 200%, reflow e leitores de tela em ambiente real; revisar 49 entradas Axe por alvo/estado | Foco visível, rótulos, erros, ações, contraste e alternativa dos gráficos utilizáveis | Pendente/parcial; ver roteiro específico |
 | H09 | Aparelho físico mais lento: histórico grande com fixture fictícia, três amostras por condição e memória total observada pelo sistema | Sem perda de registros; paginação, CSV e interações corretas; registrar tempos, memória e falhas reais | Pendente |
 | H10 | Revisão operacional de rollback com artefatos imutáveis e compatibilidade da base recuperada | Triagem ancestral, schema, SW e dados; procedimento revisado sem deploy remoto | Pendente no candidato final |
@@ -48,3 +48,7 @@ Os passos detalhados, comandos existentes e critérios por navegador permanecem 
 4. Revisar o candidato e solicitar autorização explícita de produção. O workflow de validação de release exige identidade da árvore, versão, recibo e controles administrativos. Não modificar esses gates.
 
 Nenhuma alteração funcional ou de produção é necessária apenas para registrar este checkpoint.
+
+### Evidência física de Safari iOS — 2026-12-09
+
+O proprietário confirmou funcionamento no Safari do iPhone e enviou captura da aba Início em tema escuro, com dados exibidos, navegação inferior e aviso de backup. A captura não comprova versão exata do navegador/build, instalação PWA, persistência após recarga, offline, restauração ou animação concluída. Identificou desalinhamento horizontal do aviso em relação ao viewport. Correção restrita ao CSS mobile de `AvisoRecolhivelComponent`: margens automáticas e dois insets horizontais iguais; sem transform adicional, preservando trajetória, safe area e posição desktop. Asserções de centralização e margem desktop acrescentadas ao runner. Novo CI e conferência visual no Safari pendentes. Não armazenar a captura com registros financeiros no repositório.

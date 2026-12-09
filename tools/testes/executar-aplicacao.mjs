@@ -1068,7 +1068,13 @@ try {
       assert.equal(tamanho.fixo, 'fixed', 'Aviso não flutua sobre a página');
       assert.ok(tamanho.altura >= 70 && tamanho.altura <= 144 && tamanho.largura >= 280 && tamanho.largura <= 352, 'Tamanho do aviso inadequado: ' + largura);
       assert.ok(tamanho.esquerda >= 8 && tamanho.direita <= largura - 8 && tamanho.topo > tamanho.sinoFundo, 'Aviso fora da área útil: ' + largura);
-      if (largura < 768) assert.ok(tamanho.fundo <= tamanho.navTopo - 8, 'Aviso encobre navegação mobile');
+      if (largura < 768) {
+        assert.ok(tamanho.fundo <= tamanho.navTopo - 8, 'Aviso encobre navegação mobile');
+        assert.ok(Math.abs(tamanho.esquerda - (largura - tamanho.direita)) <= 1, 'Aviso descentralizado no mobile: ' + largura);
+      } else {
+        const margemEsperada = Math.max(12, Math.min(largura * .02, 28));
+        assert.ok(Math.abs(largura - tamanho.direita - margemEsperada) <= 1, 'Aviso perdeu alinhamento à direita no desktop: ' + largura);
+      }
       assert.ok(tamanho.controles.every(altura => altura >= 44), 'Alvo do lembrete de backup pequeno: ' + largura);
       if (largura === 390) await salvarCaptura('backup-aviso-390.png');
     }
