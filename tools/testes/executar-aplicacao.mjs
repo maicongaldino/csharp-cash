@@ -4,16 +4,22 @@ import { tmpdir } from 'node:os';
 import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { resolverNavegador } from './navegador.mjs';
+import { criarAuditoriaAcessibilidade } from './auditar-acessibilidade.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { createDecipheriv, pbkdf2Sync } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
+import { lerOpcoesBenchmark, medirHistorico } from './benchmark-historico.mjs';
 import { HEADERS_SEGURANCA } from '../publicacao/headers-seguranca.mjs';
 import { setTimeout as aguardar } from 'node:timers/promises';
 
 const versaoEsperada = 'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
+const benchmarkHistorico = lerOpcoesBenchmark(process.argv.slice(2));
 const demonstracao = process.argv.includes('--demonstracao');
 const gerarCapturas = demonstracao && !process.argv.includes('--sem-capturas');
+const auditarAxe = process.argv.includes('--axe');
+if (auditarAxe && !demonstracao) throw new Error('Use --demonstracao --axe com dados fictícios.');
+const auditoria = auditarAxe ? await criarAuditoriaAcessibilidade() : null;
 const verificarCabecalho = `(() => {
   const marca = document.querySelector('.cash-marca-link').getBoundingClientRect();
   const nav = document.querySelector('.cash-nav');
@@ -114,12 +120,12 @@ async function conectar(alvo) {
     }
   });
   let id = 0;
-  const comando = (method, params = {}) => new Promise((resolver, rejeitar) => {
+  const comando = (method, params = {}, timeoutMs = 10000) => new Promise((resolver, rejeitar) => {
     const atual = ++id;
     const timer = setTimeout(() => {
       ws.removeEventListener('message', receber);
       rejeitar(new Error('Timeout CDP: ' + method));
-    }, 10000);
+    }, timeoutMs);
     function receber(evento) {
       const resposta = JSON.parse(evento.data);
       if (resposta.id !== atual) return;
@@ -152,13 +158,32 @@ async function verificarCsp(comando) {
   assert.deepEqual(resultado, { bloqueouScript: true, bloqueouConexao: true }, 'CSP não bloqueou script inline ou conexão não autorizada');
 }
 
-async function avaliar(comando, expression) {
-  const resposta = await comando('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+async function avaliar(comando, expression, timeoutMs) {
+  const resposta = await comando('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, timeoutMs);
   if (resposta.exceptionDetails) {
     const detalhes = resposta.exceptionDetails;
     throw new Error(detalhes.exception?.description ?? detalhes.text);
   }
   return resposta.result.value;
+}
+
+// Usar o ponteiro real: click() sintético não representa um clique no backdrop.
+async function clicarFundoDialogo(comando, expressao, toque = false) {
+  await aguardarLayoutEstavel(comando, 'dialogo antes do clique externo');
+  const ponto = await avaliar(comando, `(() => {
+    const caixa = (${expressao}).getBoundingClientRect();
+    return [{ x: 4, y: 4 }, { x: innerWidth - 4, y: 4 }, { x: 4, y: innerHeight - 4 }, { x: innerWidth - 4, y: innerHeight - 4 }]
+      .find(({ x, y }) => x < caixa.left || x >= caixa.right || y < caixa.top || y >= caixa.bottom);
+  })()`);
+  assert.ok(ponto, 'Diálogo sem área externa para fechamento');
+  if (toque) {
+    await comando('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [ponto] });
+    await comando('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await comando('Input.dispatchMouseEvent', { type, ...ponto, button: 'left', clickCount: 1 });
+    }
+  }
 }
 
 async function esperar(comando, expressao, descricao) {
@@ -180,19 +205,21 @@ async function esperar(comando, expressao, descricao) {
 }
 
 // Aguardar estabilidade de renderização, não o sucesso das asserções de layout.
-async function aguardarLayoutEstavel(comando, descricao) {
+async function aguardarLayoutEstavel(comando, descricao, espera = 5000) {
   await avaliar(comando, '(' + (async (contexto) => {
+    const [nome, limite] = contexto;
     const inicio = performance.now();
     let ultima = '';
     let estavelDesde = inicio;
-    while (performance.now() - inicio < 5000) {
+    let estado;
+    while (performance.now() - inicio < limite) {
       await new Promise(resolve => requestAnimationFrame(resolve));
       const graficos = [...document.querySelectorAll('app-grafico-apex')].filter(g => g.checkVisibility());
-      const prontos = graficos.every(g => {
+      const tamanhosGraficos = graficos.map(g => {
         const canvas = g.querySelector('.apexcharts-canvas');
-        return canvas && canvas.getBoundingClientRect().width > 0 &&
-          canvas.getBoundingClientRect().width <= canvas.parentElement.clientWidth + 2;
+        return canvas ? [canvas.getBoundingClientRect().width, canvas.parentElement.clientWidth] : [0, 0];
       });
+      const prontos = tamanhosGraficos.every(([canvas, pai]) => canvas > 0 && canvas <= pai + 2);
       const animando = document.getAnimations().some(a =>
         (a.pending || a.playState === 'running') && Number.isFinite(a.effect?.getComputedTiming().endTime));
       const elementos = [...document.querySelectorAll('header.cash-header, main, main > *, main section, footer.cash-rodape, .apexcharts-canvas')];
@@ -205,6 +232,7 @@ async function aguardarLayoutEstavel(comando, descricao) {
         }),
       ]);
       const agora = performance.now();
+      estado = { tamanhosGraficos, animando, fontes: document.fonts.status, viewport: innerWidth };
       if (assinatura !== ultima || animando || !prontos || document.fonts.status !== 'loaded') {
         ultima = assinatura;
         estavelDesde = agora;
@@ -212,8 +240,8 @@ async function aguardarLayoutEstavel(comando, descricao) {
         return true;
       }
     }
-    throw new Error('Renderização não estabilizou: ' + contexto);
-  }).toString() + ')(' + JSON.stringify(descricao) + ')');
+    throw new Error('Renderização não estabilizou: ' + nome + ' ' + JSON.stringify(estado));
+  }).toString() + ')(' + JSON.stringify([descricao, espera]) + ')', espera + 5000);
 }
 
 async function recarregar(comando) {
@@ -267,8 +295,8 @@ try {
   await primeiro('Page.navigate', { url });
   await esperar(primeiro, "!!document.querySelector('app-root') && document.readyState !== 'loading'", 'HTML inicial indisponível');
   assert.equal(await avaliar(primeiro, 'document.baseURI'), new URL('/', url).href, 'Base efetiva da aplicação não aponta para a raiz');
-  if (demonstracao) {
-    const arquivo = await criarBancoDemonstracao(perfil);
+  if (demonstracao || benchmarkHistorico) {
+    const arquivo = await criarBancoDemonstracao(perfil, benchmarkHistorico?.total ?? null);
     const navegar = async (rotulo) => {
       await esperar(primeiro, "!!document.querySelector('nav a')", 'Menu indisponível');
       await avaliar(primeiro, `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`);
@@ -286,6 +314,19 @@ try {
     await esperar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)", 'Botão restaurar indisponível');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()");
     await esperar(primeiro, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Demonstração não restaurada');
+    if (benchmarkHistorico) {
+      const bytes = (await readFile(arquivo)).byteLength;
+      assert.ok(bytes <= 32 * 1024 * 1024, 'Fixture excede limite de restauração.');
+      await medirHistorico({
+        comando: primeiro,
+        avaliar: (expressao, timeout) => avaliar(primeiro, expressao, timeout),
+        esperar: (expressao, descricao) => esperar(primeiro, expressao, descricao),
+        navegar,
+        opcoes: benchmarkHistorico,
+        identidade: buildEsperado,
+        bytes,
+      });
+    } else {
     let capturas;
     if (gerarCapturas) {
       await mkdir(resolve('.test-build'), { recursive: true });
@@ -317,6 +358,28 @@ try {
       await esperar(primeiro, `!!document.querySelector('a[href$="#aparencia"]')`, 'Aparência indisponível');
       await avaliar(primeiro, `document.querySelector('a[href$="#aparencia"]').click()`);
       await esperar(primeiro, `document.querySelector('#tema-${tema}')?.checked && !document.querySelector('#navegacao-dock')`, 'Aparência não reflete tema atual');
+      for (const largura of [320, 390, 1440, 3440]) {
+        await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+        await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport de Aparência não aplicado');
+        assert.ok(await avaliar(primeiro, `(() => {
+          const paineis = [...document.querySelectorAll('#aparencia > app-painel.cash-panel')];
+          const referencia = getComputedStyle(document.querySelector('#restaurar-dados'));
+          if (paineis.length !== 2) return false;
+          const [tema, movimento] = paineis.map(painel => painel.getBoundingClientRect());
+          return paineis.every(painel => {
+            const estilo = getComputedStyle(painel);
+            const caixa = painel.getBoundingClientRect();
+            return estilo.backgroundColor === referencia.backgroundColor &&
+              estilo.borderRadius === referencia.borderRadius &&
+              estilo.borderTopWidth === referencia.borderTopWidth &&
+              estilo.paddingInlineStart === referencia.paddingInlineStart &&
+              caixa.width > 0 && painel.scrollWidth <= painel.clientWidth + 1 &&
+              caixa.right <= document.documentElement.clientWidth + 1 &&
+              [...painel.querySelectorAll('label')].every(rotulo => rotulo.getBoundingClientRect().height >= 44);
+          }) && Math.abs(tema.width - movimento.width) <= 1 && movimento.top >= tema.bottom + 16;
+        })()`), 'Painéis de Aparência divergentes: ' + tema + '/' + largura);
+        if (largura === 390 || largura === 1440) await salvarCaptura('aparencia-paineis-' + largura + '-' + tema + '.png');
+      }
       await navegar('Dashboard');
       await esperar(primeiro, "!!document.querySelector('app-dashboard-page')", 'Início indisponível para captura');
       for (const largura of [390, 1440]) {
@@ -412,12 +475,12 @@ try {
           if (rota === 'carteira' && largura === 1440) {
             await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 768, deviceScaleFactor: 1, mobile: false });
             await avaliar(primeiro, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
-            await avaliar(primeiro, 'window.scrollTo(0, 0)');
+            await avaliar(primeiro, "document.querySelector('.cash-rolagem').scrollTop = 0");
             assert.ok(await avaliar(primeiro, "document.querySelector('.cash-rodape').getBoundingClientRect().bottom <= innerHeight + 1"), 'Rodapé da Carteira não visível no desktop de 768px de altura');
-            await avaliar(primeiro, 'window.scrollTo(0, document.documentElement.scrollHeight)');
+            await avaliar(primeiro, "document.querySelector('.cash-rolagem').scrollTo(0, document.querySelector('.cash-rolagem').scrollHeight)");
             assert.ok(await avaliar(primeiro, "document.querySelector('.cash-rodape').getBoundingClientRect().top >= document.querySelector('main').getBoundingClientRect().bottom - 1"), 'Rodapé encobre conteúdo final da Carteira');
             await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-            await avaliar(primeiro, 'window.scrollTo(0, 0)');
+            await avaliar(primeiro, "document.querySelector('.cash-rolagem').scrollTop = 0");
           }
           if (rota === 'dashboard') {
             assert.ok(await avaliar(primeiro, `(() => {
@@ -435,9 +498,33 @@ try {
                 const cabecalho = document.querySelector('.cash-cabecalho-compacto');
                 const titulo = cabecalho.querySelector('h1').getBoundingClientRect();
                 const acao = cabecalho.querySelector('button').getBoundingClientRect();
-                return titulo.right <= acao.left && Math.abs((titulo.top + titulo.bottom) - (acao.top + acao.bottom)) <= 2 && acao.height >= 44;
-              })()`), 'Título e ação fora da linha em ' + rota + '/' + largura);
+                const alinhado = innerWidth <= 359
+                  ? titulo.bottom <= acao.top + 1
+                  : titulo.right <= acao.left && Math.abs((titulo.top + titulo.bottom) - (acao.top + acao.bottom)) <= 2;
+                return alinhado && acao.height >= 44;
+              })()`), 'Composição do título e ação incorreta em ' + rota + '/' + largura);
             }
+            // Medir texto renderizado por palavra, não apenas o tamanho do contêiner.
+            const palavrasDivididas = await avaliar(primeiro, `(() => {
+              const seletores = 'main h1, .cash-historico-modos button, .cash-configuracoes-abas a';
+              const erros = [];
+              for (const elemento of document.querySelectorAll(seletores)) {
+                if (!elemento.checkVisibility()) continue;
+                const walker = document.createTreeWalker(elemento, NodeFilter.SHOW_TEXT);
+                for (let no = walker.nextNode(); no; no = walker.nextNode()) {
+                  for (const palavra of no.textContent.matchAll(/\\S+/g)) {
+                    const intervalo = document.createRange();
+                    intervalo.setStart(no, palavra.index);
+                    intervalo.setEnd(no, palavra.index + palavra[0].length);
+                    const retangulos = Array.from(intervalo.getClientRects()).filter(r => r.width > 0);
+                    const linhas = new Set(retangulos.map(r => Math.round(r.top)));
+                    if (linhas.size > 1) erros.push(palavra[0]);
+                  }
+                }
+              }
+              return erros;
+            })()`);
+            assert.deepEqual(palavrasDivididas, [], 'Palavras quebradas no layout: ' + rota + '/' + largura + '/' + tema);
             const seletor = {
               dashboard: '.cash-recentes li',
               transacoes: '.cash-lista-item',
@@ -453,10 +540,14 @@ try {
               assert.ok(posicao > 0 && posicao <= limite, 'Conteúdo principal abaixo do limite: ' + rota + '/' + largura + ' (' + posicao + ' px)');
             }
           }
+          if (auditoria && [390, 1440].includes(largura)) {
+            await auditoria.auditar(primeiro, rota + '/' + largura + '/' + tema);
+          }
           await salvarCaptura(rota + '-' + largura + '-' + tema + '.png');
           if (rota === 'planejamento' && largura === 390) {
             await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
             await esperar(primeiro, "document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'true'", 'Edição de metas não foi exibida');
+            await auditoria?.auditar(primeiro, 'planejamento/edicao/390/' + tema);
             await salvarCaptura('planejamento-edicao-390-' + tema + '.png');
             await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
             await esperar(primeiro, "!document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'false'", 'Edição de metas não recolheu');
@@ -479,15 +570,24 @@ try {
             await esperar(primeiro, periodo + ' === ' + JSON.stringify(inicial), 'Mês atual não restaurado: ' + rota);
           }
           if (rota === 'configuracoes' && largura === 390) {
-            for (const aba of ['restaurar-dados', 'sobre', 'backup-dados']) {
-              await avaliar(primeiro, `document.querySelector('.cash-configuracoes-abas a[href$=${aba}]').click()`);
-              await esperar(primeiro, `document.querySelector('#${aba}')?.checkVisibility() && ['backup-dados', 'restaurar-dados', 'sobre'].filter(id => document.getElementById(id)?.checkVisibility()).length === 1`, 'Mais de uma seção de Ajustes visível: ' + aba);
+            const abas = await avaliar(primeiro, `Array.from(document.querySelectorAll('.cash-configuracoes-abas a'), link => link.hash.slice(1))`);
+            assert.deepEqual(abas, ['backup-dados', 'restaurar-dados', 'aparencia', 'notificacoes', 'sobre'], 'Seções de Configurações divergentes');
+            // Visitar todas as seções e retornar à inicial, sem manter uma segunda lista parcial.
+            for (const aba of [...abas.slice(1), abas[0]]) {
+              await avaliar(primeiro, `document.querySelector('.cash-configuracoes-abas a[href$="#${aba}"]').click()`);
+              await esperar(primeiro, `(() => {
+                const painel = document.getElementById(${JSON.stringify(aba)});
+                const visiveis = [...document.querySelectorAll('.cash-configuracoes > .cash-configuracoes-coluna')].filter(secao => secao.checkVisibility());
+                const atuais = [...document.querySelectorAll('.cash-configuracoes-abas a[aria-current="location"]')];
+                return painel?.checkVisibility() && visiveis.length === 1 && visiveis[0].contains(painel) && atuais.length === 1 && atuais[0].hash === '#' + ${JSON.stringify(aba)};
+              })()`, 'Seção ativa ou exclusividade de Ajustes incorreta: ' + aba);
               if (aba === 'sobre') {
                 assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-versao]').textContent.trim()"), versaoEsperada);
                 assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-build-commit]')?.getAttribute('data-build-commit') ?? null"), buildEsperado.commit);
                 assert.equal(await avaliar(primeiro, "document.querySelector('#sobre [data-build-execucao]')?.getAttribute('data-build-execucao') ?? null"), buildEsperado.execucao);
               }
               if (aba !== 'backup-dados') {
+                await auditoria?.auditar(primeiro, 'configuracoes/' + aba + '/390/' + tema);
                 await salvarCaptura('configuracoes-' + aba + '-390-' + tema + '.png');
               }
             }
@@ -501,7 +601,91 @@ try {
               const larguraEsperada = innerWidth < 1200 ? trilho.clientWidth : (trilho.clientWidth - 16) / 2;
               return Math.abs(trilho.firstElementChild.getBoundingClientRect().width - larguraEsperada) <= 2;
             })()`), 'Gráfico comprimido no trilho em ' + largura);
+            await auditoria?.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
+            const seletorDados = "document.querySelector('app-grafico-apex .cash-grafico-dados app-botao button')";
+            const dialogoDados = "document.querySelector('app-grafico-apex app-dialogo-adaptativo dialog[open]')";
+            await esperar(primeiro, '!!' + seletorDados, 'Alternativa textual ausente');
+            await avaliar(primeiro, seletorDados + '.focus(); ' + seletorDados + '.click()');
+            await esperar(primeiro, dialogoDados + "?.querySelectorAll('tbody tr').length > 0", 'Tabela de dados indisponível');
+            await aguardarLayoutEstavel(primeiro, 'alternativa textual/' + largura + '/' + tema, 15_000);
+            assert.ok(await avaliar(primeiro, `(() => {
+              const dialogo = ${dialogoDados};
+              const tabela = dialogo.querySelector('table');
+              const caixa = dialogo.getBoundingClientRect();
+              return !!tabela.querySelector('caption') && tabela.querySelectorAll('thead th[scope=col]').length === 2 &&
+                [...tabela.querySelectorAll('tbody tr')].every(linha => linha.querySelector('th[scope=row]')?.textContent.trim() && linha.querySelector('td')?.textContent.includes('R$')) &&
+                caixa.left >= -1 && caixa.right <= innerWidth + 1 && caixa.top >= -1 && caixa.bottom <= innerHeight + 1;
+            })()`), 'Dados tabulares ou geometria do diálogo incorretos');
+            assert.ok(await avaliar(primeiro, `(() => {
+              const corpo = ${dialogoDados}.querySelector('.cash-dialogo-corpo');
+              corpo.focus();
+              return corpo.tabIndex === 0 && document.activeElement === corpo;
+            })()`), 'Área rolável da tabela não aceita foco de teclado');
+            await auditoria?.auditar(primeiro, 'dashboard/dados/' + largura + '/' + tema);
+            await salvarCaptura('dashboard-dados-' + largura + '-' + tema + '.png');
+            await clicarFundoDialogo(primeiro, dialogoDados, largura === 390);
+            await esperar(primeiro, '!' + dialogoDados + ' && document.activeElement === ' + seletorDados, 'Diálogo de dados não restaurou foco');
             await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
+            // O gráfico de categorias usa @defer (on viewport) dentro do trilho horizontal.
+            // Trazer o placeholder à área visível, como no smoke dos gráficos offline.
+            const categoria = 'app-top-categorias-apex';
+            await esperar(primeiro, `(() => {
+              const elemento = document.querySelector('${categoria}');
+              const alvo = elemento ?? document.querySelector('[data-grafico-pendente="${categoria}"]');
+              if (!alvo) return false;
+              alvo.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+              return !!elemento?.querySelector('.apexcharts-svg');
+            })()`, 'Gráfico de categorias deferido não renderizou em ' + largura + '/' + tema);
+            await aguardarLayoutEstavel(primeiro, 'rótulos de categorias/' + largura + '/' + tema, 15_000);
+            // As animações SVG do ApexCharts não aparecem necessariamente em document.getAnimations().
+            // Aguardar a montagem e exibição de todos os rótulos, sem confundir isso com aprovação.
+            const seletorRotulos = 'app-top-categorias-apex .apexcharts-datalabels text';
+            await esperar(primeiro, `(() => {
+              const rotulos = [...document.querySelectorAll(${JSON.stringify(seletorRotulos)})].filter(el => el.textContent.trim());
+              return rotulos.length === 4 && rotulos.every(el => {
+                // SVG text não precisa ter uma caixa CSS própria para estar renderizado.
+                const caixa = el.getBBox();
+                const estilo = getComputedStyle(el);
+                return caixa.width > 0 && caixa.height > 0 &&
+                  estilo.visibility === 'visible' && estilo.display !== 'none' &&
+                  !el.closest('.apexcharts-element-hidden');
+              });
+            })()`, 'Rótulos das categorias não ficaram visíveis em ' + largura + '/' + tema);
+            const rotulos = await avaliar(primeiro, `(() => {
+              return [...document.querySelectorAll(${JSON.stringify(seletorRotulos)})]
+                .filter(el => el.textContent.trim()).map(el => {
+                  const fundo = el.previousElementSibling;
+                  if (fundo?.tagName.toLowerCase() !== 'rect') {
+                    throw new Error('Fundo SVG ausente para o rótulo ' + el.textContent.trim());
+                  }
+                  const texto = getComputedStyle(el);
+                  const estiloFundo = getComputedStyle(fundo);
+                  const caixa = fundo.getBBox();
+                  const caixaTexto = el.getBBox();
+                  const tolerancia = 0.5;
+                  return {
+                    valor: el.textContent.trim(),
+                    texto: texto.fill,
+                    opacidadeTexto: Number(texto.fillOpacity) * Number(texto.opacity),
+                    fundo: estiloFundo.fill,
+                    opacidadeFundo: Number(estiloFundo.fillOpacity) * Number(estiloFundo.opacity),
+                    cobertura: caixa.width > 0 && caixa.height > 0 &&
+                      caixa.x <= caixaTexto.x + tolerancia &&
+                      caixa.y <= caixaTexto.y + tolerancia &&
+                      caixa.x + caixa.width >= caixaTexto.x + caixaTexto.width - tolerancia &&
+                      caixa.y + caixa.height >= caixaTexto.y + caixaTexto.height - tolerancia,
+                  };
+                });
+            })()`);
+            assert.equal(rotulos.length, 4, 'Quantidade de rótulos divergente');
+            for (const rotulo of rotulos) {
+              assert.equal(rotulo.texto, 'rgb(255, 255, 255)', JSON.stringify(rotulo));
+              assert.equal(rotulo.fundo, 'rgb(32, 32, 36)', JSON.stringify(rotulo));
+              assert.equal(rotulo.opacidadeTexto, 1, JSON.stringify(rotulo));
+              assert.equal(rotulo.opacidadeFundo, 1, JSON.stringify(rotulo));
+              assert.ok(rotulo.cobertura, 'Fundo não cobre o texto: ' + JSON.stringify(rotulo));
+            }
+            await salvarCaptura('dashboard-categorias-' + largura + '-' + tema + '.png');
             await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=lista]').click()");
             await esperar(primeiro, "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')", 'Lista não reapareceu após a captura');
           }
@@ -509,6 +693,9 @@ try {
             const capturar = async (nome, seletor) => {
               await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(seletor) + ')', 'Sobreposição não abriu: ' + nome);
               await aguardar(300);
+              if (largura === 390) {
+                await auditoria?.auditar(primeiro, nome + '/390/' + tema);
+              }
               await salvarCaptura(nome + '-' + largura + '-' + tema + '.png');
               await avaliar(primeiro, 'document.querySelector(' + JSON.stringify(seletor) + ").dispatchEvent(new Event('cancel', { cancelable: true }))");
               await esperar(primeiro, '!document.querySelector(' + JSON.stringify(seletor) + ')', 'Sobreposição não fechou: ' + nome);
@@ -594,8 +781,28 @@ try {
     await esperar(primeiro, "!!document.querySelector('.cash-dashboard-analise .cash-trilho-graficos')", 'Gráficos indisponíveis antes do teste de privacidade');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.getAttribute('aria-label') === 'Ocultar valores').click()");
     await esperar(primeiro, "!document.querySelector('[data-indicador=despesas]') && !document.querySelector('app-objetivo-economia-card') && !document.querySelector('app-dashboard-page .cash-dashboard-graficos')", 'Privacidade visual não ocultou resumo, objetivo ou gráficos');
-    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-dashboard-page button')).find(b => b.getAttribute('aria-label') === 'Mostrar valores').click()");
+    for (const [rotulo, pagina, seletor] of [
+      ['Transações', 'app-transacoes-page', '.cash-lista'],
+      ['Fixos', 'app-fixos-page', 'app-botao'],
+      ['Carteira', 'app-carteira-page', '.cash-cartao-premium'],
+      ['Planejamento', 'app-planejamento-page', 'progress'],
+    ]) {
+      await navegar(rotulo);
+      await esperar(primeiro, `!!document.querySelector('[data-valores-ocultos]') && !!document.querySelector('${pagina} h1')`, 'Privacidade global ausente em ' + rotulo);
+      assert.equal(await avaliar(primeiro, `document.querySelector('${pagina} ${seletor}') === null`), true);
+    }
+    await recarregar(primeiro);
+    await esperar(primeiro, "!!document.querySelector('[data-valores-ocultos]') && !document.querySelector('app-planejamento-page progress')", 'Privacidade não persistiu após recarga');
+    await avaliar(primeiro, "document.querySelector('.cash-notificacoes-abrir').click()");
+    await esperar(primeiro, "!!document.querySelector('.cash-central[open] [data-notificacoes-ocultas]') && !document.querySelector('.cash-central .cash-central-item:not([data-notificacao-backup])')", 'Detalhes financeiros de notificações expostos');
+    await avaliar(primeiro, "document.querySelector('.cash-central .cash-busca-cabecalho button').click()");
+    await navegar('Dashboard');
+    const mostrarValores = "document.querySelector('app-dashboard-page button[aria-label=\"Mostrar valores\"]')";
+    await esperar(primeiro, '!!' + mostrarValores, 'Controle de privacidade indisponível no Dashboard');
+    assert.equal(await avaliar(primeiro, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'N', shiftKey: true, bubbles: true, cancelable: true }))"), true);
+    await avaliar(primeiro, mostrarValores + '.click()');
     await esperar(primeiro, "!!document.querySelector('[data-indicador=despesas]')", 'Resumo não reapareceu');
+    assert.equal(await avaliar(primeiro, "!!document.querySelector('app-novo-gasto-modal dialog[open]')"), false, 'Atalho abriu formulário ao revelar valores');
     await avaliar(primeiro, "document.querySelector('app-dashboard-page .cash-resumo-link').click()");
     await esperar(primeiro, "new URLSearchParams(location.search).get('tipo') === 'despesa' && !!document.querySelector('app-transacoes-page .cash-lista')", 'Navegação filtrada do Dashboard falhou');
     assert.ok(await avaliar(primeiro, "document.querySelector('.cash-historico-modos button[aria-pressed=true]')?.checkVisibility() && document.querySelector('.cash-historico-acoes .cash-acao-secundaria')?.checkVisibility()"), 'Modo e exportação devem estar visíveis sem abrir opções');
@@ -644,6 +851,21 @@ try {
     await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Modal não fechou antes de navegar');
     await navegar('Carteira');
     await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Controles dos cartões ausentes');
+    assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Rascunho fora da rota precisa proteger a saída');
+    await navegar('Transações');
+    await esperar(primeiro, "document.querySelector('#abrir-transacao')?.textContent.includes('Continuar rascunho')", 'Navegação descartou o rascunho de transação');
+    await avaliar(primeiro, "document.querySelector('#abrir-transacao').click()");
+    await esperar(primeiro, "document.querySelector('#descricao-transacao')?.value === 'Rascunho de acessibilidade'", 'Retorno não recuperou a descrição do rascunho');
+    await avaliar(primeiro, "document.querySelector('#formulario-transacao').closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))");
+    await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Modal não fechou após recuperar o rascunho');
+    await avaliar(primeiro, "document.querySelector('#abrir-transacao').click()");
+    await esperar(primeiro, "!!document.querySelector('#formulario-transacao')", 'Rascunho indisponível para descarte');
+    await avaliar(primeiro, "[...document.querySelectorAll('#formulario-transacao button')].find(b => b.textContent.trim() === 'Descartar').click()");
+    await esperar(primeiro, "!!document.querySelector('app-dialogo-confirmacao dialog[open]')", 'Descarte não confirmou');
+    await avaliar(primeiro, "document.querySelector('app-dialogo-confirmacao dialog[open] app-botao button').click()");
+    await esperar(primeiro, "!document.querySelector('#formulario-transacao')", 'Rascunho não descartado');
+    await navegar('Carteira');
+    await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Controles dos cartões ausentes após sair de Transações');
     await avaliar(primeiro, "document.querySelector('.cash-carteira-selecao button').click(); document.querySelector('.cash-carteira-selecao button').focus()");
     await esperar(primeiro, "document.activeElement === document.querySelector('.cash-carteira-selecao button')", 'Primeiro cartão não recebeu foco');
     await primeiro('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
@@ -654,8 +876,38 @@ try {
     await navegar('Dashboard');
     await esperar(primeiro, "!!document.querySelector('.cash-valor-atualizado')", 'Indicador animado ausente');
     assert.equal(await avaliar(primeiro, "getComputedStyle(document.querySelector('.cash-valor-atualizado')).animationName"), 'none', 'Movimento reduzido não respeitado no Dashboard');
-    await primeiro('Emulation.setEmulatedMedia', { features: [] });
-    console.log('Acessibilidade premium: teclado, foco, rascunho e movimento reduzido confirmados.');
+    async function abrirAparenciaMovimento() {
+      await navegar('Configurações');
+      const seletor = 'a[href$="#aparencia"]';
+      await esperar(primeiro, `!!document.querySelector(${JSON.stringify(seletor)})`, 'Aparência indisponível');
+      await avaliar(primeiro, `document.querySelector(${JSON.stringify(seletor)}).click()`);
+      await esperar(primeiro, "document.querySelector('#aparencia')?.checkVisibility()", 'Aparência não abriu');
+    }
+    async function escolherMovimento(preferencia, efetivo) {
+      await avaliar(primeiro, `document.querySelector('#movimento-${preferencia}').click()`);
+      await esperar(primeiro, `document.querySelector('#movimento-${preferencia}')?.checked && document.documentElement.dataset.movimento === '${efetivo}'`, 'Preferência de movimento não aplicada: ' + preferencia);
+    }
+    await abrirAparenciaMovimento();
+    assert.equal(await avaliar(primeiro, "document.querySelector('#movimento-sistema').checked && document.documentElement.dataset.movimento === 'reduzido'"), true, 'Padrão não segue o sistema');
+    await escolherMovimento('completas', 'completo');
+    await navegar('Dashboard');
+    await esperar(primeiro, "!!document.querySelector('.cash-valor-atualizado') && getComputedStyle(document.querySelector('.cash-valor-atualizado')).animationName !== 'none'", 'Escolha explícita não ativou animação CSS');
+    await abrirAparenciaMovimento();
+    await recarregar(primeiro);
+    await esperar(primeiro, "document.querySelector('#movimento-completas')?.checked && document.documentElement.dataset.movimento === 'completo'", 'Preferência completa não persistiu');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await escolherMovimento('reduzidas', 'reduzido');
+    await navegar('Dashboard');
+    await esperar(primeiro, "!!document.querySelector('.cash-valor-atualizado') && getComputedStyle(document.querySelector('.cash-valor-atualizado')).animationName === 'none'", 'Escolha reduzida não desativou animação CSS');
+    await abrirAparenciaMovimento();
+    await recarregar(primeiro);
+    await esperar(primeiro, "document.querySelector('#movimento-reduzidas')?.checked && document.documentElement.dataset.movimento === 'reduzido'", 'Preferência reduzida não persistiu');
+    await escolherMovimento('sistema', 'completo');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await esperar(primeiro, "document.documentElement.dataset.movimento === 'reduzido'", 'Mudança do sistema não foi aplicada em tempo real');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await esperar(primeiro, "document.documentElement.dataset.movimento === 'completo'", 'Retorno do sistema não foi aplicado');
+    console.log('Acessibilidade premium: teclado, foco, rascunho e três preferências de movimento confirmados.');
     await navegar('Carteira');
     await esperar(primeiro, "!!document.querySelector('.cash-carteira-selecao button')", 'Cartões indisponíveis para arquivamento');
     await avaliar(primeiro, "Array.from(document.querySelectorAll('.cash-carteira-selecao button')).find(b => b.textContent.includes('Cartão viagens')).click()");
@@ -710,25 +962,245 @@ try {
     console.log('Pagamento de competência anterior registrado na data efetiva e exibido no histórico.');
     await navegar('Fixos');
     await esperar(primeiro, localizarMoradia + "?.innerText.includes('Registrar pagamento')", 'Competência atual indisponível para reajuste');
-    await avaliar(primeiro, localizarMoradia + ".querySelector('summary').click()");
-    await avaliar(primeiro, "Array.from((" + localizarMoradia + ").querySelectorAll('button')).find(b => b.textContent.trim() === 'Editar').click()");
+    const gatilhoAcoesFixo = localizarMoradia + ".querySelector('.cash-menu-gatilho')";
+    const menuFixo = localizarMoradia + ".querySelector('.cash-menu-acoes')";
+    await avaliar(primeiro, gatilhoAcoesFixo + '.focus()');
+    const alturaFixo = await avaliar(primeiro, localizarMoradia + '.getBoundingClientRect().height');
+    await avaliar(primeiro, gatilhoAcoesFixo + '.click()');
+    await esperar(primeiro, menuFixo + "?.matches(':popover-open') && " + gatilhoAcoesFixo + ".getAttribute('aria-expanded') === 'true' && document.activeElement === " + menuFixo + ".querySelector('button[data-acao=editar]')", 'Menu contextual não abriu ou não recebeu foco');
+    assert.equal(await avaliar(primeiro, localizarMoradia + '.getBoundingClientRect().height'), alturaFixo, 'Menu alterou altura da linha');
+    assert.ok(await avaliar(primeiro, `(() => {
+      const caixa = ${menuFixo}.getBoundingClientRect();
+      return caixa.left >= 0 && caixa.right <= innerWidth + 1 && caixa.top >= 0 && caixa.bottom <= innerHeight + 1;
+    })()`), 'Menu contextual fora da tela');
+    await auditoria?.auditar(primeiro, 'fixos/menu-acoes');
+    await salvarCaptura('fixos-menu-acoes.png');
+    await primeiro('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await primeiro('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await esperar(primeiro, '!' + menuFixo + ".matches(':popover-open') && document.activeElement === " + gatilhoAcoesFixo, 'Escape não fechou menu ou restaurou foco');
+    await avaliar(primeiro, gatilhoAcoesFixo + '.click()');
+    await esperar(primeiro, menuFixo + ".matches(':popover-open')", 'Menu não reabriu');
+    if (await avaliar(primeiro, '!!' + menuFixo + ".querySelector('button[data-acao=excluir]')")) {
+      await avaliar(primeiro, menuFixo + ".querySelector('button[data-acao=excluir]').click()");
+      await esperar(primeiro, "!!document.querySelector('app-dialogo-confirmacao dialog[open]')", 'Exclusão não exigiu confirmação');
+      await avaliar(primeiro, "document.querySelector('app-dialogo-confirmacao dialog[open]').dispatchEvent(new Event('cancel', { cancelable: true }))");
+      await esperar(primeiro, "!document.querySelector('app-dialogo-confirmacao dialog[open]') && document.activeElement === " + gatilhoAcoesFixo, 'Cancelar exclusão não restaurou foco');
+      await avaliar(primeiro, gatilhoAcoesFixo + '.click()');
+      await esperar(primeiro, menuFixo + ".matches(':popover-open')", 'Menu não reabriu após cancelar exclusão');
+    }
+    await avaliar(primeiro, menuFixo + ".querySelector('button[data-acao=editar]').click()");
     await esperar(primeiro, "!!document.querySelector('#formulario-fixo app-input-moeda input')", 'Edição de recorrência indisponível');
     await avaliar(primeiro, "(() => { const moeda = document.querySelector('#formulario-fixo app-input-moeda input'); moeda.value = '160000'; moeda.dispatchEvent(new Event('input', { bubbles: true })); })()");
     await avaliar(primeiro, "document.querySelector('#formulario-fixo button[type=submit]').click()");
     await esperar(primeiro, "!document.querySelector('#formulario-fixo') && " + localizarMoradia + "?.innerText.includes('1.600,00')", 'Reajuste não aplicado na competência atual');
+    await esperar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))", 'Reajuste salvo deixou proteção de saída ativa');
     await avaliar(primeiro, "document.querySelector('app-botao-filtros button').click()");
     await esperar(primeiro, "!!document.querySelector('.cash-filtro-periodo app-input-data')", 'Filtro de competência indisponível após reajuste');
     await avaliar(primeiro, "document.querySelector('.cash-filtro-periodo button[aria-label=\"Mês anterior\"]').click()");
     await avaliar(primeiro, "document.querySelector('.cash-dialogo-rodape .cash-acao-principal').click()");
     await esperar(primeiro, "(() => { const linha = " + localizarMoradia + "; return linha?.innerText.includes('1.450,00') && linha.innerText.includes('Condições anteriores') && linha.innerText.includes('Pagamento registrado'); })()", 'Reajuste alterou condições ou pagamento anteriores');
-    console.log('Reajuste preservou valor previsto e pagamento da competência anterior.');
+    assert.equal(await avaliar(primeiro, '!!' + menuFixo + ".querySelector('button[data-acao=excluir]')"), false, 'Exclusão oferecida a recorrência com versões');
+    console.log('Menu de ações, cancelamento, reajuste e histórico da competência anterior confirmados.');
 
+    // Conferir os três formulários sem gravar dados financeiros nem simular sucesso.
+    for (const [rota, acao, modal, campo] of [
+      ['Fixos', 'Novo fixo', '#formulario-fixo', 'input[formControlName=descricao]'],
+      ['Carteira', 'Adicionar cartão', '#formulario-cartao', '#nome-cartao'],
+      ['Dashboard', 'Novo gasto', 'app-novo-gasto-modal dialog[open]', 'input[formControlName=descricao]'],
+    ]) {
+      await navegar(rota);
+      const seletor = JSON.stringify(modal);
+      const seletorCampo = JSON.stringify(campo);
+      const abrir = `[...document.querySelectorAll('main button')].find(b => b.textContent.trim() === ${JSON.stringify(acao)})`;
+      await esperar(primeiro, '!!(' + abrir + ')', 'Ação de cadastro indisponível: ' + rota);
+      await avaliar(primeiro, '(' + abrir + ').click()');
+      await esperar(primeiro, '!!document.querySelector(' + seletor + ')', 'Formulário não abriu: ' + rota);
+      await aguardarLayoutEstavel(primeiro, rota + '/formulario');
+      await auditoria?.auditar(primeiro, rota + '/formulario');
+      const dialogoCadastro = `document.querySelector(${seletor}).closest('dialog')`;
+      await clicarFundoDialogo(primeiro, dialogoCadastro);
+      await esperar(primeiro, '!document.querySelector(' + seletor + ')', 'Clique fora não fechou formulário sem alterações: ' + rota);
+      await avaliar(primeiro, '(' + abrir + ').click()');
+      await esperar(primeiro, '!!document.querySelector(' + seletor + ')', 'Formulário não reabriu: ' + rota);
+      const entrada = `document.querySelector(${seletor}).querySelector(${seletorCampo})`;
+      await avaliar(primeiro, `(() => { const campo = ${entrada}; campo.value = 'Rascunho fictício'; campo.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Rascunho sem proteção: ' + rota);
+      const confirmacao = 'app-dialogo-confirmacao dialog[open]';
+      await navegar('Configurações');
+      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Navegação sem confirmação: ' + rota);
+      await avaliar(primeiro, "document.querySelector('" + confirmacao + "').dispatchEvent(new Event('cancel', { cancelable: true }))");
+      await esperar(primeiro, entrada + "?.value === 'Rascunho fictício' && !document.querySelector(" + JSON.stringify(confirmacao) + ")", 'Navegação cancelada perdeu o rascunho: ' + rota);
+      const fechar = `document.querySelector(${seletor}).closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))`;
+      await clicarFundoDialogo(primeiro, dialogoCadastro);
+      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Clique fora descartaria rascunho sem confirmação: ' + rota);
+      await clicarFundoDialogo(primeiro, `document.querySelector('${confirmacao}')`);
+      await esperar(primeiro, entrada + "?.value === 'Rascunho fictício' && !document.querySelector(" + JSON.stringify(confirmacao) + ")", 'Rascunho perdido ao cancelar: ' + rota);
+      assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Cancelar descarte liberou proteção: ' + rota);
+      await avaliar(primeiro, fechar);
+      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Confirmação não reabriu: ' + rota);
+      await avaliar(primeiro, `document.querySelector('${confirmacao} app-botao button').click()`);
+      await esperar(primeiro, '!document.querySelector(' + seletor + ')', 'Descarte não concluído: ' + rota);
+      assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true, 'Descarte não liberou saída: ' + rota);
+    }
+    console.log('Proteção de rascunhos e descarte explícito: Fixos, Carteira e novo gasto.');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await abrirAparenciaMovimento();
+    await escolherMovimento('completas', 'completo');
+    await navegar('Dashboard');
+    await recarregar(primeiro);
+    const lembrete = 'aside[aria-label="Proteção dos dados"]';
+    await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(lembrete) + ')', 'Lembrete de backup indisponível');
+    const avisoPresente = '!!document.querySelector(' + JSON.stringify(lembrete) + ')';
+    const sino = "document.querySelector('.cash-notificacoes-abrir')";
+    const contarNaoLidos = () => avaliar(primeiro, `Number(${sino}?.querySelector('.cash-notificacoes-contador')?.textContent || 0)`);
+    const contadorInicial = await contarNaoLidos();
+    await avaliar(primeiro, `document.querySelector(${JSON.stringify(lembrete + ' a')}).focus()`);
+    for (const largura of [320, 390, 768, 2560, 3440, 1440]) {
+      await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+      const tamanho = await avaliar(primeiro, `(() => {
+        const aviso = document.querySelector(${JSON.stringify(lembrete)});
+        const caixa = aviso.getBoundingClientRect();
+        const host = aviso.closest('app-aviso-recolhivel');
+        const sino = document.querySelector('.cash-notificacoes-abrir').getBoundingClientRect();
+        const nav = document.querySelector('.cash-nav').getBoundingClientRect();
+        return { altura: caixa.height, largura: caixa.width, esquerda: caixa.left, direita: caixa.right, topo: caixa.top, fundo: caixa.bottom, fixo: getComputedStyle(host).position, sinoFundo: sino.bottom, navTopo: nav.top, controles: [...aviso.querySelectorAll('a, button')].map(item => item.getBoundingClientRect().height) };
+      })()`);
+      assert.equal(tamanho.fixo, 'fixed', 'Aviso não flutua sobre a página');
+      assert.ok(tamanho.altura >= 70 && tamanho.altura <= 144 && tamanho.largura >= 280 && tamanho.largura <= 352, 'Tamanho do aviso inadequado: ' + largura);
+      assert.ok(tamanho.esquerda >= 8 && tamanho.direita <= largura - 8 && tamanho.topo > tamanho.sinoFundo, 'Aviso fora da área útil: ' + largura);
+      if (largura < 768) assert.ok(tamanho.fundo <= tamanho.navTopo - 8, 'Aviso encobre navegação mobile');
+      assert.ok(tamanho.controles.every(altura => altura >= 44), 'Alvo do lembrete de backup pequeno: ' + largura);
+      if (largura === 390) await salvarCaptura('backup-aviso-390.png');
+    }
+    await aguardar(5100);
+    assert.equal(await avaliar(primeiro, avisoPresente), true, 'Lembrete sumiu com foco no controle');
+    await salvarCaptura('backup-aviso-1440.png');
+    const topoConteudo = await avaliar(primeiro, "document.querySelector('app-dashboard-page h1').getBoundingClientRect().top");
+    const movimento = await avaliar(primeiro, `new Promise(resolve => {
+      const aviso = document.querySelector('app-aviso-recolhivel .aviso');
+      const inicial = aviso.getBoundingClientRect();
+      const destino = ${sino}.getBoundingClientRect();
+      const distancia = caixa => Math.hypot(caixa.x + caixa.width / 2 - destino.x - destino.width / 2, caixa.y + caixa.height / 2 - destino.y - destino.height / 2);
+      const prazo = performance.now() + 8500;
+      const medir = () => {
+        const animacao = aviso.getAnimations().find(item => item.effect?.getTiming().duration === 1000);
+        if (animacao && Number(animacao.currentTime) >= 430 && Number(animacao.currentTime) <= 650) {
+          const atual = aviso.getBoundingClientRect();
+          animacao.pause();
+          return resolve({ original: aviso.isConnected && aviso.contains(document.querySelector(${JSON.stringify(lembrete)})), visivel: Number(getComputedStyle(aviso).opacity), distancia: distancia(atual), inicial: distancia(inicial), largura: atual.width, larguraInicial: inicial.width, subiu: atual.top < inicial.top });
+        }
+        if (performance.now() > prazo || !aviso.isConnected) return resolve(null);
+        requestAnimationFrame(medir);
+      };
+      ${sino}.focus();
+      requestAnimationFrame(medir);
+    })`, 11000);
+    assert.ok(movimento?.original && movimento.visivel >= 0.9 && movimento.subiu, 'O aviso deve subir visível, sem trocar de elemento');
+    assert.ok(movimento.distancia < movimento.inicial * 0.75 && movimento.distancia > movimento.inicial * 0.15 && movimento.largura < movimento.larguraInicial && movimento.largura > movimento.larguraInicial * 0.5, 'Trajetória intermediária ilegível');
+    assert.equal(await contarNaoLidos(), contadorInicial, 'Contador mudou antes da chegada');
+    await salvarCaptura('backup-trajeto-1440.png');
+    const chegada = await avaliar(primeiro, `new Promise(resolve => {
+      const aviso = document.querySelector('app-aviso-recolhivel .aviso');
+      const destino = ${sino};
+      const animacao = aviso.getAnimations().find(item => item.effect?.getTiming().duration === 1000);
+      if (!animacao) return resolve(null);
+      const prazo = performance.now() + 3000;
+      let proximo = null;
+      const medir = () => {
+        const tempo = Number(animacao.currentTime);
+        if (aviso.isConnected && tempo >= 840 && tempo < 990) {
+          const atual = aviso.getBoundingClientRect();
+          const alvo = destino.getBoundingClientRect();
+          proximo = { distancia: Math.hypot(atual.x + atual.width / 2 - alvo.x - alvo.width / 2, atual.y + atual.height / 2 - alvo.y - alvo.height / 2), opacidade: Number(getComputedStyle(aviso).opacity) };
+        }
+        if (!aviso.isConnected) {
+          const pulso = destino.getAnimations().some(item => item.effect?.getTiming().duration === 360);
+          if (pulso) return resolve({ proximo, pulso });
+        }
+        if (performance.now() > prazo) return resolve(null);
+        requestAnimationFrame(medir);
+      };
+      animacao.play();
+      requestAnimationFrame(medir);
+    })`);
+    assert.ok(chegada?.pulso && chegada.proximo?.distancia < movimento.inicial * 0.15 && chegada.proximo.opacidade >= 0.8, 'Aviso deve chegar visível ao sino e provocar feedback de chegada');
+    await salvarCaptura('backup-chegada-1440.png');
+    await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu');
+    assert.equal(await avaliar(primeiro, "document.querySelector('app-dashboard-page h1').getBoundingClientRect().top"), topoConteudo, 'Recolhimento deslocou o conteúdo');
+    assert.equal(await contarNaoLidos(), contadorInicial + 1, 'Sino não recebeu o aviso');
+    assert.equal(await avaliar(primeiro, 'document.documentElement.dataset.avisoRecolhimento'), 'trajeto-concluido', 'Diagnóstico não confirmou a conclusão da trajetória');
+    await avaliar(primeiro, `${sino}.click()`);
+    const avisoCentral = '[data-notificacao-backup]';
+    await esperar(primeiro, `!!document.querySelector('.cash-central[open] ${avisoCentral}')`, 'Backup indisponível na central');
+    for (const largura of [320, 390, 1440, 3440]) {
+      await primeiro('Emulation.setDeviceMetricsOverride', { width: largura, height: 900, deviceScaleFactor: 1, mobile: false });
+      await esperar(primeiro, `innerWidth === ${largura} && (() => {
+        const central = document.querySelector('.cash-central');
+        const caixa = central.getBoundingClientRect();
+        return caixa.left >= -1 && caixa.right <= innerWidth + 1 && caixa.top >= -1 && caixa.bottom <= innerHeight + 1 && central.scrollWidth <= central.clientWidth + 1;
+      })()`, 'Central fora da tela: ' + largura);
+      assert.equal(await avaliar(primeiro, "document.querySelectorAll('.cash-central details').length"), 0);
+      if (largura === 390 || largura === 1440) {
+        await auditoria?.auditar(primeiro, 'central/' + largura);
+        await salvarCaptura('backup-central-' + largura + '.png');
+        await clicarFundoDialogo(primeiro, "document.querySelector('.cash-central[open]')", largura === 390);
+        await esperar(primeiro, "!document.querySelector('.cash-central[open]')", 'Clique fora não fechou a central: ' + largura);
+        await avaliar(primeiro, `${sino}.focus(); ${sino}.click()`);
+        await esperar(primeiro, `!!document.querySelector('.cash-central[open] ${avisoCentral}')`, 'Central não reabriu após clique fora');
+      }
+    }
+    await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await avaliar(primeiro, "document.querySelectorAll('.cash-central-filtros button')[2].click()");
+    await esperar(primeiro, "document.querySelectorAll('.cash-central-filtros button')[2].getAttribute('aria-pressed') === 'true' && !document.querySelector('.cash-central [data-notificacao-backup]') && !!document.querySelector('.cash-central-lista')", 'Histórico não substituiu a lista ativa');
+    await avaliar(primeiro, "document.querySelectorAll('.cash-central-filtros button')[0].click()");
+    await esperar(primeiro, `!!document.querySelector('.cash-central[open] ${avisoCentral}')`, 'Retorno ao filtro Todas perdeu o backup');
+    await avaliar(primeiro, `document.querySelector('${avisoCentral} a').click()`);
+    await esperar(primeiro, "location.pathname === '/configuracoes' && location.hash === '#backup-dados'", 'Lembrete não abriu as opções de backup');
+    assert.equal(await contarNaoLidos(), contadorInicial, 'Revisar backup não marcou a notificação como lida');
+    await primeiro('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await abrirAparenciaMovimento();
+    await escolherMovimento('reduzidas', 'reduzido');
+    await avaliar(primeiro, `document.querySelector('.cash-configuracoes-abas a[href$="#backup-dados"]').click()`);
+    await esperar(primeiro, "location.hash === '#backup-dados'", 'Backup indisponível');
+    await recarregar(primeiro);
+    await esperar(primeiro, avisoPresente, 'Lembrete indisponível após reabrir');
+    await avaliar(primeiro, `(() => {
+      const aviso = document.querySelector('app-aviso-recolhivel .aviso');
+      window.cashAnimouBackup = false;
+      const observar = () => {
+        if (!aviso?.isConnected) return;
+        if (aviso.getAnimations().length) window.cashAnimouBackup = true;
+        requestAnimationFrame(observar);
+      };
+      observar();
+    })()`);
+    await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu em movimento reduzido');
+    assert.equal(await avaliar(primeiro, 'window.cashAnimouBackup'), false, 'Movimento reduzido ativou a animação');
+    assert.equal(await avaliar(primeiro, 'document.documentElement.dataset.avisoRecolhimento'), 'movimento-reduzido', 'Motivo de ausência de trajetória divergente');
+    await avaliar(primeiro, `${sino}.click()`);
+    await avaliar(primeiro, `(() => {
+      const botao = document.querySelector('${avisoCentral} button[aria-label="Dispensar lembretes de backup"]');
+      botao.focus();
+      botao.click();
+    })()`);
+    await esperar(primeiro, `!document.querySelector('${avisoCentral}') && document.activeElement.id === 'cash-central-titulo'`, 'Dispensa não devolveu o foco à central');
+    await recarregar(primeiro);
+    await esperar(primeiro, `(() => {
+      const rotulo = [...document.querySelectorAll('app-destino-backup label')].find(item => item.textContent.includes('Lembrar de proteger meus dados'));
+      const preferencia = rotulo?.querySelector('input');
+      return preferencia && !preferencia.disabled && !preferencia.checked && !document.querySelector(${JSON.stringify(lembrete)});
+    })()`, 'Dispensa do lembrete não persistiu após recarregar');
+    await abrirAparenciaMovimento();
+    await escolherMovimento('sistema', 'completo');
+    console.log('Lembrete de backup: trajetória com opção completa, ausência de trajetória com opção reduzida, foco e dispensa persistente confirmados.');
+    auditoria?.finalizar();
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log(gerarCapturas ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.');
+    }
   } else {
   const pronto = "!!document.querySelector('app-planejamento-page input[type=range]')";
   const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
-  const confirmada = "document.querySelector('app-planejamento-page')?.innerText.includes('37%')";
+  const confirmada = "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('37%')";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
   await verificarCsp(primeiro);
   const abrirMetas = "document.querySelector('#editar-planejamento[aria-expanded=false]')?.click()";
@@ -786,8 +1258,13 @@ try {
   await esperar(primeiro, pronto, 'Planejamento não reabriu');
   await primeiro('Emulation.clearDeviceMetricsOverride');
   await avaliar(primeiro, abrirMetas);
-  await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '37'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+  await avaliar(primeiro, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); for (const valor of ['35', '36', '37']) { campo.value = valor; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); } return true; })()");
+  await avaliar(primeiro, "document.querySelector('nav a[aria-label=Carteira]').click()");
+  await esperar(primeiro, "!!document.querySelector('app-carteira-page')", 'Navegação não aguardou a gravação do planejamento');
+  await avaliar(primeiro, "document.querySelector('nav a[aria-label=Planejamento]').click()");
+  await esperar(primeiro, meta, 'Último valor não foi preservado ao sair do planejamento');
   await esperar(primeiro, confirmada, 'Configuração não confirmada pela interface');
+  assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true, 'Gravação concluída não deve bloquear recarga');
   console.log('Gravação da configuração confirmada pela interface.');
 
   const nova = await primeiro('Target.createTarget', { url });
@@ -840,9 +1317,21 @@ try {
   await esperar(segundo, meta, 'Configuração perdida offline');
   await avaliar(segundo, abrirMetas);
   await avaliar(segundo, "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
-  await esperar(segundo, "document.querySelector('app-planejamento-page')?.innerText.includes('42%')", 'Gravação offline não confirmada');
-  await recarregar(segundo);
-  await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'", 'Gravação offline perdida após reload');
+  await esperar(segundo, "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%') && !!document.querySelector('app-planejamento-page .cash-gravacao[data-estado=salvo]')", 'Gravação offline não confirmada');
+  assert.equal(await avaliar(segundo, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true, 'Gravação offline confirmada não deve bloquear recarga');
+  for (let ciclo = 1; ciclo <= 3; ciclo++) {
+    await recarregar(segundo);
+    try {
+      await esperar(segundo, pronto, 'Banco não reabriu offline após reload ' + ciclo);
+    } catch (erro) {
+      console.error('Web Locks após falha de reabertura offline: ' + JSON.stringify(await avaliar(segundo, consultarLocks).catch(() => null)));
+      throw erro;
+    }
+    await esperar(segundo, "document.querySelector('app-planejamento-page input[type=range]')?.value === '42' && document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')", 'Gravação offline perdida após reload ' + ciclo);
+    const locksOffline = await avaliar(segundo, consultarLocks);
+    assert.deepEqual(locksOffline, { held: 1, pending: 0 }, 'Exclusividade divergente após reload offline ' + ciclo);
+  }
+  console.log('Três reloads offline: banco reaberto, gravação confirmada e lock exclusivo preservado.');
   // O formulário deve rejeitar valores fora do limite antes da gravação.
   // Testar também a falha real de persistência quando a soma exceder o limite.
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === 'Transações').click()");
@@ -867,7 +1356,7 @@ try {
   await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]').click()");
   await esperar(segundo, "!!document.querySelector('app-transacoes-page form app-input-data .grid-cols-7')", 'Calendário não abriu');
   await esperar(segundo, "document.activeElement?.matches('.cash-calendario-dias button[aria-pressed=true]')", 'Calendário não focou a data selecionada');
-  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-label=\"Selecionar ano\"]').click()");
+  await avaliar(segundo, "document.querySelector('app-transacoes-page form app-input-data button[aria-label$=\", selecionar ano\"]').click()");
   await esperar(segundo, "document.activeElement?.matches('.cash-calendario-opcoes button[aria-pressed=true]')", 'Seleção de ano perdeu o foco');
   await avaliar(segundo, 'document.activeElement.click()');
   await esperar(segundo, "document.activeElement?.matches('.cash-calendario-opcoes button[aria-pressed=true]') && document.activeElement.textContent.trim().length === 3", 'Seleção de mês perdeu o foco');
@@ -896,6 +1385,7 @@ try {
   await avaliar(segundo, enviar);
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Nova tentativa não gravou');
   await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Modal não fechou após confirmação');
+  await esperar(segundo, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))", 'Transação salva deixou proteção de saída ativa');
   await avaliar(segundo, "document.querySelector('#abrir-transacao').click()");
   await esperar(segundo, "document.querySelector('#descricao-transacao')?.value === ''", 'Formulário não limpou após confirmação');
   // Este valor é válido individualmente, mas somado aos 1234 centavos já
@@ -1038,6 +1528,21 @@ try {
   await clicarDestino('Verificar backup agora');
   await esperarDestino('O backup já está atualizado.');
   assert.equal(await contarCopias(), 1, 'Backup duplicado sem alterações.');
+  const redefinirBackup = "Array.from(document.querySelectorAll('app-destino-backup button')).find(b => b.textContent.trim() === 'Esqueci a senha de recuperação')";
+  const dialogoRedefinicao = "document.querySelector('app-destino-backup app-dialogo-adaptativo dialog[open]')";
+  await avaliar(segundo, redefinirBackup + '.focus(); ' + redefinirBackup + '.click()');
+  await esperar(segundo, '!!' + dialogoRedefinicao, 'Diálogo de redefinição não abriu');
+  assert.ok(await avaliar(segundo, dialogoRedefinicao + ".querySelector('app-botao button').disabled"), 'Redefinição permitida sem confirmação');
+  await avaliar(segundo, dialogoRedefinicao + ".querySelector('input[type=checkbox]').click()");
+  await esperar(segundo, '!' + dialogoRedefinicao + ".querySelector('app-botao button').disabled", 'Confirmação não habilitou redefinição');
+  await avaliar(segundo, dialogoRedefinicao + ".dispatchEvent(new Event('cancel', { cancelable: true }))");
+  await esperar(segundo, '!' + dialogoRedefinicao + ' && document.activeElement === ' + redefinirBackup, 'Cancelar redefinição não devolveu o foco');
+  await clicarDestino('Esqueci a senha de recuperação');
+  await esperar(segundo, dialogoRedefinicao + "?.querySelector('app-botao button').disabled && !" + dialogoRedefinicao + ".querySelector('input[type=checkbox]').checked", 'Confirmação antiga foi mantida');
+  await avaliar(segundo, dialogoRedefinicao + ".dispatchEvent(new Event('cancel', { cancelable: true }))");
+  await esperar(segundo, '!' + dialogoRedefinicao, 'Redefinição não fechou');
+  assert.equal(await contarCopias(), 1, 'Cancelar redefinição alterou arquivos');
+  await esperarDestino('Proteção criptográfica desbloqueada');
   const conteudo = await avaliar(segundo, `(async () => {
     const raiz = await navigator.storage.getDirectory();
     const pasta = await raiz.getDirectoryHandle('destino-ui-smoke');
@@ -1083,7 +1588,35 @@ try {
   assert.equal(await contarCopias(), 1, 'Desvinculação apagou cópia.');
   await recarregar(segundo);
   await esperarDestino('Nenhuma pasta vinculada.');
-  console.log('Pasta vinculada, criptografia, desbloqueio por sessão, deduplicação, revogação e desvinculação aprovados (seletor simulado/handle OPFS real).');
+  await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const pasta = await raiz.getDirectoryHandle('destino-ui-smoke');
+    window.showDirectoryPicker = async () => pasta;
+    return true;
+  })()`);
+  await clicarDestino('Escolher pasta');
+  await esperarDestino('Pasta vinculada.');
+  await esperar(segundo, redefinirBackup + ' && !' + redefinirBackup + '.disabled', 'Redefinição indisponível após vincular pasta');
+  await clicarDestino('Esqueci a senha de recuperação');
+  await esperar(segundo, '!!' + dialogoRedefinicao, 'Redefinição não abriu para confirmação');
+  await avaliar(segundo, dialogoRedefinicao + ".querySelector('input[type=checkbox]').click()");
+  await esperar(segundo, '!' + dialogoRedefinicao + ".querySelector('app-botao button').disabled", 'Redefinição não habilitou');
+  await clicarDestino('Redefinir proteção');
+  await esperar(segundo, '!' + dialogoRedefinicao, 'Redefinição não concluiu');
+  await esperarDestino('Proteção redefinida.');
+  await esperarDestino('Nenhuma pasta vinculada.');
+  assert.equal(await contarCopias(), 1, 'Redefinição apagou ou criou cópia');
+  const conteudoAposRedefinir = await avaliar(segundo, `(async () => {
+    const raiz = await navigator.storage.getDirectory();
+    const pasta = await raiz.getDirectoryHandle('destino-ui-smoke');
+    for await (const entrada of pasta.values()) {
+      if (entrada.kind !== 'file' || !entrada.name.endsWith('.cashbackup')) continue;
+      return btoa(Array.from(new Uint8Array(await (await entrada.getFile()).arrayBuffer()), byte => String.fromCharCode(byte)).join(''));
+    }
+    throw new Error('Cópia ausente após redefinição');
+  })()`);
+  assert.equal(conteudoAposRedefinir, conteudo, 'Redefinição alterou os bytes da cópia antiga');
+  console.log('Pasta vinculada, criptografia, desbloqueio, deduplicação, revogação, desvinculação e redefinição com arquivos intactos aprovados (seletor simulado/handle OPFS real).');
 
   // Restauração real de arquivo baixado, sem modificar os dados da origem fora da UI.
   const navegar = (rotulo) => avaliar(segundo, `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`);
@@ -1245,20 +1778,22 @@ try {
   await esperar(segundo, "document.querySelector('.cash-central').open", 'Central não abriu offline');
   await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }))");
   assert.equal(await avaliar(segundo, "document.querySelector('#cash-busca').matches(':popover-open')"), false);
-  await avaliar(segundo, "document.querySelector('.cash-central-preferencias summary').click()");
-  const preferencia = ".cash-central-preferencias input[type=checkbox]";
-  const preferenciaInicial = await avaliar(segundo, "document.querySelector('" + preferencia + "').checked");
-  await avaliar(segundo, "document.querySelector('" + preferencia + "').click()");
-  await esperar(segundo, "document.querySelector('" + preferencia + "').checked === " + !preferenciaInicial, 'Preferência não alterada');
-  await avaliar(segundo, "document.querySelector('.cash-central-cabecalho button, .cash-central .cash-busca-cabecalho button').click()");
+  assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-central details').length"), 0, 'Central não deve expandir accordions');
+  await clicarFundoDialogo(segundo, "document.querySelector('.cash-central[open]')");
   await esperar(segundo, "document.activeElement.classList.contains('cash-notificacoes-abrir')", 'Central não restaurou foco');
-  await recarregar(segundo);
-  await esperar(segundo, "!!document.querySelector('.cash-notificacoes-abrir')", 'Central indisponível após reload');
   await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').click()");
-  await esperar(segundo, "document.querySelector('.cash-central').open && document.querySelector('" + preferencia + "').checked === " + !preferenciaInicial, 'Preferência não persistiu');
-  await avaliar(segundo, "document.querySelector('.cash-central-preferencias summary').click()");
-  await avaliar(segundo, "document.querySelector('" + preferencia + "').click()");
-  await avaliar(segundo, "document.querySelector('.cash-central .cash-busca-cabecalho button').click()");
+  await esperar(segundo, "document.querySelector('.cash-central').open", 'Central não reabriu');
+  await avaliar(segundo, `document.querySelector('.cash-central a[href$="#notificacoes"]').click()`);
+  const preferencia = '#notificacoes input[type=checkbox]';
+  const preferenciaConsulta = `document.querySelector(${JSON.stringify(preferencia)})`;
+  await esperar(segundo, `location.hash === '#notificacoes' && document.querySelector('#notificacoes')?.checkVisibility() && !!${preferenciaConsulta} && !document.querySelector('.cash-central').open`, 'Atalho não abriu preferências offline');
+  const preferenciaInicial = await avaliar(segundo, preferenciaConsulta + '.checked');
+  await avaliar(segundo, preferenciaConsulta + '.click()');
+  await esperar(segundo, preferenciaConsulta + '.checked === ' + !preferenciaInicial, 'Preferência não alterada');
+  await recarregar(segundo);
+  await esperar(segundo, "document.querySelector('#notificacoes')?.checkVisibility() && " + preferenciaConsulta + '?.checked === ' + !preferenciaInicial, 'Preferência não persistiu');
+  await avaliar(segundo, preferenciaConsulta + '.click()');
+  await esperar(segundo, preferenciaConsulta + '.checked === ' + preferenciaInicial, 'Preferência original não restaurada');
   await navegar('Dashboard');
   await esperar(segundo, "!!document.querySelector('app-dashboard-page')", 'Dashboard não reabriu após busca');
   console.log('Busca global e central: navegação offline, preferência persistente e retorno de foco.');
@@ -1292,6 +1827,20 @@ try {
   await esperar(segundo, "!!document.querySelector('#formulario-transacao')", 'Formulário de transação não abriu');
   const gatilhoData = "document.querySelector('app-transacoes-page form app-input-data button[aria-expanded]')";
   await esperar(segundo, '!!' + gatilhoData, 'Gatilho de data indisponível');
+  assert.ok(await avaliar(segundo, `(() => {
+    const data = ${gatilhoData};
+    const valor = document.querySelector('input#valor-transacao');
+    const categoria = document.querySelector('button#transacoes-categoria-formulario');
+    const atalho = new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true, cancelable: true });
+    return document.querySelector('label[for="data-transacao-campo"]').control === data &&
+      data.getAttribute('aria-label').startsWith('Data: ') &&
+      document.getElementById(data.getAttribute('aria-describedby')) &&
+      document.querySelector('label[for="valor-transacao"]').control === valor &&
+      document.getElementById(valor.getAttribute('aria-describedby')) &&
+      document.querySelector('label[for="transacoes-categoria-formulario"]').control === categoria &&
+      document.getElementById(categoria.getAttribute('aria-describedby')) &&
+      valor.dispatchEvent(atalho);
+  })()`), 'Rótulo, descrição ou atalho do controle financeiro indisponível');
   await avaliar(segundo, gatilhoData + '.focus()');
   await avaliar(segundo, gatilhoData + '.click()');
   await esperar(segundo, gatilhoData + ".getAttribute('aria-expanded') === 'true'", 'Calendário não anunciou abertura');
@@ -1377,7 +1926,7 @@ try {
   // A preferência visual não modifica dados financeiros e funciona offline.
   await navegar('Configurações');
   await esperar(segundo, "!!document.querySelector('.cash-configuracoes-abas')", 'Ajustes indisponível');
-  assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-configuracoes-abas a').length"), 4);
+  assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-configuracoes-abas a').length"), 5);
   assert.equal(await avaliar(segundo, "!!document.querySelector('app-configuracoes-page #aparencia')?.getClientRects().length"), false);
   await avaliar(segundo, "document.querySelector('.cash-configuracoes-abas a[href$=sobre]').click()");
   await esperar(segundo, "document.querySelector('#sobre')?.checkVisibility()", 'Sobre indisponível offline');
@@ -1425,6 +1974,13 @@ try {
   await esperar(segundo, "document.body.innerText.includes('Nova versão disponível')", 'Nova versão não anunciada');
   assert.equal(await avaliar(segundo, 'performance.timeOrigin'), documentoAntes, 'Atualização recarregou a página');
   assert.equal(await avaliar(segundo, campoDescricao + '.value'), 'Rascunho não enviado', 'Atualização perdeu o rascunho');
+  assert.equal(await avaliar(segundo, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Rascunho não protegeu a recarga');
+  // Descarte voluntário pela UI antes de recarregar a nova versão.
+  await avaliar(segundo, "([...document.querySelector('#formulario-transacao').querySelectorAll('button')].find(b => b.textContent.trim() === 'Descartar')).click()");
+  await esperar(segundo, "!!document.querySelector('app-dialogo-confirmacao dialog[open]')", 'Confirmação de descarte ausente');
+  await avaliar(segundo, "document.querySelector('app-dialogo-confirmacao dialog[open] app-botao button').click()");
+  await esperar(segundo, "!document.querySelector('#formulario-transacao')", 'Descarte não concluído');
+  assert.equal(await avaliar(segundo, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true, 'Descarte não liberou a recarga');
   await recarregar(segundo);
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('Compra fictícia smoke')", 'Atualização perdeu transação persistida');
   await esperar(segundo, "document.querySelector('app-transacoes-page')?.innerText.includes('12,34')", 'Atualização alterou valor persistido');

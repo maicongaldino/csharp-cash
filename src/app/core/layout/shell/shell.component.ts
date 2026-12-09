@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   inject,
+  linkedSignal,
   signal,
   ChangeDetectionStrategy,
   HostListener,
@@ -14,14 +15,18 @@ import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
 import { ServicoDeNotificacoes } from '../../services/servico-de-notificacoes.service';
 import type { InsightFinanceiro } from '../../services/insights-financeiros';
 import { BackupService } from '../../services/backup.service';
+import { PrivacidadeService } from '../../services/privacidade.service';
+import { FundoDialogoDirective } from '../../../design-system/directives/fundo-dialogo.directive';
+import { AvisoRecolhivelComponent } from '../../../design-system/components/aviso-recolhivel/aviso-recolhivel.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterModule, HeaderComponent],
+  imports: [RouterModule, HeaderComponent, AvisoRecolhivelComponent, FundoDialogoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {
+  readonly privacidade = inject(PrivacidadeService);
   readonly versao = VERSAO_APLICACAO;
   readonly build = METADADOS_BUILD;
   readonly dataBuild = DATA_BUILD_APLICACAO;
@@ -45,9 +50,27 @@ export class ShellComponent {
         return { texto: 'Backup', atencao: false };
     }
   });
+  readonly backupPendente = computed(() => this.situacaoBackup().atencao);
+  readonly backupRecolhido = linkedSignal({
+    source: this.backupPendente,
+    computation: () => false,
+  });
+  readonly backupLido = linkedSignal({ source: this.backupPendente, computation: () => false });
+  readonly mostrarBackupNaCentral = computed(
+    () =>
+      this.backupPendente() &&
+      (!this.apenasNaoLidos() || (this.backupRecolhido() && !this.backupLido())),
+  );
 
-  dispensarLembreteBackup(): void {
-    void this.backup.configurarLembretes(false).catch(() => undefined);
+  async dispensarLembreteBackup(conteudo: HTMLElement, botao: HTMLButtonElement): Promise<void> {
+    try {
+      await this.backup.configurarLembretes(false);
+      if (document.activeElement === botao || document.activeElement === document.body) {
+        conteudo.focus();
+      }
+    } catch {
+      this.toast.erro('Não foi possível dispensar o lembrete de backup. Tente novamente.');
+    }
   }
 
   @HostListener('window:online')
@@ -63,6 +86,11 @@ export class ShellComponent {
   readonly mostrarHistorico = signal(false);
   readonly apenasNaoLidos = signal(false);
   readonly naoLidos = computed(() => this.insights().filter((i) => !this.lidos().has(i.id)));
+  readonly totalNaoLidos = computed(
+    () =>
+      this.naoLidos().length +
+      Number(this.backupPendente() && this.backupRecolhido() && !this.backupLido()),
+  );
   readonly notificacoes = computed(() =>
     this.apenasNaoLidos() ? this.naoLidos() : this.insights(),
   );
@@ -78,6 +106,13 @@ export class ShellComponent {
 
   marcarTodosLidos(): void {
     this.central.marcarTodosLidos();
+    if (this.backupPendente()) this.backupLido.set(true);
+  }
+
+  revisarBackup(dialogo?: HTMLDialogElement): void {
+    this.backupLido.set(true);
+    this.backupRecolhido.set(true);
+    dialogo?.close();
   }
 
   abrirNotificacoes(dialogo: HTMLDialogElement): void {
@@ -87,12 +122,12 @@ export class ShellComponent {
     this.retornoFoco =
       document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     dialogo.showModal();
+    dialogo.querySelector<HTMLElement>('#cash-central-titulo')?.focus();
   }
 
-  abrirInsight(insight: InsightFinanceiro, dialogo: HTMLDialogElement): void {
-    this.marcarLido(insight.id);
+  async abrirInsight(insight: InsightFinanceiro, dialogo: HTMLDialogElement): Promise<void> {
     dialogo.close();
-    void this.router.navigate(['/', insight.rota]);
+    if (await this.router.navigate(['/', insight.rota])) this.marcarLido(insight.id);
   }
 
   private readonly router = inject(Router);

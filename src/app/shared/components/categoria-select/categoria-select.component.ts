@@ -16,6 +16,8 @@ import {
   SeletorOpcoesComponent,
 } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 
+import { CampoFormularioComponent } from '../campo-formulario/campo-formulario.component';
+
 @Component({
   selector: 'app-categoria-select',
   imports: [SeletorOpcoesComponent],
@@ -31,6 +33,7 @@ import {
 })
 export class CategoriaSelectComponent implements ControlValueAccessor {
   private readonly detector = inject(ChangeDetectorRef);
+  readonly campo = inject(CampoFormularioComponent, { optional: true });
   id = 'cat-' + Math.random().toString(36).slice(2, 9);
   @Input() valor = '';
   @Output() valorChange = new EventEmitter<string>();

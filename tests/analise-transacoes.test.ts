@@ -10,6 +10,7 @@ import {
   interpretarFiltroTransacoes,
   obterTransacoesRecentes,
   resolverCartaoSelecionado,
+  paginarRegistros,
 } from '../src/app/shared/utils/analise-transacoes.util';
 
 const criar = (id: string, data: string, valor: number, tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
@@ -140,4 +141,34 @@ test('combina origem fixa ou avulsa com categoria, pagamento e descrição', () 
   const dados = [fixo, avulso];
   assert.deepEqual(filtrarTransacoes(dados, { mes: '2026-12', tipo: 'despesa', origem: 'fixo', pagamento: 'PIX', busca: 'internet' }), [fixo]);
   assert.deepEqual(filtrarTransacoes(dados, { mes: null, tipo: null, origem: 'avulso' }), [avulso]);
+});
+
+
+test('paginação mantém todos os registros em ordem e limita a apresentação', () => {
+  const dados = Array.from({ length: 100001 }, (_, i) => i);
+  const primeira = paginarRegistros(dados, 1);
+  assert.equal(primeira.total, 100001);
+  assert.equal(primeira.paginas, 2001);
+  assert.equal(primeira.inicio, 1);
+  assert.equal(primeira.fim, 50);
+  const reunidos = Array.from({ length: primeira.paginas }, (_, i) =>
+    paginarRegistros(dados, i + 1).registros,
+  ).flat();
+  assert.deepEqual(reunidos, dados);
+  assert.deepEqual(paginarRegistros(dados, 2001).registros, [100000]);
+});
+
+test('paginação ajusta limites quando os dados encolhem ou ficam vazios', () => {
+  const dados = Array.from({ length: 51 }, (_, i) => i);
+  assert.equal(paginarRegistros(dados, 0).pagina, 1);
+  assert.equal(paginarRegistros(dados, 99).pagina, 2);
+  assert.equal(paginarRegistros(dados.slice(0, 50), 2).pagina, 1);
+  assert.deepEqual(paginarRegistros([], 3), {
+    total: 0,
+    paginas: 1,
+    pagina: 1,
+    inicio: 0,
+    fim: 0,
+    registros: [],
+  });
 });

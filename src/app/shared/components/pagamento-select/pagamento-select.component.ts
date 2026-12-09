@@ -16,6 +16,8 @@ import {
   SeletorOpcoesComponent,
 } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 
+import { CampoFormularioComponent } from '../campo-formulario/campo-formulario.component';
+
 @Component({
   selector: 'app-pagamento-select',
   imports: [SeletorOpcoesComponent],
@@ -31,6 +33,7 @@ import {
 })
 export class PagamentoSelectComponent implements ControlValueAccessor {
   private readonly detector = inject(ChangeDetectorRef);
+  readonly campo = inject(CampoFormularioComponent, { optional: true });
   id = 'pay-' + Math.random().toString(36).slice(2, 9);
   @Input() cartoes: { id: string; nome: string; arquivado?: boolean }[] = [];
   @Input() valor: 'DINHEIRO' | 'PIX' | string = 'DINHEIRO';

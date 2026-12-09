@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'cash-seletor-arquivo' },
   template: `
-    <label class="cash-arquivo-rotulo" [attr.for]="idCampo()">{{ rotulo() }}</label>
+    <span class="cash-arquivo-rotulo" [id]="idCampo() + '-rotulo'">{{ rotulo() }}</span>
     <div class="cash-arquivo-controle" [attr.data-desabilitado]="desabilitado()">
       <input
         #campo
@@ -15,10 +15,11 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         [id]="idCampo()"
         [accept]="aceita()"
         [disabled]="desabilitado()"
+        [attr.aria-labelledby]="idCampo() + '-rotulo ' + idCampo() + '-acao'"
         [attr.aria-describedby]="idCampo() + '-nome'"
         (change)="selecionar(campo)"
       />
-      <label class="cash-arquivo-acao" [attr.for]="idCampo()">
+      <label class="cash-arquivo-acao" [attr.for]="idCampo()" [id]="idCampo() + '-acao'">
         <svg
           width="18"
           height="18"

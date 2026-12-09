@@ -12,6 +12,7 @@
         >
           <input
             [id]="idDescricao"
+            [attr.aria-describedby]="idDescricao + '-erro'"
             data-foco-inicial
             type="text"
             formControlName="descricao"
@@ -29,14 +30,14 @@
         <app-campo-formulario
             rotulo="Data"
             [nomeControle]="'data'"
-            [idInput]="idData"
+            [idInput]="idData + '-campo'"
             [obrigatorio]="true"
           >
             <app-input-data [id]="idData" formControlName="data"></app-input-data>
           </app-campo-formulario>
           <h3 class="cash-formulario-grupo">Classificação e pagamento</h3>
           <app-campo-formulario
-            rotulo="Categoria"
+            rotulo="Categoria" [idInput]="idData + '-categoria'"
             [nomeControle]="'categoria'"
             [obrigatorio]="true"
           >
@@ -48,7 +49,7 @@
             ></app-categoria-select>
           </app-campo-formulario>
         <app-campo-formulario
-          rotulo="Forma de pagamento"
+          rotulo="Forma de pagamento" [idInput]="idData + '-pagamento'"
           [nomeControle]="'metodoPagamento'"
           [obrigatorio]="true"
         >

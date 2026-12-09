@@ -136,7 +136,8 @@ try {
         ws.addEventListener('message', receber);
         ws.send(JSON.stringify({ id: atual, method, params }));
       });
-      await comando('Page.navigate', { url });
+      const benchmark = process.argv.includes('--benchmark');
+      await comando('Page.navigate', { url: benchmark ? url + '/?benchmark' : url });
       let resultado = '';
       const fim = Date.now() + 90000;
       while (Date.now() < fim) {
@@ -146,29 +147,36 @@ try {
         await new Promise(resolve => setTimeout(resolve, 200));
       }
       if (resultado !== 'SMOKE_OK') throw new Error('Smoke falhou: ' + resultado);
-      const exportado = await comando('Runtime.evaluate', {
-        expression: "document.body.dataset.backup",
-        returnByValue: true,
-      });
-      assert.ok(exportado.result.value, 'Backup ausente.');
-      const caminho = join(perfil, 'snapshot.db');
-      await writeFile(caminho, Buffer.from(exportado.result.value, 'base64'));
-      const copia = new DatabaseSync(caminho, { readOnly: true });
-      try {
-        assert.equal(copia.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
-        assert.equal(copia.prepare('PRAGMA application_id').get().application_id, 0x43415348);
-        assert.equal(copia.prepare('PRAGMA user_version').get().user_version, VERSAO_BANCO);
-        assert.equal(copia.prepare('PRAGMA foreign_key_check').all().length, 0);
-        const config = copia.prepare('SELECT * FROM configuracoes').get();
-        assert.equal(config.renda_mensal_centavos, 12345);
-        assert.equal(config.objetivo_financeiro_centavos, 9999);
-      } finally {
-        copia.close();
+      if (benchmark) {
+        const resposta = await comando('Runtime.evaluate', { expression: 'document.body.dataset.benchmark', returnByValue: true });
+        const medicoes = JSON.parse(resposta.result.value);
+        assert.deepEqual(medicoes.map(item => item.total), [1000, 10000, 50000, 100000]);
+        console.table(medicoes);
+      } else {
+        const exportado = await comando('Runtime.evaluate', {
+          expression: "document.body.dataset.backup",
+          returnByValue: true,
+        });
+        assert.ok(exportado.result.value, 'Backup ausente.');
+        const caminho = join(perfil, 'snapshot.db');
+        await writeFile(caminho, Buffer.from(exportado.result.value, 'base64'));
+        const copia = new DatabaseSync(caminho, { readOnly: true });
+        try {
+          assert.equal(copia.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+          assert.equal(copia.prepare('PRAGMA application_id').get().application_id, 0x43415348);
+          assert.equal(copia.prepare('PRAGMA user_version').get().user_version, VERSAO_BANCO);
+          assert.equal(copia.prepare('PRAGMA foreign_key_check').all().length, 0);
+          const config = copia.prepare('SELECT * FROM configuracoes').get();
+          assert.equal(config.renda_mensal_centavos, 12345);
+          assert.equal(config.objetivo_financeiro_centavos, 9999);
+        } finally {
+          copia.close();
+        }
+        assert.deepEqual(await readFile(legado), bytesLegado, 'Backup v1 original foi alterado.');
+        console.log('Restauração de backup v1 em SQLite WASM e preservação dos bytes originais aprovadas.');
+        console.log('Smoke SQLite WASM/OPFS: gravação, concorrência, rollback, reabertura e snapshot .db íntegro e persistência de referência do destino aprovados.');
+        console.log('Recuperação: corrupção reconhecida, falhas de entrada e confirmação, banco corrompido preservado e reabertura comprovados.');
       }
-      assert.deepEqual(await readFile(legado), bytesLegado, 'Backup v1 original foi alterado.');
-      console.log('Restauração de backup v1 em SQLite WASM e preservação dos bytes originais aprovadas.');
-      console.log('Smoke SQLite WASM/OPFS: gravação, concorrência, rollback, reabertura e snapshot .db íntegro e persistência de referência do destino aprovados.');
-      console.log('Recuperação: corrupção reconhecida, falhas de entrada e confirmação, banco corrompido preservado e reabertura comprovados.');
     } finally { ws.close(); }
   } finally {
     if (navegador.exitCode === null) {

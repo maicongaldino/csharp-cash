@@ -1,2 +1,23 @@
 # Componentes
-Reutilizar design-system e shared existentes: botão, seletor, diálogo, modal de erro, inputs e wrappers de formulário. CDK quando necessário para foco e overlays. Evitar duplicação e bibliotecas sem justificativa.
+
+## Regra obrigatória de reutilização
+
+Antes de implementar ou alterar uma interface, consultar o Design System e os componentes compartilhados existentes. Quando houver reutilização prevista ou identificada em outra tela ou feature, criar ou extrair um único componente compartilhado e adotá-lo nos consumidores envolvidos. Não copiar markup, estilos ou lógica de interação para outra tela.
+
+- `src/app/design-system/components`: componentes genéricos de apresentação e interação, como painéis, botões, campos, seletores, diálogos, avisos e estados vazios.
+- `src/app/shared/components`: componentes funcionais reutilizados por diferentes features, sem depender de uma feature específica.
+- `src/app/features/<feature>/components`: componentes exclusivos daquela feature; extrair para o local compartilhado apropriado quando surgir necessidade concreta de reutilização entre telas ou features.
+
+Usar Angular standalone, OnPush, inputs e outputs tipados e projeção de conteúdo quando pertinente. Preservar semântica, teclado, foco, contraste, movimento reduzido, temas e responsividade. Separar apresentação de regras de negócio. Não criar abstrações especulativas nem um componente genérico com condicionais para cada tela. Não adicionar dependências sem justificativa.
+
+## Critério de revisão
+
+- Verificar se já existe componente que atende ao caso antes de criar outro.
+- Confirmar que reutilizações identificadas no escopo usam o mesmo componente, com API pequena e responsabilidade clara.
+- Validar os consumidores afetados nos testes e registrar alterações no Brain.
+
+Exemplo vigente: `PainelComponent` centraliza a superfície, o título e a projeção de conteúdo de Tema, Animações e Restaurar. Estender componentes existentes com composição quando necessário, em vez de duplicar estilos e estrutura.
+
+`MenuAcoesComponent` (`app-menu-acoes`) centraliza ações contextuais com gatilho de reticências, popover nativo posicionado no viewport, nome acessível e retorno ao gatilho antes de disparar `selecionado`. A feature fornece `id`, `rotulo`, `acoes` tipadas e estado desabilitado; mantém regras de edição, exclusão e confirmações no consumidor. Usar para novas listas que precisem do mesmo menu, sem copiar markup. Diálogos focados e tabelas de dados usam `DialogoAdaptativoComponent` existente.
+
+`FundoDialogoDirective` (`appFundoDialogo`, saída `cliqueFora`) centraliza a detecção de clique/toque no backdrop de diálogos nativos, incluindo o adaptativo, a central e os seletores. Não chama `close()` por conta própria: o consumidor mantém proteção de rascunhos, estado ocupado e ciclo de foco. Popovers nativos continuam usando o fechamento automático do navegador.

@@ -15,6 +15,8 @@ export class SomenteNumerosDirective {
     'Tab',
     'ArrowLeft',
     'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
     'Home',
     'End',
     'Enter',
@@ -22,7 +24,15 @@ export class SomenteNumerosDirective {
 
   @HostListener('keydown', ['$event'])
   onKeydown(event: KeyboardEvent) {
-    if (!this.ativo) return;
+    if (
+      !this.ativo ||
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.isComposing
+    )
+      return;
     if (this.teclasPermitidas.has(event.key)) return;
     if (/^\d$/.test(event.key)) return;
     if (this.permitirDecimal && (event.key === ',' || event.key === '.')) return;

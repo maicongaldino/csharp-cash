@@ -8,9 +8,11 @@ import {
   OnDestroy,
   ChangeDetectionStrategy,
 } from '@angular/core';
+import { FundoDialogoDirective } from '../../directives/fundo-dialogo.directive';
 
 @Component({
   selector: 'app-dialogo-adaptativo',
+  imports: [FundoDialogoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
@@ -22,7 +24,8 @@ import {
       [attr.aria-label]="titulo()"
       aria-modal="true"
       (cancel)="aoCancelar($event)"
-      (pointerdown)="aoPressionar($event)"
+      appFundoDialogo
+      (cliqueFora)="solicitarFechamento()"
     >
       <div class="cash-dialogo-estrutura">
         <header class="cash-dialogo-cabecalho">
@@ -48,7 +51,9 @@ import {
             </svg>
           </button>
         </header>
-        <div class="cash-dialogo-corpo"><ng-content /></div>
+        <div class="cash-dialogo-corpo" [attr.tabindex]="corpoFocavel() ? 0 : null">
+          <ng-content />
+        </div>
         @if (variante() === 'filtros') {
           <footer class="cash-dialogo-rodape">
             <ng-content select="app-acoes-filtros" />
@@ -62,19 +67,17 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
   readonly titulo = input.required<string>();
   readonly variante = input<'cadastro' | 'filtros' | 'confirmacao'>('cadastro');
   readonly ocupado = input(false);
+  readonly corpoFocavel = input(false);
   readonly fechar = output<void>();
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   private elemento: HTMLDialogElement | null = null;
   private acionador: HTMLElement | null = null;
-  private pressionouFora = false;
   private fechando = false;
 
   ngAfterViewInit(): void {
     this.acionador = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const elemento = this.dialogo().nativeElement;
     this.elemento = elemento;
-    // O fundo só recebe clique de ponteiro. Por teclado, o dialog oferece Escape e Fechar.
-    elemento.addEventListener('click', this.aoClicarNoFundo);
     elemento.showModal();
     elemento.querySelector<HTMLElement>('[data-foco-inicial]')?.focus();
   }
@@ -83,31 +86,6 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
     evento.preventDefault();
     evento.stopPropagation();
     this.solicitarFechamento();
-  }
-
-  aoPressionar(evento: PointerEvent): void {
-    this.pressionouFora =
-      this.variante() === 'filtros' &&
-      evento.isPrimary &&
-      evento.button === 0 &&
-      this.clicouFora(evento);
-  }
-
-  private readonly aoClicarNoFundo = (evento: MouseEvent): void => {
-    const descartar = this.pressionouFora && evento.detail > 0 && this.clicouFora(evento);
-    this.pressionouFora = false;
-    if (descartar) this.solicitarFechamento();
-  };
-
-  private clicouFora(evento: MouseEvent): boolean {
-    if (!this.elemento || evento.target !== this.elemento) return false;
-    const { left, right, top, bottom } = this.elemento.getBoundingClientRect();
-    return (
-      evento.clientX < left ||
-      evento.clientX >= right ||
-      evento.clientY < top ||
-      evento.clientY >= bottom
-    );
   }
 
   solicitarFechamento(): void {
@@ -131,7 +109,6 @@ export class DialogoAdaptativoComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.elemento?.removeEventListener('click', this.aoClicarNoFundo);
     if (this.elemento?.open) this.elemento.close();
     this.elemento = null;
     if (this.acionador?.isConnected) {

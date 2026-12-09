@@ -6,7 +6,7 @@
         class="cash-acao-icone cash-privacidade"
         [attr.aria-label]="valoresOcultos() ? 'Mostrar valores' : 'Ocultar valores'"
         [attr.title]="valoresOcultos() ? 'Mostrar valores' : 'Ocultar valores'"
-        (click)="valoresOcultos.set(!valoresOcultos())"
+        (click)="privacidade.alternar()"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
           <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>
@@ -16,10 +16,12 @@
       @if (mostrandoIndicadores()) {
         <a routerLink="/dashboard" class="cash-acao-secundaria">Voltar ao resumo</a>
       } @else {
-      @if (!valoresOcultos()) { <app-botao-filtros [quantidade]="quantidadeFiltros()" (abrir)="abrirFiltros()" /> }
+      @if (!valoresOcultos()) {
+      <app-botao-filtros [quantidade]="quantidadeFiltros()" (abrir)="abrirFiltros()" />
       <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">
         Novo gasto
       </app-botao>
+      }
       }
     </div>
   </app-cabecalho-pagina>
@@ -45,15 +47,7 @@
     </app-dialogo-adaptativo>
   }
   }
-  @if (valoresOcultos()) {
-    <section class="cash-panel" aria-live="polite">
-      <h2 class="font-semibold">Valores ocultos</h2>
-      <p class="mt-1 text-sm text-[var(--texto-secundario)]">
-        Indicadores, gráficos, objetivos e insights foram ocultados nesta tela.
-        Isso não altera seus dados.
-      </p>
-    </section>
-  } @else {
+  @if (!valoresOcultos()) {
   @if (temRecorte()) {
     <div class="cash-filtros-barra" aria-label="Filtros aplicados">
       @if (recorte().busca) { <app-filtro-chip (remover)="removerFiltro('busca')">Descrição: {{ recorte().busca }}</app-filtro-chip> }
@@ -67,20 +61,20 @@
     <section class="cash-detalhes-corpo" aria-label="Indicadores">
       <div class="cash-resumo" aria-label="Outros indicadores financeiros">
     <article class="cash-resumo-item">
-      <h2 class="text-sm font-medium text-slate-400">Renda mensal</h2>
+      <h2 class="text-sm font-medium text-slate-400">Renda mensal cadastrada</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
         {{ config.config().rendaMensal | currency: 'BRL' }}
       </p>
       <a routerLink="/planejamento" class="mt-2 inline-block text-sm text-purple-300">Ver planejamento</a>
     </article>
     <article class="cash-resumo-item">
-      <h2 class="text-sm font-medium text-slate-400">Previsão global de gastos fixos</h2>
+      <h2 class="text-sm font-medium text-slate-400">Gastos fixos previstos</h2>
       <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
         @for (valor of [totalFixos()]; track valor) {
           <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
         }
       </p>
-      <p class="mt-2 text-xs text-slate-400">{{ mesFormatado() }}</p>
+      <p class="mt-2 text-xs text-slate-400">Competência {{ mesFormatado() }}. Inclui parcelas pagas e pendentes.</p>
     </article>
     <article class="cash-resumo-item">
       <h2 class="text-sm font-medium text-slate-400">Meta mensal de economia</h2>
@@ -96,7 +90,7 @@
       <div>
         <h2 class="font-semibold">Renda cadastrada menos despesas</h2>
         <p class="mt-1 text-sm text-[var(--texto-secundario)]">
-          Referência mensal atual, não saldo bancário nem economia efetivamente guardada.
+          Compara a renda cadastrada hoje com as despesas registradas no mês selecionado.
         </p>
       </div>
       <p class="break-words text-xl font-semibold tabular-nums">
@@ -297,11 +291,15 @@
 
   }
 
+  @if (!valoresOcultos()) {
   <app-novo-gasto-modal
+    [form]="novoGastoForm"
     [open]="novoGastoAberto()"
     [salvando]="salvandoGasto()"
     [categorias]="categoriasDisponiveis()"
     (closed)="fecharNovoGasto()"
     (saved)="onSubmitNovoGasto($event)"
   ></app-novo-gasto-modal>
+  }
 </section>
+<app-dialogo-confirmacao />

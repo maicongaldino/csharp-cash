@@ -1,13 +1,14 @@
 <div class="cash-campo-formulario">
-  <label class="block" [attr.for]="idInput">
+  <label class="block" [attr.for]="idInput || null">
     {{ rotulo }}
     @if (obrigatorio) {
-      <span class="text-red-400"> *</span>
+      <span class="text-red-400" aria-hidden="true"> *</span>
+      <span class="sr-only"> (obrigatório)</span>
     }
   </label>
   <ng-content></ng-content>
-  <app-mensagem-erro [control]="control" [mensagens]="mensagensErro"></app-mensagem-erro>
+  <app-mensagem-erro [attr.id]="idInput ? idInput + '-erro' : null" [control]="control" [mensagens]="mensagensErro"></app-mensagem-erro>
   @if (dica) {
-    <p class="cash-campo-dica">{{ dica }}</p>
+    <p class="cash-campo-dica" [attr.id]="idInput ? idInput + '-dica' : null">{{ dica }}</p>
   }
 </div>

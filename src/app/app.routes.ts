@@ -19,7 +19,7 @@ export const APP_ROUTES: Routes = [
       {
         path: 'transacoes',
         loadChildren: () =>
-          import('./features/transacoes/transacoes.routes').then((m) => m.TRANSAcoes_ROUTES),
+          import('./features/transacoes/transacoes.routes').then((m) => m.TRANSACOES_ROUTES),
       },
       {
         path: 'carteira',

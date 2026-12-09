@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ensaio-rollback') && '0' || '2' }}
       - name: Configurar Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -87,7 +87,21 @@ jobs:
         run: npm run test:smoke
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test tests/candidato-cloudflare.test.mjs tests/sugerir-versao.test.mjs tests/metadados-build.test.mjs tests/cache-cloudflare.test.mjs tests/preparar-release.test.mjs tests/verificar-cache-publicado.test.mjs tests/recibo-homologacao.test.mjs tests/registro-release.test.mjs tests/validar-rollback.test.mjs tests/politica-ci.test.mjs tests/publicacao.test.mjs tests/versao.test.mjs tests/selecionar-candidato.test.mjs
+        run: npm run test:publicacao
+      - name: Inventariar candidatos à limpeza quando solicitado
+        id: inventario
+        if: ${{ success() && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'inventario-codigo') }}
+        run: npm run audit:codigo
+      - name: Arquivar inventário de código
+        if: ${{ !cancelled() && steps.inventario.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-inventario-${{ github.sha }}
+          path: .test-build/inventario-codigo.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
       - name: Incorporar identidade do build
         id: identidade
         run: node tools/publicacao/metadados-build.mjs
@@ -124,10 +138,20 @@ jobs:
         shell: bash
         run: |
           if [[ "$GERAR_CAPTURAS" == true ]]; then
-            npm run demo:capturas
+              npm run demo:capturas -- --axe
           else
-            npm run demo:capturas -- --sem-capturas
+              npm run demo:capturas -- --sem-capturas --axe
           fi
+      - name: Arquivar relatório axe para revisão
+        if: ${{ !cancelled() && steps.demonstracao.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-axe-${{ github.sha }}
+          path: .test-build/axe-*/relatorio.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
       - name: Arquivar capturas fictícias para revisão
         if: ${{ !cancelled() && steps.demonstracao.outcome == 'success' && steps.politica.outputs.capturas == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -136,6 +160,55 @@ jobs:
           path: .test-build/demo-*/*.png
           include-hidden-files: true
           if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - name: Medir histórico fictício quando solicitado
+        id: benchmark
+        if: ${{ success() && github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'benchmark-historico') || contains(github.event.pull_request.labels.*.name, 'benchmark-historico-grande')) }}
+        timeout-minutes: 5
+        env:
+          CASH_BENCHMARK_GRANDE: ${{ contains(github.event.pull_request.labels.*.name, 'benchmark-historico-grande') }}
+        shell: bash
+        run: |
+          if [[ "$CASH_BENCHMARK_GRANDE" == true ]]; then
+            npm run test:app -- --benchmark-historico=10000 --cpu=4
+            for volume in 50000 100000; do
+              npm run test:app -- --benchmark-historico="$volume"
+              npm run test:app -- --benchmark-historico="$volume" --cpu=4
+            done
+          else
+            npm run test:app -- --benchmark-historico=1000
+            npm run test:app -- --benchmark-historico=1000 --cpu=4
+            npm run test:app -- --benchmark-historico=10000
+          fi
+      - name: Arquivar medições do histórico
+        if: ${{ !cancelled() && steps.benchmark.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-benchmark-historico-${{ github.sha }}
+          path: .test-build/benchmark-historico-*/relatorio.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
+      - name: Ensaiar rollback local quando solicitado
+        id: rollback
+        if: ${{ !cancelled() && steps.demonstracao.outcome == 'success' && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ensaio-rollback') }}
+        timeout-minutes: 5
+        env:
+          CASH_ROLLBACK_BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          mkdir -p .test-build/rollback-ci
+          bash tools/testes/ensaiar-rollback-ci.sh 2>&1 | tee .test-build/rollback-ci/relatorio.log
+      - name: Arquivar evidências do rollback
+        if: ${{ !cancelled() && steps.rollback.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-rollback-${{ github.sha }}
+          path: .test-build/rollback-ci/
+          include-hidden-files: true
+          if-no-files-found: warn
           overwrite: true
           retention-days: 7
       - name: Verificar integridade após testes funcionais

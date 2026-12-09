@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { open } from 'node:fs/promises';
 
 /** Gera exclusivamente um banco fictício novo dentro do perfil descartável. */
-export async function criarBancoDemonstracao(perfil) {
+export async function criarBancoDemonstracao(perfil, totalBenchmark = null) {
+  if (totalBenchmark !== null && ![1000, 10000, 50000, 100000].includes(totalBenchmark)) {
+    throw new Error('Volume inválido para o benchmark fictício.');
+  }
   const { outputFiles } = await build({
     entryPoints: ['src/app/core/persistence/sqlite/migrations/migrations.ts'],
     bundle: true,
@@ -62,9 +65,18 @@ export async function criarBancoDemonstracao(perfil) {
       transacao.run('demo-transacao-' + id, descricao, valor, data(dia), 'despesa', categoria, id === '2' ? 'demo-cartao-2' : 'PIX', null);
     }
     transacao.run('demo-transacao-5', 'Renda extra exemplo', 35000, data(1), 'receita', 'Outros', 'PIX', null);
+    if (totalBenchmark !== null) {
+      db.exec('DELETE FROM transacoes');
+      // Mesma distribuição, centavos e descrições do benchmark WASM.
+      db.prepare(`WITH RECURSIVE numeros(i) AS (
+        SELECT 1 UNION ALL SELECT i+1 FROM numeros WHERE i < ?
+      ) INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento)
+      SELECT 'bench-'||i, 'Registro fictício '||i, 1234, date('2024-01-01','+'||(i%800)||' days'),
+      'despesa', 'Casa', 'PIX' FROM numeros`).run(totalBenchmark);
+    }
     db.exec('COMMIT');
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
-    assert.equal(db.prepare('SELECT COUNT(*) AS total FROM transacoes').get().total, 5);
+    assert.equal(db.prepare('SELECT COUNT(*) AS total FROM transacoes').get().total, totalBenchmark ?? 5);
   } finally {
     db.close();
   }

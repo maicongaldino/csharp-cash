@@ -1,4 +1,7 @@
+import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
+import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
 import { TemaService } from '../../../../core/services/tema.service';
+import { MovimentoService } from '../../../../core/services/movimento.service';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -23,6 +26,7 @@ import {
 @Component({
   selector: 'app-grafico-apex',
   standalone: true,
+  imports: [DialogoAdaptativoComponent, BotaoComponent],
   host: { class: 'block w-full min-w-0' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -33,25 +37,46 @@ import {
       role="img"
     ></div>
     @if (linhas().length) {
-      <details class="cash-grafico-dados">
-        <summary>Consultar dados do gráfico</summary>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Período ou categoria</th>
-              <th scope="col">Valor</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (linha of linhas(); track $index) {
+      <div class="cash-grafico-dados">
+        <app-botao tipo="texto" (aoClicar)="dadosAbertos.set(true)">
+          Consultar dados do gráfico
+        </app-botao>
+      </div>
+    }
+    @if (dadosAbertos()) {
+      <app-dialogo-adaptativo
+        [titulo]="'Dados do gráfico: ' + titulo"
+        [corpoFocavel]="true"
+        (fechar)="dadosAbertos.set(false)"
+      >
+        <div class="cash-grafico-dados">
+          <table>
+            <caption class="sr-only">
+              Dados de
+              {{
+                titulo
+              }}
+            </caption>
+            <thead>
               <tr>
-                <td>{{ linha.rotulo }}</td>
-                <td>{{ linha.valor }}</td>
+                <th scope="col">Período ou categoria</th>
+                <th scope="col">Valor</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </details>
+            </thead>
+            <tbody>
+              @for (linha of linhas(); track $index) {
+                <tr>
+                  <th scope="row">{{ linha.rotulo }}</th>
+                  <td>{{ linha.valor }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (!linhas().length) {
+            <p role="status">Nenhum dado disponível.</p>
+          }
+        </div>
+      </app-dialogo-adaptativo>
     }
     @if (erro()) {
       <p role="alert" class="text-sm text-red-300">Não foi possível exibir o gráfico.</p>
@@ -61,11 +86,13 @@ import {
 export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy {
   private readonly zona = inject(NgZone);
   private readonly tema = inject(TemaService);
+  private readonly movimento = inject(MovimentoService);
   @Input({ required: true }) opcoes: OpcoesGrafico = {};
   @Input({ required: true }) titulo = '';
   @ViewChild('grafico', { static: true }) private elemento?: ElementRef<HTMLDivElement>;
 
   readonly erro = signal(false);
+  readonly dadosAbertos = signal(false);
   readonly linhas = signal<{ rotulo: string; valor: string }[]>([]);
 
   private prepararLinhas(): void {
@@ -79,11 +106,14 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
     const dados: { rotulo: string; valor: string }[] = [];
     for (const [i, item] of series.entries()) {
       if (typeof item === 'number') {
+        if (!Number.isFinite(item)) continue;
         dados.push({ rotulo: String(rotulos[i] ?? i + 1), valor: moeda.format(item) });
       } else if (item && Array.isArray(item.data)) {
         for (const [j, valor] of item.data.entries()) {
-          if (typeof valor !== 'number') continue;
-          dados.push({ rotulo: String(rotulos[j] ?? j + 1), valor: moeda.format(valor) });
+          if (typeof valor !== 'number' || !Number.isFinite(valor)) continue;
+          const rotulo = String(rotulos[j] ?? j + 1);
+          const serie = series.length > 1 && item.name ? item.name + ' — ' : '';
+          dados.push({ rotulo: serie + rotulo, valor: moeda.format(valor) });
         }
       }
     }
@@ -94,16 +124,28 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   private pronto = false;
   private destruido = false;
   private revisao = 0;
+  private larguraGrafico = 0;
+  private observador?: ResizeObserver;
 
   constructor() {
     effect(() => {
       this.tema.tema();
+      this.movimento.reduzido();
       if (this.pronto) this.atualizar();
     });
   }
 
   ngAfterViewInit(): void {
     this.pronto = true;
+    const elemento = this.elemento?.nativeElement;
+    if (elemento) {
+      this.zona.runOutsideAngular(() => {
+        this.observador = new ResizeObserver(() => {
+          if (elemento.clientWidth !== this.larguraGrafico) this.atualizar();
+        });
+        this.observador.observe(elemento);
+      });
+    }
     this.atualizar();
   }
 
@@ -114,6 +156,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
 
   ngOnDestroy(): void {
     this.destruido = true;
+    this.observador?.disconnect();
     this.revisao++;
     this.zona.runOutsideAngular(() => {
       void this.fila.finally(() => this.liberarGrafico()).catch(() => undefined);
@@ -122,14 +165,20 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
 
   /** Serializa renderização e atualização, descartando configurações obsoletas. */
   private atualizar(): void {
+    const largura = this.elemento?.nativeElement.clientWidth ?? 0;
+    if (this.destruido || largura <= 0) return;
+    this.larguraGrafico = largura;
     const revisao = ++this.revisao;
-    const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduzir = this.movimento.reduzido();
     const estilos = getComputedStyle(document.documentElement);
     const modo = this.tema.tema() === 'claro' ? 'light' : 'dark';
     const opcoes: OpcoesGrafico = {
       ...this.opcoes,
       chart: {
         ...this.opcoes.chart,
+        width: largura,
+        redrawOnParentResize: false,
+        redrawOnWindowResize: false,
         background: 'transparent',
         foreColor: estilos.getPropertyValue('--texto-secundario').trim(),
         animations: {

@@ -1,9 +1,27 @@
 # Testes locais
 
-Após `npm ci` com Node 22.16.0:
+Após instalar pelo lockfile conforme [Execução local](executando-o-projeto.md), execute os mesmos gates da CI:
 
-- `npm run test:rules`: regras Git.
-- `npm run test:unit`: compila e executa testes de datas e analytics; remove saída temporária.
-- `npm run test:smoke`: requer Chrome instalado (defina CHROME_BIN se necessário); usa perfil e origem HTTP temporários, sem acesso ao banco real. Testa ServicoDexie, exportação/importação e rollback.
+```sh
+npm run brain:check
+npm run test:rules
+npm run test:coverage
+node --test tests/sqlite-migrations.test.mjs
+npm run typecheck
+npm run lint
+npm run test:smoke
+npm run test:publicacao
+npm audit --audit-level=low
+npm run build -- --configuration production
+npm run test:app
+npm run demo:capturas -- --sem-capturas --axe
+```
 
-Execução no CI de baseline; CASH-0004 aprovada na execução 46577758935: 23 testes e smoke IndexedDB real, além de tipagem, lint e build. Não equivale a teste E2E de todas as telas.
+- Testes unitários TypeScript: `tests/**/*.test.ts`; esbuild empacota as suítes em diretório temporário próprio. `test:unit` executa as mesmas suítes sem cobertura. O relatório de cobertura mede os módulos empacotados, não todo o frontend.
+- `test:publicacao` descobre os testes de infraestrutura `.test.mjs` não pertencentes às suítes explícitas de regras, migrations ou unitários. `tools/testes/suites.mjs` classifica os testes sem duplicação; smoke de navegador permanece separado.
+- `test:smoke` exercita SQLite WASM, Worker, OPFS, migrations, concorrência e restauração. `test:app` usa o build de raiz e valida as jornadas reais, PWA e armazenamento em perfil descartável. O ambiente SQLite ativo substituiu IndexedDB/Dexie.
+- `demo:capturas -- --axe` gera capturas fictícias e relatório de acessibilidade. `--sem-capturas` economiza arquivos, não elimina a demonstração ou auditoria. Zero violações automáticas não equivale a WCAG integral.
+- Defina `CHROME_BIN` com caminho do Chrome/Edge/Chromium quando necessário. Todos os smokes usam origem e perfil temporários, nunca dados reais.
+- `npm run audit:codigo` gera inventário diagnóstico em `.test-build/inventario-codigo.json`: módulos alcançados desde src/main.ts, referências literais e implícitas de dependências, consumidores e binários do lockfile (somente leitura), CSS/SCSS sem ocorrência literal e todos os caminhos históricos versionados. Resultados são candidatos a revisão, não prova de código morto.
+
+Para WebDriver, Safari e rollback, veja o [protocolo](../compatibilidade-e-rollback.md). Para escala de histórico, veja [CASH-0073](../../tarefas/CASH-0073.md). O histórico inicial de IndexedDB permanece em [CASH-0004](../../tarefas/CASH-0004.md), não como procedimento vigente.

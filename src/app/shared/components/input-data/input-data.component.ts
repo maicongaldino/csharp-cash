@@ -13,6 +13,7 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { obterDataLocalISO, obterAnoMesLocal } from '../../utils/data.util';
+import { CampoFormularioComponent } from '../campo-formulario/campo-formulario.component';
 
 @Component({
   selector: 'app-input-data',
@@ -28,6 +29,9 @@ export class InputDataComponent implements ControlValueAccessor {
   private readonly injector = inject(Injector);
   private readonly calendario = viewChild<ElementRef<HTMLElement>>('calendario');
   @Input() id = '';
+  @Input() rotulo = '';
+  @Input() descricao: string | null = null;
+  readonly campo = inject(CampoFormularioComponent, { optional: true });
   @Input() disabled = false;
   @Input() modo: 'data' | 'mes' = 'data';
   @Input() acoesRapidas = false;

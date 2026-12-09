@@ -9,7 +9,7 @@
 | Artefato de raiz | `dist/csharp-cash/` | Arquivos estáticos que a Cloudflare publica |
 | Produção oficial | Pendente de autorização | Futuro fluxo e credencial próprios |
 
-O C#ASH é um SPA Angular que usa SQLite WASM e OPFS no navegador. O Worker da Cloudflare serve arquivos estáticos. Os dados financeiros pertencem à origem do navegador. Uma troca de domínio, porta ou protocolo exige exportar a cópia `.db` na origem anterior e restaurá-la na nova.
+O C#ASH é um SPA Angular que usa SQLite WASM e OPFS no navegador. O Worker da Cloudflare serve arquivos estáticos. Os dados financeiros pertencem à origem do navegador. Uma troca de domínio, porta ou protocolo exige exportar um backup externo criptografado `.cashbackup` na origem anterior e restaurá-lo na nova. Arquivos `.db` legados continuam aceitos na restauração, mas não são o formato padrão de exportação. Não limpar dados da origem anterior.
 
 O primeiro deploy de homologação saiu pelo [Actions 47597973667](https://github.com/maicongaldino/csharp-cash/actions/runs/47597973667). O commit publicado foi `5a2f50b`. Depois da migração para `baseweb`, o novo endereço respondeu por HTTPS e a gravação e recarga offline passaram no Chrome em perfil descartável. A homologação com iPhone e a leitura com sintetizador de voz são verificações separadas.
 
@@ -78,7 +78,7 @@ Em Linux e macOS, use `./node_modules/.bin/wrangler` no lugar de `wrangler.cmd`.
 
 1. A CI instala a partir do lockfile e valida dependências, Brain, regras Git, tipagem, lint, testes unitários, migrations e SQLite WASM/OPFS.
 2. Compila o app uma vez na raiz, verifica hashes e escopo da PWA, roda os testes no navegador, gera capturas somente quando solicitadas pela política, valida o pacote Cloudflare sem credenciais e arquiva o candidato.
-3. Em uma execução elegível de homologação, o job de publicação baixa o artefato da mesma execução, nomeado com o SHA.
+3. O CD de homologação seleciona a CI aprovada da PR integrada, valida associação com o commit squash, árvore, identidade e integridade do artefato e reaproveita os mesmos bytes. Quando a seleção não for comprovada, a CI reutilizável valida um candidato de fallback. Consulte o [fluxo de CI/CD](ci-cd.md).
 4. O job serializa publicações no Worker e consulta a ponta da branch imediatamente antes do deploy. Se a branch avançou, ignora o deploy antigo.
 5. O CLI publica só os arquivos estáticos, marcando a versão com o SHA. O job então compara a raiz, a rota direta do Dashboard, os dois manifestos e o WASM servido com os bytes do artefato aprovado.
 

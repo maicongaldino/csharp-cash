@@ -11,7 +11,9 @@ import { DialogoConfirmacaoComponent } from '../../../design-system/components/d
 import {
   Component,
   computed,
+  ElementRef,
   inject,
+  linkedSignal,
   signal,
   ChangeDetectionStrategy,
   viewChild,
@@ -27,10 +29,11 @@ import {
   interpretarFiltroTransacoes,
   interpretarModoVisualizacao,
   ModoVisualizacao,
+  paginarRegistros,
 } from '../../../shared/utils/analise-transacoes.util';
 import { somarValores } from '../../../core/repositories/conversao-monetaria';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
+import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import { CarteiraService } from '../../../core/services/carteira.service';
 import { getIconeCategoria } from '../../../shared/utils/formatacao.util';
@@ -45,10 +48,13 @@ import { CategoriaSelectComponent } from '../../../shared/components/categoria-s
 import { PagamentoSelectComponent } from '../../../shared/components/pagamento-select/pagamento-select.component';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
-import { criarFormularioTransacao } from '../forms/transacoes.form';
+import { RascunhoTransacaoService } from '../forms/rascunho-transacao.service';
+import { AppStateService } from '../../../core/services/app-state.service';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { Transacao } from '../../../shared/models/transacao.model';
 import { gerarCsvTransacoes } from '../utils/exportacao-csv.util';
+
+import { PrivacidadeService } from '../../../core/services/privacidade.service';
 
 @Component({
   selector: 'app-transacoes-page',
@@ -76,13 +82,16 @@ import { gerarCsvTransacoes } from '../utils/exportacao-csv.util';
   templateUrl: './transacoes.page.component.html',
 })
 export class TransacoesPageComponent {
+  readonly privacidade = inject(PrivacidadeService);
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
-  private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ServicoDeAvisos);
-  readonly salvando = signal(false);
-  readonly removendo = signal(false);
+  private readonly edicao = inject(RascunhoTransacaoService).obter(
+    inject(AppStateService).geracaoDados(),
+  );
+  readonly salvando = this.edicao.salvando;
+  readonly removendo = this.edicao.removendo;
 
   private readonly rota = inject(ActivatedRoute);
   private readonly chaveModo = 'cash.ui.transacoes.modo';
@@ -159,10 +168,16 @@ export class TransacoesPageComponent {
     });
   }
 
-  readonly transacaoForm = criarFormularioTransacao(this.fb);
+  readonly transacaoForm = this.edicao.formulario;
   readonly TipoBotaoEnum = TipoBotaoEnum;
-  readonly editandoId = signal<string | null>(null);
+  readonly editandoId = this.edicao.editandoId;
   readonly formularioAberto = signal(false);
+
+  podeSair(): boolean {
+    if (!this.salvando() && !this.removendo()) return true;
+    this.toast.info('Aguarde a conclusão da operação antes de sair.');
+    return false;
+  }
 
   fecharFormulario(): void {
     if (this.salvando()) return;
@@ -285,6 +300,27 @@ export class TransacoesPageComponent {
     }),
   );
 
+  private readonly paginaSolicitada = linkedSignal(() => {
+    // Reiniciar a apresentação sempre que o recorte ou a ordenação mudar.
+    this.filtroAtual();
+    this.ordenacao();
+    return 1;
+  });
+  readonly paginacao = computed(() =>
+    paginarRegistros(this.transacoesFiltradas(), this.paginaSolicitada()),
+  );
+  private readonly inicioHistorico = viewChild<ElementRef<HTMLElement>>('inicioHistorico');
+
+  alterarPagina(pagina: number): void {
+    const atual = this.paginacao();
+    if (this.salvando() || this.removendo() || pagina < 1 || pagina > atual.paginas) return;
+    if (pagina === atual.pagina) return;
+    this.paginaSolicitada.set(pagina);
+    const inicio = this.inicioHistorico()?.nativeElement;
+    inicio?.focus({ preventScroll: true });
+    inicio?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+
   readonly totalSelecionado = computed(() =>
     somarValores(this.transacoesFiltradas().map((t) => t.valor)),
   );
@@ -401,6 +437,7 @@ export class TransacoesPageComponent {
     this.removendo.set(true);
     try {
       await this.transacoes.remover(id);
+      this.paginaSolicitada.set(this.paginacao().pagina);
       if (this.editandoId() === id) {
         this.editandoId.set(null);
         this.transacaoForm.reset({

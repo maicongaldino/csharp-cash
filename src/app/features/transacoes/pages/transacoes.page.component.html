@@ -1,6 +1,9 @@
+@if (privacidade.valoresOcultos()) {
+  <h1 class="text-xl font-semibold">Transações</h1>
+} @else {
 <section class="cash-cadastro cash-transacoes space-y-6">
   <app-cabecalho-pagina [compacto]="true" titulo="Transações">
-    <button type="button" id="abrir-transacao" class="cash-acao-principal" (click)="formularioAberto.set(true)">{{ transacaoForm.dirty ? 'Continuar rascunho' : 'Nova transação' }}</button>
+    <button type="button" id="abrir-transacao" class="cash-acao-principal" [disabled]="salvando() || removendo()" (click)="formularioAberto.set(true)">{{ transacaoForm.dirty ? 'Continuar rascunho' : 'Nova transação' }}</button>
   </app-cabecalho-pagina>
   <div class="cash-transacoes-fluxo">
   @if (formularioAberto()) {
@@ -16,6 +19,7 @@
 <app-campo-formulario class="cash-campo-largo" rotulo="Descrição" [nomeControle]="'descricao'" idInput="descricao-transacao" [obrigatorio]="true">
         <input
           id="descricao-transacao"
+          aria-describedby="descricao-transacao-erro"
           data-foco-inicial
           type="text"
           formControlName="descricao"
@@ -26,12 +30,12 @@
 <app-campo-formulario rotulo="Valor (R$)" idInput="valor-transacao" [nomeControle]="'valor'" [obrigatorio]="true">
         <app-input-moeda [id]="'valor-transacao'" formControlName="valor"></app-input-moeda>
       </app-campo-formulario>
-<app-campo-formulario rotulo="Data" [nomeControle]="'data'" [obrigatorio]="true">
-        <app-input-data formControlName="data"></app-input-data>
+<app-campo-formulario rotulo="Data" idInput="data-transacao-campo" [nomeControle]="'data'" [obrigatorio]="true">
+        <app-input-data id="data-transacao" formControlName="data"></app-input-data>
       </app-campo-formulario>
 <h3 class="cash-formulario-grupo">Classificação e pagamento</h3>
 <app-campo-formulario
-        rotulo="Categoria"
+        rotulo="Categoria" idInput="transacoes-categoria-formulario"
         [nomeControle]="'categoria'"
         [obrigatorio]="true"
         [mensagensErro]="{ categoriaNaoExistente: 'Categoria nova — será criada ao salvar' }"
@@ -43,7 +47,7 @@
         ></app-categoria-select>
       </app-campo-formulario>
 <app-campo-formulario
-        rotulo="Forma de pagamento"
+        rotulo="Forma de pagamento" idInput="transacoes-pagamento-formulario"
         [nomeControle]="'metodoPagamento'"
         [obrigatorio]="true"
       >
@@ -109,7 +113,7 @@
         </fieldset>
         <div class="cash-filtro-campo">
           <label for="transacoes-filtro-ordenacao">Ordenar</label>
-          <app-seletor-opcoes id="transacoes-filtro-ordenacao" rotulo="Ordenar" [valor]="rascunho().ordenacao" [opcoes]="opcoesOrdenacao" (alterado)="alterarRascunho('ordenacao', $event)" />
+          <app-seletor-opcoes [id]="'transacoes-filtro-ordenacao'" rotulo="Ordenar" [valor]="rascunho().ordenacao" [opcoes]="opcoesOrdenacao" (alterado)="alterarRascunho('ordenacao', $event)" />
         </div>
 
         <label class="min-w-0 space-y-1 text-sm">
@@ -167,7 +171,7 @@
                     <span class="tabular-nums">{{ grupo.total | currency: 'BRL' }}</span>
                   </span>
                   <span class="mt-2 block h-2 overflow-hidden rounded bg-slate-800" aria-hidden="true">
-                    <span class="block h-full rounded bg-[var(--foco)] transition-[width] duration-200 motion-reduce:transition-none" [style.width.%]="grupo.total / grafico.maximo * 100"></span>
+                    <span class="block h-full rounded bg-[var(--foco)] transition-[width] duration-200" [style.width.%]="grupo.total / grafico.maximo * 100"></span>
                   </span>
                 </button>
               }
@@ -181,8 +185,15 @@
     }
 
     @if (modoVisualizacao() !== 'graficos') {
-    <div class="cash-lista">
-      @for (t of transacoesFiltradas(); track t.id) {
+    @let pagina = paginacao();
+    @if (pagina.paginas > 1) {
+      <h2 #inicioHistorico tabindex="-1" class="cash-historico-inicio" aria-live="polite" [attr.data-total-registros]="pagina.total" [attr.data-pagina]="pagina.pagina">
+        Registros {{ pagina.inicio }} a {{ pagina.fim }} de {{ pagina.total }}
+      </h2>
+      <ng-container *ngTemplateOutlet="controlesPaginacao; context: { rotulo: 'Paginação do histórico, superior' }" />
+    }
+    <div class="cash-lista" id="historico-transacoes">
+      @for (t of pagina.registros; track t.id) {
         <div
           class="cash-lista-item cash-transacao-linha"
         >
@@ -235,9 +246,22 @@
         <app-estado-vazio class="cash-panel" titulo="Nenhuma transação encontrada." descricao="Confira os filtros do histórico ou use Nova movimentação para registrar um gasto." />
       }
     </div>
+    @if (pagina.paginas > 1) {
+      <ng-container *ngTemplateOutlet="controlesPaginacao; context: { rotulo: 'Paginação do histórico, inferior' }" />
+    }
+      <ng-template #controlesPaginacao let-rotulo="rotulo">
+        <nav class="cash-paginacao-historico" [attr.aria-label]="rotulo">
+          <button type="button" class="cash-acao-secundaria" aria-controls="historico-transacoes" aria-label="Primeira página" [disabled]="pagina.pagina === 1 || salvando() || removendo()" (click)="alterarPagina(1)">Primeira</button>
+          <button type="button" class="cash-acao-secundaria" aria-controls="historico-transacoes" aria-label="Página anterior" [disabled]="pagina.pagina === 1 || salvando() || removendo()" (click)="alterarPagina(pagina.pagina - 1)">Anterior</button>
+          <span class="cash-paginacao-posicao">Página {{ pagina.pagina }} de {{ pagina.paginas }}</span>
+          <button type="button" class="cash-acao-secundaria" aria-controls="historico-transacoes" aria-label="Próxima página" [disabled]="pagina.pagina === pagina.paginas || salvando() || removendo()" (click)="alterarPagina(pagina.pagina + 1)">Próxima</button>
+          <button type="button" class="cash-acao-secundaria" aria-controls="historico-transacoes" aria-label="Última página" [disabled]="pagina.pagina === pagina.paginas || salvando() || removendo()" (click)="alterarPagina(pagina.paginas)">Última</button>
+        </nav>
+      </ng-template>
     }
   </div>
   </div>
 </section>
 
 <app-dialogo-confirmacao />
+}

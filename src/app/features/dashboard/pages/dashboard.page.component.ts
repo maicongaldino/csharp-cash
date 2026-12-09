@@ -1,4 +1,6 @@
+import { MovimentoService } from '../../../core/services/movimento.service';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
+import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
 import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
@@ -7,14 +9,22 @@ import { CabecalhoPaginaComponent } from '../../../design-system/components/cabe
 import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
 import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
-import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  computed,
+  signal,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild,
+} from '@angular/core';
 
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
-import { ReactiveFormsModule, FormControl } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ServicoDeInsights } from '../../../core/services/servico-de-insights.service';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { PrivacidadeService } from '../../../core/services/privacidade.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
@@ -35,7 +45,13 @@ import {
   agruparTransacoes,
   obterTransacoesRecentes,
 } from '../../../shared/utils/analise-transacoes.util';
-import { formatarCompetencia, obterAnoMesLocal } from '../../../shared/utils/data.util';
+import {
+  formatarCompetencia,
+  obterAnoMesLocal,
+  obterDataLocalISO,
+} from '../../../shared/utils/data.util';
+import { criarFormularioNovoGasto } from '../forms/novo-gasto.form';
+import { protegerFormularios } from '../../../core/utils/protecao-formulario.util';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { GraficoFluxoDiarioApexComponent } from '../components/grafico-fluxo-diario-apex/grafico-fluxo-diario-apex.component';
 import { GraficoSaldoAcumuladoApexComponent } from '../components/grafico-saldo-acumulado-apex/grafico-saldo-acumulado-apex.component';
@@ -46,6 +62,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    DialogoConfirmacaoComponent,
     PainelGraficoComponent,
     BotaoFiltrosComponent,
     FiltroChipComponent,
@@ -73,6 +90,9 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPageComponent {
+  private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
+  readonly privacidade = inject(PrivacidadeService);
+  private readonly movimento = inject(MovimentoService);
   readonly config = inject(ConfigService);
   readonly insights = inject(ServicoDeInsights).insights;
   private readonly fixos = inject(FixosService);
@@ -80,7 +100,7 @@ export class DashboardPageComponent {
   private readonly carteira = inject(CarteiraService);
   private readonly toast = inject(ServicoDeAvisos);
 
-  readonly valoresOcultos = signal(false);
+  readonly valoresOcultos = this.privacidade.valoresOcultos;
   private readonly parametrosDaRota = toSignal(inject(ActivatedRoute).queryParamMap);
   readonly mostrandoIndicadores = computed(
     () => this.parametrosDaRota()?.get('visao') === 'indicadores',
@@ -176,7 +196,7 @@ export class DashboardPageComponent {
     const largura = primeiro?.getBoundingClientRect().width ?? trilho.clientWidth;
     trilho.scrollBy({
       left: direcao * (largura + 16),
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      behavior: this.movimento.reduzido() ? 'instant' : 'smooth',
     });
   }
   readonly parametrosHistorico = computed(() => ({
@@ -190,27 +210,65 @@ export class DashboardPageComponent {
   readonly mesRascunho = new FormControl(obterAnoMesLocal(), { nonNullable: true });
 
   readonly novoGastoAberto = signal(false);
+  readonly novoGastoForm = criarFormularioNovoGasto(inject(FormBuilder));
   readonly TipoBotaoEnum = TipoBotaoEnum;
+  readonly salvandoGasto = signal(false);
 
-  abrirNovoGasto() {
+  constructor() {
+    protegerFormularios(
+      [this.novoGastoForm],
+      () => this.novoGastoForm.dirty,
+      () => this.salvandoGasto(),
+    );
+  }
+
+  podeSair(): boolean | Promise<boolean> {
+    if (this.salvandoGasto()) {
+      this.toast.info('Aguarde o registro do gasto antes de sair.');
+      return false;
+    }
+    return (
+      !this.novoGastoForm.dirty ||
+      this.confirmacao().pedirDescarte('Há um novo gasto não salvo. Sair e descartar o rascunho?')
+    );
+  }
+
+  abrirNovoGasto(): void {
+    if (this.salvandoGasto() || this.novoGastoAberto()) return;
+    if (!this.novoGastoForm.dirty) {
+      this.novoGastoForm.controls.data.setValue(obterDataLocalISO());
+    }
     this.novoGastoAberto.set(true);
   }
-  fecharNovoGasto() {
+
+  fecharNovoGasto(): void {
     if (this.salvandoGasto()) return;
-    this.novoGastoAberto.set(false);
+    this.limparNovoGasto();
   }
-  readonly salvandoGasto = signal(false);
+
+  private limparNovoGasto(): void {
+    this.novoGastoAberto.set(false);
+    this.novoGastoForm.reset({
+      descricao: '',
+      valor: null,
+      data: obterDataLocalISO(),
+      categoria: 'Geral',
+      metodoPagamento: 'DINHEIRO',
+    });
+  }
 
   async onSubmitNovoGasto(payload: NovoGastoPayload): Promise<void> {
     if (this.salvandoGasto()) return;
     this.salvandoGasto.set(true);
+    this.novoGastoForm.disable({ emitEvent: false });
     try {
       await this.transacoes.adicionar(payload);
       this.toast.sucesso('Gasto registrado! Seu resumo financeiro foi atualizado.');
-      this.novoGastoAberto.set(false);
+      this.limparNovoGasto();
     } catch {
-      this.toast.erro('Não foi possível salvar o gasto. Tente novamente.');
+      this.toast.erro('Não foi possível salvar o gasto. Seus dados continuam no formulário.');
     } finally {
+      this.novoGastoForm.enable({ emitEvent: false });
       this.salvandoGasto.set(false);
     }
   }
@@ -224,10 +282,6 @@ export class DashboardPageComponent {
   );
 
   readonly totalFixos = computed(() => this.fixos.totalNoMes(this.filtroMes()));
-  readonly porcentagemRendaComprometida = computed(() => {
-    const renda = this.config.config().rendaMensal;
-    return renda > 0 ? (this.totalFixos() / renda) * 100 : 0;
-  });
 
   readonly transacoesFiltradas = computed(() => {
     const todas = this.transacoes.transacoes();
@@ -260,11 +314,6 @@ export class DashboardPageComponent {
     this.filtroTodoPeriodo() ? 'historico' : this.filtroMes(),
   );
 
-  readonly porcentagemGastoRenda = computed(() => {
-    const renda = this.config.config().rendaMensal;
-    return renda > 0 ? Math.min(100, (this.totalGastosDisplay() / renda) * 100) : 0;
-  });
-
   readonly valorParaGuardar = computed(() => {
     const configuracaoAtual = this.config.config();
     return calcularPercentualMonetario(
@@ -291,6 +340,7 @@ export class DashboardPageComponent {
 
   @HostListener('document:keydown', ['$event'])
   handleAtalho(e: KeyboardEvent) {
+    if (this.valoresOcultos()) return;
     const alvo = e.target;
     if (alvo instanceof HTMLElement && alvo.closest('input, textarea, select, [contenteditable]')) {
       return;

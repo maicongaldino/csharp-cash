@@ -6,7 +6,7 @@ O C#ASH é um projeto de portfólio frontend que combina organização financeir
 
 ## Demonstração
 
-Capturas reais do Amethyst Midnight com dados exclusivamente fictícios, geradas em um perfil de navegador descartável. O runner de demonstração gera também as seis telas no tema claro e em ultrawide.
+Capturas históricas com dados exclusivamente fictícios, geradas em um perfil de navegador descartável antes da adoção de Obsidian Violet. O runner atual gera as seis telas nos temas claro e escuro, inclusive em ultrawide. Para ver o candidato de qualidade mais recente já testado, consulte as [capturas do CI #245](https://github.com/maicongaldino/csharp-cash/actions/runs/47977299882/artifacts/16130594248), enquanto o artefato estiver disponível.
 
 ![Dashboard do C#ASH em desktop](docs/screenshots/dashboard-1440.png)
 
@@ -21,7 +21,7 @@ Para reproduzir as capturas, consulte as [instruções de demonstração](docs/s
 - **Dashboard:** visão financeira, gráficos acessíveis por tabela de dados, acompanhamento de objetivos e insights baseados nos registros locais.
 - **Navegação:** busca de páginas por Ctrl/Cmd + K, atalhos e interface responsiva.
 - **Notificações:** situações financeiras identificadas localmente, leitura persistente, preferências por categoria e histórico limitado.
-- **Transações:** cadastro recolhível, edição, modos Lista/Gráficos/Combinado, filtros interativos por categoria, pagamento e período, agrupamento diário/semanal/mensal e exportação CSV do recorte.
+- **Transações:** cadastro e edição em diálogo adaptativo, modos Lista/Gráficos/Combinado, filtros interativos por categoria, pagamento e período, agrupamento diário/semanal/mensal, histórico paginado em 50 registros e exportação CSV integral do recorte.
 - **Gastos fixos:** organização de despesas recorrentes e registro de pagamentos.
 - **Carteira:** cartões personalizados, navegação por teclado e gestos, limites cadastrados e histórico de movimentações vinculadas.
 - **Planejamento:** renda, metas de economia e acompanhamento do progresso.
@@ -32,7 +32,7 @@ Para reproduzir as capturas, consulte as [instruções de demonstração](docs/s
 | Tecnologia | Responsabilidade |
 | --- | --- |
 | Angular 22.3.2 e TypeScript 6.0.3 | Interface standalone, rotas e estado reativo |
-| Tailwind CSS 3.4 e Angular CDK/Material | Estilos e componentes de interface |
+| Tailwind CSS 3.4 e componentes Angular do design system | Estilos e componentes de interface |
 | SQLite WASM e OPFS | Persistência financeira local |
 | Web Worker | Execução das operações de banco |
 | ApexCharts | Visualização de informações financeiras |
@@ -96,12 +96,12 @@ npm run typecheck
 npm run lint
 npm run build -- --configuration production
 npm run test:app
-npm run demo:capturas -- --sem-capturas
+npm run demo:capturas -- --sem-capturas --axe
 npm run test:publicacao
 npm audit --audit-level=low
 ```
 
-A CI verifica o build de raiz para Cloudflare Workers Static Assets, integridade da PWA, navegação direta por SPA e atualização offline. A cobertura reportada corresponde aos módulos empacotados pelos testes, não à totalidade das fontes Angular.
+A CI verifica o build de raiz para Cloudflare Workers Static Assets, integridade da PWA, navegação direta por SPA e atualização offline. A cobertura reportada corresponde aos módulos empacotados pelos testes, não à totalidade das fontes Angular. O [protocolo de compatibilidade e rollback](brain/infraestrutura/compatibilidade-e-rollback.md) descreve testes reais adicionais com WebDriver e a matriz de aceite; Chrome, Edge e Firefox têm ensaios aprovados registrados no Brain; Safari macOS/iOS, instalação, permissões e download real, leitor de tela e dispositivos físicos ainda exigem verificação. O CI #245 comprovou rollback local de três builds em Chrome e benchmark até 100 mil transações, sem certificar todos os dispositivos nem a release final.
 
 ## Privacidade e recuperação
 

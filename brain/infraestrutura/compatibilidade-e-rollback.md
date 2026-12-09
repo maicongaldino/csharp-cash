@@ -1,0 +1,74 @@
+# Compatibilidade e ensaio de rollback — v1.0.0
+
+## Estado da validação
+
+Este documento é um protocolo de aceite, não uma declaração de compatibilidade. Chrome foi o motor do CI anterior à branch de qualidade. Firefox desktop, Safari macOS e Safari iOS precisam de evidência real do candidato final. Edge usa Chromium, mas não herda automaticamente o aceite de permissões/instalação. Registrar versão exata do navegador, SO, SHA do build, data, modo (aba/PWA), resultado e limitações. Não usar perfil com dados reais. A homologação usa dados isolados por origem.
+
+A persistência exige contexto seguro, Web Worker, Web Locks, OPFS e SyncAccessHandle Pool do SQLite WASM. Não oferecer armazenamento financeiro alternativo inseguro nem limpar OPFS para contornar incompatibilidade. A seleção de pasta depende da File System Access API e de autorização; quando indisponível, a exportação e a restauração manual cifrada continuam disponíveis. A instalação depende do navegador; ausência de botão não significa ausência de funcionamento offline. Referências: [SQLite WASM e VFS](https://sqlite.org/wasm/doc/tip/persistence.md), [seleção de pasta](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker), [WebDriver Safari](https://developer.apple.com/documentation/webkit/testing-with-webdriver-in-safari).
+
+## Smoke com navegador real (sem novas dependências npm)
+
+Executar com Node e npm definidos pelo projeto, checkout limpo e dependências instaladas. Usar build de produção já validado por `validar-pwa-candidato.mjs`; não serve o dev server. Iniciar driver oficial **local**, vinculado ao loopback, em outra janela do terminal. Não expor o driver à rede.
+
+- Firefox: instalar geckodriver compatível com o Firefox e executar `geckodriver --host 127.0.0.1 --port 4444`.
+- Safari macOS: habilitar automação remota conforme a documentação Apple, executar `safaridriver --enable` se necessário e `safaridriver -p 4445`.
+- Chrome: instalar chromedriver compatível e executar `chromedriver --port=9515` (o runner CDP atual continua obrigatório).
+
+```sh
+node tools/testes/executar-compatibilidade.mjs firefox 4444 dist/csharp-cash
+node tools/testes/executar-compatibilidade.mjs safari 4445 dist/csharp-cash
+```
+
+O runner cria sessão WebDriver, origem local aleatória, serve apenas recursos PWA validados com headers de produção, grava meta fictícia, recarrega, verifica cache/prefetch, bloqueio de segunda aba, simula indisponibilidade de rede, restaura backup fictício AES-GCM preparado por Node e rejeita senha errada, confirma transações restauradas, prepara novo arquivo e verifica a alternativa manual quando não existe seletor de pasta. Encerra a sessão e limpa somente os arquivos temporários próprios. Não toca no Cloudflare, não limpa OPFS existente e não afirma que um download foi salvo só por existir um link.
+
+## Ensaio de rollback local (dois candidatos)
+
+Usar dois diretórios de build imutáveis, com metadados de SHA completo **distintos** e verificáveis. Para um build local identificável, em cada checkout limpo separado, executar `node CAMINHO_DO_CHECKOUT_NOVO/tools/publicacao/metadados-build.mjs --ensaio-local` (caminho absoluto, trabalhando na raiz do checkout a testar). O gerador consulta HEAD real e grava SHA e data, sem inventar execução ou tentativa de Actions; recusa árvore suja ou execução na CI. Em seguida executar o build de produção e gerar headers conforme a CI. O candidato de ensaio é exclusivamente local, não pode servir como recibo de homologação. Não commitar o arquivo de metadados gerado nem editar metadados após build. Se usar artefato real, verificar manifesto, integridade e identidade de origem; SHA sintético não ancestral ou histórico incompleto deve bloquear a triagem. Não substituir por outro SHA apenas para passar.
+
+```sh
+node tools/publicacao/validar-rollback.mjs SHA_ATUAL SHA_ANTERIOR
+node tools/testes/executar-compatibilidade.mjs chrome 9515 CAMINHO_ATUAL CAMINHO_ANTERIOR
+```
+
+A triagem Git é conservadora: exige ancestralidade, mesma entrada SQLite do lockfile e ausência de commits intermediários críticos (inclusive alterações revertidas). Se bloquear, não contornar o script: revisar schema, seleção do banco recuperado, formato do backup e invariantes, testar cópia isolada com procedimento específico. Uma aprovação não é autorização operacional.
+
+O ensaio inicia na versão anterior, grava 37%, atualiza para a atual, confere SHA renderizado e meta, grava 42%, retorna à anterior na mesma origem e verifica SHA, valor, cache e reabertura offline; volta à atual para verificar novamente os dados e executar o fluxo de backup. Não limpar cache, desregistrar service worker ou mudar origem para simular sucesso. Se o SW não anunciar/ativar a versão anterior conhecida, registrar falha real e investigar estratégia de correção de versão; a aprovação do teste não substitui verificação dos artefatos ou rollback de infraestrutura. **Nenhuma reversão de homologação ou produção é executada por este script.**
+
+## Matriz manual restante
+
+| Jornada | Chrome/Edge | Firefox desktop | Safari macOS | Safari iOS/PWA |
+| --- | --- | --- | --- | --- |
+| Abertura, gravação, reload, concorrência | Confirmar no candidato | Executar runner | Executar runner | Teste físico |
+| Cache, offline, atualização e rollback | Runner + ensaio | Runner + ensaio | Runner + ensaio | Teste físico |
+| Instalação, ícones, abertura standalone | Teste real | Verificar suporte | Teste real quando disponível | Adicionar à Tela de Início e testar |
+| Backup manual, arquivo realmente salvo e restauração em outro perfil | Teste real | Teste real | Teste real | App Arquivos/compartilhamento |
+| Pasta automática, revogação, cinco cópias | Teste real se suportado | Alternativa manual se indisponível | Alternativa manual se indisponível | Alternativa manual se indisponível |
+| Persistência, quota, falhas e recuperação | Teste isolado | Teste isolado | Teste isolado | Teste físico |
+| Teclado, zoom 200%, reflow, leitor de tela, contraste | Auditoria | Auditoria | VoiceOver | VoiceOver e toque |
+
+Em cada navegador, confirmar os seis destinos, tema claro/escuro, rascunho ao navegar, cancelar descarte, gravação confirmada, restauração do mesmo arquivo cifrado em perfil novo, arquivo baixado fora da origem, senha errada sem perda da base, permissão recusada sem travar uso, fechamento forçado como limitação de rascunho em memória. Não simular aprovação de prompts nativos, downloads ou instalação. Separar resultados automatizados de testes humanos. Registrar no CASH-0076 e CASH-0077.
+
+## Gate de release
+
+Depois de concluir axe-core, revisão independente, correções e validação local consolidada, integrar o lote em develop pelo fluxo aprovado. Conferir CI/CD e recibo de homologação com SHA e digest corretos. Em árvore limpa, usar o preparador existente com incremento major para propor v1.0.0 (base estável confirmada, ainda 0.0.1; verificar ancestralidade e versão antes). Revisar versão no package.json/lockfile, CHANGELOG, README e identidade exibida offline. Preparar candidato e evidências para PR de release, sem ativar variável de produção, criar secrets, publicar, criar tag ou executar rollback remoto. Validar os checks da release e solicitar autorização explícita de produção. CASH-0030 continua planejada.
+
+
+## Retorno por nova compilação do mesmo SHA
+
+O ensaio de 7c84418 → 79cfc88 comprovou a reversão e a reabertura offline; o retorno ao manifesto de 7c84418 já conhecido não foi anunciado. Não declarar ciclo completo. Manter modo original de dois builds como diagnóstico. A alternativa proposta é avançar para uma terceira compilação imutável do **mesmo SHA atual**, com identidade e manifesto novos, gerados pelo processo normal de build. Não editar o manifesto ou o JSON após compilar, não limpar cache, não desregistrar SW e não trocar origem.
+
+```sh
+node tools/testes/executar-compatibilidade.mjs chrome 9515 CAMINHO_ATUAL CAMINHO_ANTERIOR CAMINHO_RETORNO
+```
+
+O terceiro candidato deve ter SHA idêntico ao atual, data de compilação posterior, manifesto distinto dos dois anteriores e JavaScript compilado com hash novo. Produzir em checkout limpo separado com `--ensaio-local` e build normal; preservar os três diretórios e seus hashes. O runner valida todos os artefatos, mantém triagem Git da reversão, exige anúncio de versão, confere SHA exibido e identidade servida, dados escritos após a primeira atualização e reabertura offline da versão revertida e da recompilação de retorno. A restauração cifrada também é testada no candidato final. Se algum estágio falhar, conservar o erro; não considerar aprovado por apenas alcançar um manifesto novo. A validação da recompilação não substitui o procedimento de publicação de infraestrutura: antes de produção, documentar como gerar candidato de correção com a mesma fonte, validar CI/recibo e obter autorização explícita de deploy. Nenhum candidato remoto é publicado por esse script.
+
+
+## Execução opt-in em runner da CI
+
+Para a PR de qualidade, etiqueta ensaio-rollback aciona tools/testes/ensaiar-rollback-ci.sh no job existente, com checkout de histórico completo somente quando solicitado. Triagem pelo SHA ancestral real da base da PR e SHA de merge da CI. Artefatos promovidos podem conter o SHA sintético de outra PR; não sobrescrever metadados, fabricar ancestralidade ou contornar a triagem. Compilar a base real em worktree descartável, com identidade de ensaio sem IDs de CI, e gerar recompilação de retorno do mesmo HEAD em pasta externa ao dist principal. O terceiro build tem data posterior e manifesto diferente. São dois builds adicionais estritamente diagnósticos, nunca candidatos de promoção. Usar ChromeDriver do runner em loopback; provar meta e movimentações fictícias antes/depois, identidade exata renderizada e servida, reabertura offline e backup. Integridade do build principal permanece obrigatória. Logs, manifestos e metadados ficam no artefato cash-rollback por SHA. O ensaio não modifica homologação/produção e não substitui teste físico Safari nem rollback do artefato real publicado. Retirar etiqueta após evidência; falhas não são ignoradas.
+
+
+### Resultado do CI #245
+
+O ciclo de três candidatos passou em Chrome 158.0.8127.88 no runner Linux, com ancestral real 79cfc88, SHA de build 642994af9f4a60bcb323f0774de04836cbc855cd e recompilação do mesmo SHA. Logs e identidades estão no [artefato de rollback](https://github.com/maicongaldino/csharp-cash/actions/runs/47977299882/artifacts/16130392877), detalhados em [CASH-0077](../tarefas/CASH-0077.md). Não repetir automaticamente o ensaio: retirar etiqueta ensaio-rollback após coleta. A produção e o candidato de promoção permaneceram intactos. Safari, leitor de tela, instalação/download e rollback de base recuperada continuam sem evidência.

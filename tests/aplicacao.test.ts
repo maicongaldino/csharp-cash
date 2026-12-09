@@ -1,23 +1,50 @@
 import '@angular/compiler';
 import { FormBuilder } from '@angular/forms';
-import { dataCivilValida, competenciaValida, valorMonetarioValido } from '../src/app/shared/utils/validacao-financeira.util.js';
+import {
+  dataCivilValida,
+  competenciaValida,
+  valorMonetarioValido,
+} from '../src/app/shared/utils/validacao-financeira.util.js';
 import { criarFormularioNovoGasto } from '../src/app/features/dashboard/forms/novo-gasto.form.js';
 import { criarFormularioTransacao } from '../src/app/features/transacoes/forms/transacoes.form.js';
 import { criarFormularioFixos } from '../src/app/features/fixos/forms/fixos.form.js';
 import { criarFormularioCartao } from '../src/app/features/carteira/forms/carteira.form.js';
 import { obterOpcoesPagamento } from '../src/app/shared/utils/opcoes-pagamento.util.js';
-import { obterOpcoesCategoria, getIconeCategoria } from '../src/app/shared/utils/formatacao.util.js';
+import {
+  obterOpcoesCategoria,
+  getIconeCategoria,
+} from '../src/app/shared/utils/formatacao.util.js';
+import { criarProtecaoSaida } from '../src/app/core/utils/protecao-saida.util.js';
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/data.util.js';
 import { ServicoDeAnalytics } from '../src/app/core/services/servico-de-analytics.service.js';
-import { paraCentavos, paraReais, somarValores, normalizarValor, LIMITE_CENTAVOS, calcularPercentualMonetario } from '../src/app/core/repositories/conversao-monetaria.js';
+import {
+  paraCentavos,
+  paraReais,
+  somarValores,
+  normalizarValor,
+  LIMITE_CENTAVOS,
+  calcularPercentualMonetario,
+} from '../src/app/core/repositories/conversao-monetaria.js';
 import { prepararAlteracaoConfiguracao } from '../src/app/core/services/preparar-alteracao-configuracao.js';
 import { gerarCsvTransacoes } from '../src/app/features/transacoes/utils/exportacao-csv.util.js';
 import type { Transacao } from '../src/app/shared/models/transacao.model.js';
 
-const transacao = (id: string, valor: number, data: string, categoria = 'Casa', tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
-  id, valor, data, categoria, tipo, descricao: 'Teste', metodoPagamento: 'PIX',
+const transacao = (
+  id: string,
+  valor: number,
+  data: string,
+  categoria = 'Casa',
+  tipo: Transacao['tipo'] = 'despesa',
+): Transacao => ({
+  id,
+  valor,
+  data,
+  categoria,
+  tipo,
+  descricao: 'Teste',
+  metodoPagamento: 'PIX',
 });
 
 test('obterDataLocalISO_QuandoAnoBissexto_DeveFormatarDataLocal', () => {
@@ -34,7 +61,11 @@ test('montarGraficoBarras_QuandoSemTransacoes_DeveRetornarVazio', () => {
   assert.deepEqual(new ServicoDeAnalytics().montarGraficoBarras([], false, '2024-02'), []);
 });
 test('montarGraficoBarras_QuandoFevereiroBissexto_DeveAgruparDespesas', () => {
-  const dados = [transacao('1', 10, '2024-02-03'), transacao('2', 15, '2024-02-03'), transacao('3', 100, '2024-02-03', 'Casa', 'receita')];
+  const dados = [
+    transacao('1', 10, '2024-02-03'),
+    transacao('2', 15, '2024-02-03'),
+    transacao('3', 100, '2024-02-03', 'Casa', 'receita'),
+  ];
   const resultado = new ServicoDeAnalytics().montarGraficoBarras(dados, false, '2024-02');
   assert.equal(resultado.length, 29);
   assert.deepEqual(resultado[2], { label: '03/02', valor: 25, altura: 100 });
@@ -42,11 +73,20 @@ test('montarGraficoBarras_QuandoFevereiroBissexto_DeveAgruparDespesas', () => {
 });
 test('montarGraficoBarras_QuandoTodoPeriodo_DeveOrdenarMeses', () => {
   const dados = [transacao('1', 20, '2024-03-01'), transacao('2', 10, '2024-01-01')];
-  assert.deepEqual(new ServicoDeAnalytics().montarGraficoBarras(dados, true, '').map(x => x.valor), [10, 20]);
+  assert.deepEqual(
+    new ServicoDeAnalytics().montarGraficoBarras(dados, true, '').map((x) => x.valor),
+    [10, 20],
+  );
 });
 test('gastosPorCategoria_QuandoCategoriasRepetidas_DeveSomarOrdenarELimitar', () => {
-  const dados = [transacao('1', 10, '2024-01-01'), transacao('2', 15, '2024-01-02'), transacao('3', 20, '2024-01-02', 'Lazer')];
-  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria(dados, 1), [{ label: 'Casa', valor: 25 }]);
+  const dados = [
+    transacao('1', 10, '2024-01-01'),
+    transacao('2', 15, '2024-01-02'),
+    transacao('3', 20, '2024-01-02', 'Lazer'),
+  ];
+  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria(dados, 1), [
+    { label: 'Casa', valor: 25 },
+  ]);
 });
 test('gastosPorCategoria_QuandoVazio_DeveRetornarVazio', () => {
   assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria([]), []);
@@ -61,7 +101,8 @@ test('paraCentavos_QuandoMeioCentavo_DeveArredondarDecimalmente', () => {
 });
 test('paraCentavos_QuandoValorInvalido_DeveRejeitar', () => {
   for (const valor of [-1, NaN, Infinity, 1e100]) assert.throws(() => paraCentavos(valor));
-  for (const centavos of [0, 1, 101, 1234567890123]) assert.equal(paraCentavos(paraReais(centavos)), centavos);
+  for (const centavos of [0, 1, 101, 1234567890123])
+    assert.equal(paraCentavos(paraReais(centavos)), centavos);
 });
 test('somarValores_QuandoDecimais_DeveSomarEmCentavos', () => {
   assert.equal(somarValores([0.1, 0.2]), 0.3);
@@ -71,18 +112,32 @@ test('somarValores_QuandoDecimais_DeveSomarEmCentavos', () => {
   assert.throws(() => somarValores([Number.MAX_SAFE_INTEGER / 100, Number.MAX_SAFE_INTEGER / 100]));
 });
 test('saldoAcumuladoMensal_QuandoVariosDias_DeveAcumularPorDataCompleta', () => {
-  const dados = [transacao('1', 0.1, '2024-01-03'), transacao('2', 0.2, '2024-02-03'), transacao('3', 0.5, '2024-02-04', 'Casa', 'receita')];
-  assert.deepEqual(new ServicoDeAnalytics().saldoAcumuladoMensal(dados), [{ label: '03/01', valor: -0.1 }, { label: '03/02', valor: -0.3 }, { label: '04/02', valor: 0.2 }]);
+  const dados = [
+    transacao('1', 0.1, '2024-01-03'),
+    transacao('2', 0.2, '2024-02-03'),
+    transacao('3', 0.5, '2024-02-04', 'Casa', 'receita'),
+  ];
+  assert.deepEqual(new ServicoDeAnalytics().saldoAcumuladoMensal(dados), [
+    { label: '03/01', valor: -0.1 },
+    { label: '03/02', valor: -0.3 },
+    { label: '04/02', valor: 0.2 },
+  ]);
 });
 test('gastosPorCategoria_QuandoReceita_DeveConsiderarSomenteDespesas', () => {
-  const dados = [transacao('1', 0.1, '2024-01-01'), transacao('2', 0.2, '2024-01-02'), transacao('3', 50, '2024-01-02', 'Casa', 'receita')];
-  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria(dados), [{ label: 'Casa', valor: 0.3 }]);
+  const dados = [
+    transacao('1', 0.1, '2024-01-01'),
+    transacao('2', 0.2, '2024-01-02'),
+    transacao('3', 50, '2024-01-02', 'Casa', 'receita'),
+  ];
+  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria(dados), [
+    { label: 'Casa', valor: 0.3 },
+  ]);
 });
 
 test('calcularPercentualMonetario_QuandoMeioCentavo_DeveArredondarSemErroBinario', () => {
   assert.equal(calcularPercentualMonetario(0.35, 90), 0.32);
   assert.equal(calcularPercentualMonetario(0.82, 75), 0.62);
-  assert.equal(calcularPercentualMonetario(0.20, 2.5), 0.01);
+  assert.equal(calcularPercentualMonetario(0.2, 2.5), 0.01);
   assert.equal(calcularPercentualMonetario(2.05, 90), 1.85);
   assert.equal(calcularPercentualMonetario(100, 0), 0);
   assert.equal(calcularPercentualMonetario(123.45, 100), 123.45);
@@ -91,7 +146,12 @@ test('calcularPercentualMonetario_QuandoMeioCentavo_DeveArredondarSemErroBinario
   assert.throws(() => calcularPercentualMonetario(100, NaN));
 });
 
-const configuracaoBase = { rendaMensal: 1000, metaEconomiaPorcentagem: 10, dinheiroGuardadoAtual: 0, objetivoFinanceiro: 5000 };
+const configuracaoBase = {
+  rendaMensal: 1000,
+  metaEconomiaPorcentagem: 10,
+  dinheiroGuardadoAtual: 0,
+  objetivoFinanceiro: 5000,
+};
 
 test('prepararAlteracaoConfiguracao_QuandoSemMudanca_DeveDispensarGravacao', () => {
   assert.equal(prepararAlteracaoConfiguracao(configuracaoBase, {}), null);
@@ -99,20 +159,30 @@ test('prepararAlteracaoConfiguracao_QuandoSemMudanca_DeveDispensarGravacao', () 
   assert.equal(prepararAlteracaoConfiguracao(configuracaoBase, { ...configuracaoBase }), null);
 });
 test('prepararAlteracaoConfiguracao_QuandoAlterada_DeveNormalizarEPreservarCampos', () => {
-  assert.deepEqual(prepararAlteracaoConfiguracao(configuracaoBase, { rendaMensal: 1234.565 }), { ...configuracaoBase, rendaMensal: 1234.57 });
+  assert.deepEqual(prepararAlteracaoConfiguracao(configuracaoBase, { rendaMensal: 1234.565 }), {
+    ...configuracaoBase,
+    rendaMensal: 1234.57,
+  });
   assert.equal(configuracaoBase.rendaMensal, 1000);
 });
 test('prepararAlteracaoConfiguracao_QuandoInvalida_DeveRejeitar', () => {
   assert.throws(() => prepararAlteracaoConfiguracao(configuracaoBase, { rendaMensal: -1 }));
-  assert.throws(() => prepararAlteracaoConfiguracao(configuracaoBase, { metaEconomiaPorcentagem: NaN }));
-  assert.throws(() => prepararAlteracaoConfiguracao(configuracaoBase, { metaEconomiaPorcentagem: 101 }));
+  assert.throws(() =>
+    prepararAlteracaoConfiguracao(configuracaoBase, { metaEconomiaPorcentagem: NaN }),
+  );
+  assert.throws(() =>
+    prepararAlteracaoConfiguracao(configuracaoBase, { metaEconomiaPorcentagem: 101 }),
+  );
 });
 test('prepararAlteracaoConfiguracao_QuandoEventosRepetidos_DeveReduzirGravacoes', () => {
   let atual = configuracaoBase;
   let gravacoes = 0;
   for (const metaEconomiaPorcentagem of [10, 10, 20, 20, 20, 30, 30]) {
     const alteracao = prepararAlteracaoConfiguracao(atual, { metaEconomiaPorcentagem });
-    if (alteracao) { atual = alteracao; gravacoes++; }
+    if (alteracao) {
+      atual = alteracao;
+      gravacoes++;
+    }
   }
   assert.equal(gravacoes, 2);
   assert.equal(atual.metaEconomiaPorcentagem, 30);
@@ -128,23 +198,38 @@ test('montarGraficoBarras_QuandoValoresInferioresAUmReal_DevePreservarEscalaMini
 });
 
 test('gerarCsvTransacoes_QuandoVazio_DeveRetornarCabecalho', () => {
-  assert.equal(gerarCsvTransacoes([]), 'id,descricao,valor,data,tipo,categoria,metodoPagamento,origemFixoId,competenciaFixo');
+  assert.equal(
+    gerarCsvTransacoes([]),
+    'id,descricao,valor,data,tipo,categoria,metodoPagamento,origemFixoId,competenciaFixo',
+  );
 });
 
 test('gerarCsvTransacoes_QuandoTextoComAspasVirgulaEQuebra_DeveEscaparCampos', () => {
   const registro = { ...transacao('1', 12.3, '2026-12-01'), descricao: 'Mercado, "extra"\nCasa' };
-  assert.equal(gerarCsvTransacoes([registro]).split('\r\n')[1], '"1","Mercado, ""extra""\nCasa",12.30,"2026-12-01","despesa","Casa","PIX","",""');
+  assert.equal(
+    gerarCsvTransacoes([registro]).split('\r\n')[1],
+    '"1","Mercado, ""extra""\nCasa",12.30,"2026-12-01","despesa","Casa","PIX","",""',
+  );
 });
 
 test('gerarCsvTransacoes_QuandoFormula_DeveNeutralizarSemModificarRegistro', () => {
-  for (const descricao of ['=1+1', '+1', '-1', '@SUM(1)', '  =1', '\ttexto', '\rtexto', '\ntexto', '＝1']) {
+  for (const descricao of [
+    '=1+1',
+    '+1',
+    '-1',
+    '@SUM(1)',
+    '  =1',
+    '\ttexto',
+    '\rtexto',
+    '\ntexto',
+    '＝1',
+  ]) {
     const registro = { ...transacao('1', 10, '2026-12-01'), descricao };
     const csv = gerarCsvTransacoes([registro]);
     assert.ok(csv.includes('"' + "'" + descricao + '"'), descricao);
     assert.equal(registro.descricao, descricao);
   }
 });
-
 
 test('NovoGasto_QuandoBancoNovo_DeveAceitarTodasAsCategoriasDoCatalogo', () => {
   const form = criarFormularioNovoGasto(new FormBuilder());
@@ -158,7 +243,10 @@ test('NovoGasto_QuandoBancoNovo_DeveAceitarTodasAsCategoriasDoCatalogo', () => {
 });
 
 test('Categorias_QuandoHistoricas_DevePreservarIdsEDeduplicarOpcoes', () => {
-  const opcoes = obterOpcoesCategoria(['Casa', 'Categoria antiga', 'Categoria antiga', '  '], 'Outra');
+  const opcoes = obterOpcoesCategoria(
+    ['Casa', 'Categoria antiga', 'Categoria antiga', '  '],
+    'Outra',
+  );
   assert.equal(opcoes.filter((opcao) => opcao.valor === 'Casa').length, 1);
   assert.equal(opcoes.filter((opcao) => opcao.valor === 'Categoria antiga').length, 1);
   assert.ok(opcoes.some((opcao) => opcao.valor === 'Outra'));
@@ -185,10 +273,16 @@ test('Formularios_QuandoTextoVazioOuCurtoAposTrim_DeveRejeitar', () => {
   }
 });
 
-
 test('ValidacaoFinanceira_QuandoDatasInvalidas_DeveRejeitarSemConverterFuso', () => {
   assert.equal(dataCivilValida('2024-02-29'), true);
-  for (const valor of ['2025-02-29', '2026-04-31', '2026-00-01', '2026-01-00', '2026-1-01', 'data']) {
+  for (const valor of [
+    '2025-02-29',
+    '2026-04-31',
+    '2026-00-01',
+    '2026-01-00',
+    '2026-1-01',
+    'data',
+  ]) {
     assert.equal(dataCivilValida(valor), false, valor);
   }
   assert.equal(competenciaValida('2026-12'), true);
@@ -216,20 +310,53 @@ test('Formularios_QuandoValoresInvalidos_DeveBloquearAntesDaPersistencia', () =>
   assert.equal(valorMonetarioValido(0), true);
 });
 
-
 test('Pagamento_QuandoCartaoArquivado_DeveExcluirDeNovasOpcoesEPreservarVinculoAtual', () => {
   const cartoes = [
     { id: 'ativo', nome: 'Cartão ativo', arquivado: false },
     { id: 'antigo', nome: 'Cartão antigo', arquivado: true },
   ];
-  assert.equal(obterOpcoesPagamento(cartoes, 'PIX').some(opcao => opcao.valor === 'antigo'), false);
-  const atual = obterOpcoesPagamento(cartoes, 'antigo').find(opcao => opcao.valor === 'antigo');
-  assert.deepEqual(atual, { valor: 'antigo', rotulo: 'Cartão antigo (arquivado)', desabilitada: true });
-  assert.equal(obterOpcoesPagamento(cartoes, 'ativo').find(opcao => opcao.valor === 'ativo')?.desabilitada, undefined);
-  assert.equal(obterOpcoesPagamento(cartoes, 'legado').find(opcao => opcao.valor === 'legado')?.desabilitada, true);
+  assert.equal(
+    obterOpcoesPagamento(cartoes, 'PIX').some((opcao) => opcao.valor === 'antigo'),
+    false,
+  );
+  const atual = obterOpcoesPagamento(cartoes, 'antigo').find((opcao) => opcao.valor === 'antigo');
+  assert.deepEqual(atual, {
+    valor: 'antigo',
+    rotulo: 'Cartão antigo (arquivado)',
+    desabilitada: true,
+  });
+  assert.equal(
+    obterOpcoesPagamento(cartoes, 'ativo').find((opcao) => opcao.valor === 'ativo')?.desabilitada,
+    undefined,
+  );
+  assert.equal(
+    obterOpcoesPagamento(cartoes, 'legado').find((opcao) => opcao.valor === 'legado')?.desabilitada,
+    true,
+  );
 });
 
 test('Csv_QuandoPagamentoRecorrente_DeveExportarDataECompetenciaSeparadas', () => {
-  const registro = { ...transacao('1', 100, '2026-03-05'), origemFixoId: 'f', competenciaFixo: '2026-02' };
-  assert.ok(gerarCsvTransacoes([registro]).includes('"2026-03-05","despesa","Casa","PIX","f","2026-02"'));
+  const registro = {
+    ...transacao('1', 100, '2026-03-05'),
+    origemFixoId: 'f',
+    competenciaFixo: '2026-02',
+  };
+  assert.ok(
+    gerarCsvTransacoes([registro]).includes('"2026-03-05","despesa","Casa","PIX","f","2026-02"'),
+  );
+});
+
+test('ProtecaoSaida_QuandoHaRascunho_DevePedirConfirmacaoAteLiberar', () => {
+  const alvo = new EventTarget();
+  const protecao = criarProtecaoSaida(alvo);
+  const disparar = () => alvo.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  assert.equal(disparar(), true);
+  protecao.atualizar(true);
+  protecao.atualizar(true);
+  assert.equal(disparar(), false);
+  protecao.atualizar(false);
+  assert.equal(disparar(), true);
+  protecao.atualizar(true);
+  protecao.destruir();
+  assert.equal(disparar(), true);
 });

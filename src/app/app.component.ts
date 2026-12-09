@@ -1,4 +1,5 @@
 import { TemaService } from './core/services/tema.service';
+import { MovimentoService } from './core/services/movimento.service';
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CopiasSegurancaComponent } from './shared/components/copias-seguranca/copias-seguranca.component';
@@ -113,6 +114,7 @@ export class AppComponent {
 
   constructor() {
     inject(TemaService);
+    inject(MovimentoService);
     inject(InstalacaoPwaService);
     void this.estado.inicializar();
   }

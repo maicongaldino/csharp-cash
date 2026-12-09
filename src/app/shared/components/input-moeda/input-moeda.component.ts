@@ -10,6 +10,7 @@ import {
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { paraReais } from '../../../core/repositories/conversao-monetaria';
 import { SomenteNumerosDirective } from '../../directives/somente-numeros.directive';
+import { CampoFormularioComponent } from '../campo-formulario/campo-formulario.component';
 
 @Component({
   selector: 'app-input-moeda',
@@ -26,6 +27,7 @@ import { SomenteNumerosDirective } from '../../directives/somente-numeros.direct
 })
 export class InputMoedaComponent implements ControlValueAccessor {
   private readonly detector = inject(ChangeDetectorRef);
+  readonly campo = inject(CampoFormularioComponent, { optional: true });
   @Input() id = '';
   exibicao = '';
   disabled = false;
@@ -56,6 +58,7 @@ export class InputMoedaComponent implements ControlValueAccessor {
   }
 
   handleInput(event: Event) {
+    if (event instanceof InputEvent && event.isComposing) return;
     const input = event.target as HTMLInputElement;
     const digitos = (input.value || '').replace(/\D+/g, '');
     if (!digitos) {

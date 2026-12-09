@@ -77,16 +77,7 @@
         </div>
       }
       @if (senhaConfigurada()) {
-        <details class="space-y-2">
-          <summary class="cursor-pointer text-sm">Esqueci a senha de recuperação</summary>
-          <p class="text-sm">Redefinir não recupera a senha anterior. Os arquivos existentes serão mantidos, mas a rotação deixará de gerenciá-los.</p>
-          <label class="flex items-center gap-2 text-sm">
-            <input type="checkbox" #confirmacaoRedefinicao [checked]="confirmarRedefinicao()"
-              (change)="confirmarRedefinicao.set(confirmacaoRedefinicao.checked)" />
-            Entendo que os backups antigos precisam da senha original.
-          </label>
-          <app-botao tipo="perigo" [desabilitado]="ocupado() || !confirmarRedefinicao()" (aoClicar)="redefinir()">Redefinir proteção</app-botao>
-        </details>
+        <app-botao tipo="texto" [desabilitado]="ocupado()" (aoClicar)="abrirRedefinicao()">Esqueci a senha de recuperação</app-botao>
       }
     }
   } @else {
@@ -105,7 +96,7 @@
   @if (aviso()) {
     <p role="alert" class="text-sm text-amber-200">{{ aviso() }}</p>
   }
-  @if (erro()) {
+  @if (erro() && !redefinicaoAberta()) {
     <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
   }
 </section>
@@ -132,4 +123,23 @@
       }
     </ul>
 </section>
+}
+
+@if (redefinicaoAberta()) {
+  <app-dialogo-adaptativo titulo="Redefinir proteção do backup" [ocupado]="ocupado()" (fechar)="fecharRedefinicao()">
+    <div class="grid gap-4">
+      <p class="cash-orientacao cash-orientacao-perigo">Não é possível recuperar a senha anterior. Os arquivos existentes serão mantidos, mas a rotação deixará de gerenciá-los. Será necessário vincular uma pasta e configurar uma nova proteção.</p>
+      <label class="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" class="h-5 w-5 shrink-0 accent-purple-500" #confirmacaoRedefinicao [checked]="confirmarRedefinicao()" [disabled]="ocupado()" (change)="confirmarRedefinicao.set(confirmacaoRedefinicao.checked)" />
+        Entendo que os backups antigos precisam da senha original.
+      </label>
+      @if (erro()) {
+        <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
+      }
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" class="cash-acao-secundaria" data-foco-inicial [disabled]="ocupado()" (click)="fecharRedefinicao()">Cancelar</button>
+        <app-botao tipo="perigo" [carregando]="ocupado()" [desabilitado]="!confirmarRedefinicao() || ocupado()" (aoClicar)="redefinir()">Redefinir proteção</app-botao>
+      </div>
+    </div>
+  </app-dialogo-adaptativo>
 }

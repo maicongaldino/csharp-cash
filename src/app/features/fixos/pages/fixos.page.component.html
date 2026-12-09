@@ -1,6 +1,9 @@
+@if (privacidade.valoresOcultos()) {
+  <h1 class="text-xl font-semibold">Gastos fixos</h1>
+} @else {
 <section class="cash-cadastro cash-fixos space-y-6">
   <app-cabecalho-pagina [compacto]="true" titulo="Gastos fixos">
-    <button type="button" class="cash-acao-principal" (click)="abrirCadastro()">
+    <button type="button" class="cash-acao-principal" [disabled]="salvando() || removendo() || lancando()" (click)="abrirCadastro()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       Novo fixo
     </button>
@@ -24,6 +27,7 @@
         >
           <input
             id="descFix"
+            aria-describedby="descFix-erro"
             data-foco-inicial
             placeholder="Ex.: internet residencial"
             type="text"
@@ -40,7 +44,7 @@
           <app-input-moeda [id]="'valFix'" formControlName="valor"></app-input-moeda>
         </app-campo-formulario>
 <app-campo-formulario
-          rotulo="Categoria"
+          rotulo="Categoria" idInput="fixos-categoria-formulario"
           [nomeControle]="'categoria'"
           [obrigatorio]="true"
           [mensagensErro]="{ categoriaNaoExistente: 'Categoria nova — será criada ao salvar' }"
@@ -61,6 +65,7 @@
         >
           <input
             id="diaFix"
+            aria-describedby="diaFix-erro"
             type="number"
             min="1"
             max="31"
@@ -80,14 +85,15 @@
         </app-campo-formulario>
 <app-campo-formulario
           rotulo="Última competência (opcional)"
+          idInput="fim-fixo-campo"
           dica="Sem término ou até o mês escolhido, inclusive. Depois do último vencimento a recorrência é encerrada."
           [nomeControle]="'vigenteAte'"
           [obrigatorio]="false"
         >
-          <app-input-data [modo]="'mes'" [opcional]="true" placeholder="Sem término" formControlName="vigenteAte"></app-input-data>
+          <app-input-data id="fim-fixo" rotulo="Última competência" [modo]="'mes'" [opcional]="true" placeholder="Sem término" formControlName="vigenteAte"></app-input-data>
         </app-campo-formulario>
 <app-campo-formulario class="cash-campo-largo"
-          rotulo="Forma de pagamento"
+          rotulo="Forma de pagamento" idInput="fixos-pagamento-formulario"
           [nomeControle]="'metodoPagamento'"
           [obrigatorio]="true"
         >
@@ -128,8 +134,8 @@
         </p>
         <div class="cash-campo-largo">
           <label for="data-pagamento-fixo-campo">Data efetiva do pagamento</label>
-          <app-input-data [id]="'data-pagamento-fixo'" [formControl]="dataPagamento" />
-          <p class="text-xs text-[var(--texto-secundario)]">Informe o dia em que pagou, mesmo que seja de outro mês.</p>
+          <app-input-data [id]="'data-pagamento-fixo'" rotulo="Data efetiva do pagamento" descricao="data-pagamento-fixo-dica" [formControl]="dataPagamento" />
+          <p id="data-pagamento-fixo-dica" class="text-xs text-[var(--texto-secundario)]">Informe o dia em que pagou, mesmo que seja de outro mês.</p>
         </div>
         <div class="cash-campo-largo">
           <p class="text-sm">Forma de pagamento utilizada</p>
@@ -213,23 +219,13 @@
                   <span>Pagamento registrado</span>
                 </div>
               }
-              <details class="cash-opcoes-fixo">
-                <summary class="cash-acao-secundaria" [attr.aria-label]="'Opções de ' + fixo.descricao">Opções</summary>
-              @if (!fixo.possuiHistorico) {
-                <app-botao
-                  [tipo]="TipoBotaoEnum.Texto"
-                  [desabilitado]="salvando() || removendo() || lancando()"
-                  (aoClicar)="removerGastoFixo(fixo.id)"
-                >Excluir</app-botao>
-              }
-              <app-botao
-                [tipo]="TipoBotaoEnum.Texto"
+              <app-menu-acoes
+                [id]="'acoes-fixo-' + fixo.id"
+                [rotulo]="'Opções de ' + fixo.descricao"
+                [acoes]="acoesFixo(fixo.possuiHistorico, fixo.versaoAnterior)"
                 [desabilitado]="salvando() || removendo() || lancando()"
-                (aoClicar)="iniciarEdicaoFixo(fixo)"
-              >
-                {{ fixo.versaoAnterior ? 'Editar condições atuais' : 'Editar' }}
-              </app-botao>
-              </details>
+                (selecionado)="executarAcaoFixo($event, fixo)"
+              />
             </div>
           </div>
         </div>
@@ -241,4 +237,5 @@
   </div>
 </section>
 
+}
 <app-dialogo-confirmacao />

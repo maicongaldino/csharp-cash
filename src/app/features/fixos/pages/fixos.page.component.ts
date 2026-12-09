@@ -39,9 +39,16 @@ import { PagamentoSelectComponent } from '../../../shared/components/pagamento-s
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { dataCivilValida } from '../../../shared/utils/validacao-financeira.util';
 import { criarFormularioFixos } from '../forms/fixos.form';
+import { protegerFormularios } from '../../../core/utils/protecao-formulario.util';
 import { SomenteNumerosDirective } from '../../../shared/directives/somente-numeros.directive';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
+import {
+  MenuAcoesComponent,
+  type AcaoContextual,
+} from '../../../design-system/components/menu-acoes/menu-acoes.component';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
+
+import { PrivacidadeService } from '../../../core/services/privacidade.service';
 
 @Component({
   selector: 'app-fixos-page',
@@ -63,11 +70,13 @@ import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
     InputDataComponent,
     SomenteNumerosDirective,
     BotaoComponent,
+    MenuAcoesComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fixos.page.component.html',
 })
 export class FixosPageComponent {
+  readonly privacidade = inject(PrivacidadeService);
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly fixos = inject(FixosService);
   private readonly transacoes = inject(TransacoesService);
@@ -207,6 +216,7 @@ export class FixosPageComponent {
   }
 
   abrirCadastro(): void {
+    if (this.ocupado() || this.cadastroAberto() || this.pagamentoSelecionado()) return;
     if (!this.editandoId()) this.fixoForm.controls.vigenteDesde.setValue(this.anoMesAtual());
     this.cadastroAberto.set(true);
   }
@@ -231,6 +241,11 @@ export class FixosPageComponent {
   readonly TipoBotaoEnum = TipoBotaoEnum;
 
   constructor() {
+    protegerFormularios(
+      [this.fixoForm, this.dataPagamento, this.metodoPagamento],
+      () => this.possuiRascunho(),
+      () => this.ocupado(),
+    );
     const atualizarHoje = () => this.hoje.set(obterDataLocalISO());
     const intervalo = setInterval(atualizarHoje, 60_000);
     const destroy = inject(DestroyRef);
@@ -239,6 +254,30 @@ export class FixosPageComponent {
       clearInterval(intervalo);
       document.removeEventListener('visibilitychange', atualizarHoje);
     });
+  }
+
+  private ocupado(): boolean {
+    return this.salvando() || this.removendo() || this.lancando();
+  }
+
+  private possuiRascunho(): boolean {
+    return (
+      this.fixoForm.dirty ||
+      (!!this.pagamentoSelecionado() && (this.dataPagamento.dirty || this.metodoPagamento.dirty))
+    );
+  }
+
+  podeSair(): boolean | Promise<boolean> {
+    if (this.ocupado()) {
+      this.toast.info('Aguarde a conclusão da operação antes de sair.');
+      return false;
+    }
+    return (
+      !this.possuiRascunho() ||
+      this.confirmacao().pedirDescarte(
+        'Há alterações não salvas nos gastos fixos. Sair e descartá-las?',
+      )
+    );
   }
 
   readonly fixosComStatus = computed(() =>
@@ -314,6 +353,19 @@ export class FixosPageComponent {
     }
   }
 
+  acoesFixo(possuiHistorico: boolean, versaoAnterior: boolean): readonly AcaoContextual[] {
+    const acoes: AcaoContextual[] = [
+      { id: 'editar', rotulo: versaoAnterior ? 'Editar condições atuais' : 'Editar' },
+    ];
+    if (!possuiHistorico) acoes.push({ id: 'excluir', rotulo: 'Excluir', perigo: true });
+    return acoes;
+  }
+
+  executarAcaoFixo(acao: string, fixo: GastoFixo): void {
+    if (acao === 'editar') this.iniciarEdicaoFixo(fixo);
+    if (acao === 'excluir') this.removerGastoFixo(fixo.id);
+  }
+
   removerGastoFixo(id: string): void {
     if (this.removendo() || this.salvando() || this.lancando()) return;
     if (this.fixos.fixos().find((fixo) => fixo.id === id)?.historico?.length) {
@@ -355,7 +407,7 @@ export class FixosPageComponent {
   }
 
   abrirPagamento(fixo: GastoFixo): void {
-    if (this.lancando() || this.salvando() || this.removendo()) return;
+    if (this.ocupado() || this.pagamentoSelecionado() || this.cadastroAberto()) return;
     if (!this.fixosComStatus().some((item) => item.id === fixo.id && !item.pagoEsteMes)) return;
     this.metodoPagamento.reset(fixo.metodoPagamento);
     this.dataPagamento.reset(obterDataLocalISO());
@@ -363,7 +415,18 @@ export class FixosPageComponent {
   }
 
   fecharPagamento(): void {
-    if (!this.lancando()) this.pagamentoSelecionado.set(null);
+    if (this.lancando()) return;
+    if (this.dataPagamento.dirty || this.metodoPagamento.dirty) {
+      this.confirmacao().descartar(() => this.descartarPagamento());
+      return;
+    }
+    this.descartarPagamento();
+  }
+
+  private descartarPagamento(): void {
+    this.pagamentoSelecionado.set(null);
+    this.dataPagamento.reset(null);
+    this.metodoPagamento.reset('');
   }
 
   async confirmarPagamento(event: Event): Promise<void> {
@@ -402,7 +465,7 @@ export class FixosPageComponent {
         origemFixoId: fixo.id,
         competenciaFixo: competencia,
       });
-      this.pagamentoSelecionado.set(null);
+      this.descartarPagamento();
       this.toast.sucesso('Pagamento registrado! O histórico foi atualizado.');
     } catch {
       this.toast.erro('Não foi possível concluir a operação. Tente novamente.');
@@ -427,8 +490,21 @@ export class FixosPageComponent {
 
   iniciarEdicaoFixo(fixo: GastoFixo) {
     if (this.salvando() || this.removendo() || this.lancando()) return;
-    const atual = this.fixos.fixos().find((registro) => registro.id === fixo.id);
+    if (this.fixoForm.dirty) {
+      this.confirmacao().descartar(
+        () => this.editarFixo(fixo.id),
+        'O rascunho atual será perdido ao editar outro gasto fixo.',
+      );
+      return;
+    }
+    this.editarFixo(fixo.id);
+  }
+
+  private editarFixo(id: string): void {
+    const atual = this.fixos.fixos().find((registro) => registro.id === id);
     if (!atual) return;
+    this.fixoForm.markAsPristine();
+    this.fixoForm.markAsUntouched();
     this.editandoId.set(atual.id);
     this.cadastroAberto.set(true);
     const inicio = this.competenciaMinimaEdicao();

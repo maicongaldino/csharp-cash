@@ -1,8 +1,11 @@
 <input
   [id]="id"
+  [attr.aria-describedby]="campo?.descricaoControle"
+  [attr.aria-required]="campo?.obrigatorio || null"
   type="text"
   [value]="exibicao"
   (input)="handleInput($event)"
+  (compositionend)="handleInput($event)"
   (blur)="handleBlur()"
   appSomenteNumeros
   inputmode="numeric"
