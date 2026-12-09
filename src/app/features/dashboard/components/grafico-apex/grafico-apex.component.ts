@@ -46,6 +46,7 @@ import {
     @if (dadosAbertos()) {
       <app-dialogo-adaptativo
         [titulo]="'Dados do gráfico: ' + titulo"
+        [corpoFocavel]="true"
         (fechar)="dadosAbertos.set(false)"
       >
         <div class="cash-grafico-dados">

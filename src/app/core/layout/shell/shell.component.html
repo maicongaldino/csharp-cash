@@ -123,7 +123,7 @@
       <a routerLink="/configuracoes" fragment="sobre" (click)="fecharRodape('cash-rodape-versao')">Sobre o C#ASH</a>
     </section>
   </footer>
-  <dialog #centralDialogo class="cash-dialogo cash-dialogo-lateral cash-central" aria-labelledby="cash-central-titulo" (close)="restaurarFocoNotificacoes()">
+  <dialog #centralDialogo class="cash-dialogo cash-dialogo-lateral cash-central" aria-labelledby="cash-central-titulo" appFundoDialogo (cliqueFora)="centralDialogo.close()" (close)="restaurarFocoNotificacoes()">
     <div class="cash-dialogo-estrutura">
       <header class="cash-dialogo-cabecalho cash-busca-cabecalho">
         <h2 #tituloCentral id="cash-central-titulo" tabindex="-1">Notificações</h2>

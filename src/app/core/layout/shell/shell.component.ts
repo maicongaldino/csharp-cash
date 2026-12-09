@@ -16,11 +16,12 @@ import { ServicoDeNotificacoes } from '../../services/servico-de-notificacoes.se
 import type { InsightFinanceiro } from '../../services/insights-financeiros';
 import { BackupService } from '../../services/backup.service';
 import { PrivacidadeService } from '../../services/privacidade.service';
+import { FundoDialogoDirective } from '../../../design-system/directives/fundo-dialogo.directive';
 import { AvisoRecolhivelComponent } from '../../../design-system/components/aviso-recolhivel/aviso-recolhivel.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterModule, HeaderComponent, AvisoRecolhivelComponent],
+  imports: [RouterModule, HeaderComponent, AvisoRecolhivelComponent, FundoDialogoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html',
 })

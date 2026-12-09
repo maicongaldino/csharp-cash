@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { FundoDialogoDirective } from '../../directives/fundo-dialogo.directive';
 
 export interface OpcaoSeletor {
   valor: string;
@@ -18,6 +19,7 @@ export interface OpcaoSeletor {
 /** Seletor em top layer: não fica atrás de um diálogo de cadastro. */
 @Component({
   selector: 'app-seletor-opcoes',
+  imports: [FundoDialogoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './seletor-opcoes.component.html',
 })
@@ -95,10 +97,6 @@ export class SeletorOpcoesComponent {
     evento.preventDefault();
     evento.stopPropagation();
     this.fechar();
-  }
-
-  cliquePainel(evento: MouseEvent): void {
-    if (evento.target === this.painel().nativeElement) this.fechar();
   }
 
   escolher(valor: string): void {

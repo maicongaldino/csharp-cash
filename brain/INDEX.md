@@ -81,3 +81,5 @@ CI #263: build e smoke aprovados; demonstração falhou pela lista antiga de se�
 CI #264: demonstração funcional executada, Axe reprovou duas ocorrências de nome acessível do botão de dispensa. Corrigido texto visível. Implementados os três pontos restantes do inventário (menu compartilhado de Fixos, redefinição do backup em diálogo com confirmação e dados de gráficos em diálogo acessível). Testes e documentação atualizados; novo CI e revisão visual pendentes.
 
 CI #265: ESLint reprovou um import de Fixos por formatação Prettier. Corrigida a quebra de linha indicada no log; novo CI pendente.
+
+CI #266: quatro ocorrências Axe de área rolável da tabela dos gráficos sem foco de teclado; relatório conferido. Ajustado `corpoFocavel` e centralizado fechamento externo dos diálogos/offcanvas via diretiva compartilhada, preservando rascunhos/ocupação. Testes de gesto simulados e parser aprovados; execução integral pendente.

@@ -167,6 +167,25 @@ async function avaliar(comando, expression, timeoutMs) {
   return resposta.result.value;
 }
 
+// Usar o ponteiro real: click() sintético não representa um clique no backdrop.
+async function clicarFundoDialogo(comando, expressao, toque = false) {
+  await aguardarLayoutEstavel(comando, 'dialogo antes do clique externo');
+  const ponto = await avaliar(comando, `(() => {
+    const caixa = (${expressao}).getBoundingClientRect();
+    return [{ x: 4, y: 4 }, { x: innerWidth - 4, y: 4 }, { x: 4, y: innerHeight - 4 }, { x: innerWidth - 4, y: innerHeight - 4 }]
+      .find(({ x, y }) => x < caixa.left || x >= caixa.right || y < caixa.top || y >= caixa.bottom);
+  })()`);
+  assert.ok(ponto, 'Diálogo sem área externa para fechamento');
+  if (toque) {
+    await comando('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [ponto] });
+    await comando('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await comando('Input.dispatchMouseEvent', { type, ...ponto, button: 'left', clickCount: 1 });
+    }
+  }
+}
+
 async function esperar(comando, expressao, descricao) {
   const limite = Date.now() + 90000;
   let ultimoErro;
@@ -573,9 +592,14 @@ try {
                 [...tabela.querySelectorAll('tbody tr')].every(linha => linha.querySelector('th[scope=row]')?.textContent.trim() && linha.querySelector('td')?.textContent.includes('R$')) &&
                 caixa.left >= -1 && caixa.right <= innerWidth + 1 && caixa.top >= -1 && caixa.bottom <= innerHeight + 1;
             })()`), 'Dados tabulares ou geometria do diálogo incorretos');
+            assert.ok(await avaliar(primeiro, `(() => {
+              const corpo = ${dialogoDados}.querySelector('.cash-dialogo-corpo');
+              corpo.focus();
+              return corpo.tabIndex === 0 && document.activeElement === corpo;
+            })()`), 'Área rolável da tabela não aceita foco de teclado');
             await auditoria?.auditar(primeiro, 'dashboard/dados/' + largura + '/' + tema);
             await salvarCaptura('dashboard-dados-' + largura + '-' + tema + '.png');
-            await avaliar(primeiro, dialogoDados + ".dispatchEvent(new Event('cancel', { cancelable: true }))");
+            await clicarFundoDialogo(primeiro, dialogoDados, largura === 390);
             await esperar(primeiro, '!' + dialogoDados + ' && document.activeElement === ' + seletorDados, 'Diálogo de dados não restaurou foco');
             await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
             // O gráfico de categorias usa @defer (on viewport) dentro do trilho horizontal.
@@ -969,6 +993,11 @@ try {
       await esperar(primeiro, '!!document.querySelector(' + seletor + ')', 'Formulário não abriu: ' + rota);
       await aguardarLayoutEstavel(primeiro, rota + '/formulario');
       await auditoria?.auditar(primeiro, rota + '/formulario');
+      const dialogoCadastro = `document.querySelector(${seletor}).closest('dialog')`;
+      await clicarFundoDialogo(primeiro, dialogoCadastro);
+      await esperar(primeiro, '!document.querySelector(' + seletor + ')', 'Clique fora não fechou formulário sem alterações: ' + rota);
+      await avaliar(primeiro, '(' + abrir + ').click()');
+      await esperar(primeiro, '!!document.querySelector(' + seletor + ')', 'Formulário não reabriu: ' + rota);
       const entrada = `document.querySelector(${seletor}).querySelector(${seletorCampo})`;
       await avaliar(primeiro, `(() => { const campo = ${entrada}; campo.value = 'Rascunho fictício'; campo.dispatchEvent(new Event('input', { bubbles: true })); })()`);
       assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Rascunho sem proteção: ' + rota);
@@ -978,9 +1007,9 @@ try {
       await avaliar(primeiro, "document.querySelector('" + confirmacao + "').dispatchEvent(new Event('cancel', { cancelable: true }))");
       await esperar(primeiro, entrada + "?.value === 'Rascunho fictício' && !document.querySelector(" + JSON.stringify(confirmacao) + ")", 'Navegação cancelada perdeu o rascunho: ' + rota);
       const fechar = `document.querySelector(${seletor}).closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))`;
-      await avaliar(primeiro, fechar);
-      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Confirmação ausente: ' + rota);
-      await avaliar(primeiro, `document.querySelector('${confirmacao}').dispatchEvent(new Event('cancel', { cancelable: true }))`);
+      await clicarFundoDialogo(primeiro, dialogoCadastro);
+      await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Clique fora descartaria rascunho sem confirmação: ' + rota);
+      await clicarFundoDialogo(primeiro, `document.querySelector('${confirmacao}')`);
       await esperar(primeiro, entrada + "?.value === 'Rascunho fictício' && !document.querySelector(" + JSON.stringify(confirmacao) + ")", 'Rascunho perdido ao cancelar: ' + rota);
       assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Cancelar descarte liberou proteção: ' + rota);
       await avaliar(primeiro, fechar);
@@ -1090,6 +1119,10 @@ try {
       if (largura === 390 || largura === 1440) {
         await auditoria?.auditar(primeiro, 'central/' + largura);
         await salvarCaptura('backup-central-' + largura + '.png');
+        await clicarFundoDialogo(primeiro, "document.querySelector('.cash-central[open]')", largura === 390);
+        await esperar(primeiro, "!document.querySelector('.cash-central[open]')", 'Clique fora não fechou a central: ' + largura);
+        await avaliar(primeiro, `${sino}.focus(); ${sino}.click()`);
+        await esperar(primeiro, `!!document.querySelector('.cash-central[open] ${avisoCentral}')`, 'Central não reabriu após clique fora');
       }
     }
     await primeiro('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -1722,7 +1755,7 @@ try {
   await avaliar(segundo, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }))");
   assert.equal(await avaliar(segundo, "document.querySelector('#cash-busca').matches(':popover-open')"), false);
   assert.equal(await avaliar(segundo, "document.querySelectorAll('.cash-central details').length"), 0, 'Central não deve expandir accordions');
-  await avaliar(segundo, "document.querySelector('.cash-central .cash-busca-cabecalho button').click()");
+  await clicarFundoDialogo(segundo, "document.querySelector('.cash-central[open]')");
   await esperar(segundo, "document.activeElement.classList.contains('cash-notificacoes-abrir')", 'Central não restaurou foco');
   await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').click()");
   await esperar(segundo, "document.querySelector('.cash-central').open", 'Central não reabriu');
