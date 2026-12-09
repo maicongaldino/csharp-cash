@@ -1426,7 +1426,7 @@ try {
   await segundo('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true });
   await avaliar(segundo, "Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === 'Configurações').click()");
   await esperar(segundo, "!!document.querySelector('app-configuracoes-page button')", 'Configurações não abriu offline');
-  const senhaTeste = 'senha ficticia exclusiva smoke';
+  const senhaTeste = 'Senha fictícia exclusiva smoke 27!';
   const preencherSenha = async (id, senha = senhaTeste) => {
     await avaliar(segundo, `(() => {
       const campo = document.getElementById(${JSON.stringify(id)});
@@ -1435,11 +1435,23 @@ try {
       campo.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
   };
+  const gerarBackup = "Array.from(document.querySelectorAll('#backup-dados button')).find(b => b.textContent.trim() === 'Gerar backup criptografado')";
+  await preencherSenha('senha-backup-manual', 'senha antiga 12');
+  await preencherSenha('confirmar-senha-backup-manual', 'senha antiga 12');
+  await esperar(segundo, gerarBackup + '?.disabled', 'Senha antiga não deveria criar novo backup');
   await preencherSenha('senha-backup-manual');
+  await esperar(segundo, gerarBackup + '?.disabled', 'Confirmação divergente não bloqueou geração');
   await preencherSenha('confirmar-senha-backup-manual');
+  await esperar(segundo, "document.querySelectorAll('#senha-backup-manual-requisitos li[data-valido=true]').length === 5 && !" + gerarBackup + '.disabled', 'Requisitos não habilitaram geração');
+  const mostrarSenha = "Array.from(document.querySelectorAll('#backup-dados app-senha-backup button')).find(b => b.textContent.trim() === 'Mostrar senha')";
+  await avaliar(segundo, mostrarSenha + '.click()');
+  await esperar(segundo, "document.getElementById('senha-backup-manual').type === 'text'", 'Exibir senha não funcionou');
+  await avaliar(segundo, mostrarSenha.replace('Mostrar senha', 'Ocultar senha') + '.click()');
+  await esperar(segundo, "document.getElementById('senha-backup-manual').type === 'password'", 'Ocultar senha não funcionou');
   await avaliar(segundo, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Gerar backup criptografado').click()");
   const seletorDownload = 'app-configuracoes-page a[download]';
   await esperar(segundo, `!!document.querySelector('${seletorDownload}')`, 'Backup não preparado');
+  await esperar(segundo, "document.getElementById('senha-backup-manual').value === '' && document.getElementById('confirmar-senha-backup-manual').value === ''", 'Senha permaneceu nos campos após geração');
   const posicao = await avaliar(segundo, `(() => {
     const link = document.querySelector('${seletorDownload}');
     link.scrollIntoView({ block: 'center' });

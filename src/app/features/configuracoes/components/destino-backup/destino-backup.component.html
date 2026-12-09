@@ -43,29 +43,9 @@
         Verificar backup automaticamente
       </label>
       @if (!desbloqueado()) {
-        <div class="grid gap-3 sm:grid-cols-2">
-          <label class="grid gap-1 text-sm" for="senha-backup-automatico">
-            {{ senhaConfigurada() ? 'Senha de recuperação' : 'Criar senha de recuperação' }}
-            <input id="senha-backup-automatico" type="password"
-              [attr.autocomplete]="senhaConfigurada() ? 'current-password' : 'new-password'"
-              class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
-              #campoSenha [value]="senha()" maxlength="1024" [disabled]="ocupado()"
-              (input)="senha.set(campoSenha.value)" />
-          </label>
-          @if (!senhaConfigurada()) {
-            <label class="grid gap-1 text-sm" for="confirmar-senha-backup-automatico">
-              Confirmar senha
-              <input id="confirmar-senha-backup-automatico" type="password" autocomplete="new-password"
-                class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
-                #campoConfirmacao [value]="confirmacao()" maxlength="1024" [disabled]="ocupado()"
-                (input)="confirmacao.set(campoConfirmacao.value)" />
-            </label>
-          }
-        </div>
-        <p class="text-sm text-[var(--texto-secundario)]">
-          Use pelo menos 12 caracteres. A senha não é salva; desbloqueie apenas se desejar backups nesta sessão.
-        </p>
-        <app-botao [desabilitado]="ocupado() || senha().length < 12 || (!senhaConfigurada() && senha() !== confirmacao())"
+        <app-senha-backup idSenha="senha-backup-automatico" idConfirmacao="confirmar-senha-backup-automatico"
+          [(senha)]="senha" [(confirmacao)]="confirmacao" [existente]="senhaConfigurada()" [desabilitado]="ocupado()" />
+        <app-botao [desabilitado]="ocupado() || !senhaValida()"
           (aoClicar)="desbloquear()">
           {{ senhaConfigurada() ? 'Desbloquear backup' : 'Ativar proteção' }}
         </app-botao>

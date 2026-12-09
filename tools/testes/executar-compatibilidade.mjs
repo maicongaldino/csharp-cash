@@ -474,8 +474,10 @@ try {
   );
   await navegar('Configurações', '#backup-dados');
   await clicar('.cash-configuracoes-abas a[href$="#backup-dados"]');
-  await preencher('#senha-backup-manual', senha);
-  await preencher('#confirmar-senha-backup-manual', senha);
+  // O arquivo restaurado acima conserva uma senha anterior à política de criação.
+  const novaSenha = 'Senha fictícia compatibilidade 27!';
+  await preencher('#senha-backup-manual', novaSenha);
+  await preencher('#confirmar-senha-backup-manual', novaSenha);
   await botao('Gerar backup criptografado');
   await esperar(
     'return document.querySelector("#backup-dados a[download]")?.download.endsWith(".cashbackup");',

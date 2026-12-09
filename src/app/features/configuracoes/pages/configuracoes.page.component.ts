@@ -27,6 +27,8 @@ import { BackupService } from '../../../core/services/backup.service';
 import { CopiasSegurancaComponent } from '../../../shared/components/copias-seguranca/copias-seguranca.component';
 import { DestinoBackupComponent } from '../components/destino-backup/destino-backup.component';
 import { DiagnosticoArmazenamentoComponent } from '../components/diagnostico-armazenamento/diagnostico-armazenamento.component';
+import { SenhaBackupComponent } from '../../../shared/components/senha-backup/senha-backup.component';
+import { novaSenhaBackupValida } from '../../../core/backup/politica-senha-backup';
 import { backupCriptografado } from '../../../core/backup/criptografia-backup';
 
 interface BackupPreparado {
@@ -43,6 +45,7 @@ interface BackupPreparado {
     SeletorArquivoComponent,
     BotaoComponent,
     DestinoBackupComponent,
+    SenhaBackupComponent,
     CopiasSegurancaComponent,
     DiagnosticoArmazenamentoComponent,
   ],
@@ -84,6 +87,9 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   readonly senhaRestauracao = signal('');
   readonly senhaBackup = signal('');
   readonly confirmacaoSenhaBackup = signal('');
+  readonly senhaBackupValida = computed(() =>
+    novaSenhaBackupValida(this.senhaBackup(), this.confirmacaoSenhaBackup()),
+  );
   readonly restauracaoCriptografada = signal(false);
   readonly verificandoArquivo = signal(false);
   readonly erroRestauracao = signal('');
