@@ -83,3 +83,5 @@ CI #264: demonstração funcional executada, Axe reprovou duas ocorrências de n
 CI #265: ESLint reprovou um import de Fixos por formatação Prettier. Corrigida a quebra de linha indicada no log; novo CI pendente.
 
 CI #266: quatro ocorrências Axe de área rolável da tabela dos gráficos sem foco de teclado; relatório conferido. Ajustado `corpoFocavel` e centralizado fechamento externo dos diálogos/offcanvas via diretiva compartilhada, preservando rascunhos/ocupação. Testes de gesto simulados e parser aprovados; execução integral pendente.
+
+CI #267 aprovado em `053a130`: 238 testes de regras/unitários/migrations/infraestrutura sem falhas, 54 combinações smoke/60 demonstração, 56 axe/zero violações/49 entradas manuais (174 alvos). Três artefatos e 37 hashes PWA conferidos; 63 capturas inspecionadas em mosaicos. Achado responsivo a 320 px corrigido em cabeçalho compartilhado e abas, com nova asserção de palavras inteiras. Revisão direcionada e triagem parcial de contraste documentadas; Chromium local bloqueado. Próximo CI com inventário opt-in para consolidar baseline. PR permanece draft, sem merge/publicação até validação do incremento.

@@ -498,9 +498,33 @@ try {
                 const cabecalho = document.querySelector('.cash-cabecalho-compacto');
                 const titulo = cabecalho.querySelector('h1').getBoundingClientRect();
                 const acao = cabecalho.querySelector('button').getBoundingClientRect();
-                return titulo.right <= acao.left && Math.abs((titulo.top + titulo.bottom) - (acao.top + acao.bottom)) <= 2 && acao.height >= 44;
-              })()`), 'Título e ação fora da linha em ' + rota + '/' + largura);
+                const alinhado = innerWidth <= 359
+                  ? titulo.bottom <= acao.top + 1
+                  : titulo.right <= acao.left && Math.abs((titulo.top + titulo.bottom) - (acao.top + acao.bottom)) <= 2;
+                return alinhado && acao.height >= 44;
+              })()`), 'Composição do título e ação incorreta em ' + rota + '/' + largura);
             }
+            // Medir texto renderizado por palavra, não apenas o tamanho do contêiner.
+            const palavrasDivididas = await avaliar(primeiro, `(() => {
+              const seletores = 'main h1, .cash-historico-modos button, .cash-configuracoes-abas a';
+              const erros = [];
+              for (const elemento of document.querySelectorAll(seletores)) {
+                if (!elemento.checkVisibility()) continue;
+                const walker = document.createTreeWalker(elemento, NodeFilter.SHOW_TEXT);
+                for (let no = walker.nextNode(); no; no = walker.nextNode()) {
+                  for (const palavra of no.textContent.matchAll(/\\S+/g)) {
+                    const intervalo = document.createRange();
+                    intervalo.setStart(no, palavra.index);
+                    intervalo.setEnd(no, palavra.index + palavra[0].length);
+                    const retangulos = Array.from(intervalo.getClientRects()).filter(r => r.width > 0);
+                    const linhas = new Set(retangulos.map(r => Math.round(r.top)));
+                    if (linhas.size > 1) erros.push(palavra[0]);
+                  }
+                }
+              }
+              return erros;
+            })()`);
+            assert.deepEqual(palavrasDivididas, [], 'Palavras quebradas no layout: ' + rota + '/' + largura + '/' + tema);
             const seletor = {
               dashboard: '.cash-recentes li',
               transacoes: '.cash-lista-item',

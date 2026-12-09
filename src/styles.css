@@ -1079,6 +1079,19 @@ app-seletor-opcoes { display: block; min-width: 0; }
   app-acoes-filtros.cash-filtros-acoes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
 }
 
+/* Em telas estreitas, preservar palavras inteiras e alvos de toque. */
+@media (max-width: 359px) {
+  .cash-cabecalho-compacto { flex-wrap: wrap; }
+  .cash-cabecalho-compacto .cash-cabecalho-texto { flex: 1 1 100%; }
+  .cash-cabecalho-compacto .cash-cabecalho-acoes {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    justify-content: flex-start;
+  }
+  .cash-configuracoes-abas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* Composição dos filtros e estados compartilhados. */
 .cash-botao-filtros, .cash-filtro-chip-host { display: inline-flex; min-width: 0; max-width: 100%; }
 .cash-botao-filtros button, .cash-filtro-chip { gap: 8px; }
@@ -1220,6 +1233,10 @@ app-seletor-opcoes { display: block; min-width: 0; }
   .cash-historico-acoes { justify-content: space-between; }
   .cash-historico-modos button { padding-inline: 4px; overflow-wrap: anywhere; }
 }
+@media (max-width: 359px) {
+  .cash-historico-modos button { padding-inline: 2px; font-size: .8125rem; }
+}
+
 
 
 @media (max-width: 639px) {

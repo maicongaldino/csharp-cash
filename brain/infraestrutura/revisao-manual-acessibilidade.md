@@ -49,3 +49,18 @@ Build 642994af9f4a60bcb323f0774de04836cbc855cd, [axe](https://github.com/maicong
 | Hoje no calendário | #7045c4/#ffffff | 6,29:1 | #b69af7/#202024 | 6,92:1 |
 
 Estados estáticos dos alvos acima atendem ao contraste de texto AA. A revisão também examinou as seis telas em 390/1440 px nos dois temas, sem bloqueio visual evidente nas áreas capturadas; não comprova conteúdo fora da área, foco real, hover, zoom ou leitor de tela. Não baixar a lista de 42 entradas artificialmente: continuam registradas, inclusive SVG, gradientes de cartão, detalhes e navegação ativa. Rever estados e alvos restantes com navegador e tecnologia assistiva.
+
+
+## Triagem do CI #267 — candidato f3f3c45
+
+[Relatório axe](https://github.com/maicongaldino/csharp-cash/actions/runs/48198761171/artifacts/16235936344), ZIP SHA-256 `def7f7e8a4d9461ab77c7a2334ae9f02667e7841d0f762458ba80bdd4d73ee1e`, conferido localmente: 56 cenários, zero violações, 49 entradas, 174 alvos, todos color-contrast. Motivos: 96 sobreposições, 56 nós com imagem, 16 gradientes, 6 textos curtos. As novas entradas incluem menu de Fixos, lembrete, formulário de Fixos e atalho de preferências da central. [Capturas](https://github.com/maicongaldino/csharp-cash/actions/runs/48198761171/artifacts/16235966294): inspecionados mosaicos de 48 estados principais (seis telas, dois temas, 320/390/1440/3440) e 15 capturas dos ajustes recentes. Evidência estática parcial; não substitui a avaliação de cada alvo em estados interativos. Cores sólidas amostradas nas regiões do cabeçalho dos dois temas e no rodapé da central mobile confirmam os pares abaixo; razões calculadas por luminância sRGB.
+
+| Alvo | Texto/fundo | Razão |
+| --- | --- | ---: |
+| Rota ativa clara | #7045c4/#eee8f7 | 5,25:1 |
+| Rota ativa escura | #b69af7/#30283e | 5,97:1 |
+| Marca clara | #ffffff/#7045c4 | 6,29:1 |
+| Marca escura | #20152f/#b69af7 | 7,40:1 |
+| Atalho Preferências na central mobile clara | #7045c4/#ffffff | 6,29:1 |
+
+Pares estáticos atendem ao mínimo de contraste de texto AA. Não marcar as 49 entradas como resolvidas: verificar individualmente os demais alvos, gradientes, SVG, hover/foco, zoom e leitor de tela. Tentativa de abrir o artefato do CI no Chromium 144.0.7559.96 via servidor loopback resultou em `ERR_BLOCKED_BY_ADMINISTRATOR`; não houve nova execução interativa. Manter critérios de CASH-0068 e compatibilidade pendentes.
