@@ -1,56 +1,101 @@
-<div class="cash-senha-backup">
-  <div class="cash-senha-cabecalho">
-    <p class="text-sm font-semibold">{{ existente() ? 'Desbloquear proteção' : 'Defina a senha de recuperação' }}</p>
-    <button type="button" class="cash-acao-secundaria" [disabled]="desabilitado() || (!senha() && !confirmacao())"
-      (click)="visivel.set(!visivel())">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>
-        @if (visivel()) { <path d="m4 4 16 16"/> }
-      </svg>
-      {{ visivel() ? 'Ocultar senha' : 'Mostrar senha' }}
-    </button>
-  </div>
-  <div class="grid min-w-0 gap-3" [class]="existente() ? '' : 'sm:grid-cols-2'">
-    <div class="grid min-w-0 gap-1">
-      <label class="text-sm" [for]="idSenha()">Senha de recuperação</label>
-      <input class="cash-filtro-controle" [id]="idSenha()" [type]="visivel() ? 'text' : 'password'"
-        [attr.autocomplete]="existente() ? 'current-password' : 'new-password'" [attr.minlength]="existente() ? 12 : minimo"
-        [attr.maxlength]="maximo" [value]="senha()" [disabled]="desabilitado()" [attr.aria-describedby]="idSenha() + '-requisitos'"
-        spellcheck="false" autocapitalize="off" #campoSenha (input)="senha.set(campoSenha.value)" />
-    </div>
-    @if (!existente()) {
-      <div class="grid min-w-0 gap-1">
-        <label class="text-sm" [for]="idConfirmacao()">Confirmar senha</label>
-        <input class="cash-filtro-controle" [id]="idConfirmacao()" [type]="visivel() ? 'text' : 'password'"
-          autocomplete="new-password" [attr.maxlength]="maximo" [value]="confirmacao()" [disabled]="desabilitado()"
-          [attr.aria-invalid]="confirmacao() && !coincidem() ? 'true' : null" [attr.aria-describedby]="idConfirmacao() + '-estado'"
-          spellcheck="false" autocapitalize="off" #campoConfirmacao (input)="confirmacao.set(campoConfirmacao.value)" />
-        <p class="cash-senha-estado" [id]="idConfirmacao() + '-estado'" [attr.data-valido]="coincidem()" role="status">
-          {{ !confirmacao() ? 'Repita a senha exatamente como foi criada.' : coincidem() ? 'As senhas coincidem.' : 'As senhas não coincidem.' }}
-        </p>
-      </div>
-    }
-  </div>
-  @if (!existente()) {
-    <div class="cash-senha-requisitos" [id]="idSenha() + '-requisitos'">
-      <div class="cash-senha-cabecalho">
-        <p class="text-sm font-semibold">Requisitos da senha</p>
-        <span class="cash-senha-estado" role="status">{{ atendidos() }} de {{ requisitos().length }} atendidos</span>
-      </div>
-      <ul class="cash-senha-lista">
-        @for (requisito of requisitos(); track requisito.id) {
-          <li [attr.data-valido]="requisito.atendido">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              @if (requisito.atendido) { <path d="m5 12 4 4L19 6"/> }
-              @else { <circle cx="12" cy="12" r="8"/> }
-            </svg>
-            <span><span class="sr-only">{{ requisito.atendido ? 'Atendido: ' : 'Pendente: ' }}</span>{{ requisito.rotulo }}</span>
-          </li>
-        }
-      </ul>
-      <p class="text-sm text-[var(--texto-secundario)]">Prefira uma senha longa, exclusiva e gerada por um gerenciador de senhas. Guarde-a fora do C#ASH.</p>
+<app-dialogo-adaptativo [titulo]="titulo()" variante="jornada" [ocupado]="desabilitado()" (fechar)="cancelar()">
+  @if (concluido()) {
+    <div class="cash-senha-resultado" #resultado tabindex="-1">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h3>{{ tituloResultado() }}</h3>
+      <ng-content select="[resultado-backup]" />
     </div>
   } @else {
-    <p class="text-sm text-[var(--texto-secundario)]" [id]="idSenha() + '-requisitos'">Use a senha original. A proteção permanece desbloqueada apenas nesta sessão.</p>
+    <form class="cash-senha-backup" [id]="idSenha() + '-form'" (submit)="$event.preventDefault(); avancar()">
+      @if (!existente()) {
+        <div class="cash-senha-progresso" aria-label="Progresso da criação">
+          <span class="cash-senha-estado">Etapa {{ etapa() }} de 2</span>
+          <div aria-hidden="true"><span data-ativo="true"></span><span [attr.data-ativo]="etapa() === 2"></span></div>
+        </div>
+      }
+      <div class="cash-senha-intro">
+        <h3>{{ existente() ? 'Desbloqueie a proteção' : etapa() === 1 ? 'Proteja seu backup' : 'Confirme sua senha' }}</h3>
+        <p>{{ existente() ? 'Use a senha original. A proteção fica desbloqueada nesta sessão.' : etapa() === 1 ? 'Crie uma senha longa e exclusiva para proteger seus dados.' : 'Repita a senha para garantir que você poderá recuperar seus dados.' }}</p>
+      </div>
+      @if (existente() || etapa() === 1) {
+        <div class="cash-senha-etapa grid min-w-0 gap-1">
+          <label class="text-sm" [for]="idSenha()">Senha de recuperação</label>
+          <div class="cash-senha-campo">
+            <input #campoEtapa data-foco-inicial class="cash-filtro-controle" [id]="idSenha()" [type]="visivel() ? 'text' : 'password'"
+              [attr.autocomplete]="existente() ? 'current-password' : 'new-password'" [attr.minlength]="existente() ? 12 : minimo"
+              [attr.maxlength]="maximo" [value]="senha()" [disabled]="desabilitado()" [attr.aria-describedby]="existente() ? null : idSenha() + '-requisitos'"
+              spellcheck="false" autocapitalize="off" (input)="senha.set(campoEtapa.value)" />
+            <button type="button" class="cash-senha-visibilidade" [attr.aria-label]="visivel() ? 'Ocultar senha' : 'Mostrar senha'" [disabled]="desabilitado()" (click)="visivel.set(!visivel())">
+              <ng-container [ngTemplateOutlet]="iconeOlho" />
+            </button>
+          </div>
+        </div>
+        @if (!existente()) {
+          <div class="cash-senha-requisitos" [id]="idSenha() + '-requisitos'">
+            <div class="cash-senha-cabecalho">
+              <p class="text-sm font-semibold">Requisitos da senha</p>
+              <span class="cash-senha-estado" role="status">{{ atendidos() }} de {{ requisitos().length }} atendidos</span>
+            </div>
+            <ul class="cash-senha-lista">
+              @for (requisito of requisitos(); track requisito.id) {
+                <li [attr.data-valido]="requisito.atendido">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    @if (requisito.atendido) { <path d="m5 12 4 4L19 6"/> }
+                    @else { <circle cx="12" cy="12" r="8"/> }
+                  </svg>
+                  <span><span class="sr-only">{{ requisito.atendido ? 'Atendido: ' : 'Pendente: ' }}</span>{{ requisito.rotulo }}</span>
+                </li>
+              }
+            </ul>
+            <p class="cash-senha-estado">Prefira usar um gerenciador de senhas.</p>
+          </div>
+        }
+      } @else {
+        <div class="cash-senha-etapa grid min-w-0 gap-1">
+          <label class="text-sm" [for]="idConfirmacao()">Confirmar senha de recuperação</label>
+          <div class="cash-senha-campo">
+            <input #campoEtapa class="cash-filtro-controle" [id]="idConfirmacao()" [type]="visivel() ? 'text' : 'password'"
+              autocomplete="new-password" [attr.maxlength]="maximo" [value]="confirmacao()" [disabled]="desabilitado()"
+              [attr.aria-invalid]="confirmacao() && !coincidem() ? 'true' : null" [attr.aria-describedby]="idConfirmacao() + '-estado'"
+              spellcheck="false" autocapitalize="off" (input)="confirmacao.set(campoEtapa.value)" />
+            <button type="button" class="cash-senha-visibilidade" [attr.aria-label]="visivel() ? 'Ocultar senha' : 'Mostrar senha'" [disabled]="desabilitado()" (click)="visivel.set(!visivel())">
+              <ng-container [ngTemplateOutlet]="iconeOlho" />
+            </button>
+          </div>
+          <p class="cash-senha-estado" [id]="idConfirmacao() + '-estado'" [attr.data-valido]="coincidem()" role="status">
+            {{ !confirmacao() ? 'Repita a senha exatamente como foi criada.' : coincidem() ? 'As senhas coincidem.' : 'As senhas não coincidem.' }}
+          </p>
+        </div>
+        <div class="cash-senha-aviso">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="M12 8v4m0 4h.01" stroke-linecap="round"/></svg>
+          <div><p class="font-semibold">Guarde a senha em local seguro</p><p>O C#ASH não salva sua senha. Sem ela, não será possível abrir o backup.</p></div>
+        </div>
+        <label class="cash-senha-ciente">
+          <input type="checkbox" [checked]="ciente()" [disabled]="desabilitado()" (change)="ciente.set(!ciente())" />
+          Entendi e guardarei minha senha em local seguro.
+        </label>
+      }
+      @if (erro()) {
+        <p role="alert" class="text-sm text-[var(--cor-erro)]">{{ erro() }}</p>
+      }
+    </form>
   }
-</div>
+  <div acoes-jornada class="cash-senha-acoes">
+    @if (concluido()) {
+      <button type="button" class="cash-botao cash-botao-primario" (click)="cancelar()">Concluir</button>
+    } @else {
+      @if (!existente() && etapa() === 2) {
+        <button type="button" class="cash-botao cash-botao-secundario" [disabled]="desabilitado()" (click)="voltar()">Voltar</button>
+      }
+      <button type="submit" class="cash-botao cash-botao-primario" [attr.form]="idSenha() + '-form'" [disabled]="desabilitado() || !podeAvancar()" [attr.aria-busy]="desabilitado()">
+        {{ desabilitado() ? 'Aguarde...' : !existente() && etapa() === 1 ? 'Continuar' : acao() }}
+      </button>
+    }
+  </div>
+</app-dialogo-adaptativo>
+<ng-template #iconeOlho>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>
+    @if (visivel()) { <path d="m4 4 16 16"/> }
+  </svg>
+</ng-template>

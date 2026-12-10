@@ -10,40 +10,30 @@
   <div class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'backup-dados'">
   <app-painel id="backup-dados" titulo="Backup dos seus dados">
     <p class="text-sm text-[var(--texto-secundario)]">Crie uma cópia criptografada para guardar fora do navegador.</p>
-    <div class="cash-senha-aviso">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="M12 8v4m0 4h.01" stroke-linecap="round"/></svg>
-      <div><p class="font-semibold">Guarde sua senha de recuperação em local seguro</p><p>O C#ASH não salva sua senha. Sem ela, não é possível abrir o arquivo criptografado.</p></div>
-    </div>
-
-    <app-senha-backup idSenha="senha-backup-manual" idConfirmacao="confirmar-senha-backup-manual"
-      [(senha)]="senhaBackup" [(confirmacao)]="confirmacaoSenhaBackup"
-      [desabilitado]="preparando() || restaurando() || backupOcupado()" />
-    <div class="flex flex-wrap items-center gap-2">
-    <app-botao
-      [carregando]="preparando()"
-      [desabilitado]="restaurando() || backupOcupado() || !senhaBackupValida()"
-      (aoClicar)="prepararBackup()"
-    >
-      {{ preparando() ? 'Gerando backup...' : 'Gerar backup criptografado' }}
-    </app-botao>
-
-    @if (arquivo(); as copia) {
-      <a
-        [href]="copia.url"
-        [attr.download]="copia.nome"
-        (click)="informarDownloadSolicitado()"
-        class="cash-acao-secundaria"
-      >
-        Baixar backup (.cashbackup)
-      </a>
-    }
-    </div>
-
-    <div role="status" aria-live="polite" class="break-words text-sm text-slate-200">
-      {{ mensagem() }}
-    </div>
-    @if (erro()) {
-      <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
+    <p class="text-sm text-[var(--texto-secundario)]">A cópia é protegida com AES-256. Você escolhe onde guardar o arquivo e a senha.</p>
+    <app-botao [desabilitado]="preparando() || restaurando() || backupOcupado()" (aoClicar)="abrirJornadaBackup()">Criar backup</app-botao>
+    @if (jornadaBackupAberta()) {
+      <app-senha-backup idSenha="senha-backup-manual" idConfirmacao="confirmar-senha-backup-manual"
+        titulo="Criar backup" acao="Gerar backup criptografado"
+        [(senha)]="senhaBackup" [(confirmacao)]="confirmacaoSenhaBackup"
+        [desabilitado]="preparando() || restaurando() || backupOcupado()" [concluido]="!!arquivo()" [erro]="erro()"
+        (confirmar)="prepararBackup()" (fechar)="fecharJornadaBackup()">
+        @if (arquivo(); as copia) {
+          <div resultado-backup class="grid gap-3">
+            <p>Seu arquivo criptografado está pronto. Salve-o fora do navegador.</p>
+            <a [href]="copia.url" [attr.download]="copia.nome" (click)="informarDownloadSolicitado()" class="cash-acao-secundaria">Baixar backup (.cashbackup)</a>
+            <p role="status">{{ mensagem() }}</p>
+          </div>
+        }
+      </app-senha-backup>
+    } @else {
+      @if (arquivo(); as copia) {
+        <a [href]="copia.url" [attr.download]="copia.nome" (click)="informarDownloadSolicitado()" class="cash-acao-secundaria">Baixar backup (.cashbackup)</a>
+      }
+      <p role="status" class="break-words text-sm text-[var(--texto-secundario)]">{{ mensagem() }}</p>
+      @if (erro()) {
+        <p role="alert" class="text-sm text-[var(--cor-erro)]">{{ erro() }}</p>
+      }
     }
   </app-painel>
 

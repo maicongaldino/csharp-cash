@@ -34,3 +34,7 @@
 
 ## Atualização 2026-12-07
 CI/CD e homologação Cloudflare encerradas operacionalmente pela PR #29; Pages não é destino ativo. Pendências anteriores de implantação e vulnerabilidades npm são históricas, não achados atuais. Proteção administrativa, fallback real, release oficial e revisão independente permanecem pendentes. Novo [lote de auditoria integral e limpeza](roadmap/lote-auditoria-integral.md) aprovado: integridade financeira, backups compatíveis, segurança, acessibilidade, UX, performance e código morto. Não alterar produção.
+
+## Estado vigente — 2026-12-09
+
+PRs #33 e #34 integradas; CI #271 e CD 48307469194 aprovados. A homologação de `4a7117d` está comprovada pelo recibo e pelos hashes. As pendências atuais de release estão no [checklist único de aceite](infraestrutura/aceite-v1.md). As observações antigas deste arquivo são históricas; não reabrir Pages, Dexie ou o redesign por causa delas. Manter compatibilidade real, revisão humana de acessibilidade, desempenho/memória em aparelho físico, revisão operacional de rollback e aprovação de produção em aberto. Sem novas funcionalidades.

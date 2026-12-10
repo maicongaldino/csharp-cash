@@ -11,9 +11,7 @@
     @if (copias().length === 0) {
       <p role="status" class="text-sm text-slate-300">Nenhuma cópia encontrada.</p>
     } @else {
-      <p class="text-sm">A exportação é criptografada. Guarde a senha para restaurar o arquivo.</p>
-      <app-senha-backup idSenha="senha-copia-local" idConfirmacao="confirmar-senha-copia-local"
-        [(senha)]="senha" [(confirmacao)]="confirmacao" [desabilitado]="ocupado()" />
+      <p class="text-sm">Escolha a cópia que deseja exportar. O arquivo será criptografado.</p>
       <ul class="divide-y divide-slate-700">
         @for (copia of copias(); track copia.nome) {
           <li class="flex flex-col gap-2 py-3">
@@ -21,8 +19,8 @@
             <span class="text-xs text-slate-300">{{ copia.data | date: 'dd/MM/yyyy HH:mm' }}</span>
             <app-botao
               tipo="texto"
-              [desabilitado]="ocupado() || !senhaValida()"
-              (aoClicar)="preparar(copia.nome)"
+              [desabilitado]="ocupado()"
+              (aoClicar)="abrirExportacao(copia.nome)"
             >
               Preparar download
             </app-botao>
@@ -31,16 +29,30 @@
       </ul>
     }
   }
-  @if (download(); as copia) {
-    <a
+  @if (nomeSelecionado(); as nome) {
+    <app-senha-backup idSenha="senha-copia-local" idConfirmacao="confirmar-senha-copia-local"
+      titulo="Exportar cópia de segurança" acao="Gerar cópia criptografada"
+      [(senha)]="senha" [(confirmacao)]="confirmacao" [desabilitado]="ocupado()" [concluido]="!!download()" [erro]="erro()"
+      (confirmar)="preparar(nome)" (fechar)="fecharExportacao()">
+      @if (download(); as copia) {
+        <div resultado-backup class="grid gap-3">
+          <p>Seu arquivo está pronto. Guarde a cópia fora do navegador.</p>
+          <a [href]="copia.url" [attr.download]="copia.nome" class="cash-acao-secundaria">Baixar cópia criptografada</a>
+        </div>
+      }
+    </app-senha-backup>
+  } @else {
+    @if (download(); as copia) {
+      <a
       [href]="copia.url"
       [attr.download]="copia.nome"
       class="inline-flex min-h-11 items-center break-all text-sm font-semibold text-purple-200 underline focus-visible:ring-2"
     >
-      Baixar cópia: {{ copia.nome }}
-    </a>
+        Baixar cópia: {{ copia.nome }}
+      </a>
+    }
   }
-  @if (erro()) {
+  @if (erro() && !nomeSelecionado()) {
     <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
   }
 </section>

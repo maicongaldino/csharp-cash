@@ -30,7 +30,7 @@ O proprietário aprovou agrupar implementações relacionadas e revisões em lot
 
 ## Lote ativo
 
-PR #33 integrada em develop `2fbe718` e CD #48211089405 concluído com sucesso. Novo lote `feature/CASH-0066-senha-backup`: refinamento dos campos e política de criação de senha de backup conforme CASH-0066. Preservar compatibilidade, formato e armazenamento da ADR-0004. Revisão humana, Safari, dispositivo físico e demais critérios de release pendentes. Não declarar publicação ou conformidade sem evidência. Não alterar versão de release ou publicar produção sem autorização.
+PRs #33 e #34 integradas; develop `4a7117d`, CI #271 e CD #48307469194 aprovados. Escopo funcional congelado. Próximo lote: [aceite da v1.0.0](brain/infraestrutura/aceite-v1.md), com evidências humanas de compatibilidade, acessibilidade, desempenho e revisão operacional de rollback. Preservar ADR-0004 e os dados existentes. Não iniciar novas funcionalidades, alterar a versão, promover produção ou dispensar critérios de aceite sem autorização aplicável.
 
 ## Fechamento v1.0.0
 Decisão aprovada em 2026-12-07: [ADR-0004](brain/decisoes/ADR-0004.md) substitui exportação .db por backup externo criptografado .cashbackup e frequência agendada por verificação por acesso; pasta opcional, últimas cinco cópias automáticas confirmadas, sem impedir uso. Banco ativo SQLite e restauração .db legada permanecem. Congelar funcionalidades, concluir confiabilidade, acessibilidade, compatibilidade e release. Não publicar produção sem autorização específica. Preservar fluxo de CI por lotes.

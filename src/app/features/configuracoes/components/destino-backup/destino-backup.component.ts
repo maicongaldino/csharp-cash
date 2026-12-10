@@ -32,6 +32,7 @@ export class DestinoBackupComponent {
   readonly ultimoConfirmado = this.backup.ultimoConfirmado;
   readonly historico = this.backup.historico;
   readonly aviso = this.backup.aviso;
+  readonly protecaoAberta = signal(false);
   readonly senha = signal('');
   readonly confirmacao = signal('');
   readonly senhaValida = computed(() =>
@@ -75,7 +76,23 @@ export class DestinoBackupComponent {
     });
   }
 
+  abrirProtecao(): void {
+    if (this.ocupado() || !this.destino() || this.desbloqueado()) return;
+    this.senha.set('');
+    this.confirmacao.set('');
+    this.erro.set('');
+    this.protecaoAberta.set(true);
+  }
+
+  fecharProtecao(): void {
+    if (this.ocupado()) return;
+    this.senha.set('');
+    this.confirmacao.set('');
+    this.protecaoAberta.set(false);
+  }
+
   async desbloquear(): Promise<void> {
+    if (!this.protecaoAberta() || !this.senhaValida()) return;
     await this.executar(async () => {
       try {
         await this.backup.desbloquear(this.senha(), this.confirmacao());

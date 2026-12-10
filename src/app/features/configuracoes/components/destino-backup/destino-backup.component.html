@@ -43,11 +43,8 @@
         Verificar backup automaticamente
       </label>
       @if (!desbloqueado()) {
-        <app-senha-backup idSenha="senha-backup-automatico" idConfirmacao="confirmar-senha-backup-automatico"
-          [(senha)]="senha" [(confirmacao)]="confirmacao" [existente]="senhaConfigurada()" [desabilitado]="ocupado()" />
-        <app-botao [desabilitado]="ocupado() || !senhaValida()"
-          (aoClicar)="desbloquear()">
-          {{ senhaConfigurada() ? 'Desbloquear backup' : 'Ativar proteção' }}
+        <app-botao [desabilitado]="ocupado()" (aoClicar)="abrirProtecao()">
+          {{ senhaConfigurada() ? 'Desbloquear proteção' : 'Configurar proteção' }}
         </app-botao>
       } @else {
         <p class="text-sm">Proteção criptográfica desbloqueada nesta sessão.</p>
@@ -76,7 +73,7 @@
   @if (aviso()) {
     <p role="alert" class="text-sm text-amber-200">{{ aviso() }}</p>
   }
-  @if (erro() && !redefinicaoAberta()) {
+  @if (erro() && !redefinicaoAberta() && !protecaoAberta()) {
     <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
   }
 </section>
@@ -122,4 +119,13 @@
       </div>
     </div>
   </app-dialogo-adaptativo>
+}
+
+@if (protecaoAberta()) {
+  <app-senha-backup idSenha="senha-backup-automatico" idConfirmacao="confirmar-senha-backup-automatico"
+    titulo="Proteção do backup automático" tituloResultado="Proteção desbloqueada" [acao]="senhaConfigurada() ? 'Desbloquear backup' : 'Ativar proteção'"
+    [(senha)]="senha" [(confirmacao)]="confirmacao" [existente]="senhaConfigurada()"
+    [desabilitado]="ocupado()" [concluido]="desbloqueado()" [erro]="erro()" (confirmar)="desbloquear()" (fechar)="fecharProtecao()">
+    <div resultado-backup><p>Proteção criptográfica desbloqueada nesta sessão. O backup pode ser verificado automaticamente.</p></div>
+  </app-senha-backup>
 }

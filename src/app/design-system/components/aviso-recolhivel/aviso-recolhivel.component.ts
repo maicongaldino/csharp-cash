@@ -43,6 +43,8 @@ import { MovimentoService } from '../../../core/services/movimento.service';
     }
     @media (max-width: 767px) {
       :host {
+        inset-inline: 0;
+        margin-inline: auto;
         inset-block-end: calc(84px + env(safe-area-inset-bottom, 0px));
       }
     }

@@ -33,3 +33,7 @@ Refinamentos de CASH-0071: menu contextual de Fixos não expande a linha; redefi
 
 Diálogos e offcanvas devem permitir fechamento por clique/toque no fundo, além de Escape e do botão de fechar. Reutilizar a diretiva `FundoDialogoDirective`; o gesto deve começar e terminar fora, sem atravessar a área interna. Encaminhar a solicitação ao mesmo fluxo de fechamento, respeitando operações em curso e confirmação de descarte de rascunhos; clicar fora de uma confirmação equivale a cancelar, nunca confirmar.
 Preservar a restauração de foco e o movimento reduzido. Áreas de conteúdo rolável sem controles, como a tabela dos gráficos, devem permitir foco e rolagem pelo teclado (opção `corpoFocavel` de `DialogoAdaptativoComponent`).
+
+## Jornadas focadas de proteção
+
+Configurações de backup exibem ações concisas; a criação de senha usa diálogo adaptativo em duas etapas com progresso, requisitos, confirmação e ciência explícita, ação persistente e conclusão com download. Desbloquear uma proteção existente exige apenas a senha original. No desktop, modal centralizado; no mobile, tela imersiva com região rolável, rodapé separado e ajuste ao teclado via visualViewport quando disponível. Respeitar movimento reduzido, alvos de toque, foco, cancelamento, erros e proteção em curso. Não exigir a nova política ao desbloquear/restaurar senhas antigas. O protótipo foi aprovado; o comportamento do teclado físico ainda precisa de validação.
