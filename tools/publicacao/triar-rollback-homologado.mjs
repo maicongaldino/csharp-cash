@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -56,11 +56,42 @@ export function triarHomologacoes(atual, anterior, diretorio = process.cwd()) {
   return triarRollbackGit(origem, destino, diretorio);
 }
 
-const gh = (...args) => execFileSync('gh', args, {
-  encoding: 'utf8', timeout: 120000, maxBuffer: 8 * 1024 * 1024,
+const gh = (args, binario = false) => execFileSync('gh', args, {
+  encoding: binario ? undefined : 'utf8', timeout: 120000, maxBuffer: 64 * 1024 * 1024,
   stdio: ['ignore', 'pipe', 'pipe'],
 });
-const api = (path) => JSON.parse(gh('api', '--hostname', 'github.com', path));
+const api = (path) => JSON.parse(gh(['api', '--hostname', 'github.com', path]));
+
+/** Verifica exatamente os bytes que serão extraídos, sem confiar apenas no nome. */
+export async function extrairZipHomologado(bytes, digest, pasta, tipo) {
+  exigir(['recibo', 'candidato'].includes(tipo), 'Tipo de artefato inválido.');
+  exigir(/^sha256:[a-f0-9]{64}$/.test(digest ?? '') &&
+    'sha256:' + createHash('sha256').update(bytes).digest('hex') === digest,
+    'Digest do ZIP diverge da API.');
+  const zip = join(pasta, tipo + '.zip');
+  await writeFile(zip, bytes, { flag: 'wx' });
+  const [python, ...prefixo] = process.platform === 'win32' ? ['py', '-3'] : ['python3'];
+  execFileSync(python, [...prefixo, '-c', [
+    'import sys, stat, zipfile',
+    'from pathlib import Path',
+    'with zipfile.ZipFile(sys.argv[1]) as z:',
+    '    itens = z.infolist()',
+    '    if not itens or len(itens) > 10000 or sum(i.file_size for i in itens) > 200*1024*1024: raise ValueError("ZIP excede limites")',
+    '    nomes = set()',
+    '    for i in itens:',
+    '        nome = i.filename',
+    '        partes = nome.removesuffix("/").split("/")',
+    '        if any(not p or p in (".", "..") or p.endswith((" ", ".")) or any(ord(c)<32 for c in p) for p in partes) or ":" in nome or chr(92) in nome: raise ValueError("Caminho ZIP inválido")',
+    '        if nome.casefold().rstrip("/") in nomes: raise ValueError("Entrada duplicada")',
+    '        nomes.add(nome.casefold().rstrip("/"))',
+    '        permitido = nome == "cash-recibo.json" if sys.argv[3] == "recibo" else nome == "SHA256SUMS.txt" or nome.startswith("csharp-cash/")',
+    '        if not permitido: raise ValueError("Entrada ZIP inesperada")',
+    '        tipo = stat.S_IFMT(i.external_attr >> 16)',
+    '        if tipo not in (0, stat.S_IFREG, stat.S_IFDIR) or (tipo == stat.S_IFDIR and not i.is_dir()) or (tipo == stat.S_IFREG and i.is_dir()): raise ValueError("Entrada ZIP não regular")',
+    '        if (Path(sys.argv[2]) / nome).exists(): raise ValueError("Destino já existe")',
+    '    z.extractall(sys.argv[2])',
+  ].join('\n'), zip, pasta, tipo], { timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] });
+}
 const json = async (path) => JSON.parse(await readFile(path, 'utf8'));
 
 async function obterHomologacao(repositorio, id, pasta) {
@@ -76,14 +107,17 @@ async function obterHomologacao(repositorio, id, pasta) {
   const nomes = ['cash-homologacao-recibo-', 'cash-cloudflare-'].map(p => p + run.head_sha);
   const inventario = api(caminhoRun + '/artifacts?per_page=100');
   exigir(inventario.total_count === inventario.artifacts?.length, 'Inventário de artefatos incompleto.');
-  for (const nome of nomes) {
+  for (const [indice, nome] of nomes.entries()) {
     const encontrados = inventario.artifacts.filter(a => a.name === nome);
-    exigir(encontrados.length === 1 && encontrados[0].expired === false &&
-      encontrados[0].workflow_run?.id === run.id &&
-      /^sha256:[a-f0-9]{64}$/.test(encontrados[0].digest ?? ''),
+    const artefato = encontrados[0];
+    exigir(encontrados.length === 1 && artefato.expired === false &&
+      inteiro.test(artefato.id ?? '') && artefato.workflow_run?.id === run.id &&
+      artefato.workflow_run?.head_sha === run.head_sha &&
+      /^sha256:[a-f0-9]{64}$/.test(artefato.digest ?? ''),
       'Artefato do CD ausente, expirado ou ambíguo.');
-    // Download direto do GitHub, sem aceitar recibos fornecidos pelo operador.
-    gh('run', 'download', id, '--repo', 'github.com/' + repositorio, '--name', nome, '--dir', pasta);
+    // Obter pelo ID, conferir o ZIP recebido e extrair apenas entradas autorizadas.
+    const bytes = gh(['api', '--hostname', 'github.com', base + '/actions/artifacts/' + artefato.id + '/zip'], true);
+    await extrairZipHomologado(bytes, artefato.digest, pasta, indice === 0 ? 'recibo' : 'candidato');
   }
   const recibo = await json(join(pasta, 'cash-recibo.json'));
   exigir(recibo.commit === run.head_sha && recibo.execucao === id &&

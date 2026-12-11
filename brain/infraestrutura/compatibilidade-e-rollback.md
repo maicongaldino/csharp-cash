@@ -78,12 +78,14 @@ O ciclo de três candidatos passou em Chrome 158.0.8127.88 no runner Linux, com 
 
 PR #48 integrada em `c861045`, [CI #277](https://github.com/maicongaldino/csharp-cash/actions/runs/48692451032) e [CD](https://github.com/maicongaldino/csharp-cash/actions/runs/48693021496) aprovados. Recibo 16477912701 e candidato 16477772856 conferidos: 43 SHA-256 e 37 SHA-1, digest do manifesto correspondente. `ee1dbc9` é pai direto de `c861045`; SQLite idêntico; os builds sintéticos `7c4ff2e` e `504cb4c` divergem, mas árvores coincidem com os commits integrados. O validador original permanece inalterado e deve rejeitar SHAs divergentes.
 
-Novo diagnóstico somente leitura `tools/publicacao/triar-rollback-homologado.mjs` obtém recibos e candidatos diretamente de execuções CD aprovadas via GitHub CLI, confere manifesto SHA-256, PWA, recibo, jobs, árvore de build, identidade e origem da PR; exige histórico Git completo sem refs de substituição e chama a triagem existente com os commits integrados comprovados. Não edita metadados, não executa o runner de navegador nem autoriza publicação. O download usa o GitHub CLI diretamente e verifica os arquivos contra o recibo confiável; não recalcula separadamente o digest do ZIP nesse diagnóstico. O teste local do comando completo exige `gh` autenticado e conectividade. CI e testes de regressão do incremento pendentes.
+Novo diagnóstico somente leitura `tools/publicacao/triar-rollback-homologado.mjs` obtém recibos e candidatos diretamente de execuções CD aprovadas via GitHub CLI, confere manifesto SHA-256, PWA, recibo, jobs, árvore de build, identidade e origem da PR; exige histórico Git completo sem refs de substituição e chama a triagem existente com os commits integrados comprovados. Não edita metadados, não executa o runner de navegador nem autoriza publicação. O download usa GitHub CLI diretamente pelo ID de cada artefato, compara SHA-256 do ZIP recebido com o digest da API antes de extrair e aceita apenas os caminhos e tipos esperados, com limites de quantidade e tamanho. Depois verifica os arquivos contra o recibo confiável. O teste local do comando completo exige `gh` autenticado e conectividade. CI e testes de regressão do incremento pendentes.
 
-Em checkout completo atualizado, com Node e GitHub CLI autenticado, executar na raiz:
+Em checkout completo atualizado, com Node, Python 3 (3.9 ou superior) e GitHub CLI autenticado, executar na raiz:
 
 ```sh
 node tools/publicacao/triar-rollback-homologado.mjs maicongaldino/csharp-cash 48693021496 48691864271
 ```
 
 IDs são os dois CDs aprovados examinados; reavaliar para o candidato final. Se houver falha, não contornar; obter evidência ou tratar incompatibilidade. A triagem positiva ainda exige ensaio com base fictícia recuperada, cache/SW, identidade real, retorno offline e autorização operacional específica. Nenhum rollback remoto ou produção.
+
+CI #278 aprovado: regressão de vínculo Git passou, duas auditorias npm sem vulnerabilidades reportadas, Axe 64 cenários/zero violações/51 revisões manuais. Code review do incremento acrescentou conferência do digest dos ZIPs, download pelo ID, extração restrita e testes de digest adulterado/caminhos inválidos. Novo CI obrigatório; comando real e ensaio no navegador continuam pendentes. Sem produção.

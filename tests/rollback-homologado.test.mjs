@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { triarHomologacoes } from '../tools/publicacao/triar-rollback-homologado.mjs';
+import { triarHomologacoes, extrairZipHomologado } from '../tools/publicacao/triar-rollback-homologado.mjs';
 import { triarRollbackGit } from '../tools/publicacao/validar-rollback.mjs';
 
 test('RollbackHomologado_QuandoBuildsDivergem_DeveUsarSomenteVinculosComprovados', () => {
@@ -81,6 +82,38 @@ test('RollbackHomologado_QuandoBuildsDivergem_DeveUsarSomenteVinculosComprovados
     const critico = commit('mudanca critica');
     const posterior = integrar(critico, '3', '2026-12-03T12:00:00Z');
     assert.throws(() => triarHomologacoes(posterior, atual, pasta), /análise específica/);
+  } finally {
+    rmSync(pasta, { recursive: true, force: true });
+  }
+});
+
+test('ZipHomologado_QuandoDigestOuEntradasDivergem_DeveBloquear', async () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'cash-zip-'));
+  const [python, ...prefixo] = process.platform === 'win32' ? ['py', '-3'] : ['python3'];
+  function zip(nome) {
+    const caminho = join(pasta, 'fixture.zip');
+    execFileSync(python, [...prefixo, '-c',
+      'import sys, zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr(sys.argv[2],"{}"); z.close()',
+      caminho, nome]);
+    return readFileSync(caminho);
+  }
+  const digest = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+  try {
+    const bytes = zip('cash-recibo.json');
+    const destino = join(pasta, 'valido');
+    mkdirSync(destino);
+    await assert.rejects(extrairZipHomologado(bytes, 'sha256:' + '0'.repeat(64), destino, 'recibo'), /Digest/);
+    assert.equal(existsSync(join(destino, 'recibo.zip')), false);
+    await extrairZipHomologado(bytes, digest(bytes), destino, 'recibo');
+    assert.equal(readFileSync(join(destino, 'cash-recibo.json'), 'utf8'), '{}');
+    for (const [indice, nome] of ['../fora.json', 'csharp-cash/../../fora.json', 'outro.json', 'csharp-cash/C:/fora.json'].entries()) {
+      const invalido = zip(nome);
+      const dir = join(pasta, 'invalido-' + indice);
+      mkdirSync(dir);
+      await assert.rejects(extrairZipHomologado(invalido, digest(invalido), dir, 'candidato'));
+      assert.equal(existsSync(join(dir, 'fora.json')), false);
+    }
+    assert.equal(existsSync(join(pasta, 'fora.json')), false);
   } finally {
     rmSync(pasta, { recursive: true, force: true });
   }
