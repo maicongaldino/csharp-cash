@@ -9,19 +9,21 @@ import { HEADERS_SEGURANCA } from '../publicacao/headers-seguranca.mjs';
 import { validarPwaCandidato } from '../publicacao/validar-pwa-candidato.mjs';
 import { triarRollbackGit } from '../publicacao/validar-rollback.mjs';
 import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
-import { validarRetornoRollback } from './retorno-rollback.mjs';
+import { validarRetornoRollback, validarRetornoHomologado } from './retorno-rollback.mjs';
+import { comHomologacoes } from '../publicacao/triar-rollback-homologado.mjs';
 
 // Apenas WebDriver local (geckodriver, safaridriver ou chromedriver). Nunca aponta para produção.
-const [navegador, porta, pastaAtual = 'dist/csharp-cash', pastaAnterior, pastaRetorno] = process.argv.slice(2);
+const [navegador, porta, modoOuPasta = 'dist/csharp-cash', ...argumentos] = process.argv.slice(2);
+const homologado = modoOuPasta === '--homologado';
 if (
   !['firefox', 'safari', 'chrome'].includes(navegador) ||
   !/^\d{1,5}$/.test(porta ?? '') ||
   Number(porta) < 1 ||
   Number(porta) > 65535 ||
-  process.argv.length > 7
+  (homologado ? argumentos.length !== 4 : argumentos.length > 2)
 ) {
   throw new Error(
-    'Uso: node tools/testes/executar-compatibilidade.mjs firefox|safari|chrome PORTA_DRIVER PASTA_ATUAL [PASTA_ANTERIOR [PASTA_RETORNO]]',
+    'Uso: node tools/testes/executar-compatibilidade.mjs firefox|safari|chrome PORTA_DRIVER PASTA_ATUAL [PASTA_ANTERIOR [PASTA_RETORNO]] ou PORTA_DRIVER --homologado OWNER/REPO CD_ATUAL CD_ANTERIOR PASTA_RETORNO',
   );
 }
 const driver = 'http://127.0.0.1:' + porta;
@@ -64,12 +66,28 @@ async function carregarCandidato(pasta) {
   return { manifesto, identidade, recursos };
 }
 
-const atual = await carregarCandidato(pastaAtual);
-const anterior = pastaAnterior ? await carregarCandidato(pastaAnterior) : null;
-const retorno = pastaRetorno ? await carregarCandidato(pastaRetorno) : null;
-if (retorno) validarRetornoRollback(atual, anterior, retorno);
-if (anterior) {
-  console.log(triarRollbackGit(atual.identidade.commit, anterior.identidade.commit));
+let atual, anterior, retorno;
+if (homologado) {
+  const [repositorio, idAtual, idAnterior, pastaRetorno] = argumentos;
+  retorno = await carregarCandidato(pastaRetorno);
+  await comHomologacoes(repositorio, idAtual, idAnterior, async (par) => {
+    console.log(par.triagem);
+    atual = await carregarCandidato(par.pastaAtual);
+    anterior = await carregarCandidato(par.pastaAnterior);
+    assert.deepEqual(atual.identidade, par.atual.metadados);
+    assert.deepEqual(anterior.identidade, par.anterior.metadados);
+    validarRetornoHomologado(atual, anterior, retorno, par.atual.recibo.commit);
+    console.log('Ensaio isolado dos CDs ' + idAtual + ' e ' + idAnterior + '.');
+    console.log('Builds originais: ' + atual.identidade.commit + ' / ' + anterior.identidade.commit);
+    console.log('Retorno LOCAL: ' + retorno.identidade.commit);
+  });
+} else {
+  const [pastaAnterior, pastaRetorno] = argumentos;
+  atual = await carregarCandidato(modoOuPasta);
+  anterior = pastaAnterior ? await carregarCandidato(pastaAnterior) : null;
+  retorno = pastaRetorno ? await carregarCandidato(pastaRetorno) : null;
+  if (retorno) validarRetornoRollback(atual, anterior, retorno);
+  if (anterior) console.log(triarRollbackGit(atual.identidade.commit, anterior.identidade.commit));
 }
 let candidato = anterior ?? atual;
 let offline = false;
@@ -345,67 +363,15 @@ async function testarOffline(build, valor, movimentacoes = []) {
   }
 }
 
-const temporario = await mkdtemp(resolve(tmpdir(), 'cash-compatibilidade-'));
-try {
-  await new Promise((resolver, rejeitar) => {
-    servidor.once('error', rejeitar);
-    servidor.listen(0, '127.0.0.1', resolver);
-  });
-  const origem = 'http://127.0.0.1:' + servidor.address().port;
-  const capacidades = { browserName: navegador, acceptInsecureCerts: false };
-  if (navegador === 'firefox') capacidades['moz:firefoxOptions'] = { args: ['-headless'] };
-  if (navegador === 'chrome')
-    capacidades['goog:chromeOptions'] = { args: ['--headless', '--no-first-run'] };
-  const criada = await chamar('POST', '/session', { capabilities: { alwaysMatch: capacidades } });
-  sessao = criada.sessionId;
-  assert.ok(sessao, 'WebDriver não devolveu sessão.');
-  assert.equal(
-    criada.capabilities.browserName.toLowerCase(),
-    navegador,
-    'Motor de navegador inesperado.',
-  );
-  console.log(
-    'Navegador real: ' + criada.capabilities.browserName + ' ' + criada.capabilities.browserVersion,
-  );
-  await comando('POST', '/timeouts', { script: 60_000, pageLoad: 90_000 });
-  await comando('POST', '/url', { url: origem + '/planejamento' });
-  await esperar(
-    'return !!document.querySelector("#metaEconomiaPorcentagem");',
-    'SQLite/OPFS ou aplicação indisponível.',
-  );
-  await conferirIdentidade(candidato);
-  await gravarMeta(37);
-  const workerAtivo = await avaliarAsync(`const done = arguments[arguments.length - 1];
-    if (!navigator.serviceWorker) return done(false);
-    navigator.serviceWorker.ready.then(registro => done(registro.active?.state === 'activated'), () => done(false));`);
-  assert.ok(workerAtivo, 'Service Worker não ativou antes da primeira recarga.');
-  await recarregarPagina();
-  await conferirMeta(37);
-  await conferirCache(candidato);
-  if (anterior) {
-    const primeiroGasto = ['Gasto fictício antes da atualização', '12,34'];
-    const segundoGasto = ['Gasto fictício após a atualização', '56,78'];
-    await gravarMovimentacao(primeiroGasto[0], '1234', primeiroGasto[1]);
-    await trocarCandidato(atual, 37);
-    await conferirMovimentacoes([primeiroGasto]);
-    await gravarMeta(42);
-    await gravarMovimentacao(segundoGasto[0], '5678', segundoGasto[1]);
-    await trocarCandidato(anterior, 42);
-    await testarOffline(anterior, 42, [primeiroGasto, segundoGasto]);
-    console.log(
-      'REVERSAO_ANTERIOR_OK: atualização, escrita e reabertura offline no candidato anterior.',
-    );
-    // Sem terceiro build, preservar o ensaio original, inclusive sua falha conhecida.
-    // Com terceiro build, testar estratégia operacional de avanço por novo manifesto do mesmo SHA.
-    await trocarCandidato(retorno ?? atual, 42);
-    await testarOffline(retorno ?? atual, 42, [primeiroGasto, segundoGasto]);
-    console.log('ROLLBACK_LOCAL_OK: retorno ao código atual com identidade e dados preservados.');
-  } else {
-    await testarOffline(atual, 37);
-  }
+const registrosFicticios = [
+  ['Mercado exemplo', '285,70'],
+  ['Transporte exemplo', '85,00'],
+  ['Cinema exemplo', '62,00'],
+  ['Farmácia exemplo', '48,90'],
+  ['Renda extra exemplo', '350,00'],
+];
 
-  await conferirExclusividade(origem);
-  await conferirMeta(anterior ? 42 : 37);
+async function restaurarBancoFicticio(temporario, metaAnterior) {
   // Importar um backup cifrado fictício produzido por implementação independente (Node).
   const senha = 'senha ficticia compatibilidade';
   const db = await criarBancoDemonstracao(temporario);
@@ -443,7 +409,7 @@ try {
     'return document.body.innerText.includes("Senha incorreta ou backup danificado");',
     'Senha incorreta não rejeitada.',
   );
-  await conferirMeta(anterior ? 42 : 37);
+  await conferirMeta(metaAnterior);
   await navegar('Configurações', '#restaurar-dados');
   await clicar('.cash-configuracoes-abas a[href$="#restaurar-dados"]');
   const campoAposFalha = await comando('POST', '/element', {
@@ -467,11 +433,82 @@ try {
     'Restauração não confirmada.',
   );
   await conferirMeta(20);
-  await navegar('Transações', 'app-transacoes-page');
-  await esperar(
-    'return document.body.innerText.includes("Mercado exemplo");',
-    'Registros restaurados ausentes.',
+  await conferirMovimentacoes(registrosFicticios);
+}
+
+const temporario = await mkdtemp(resolve(tmpdir(), 'cash-compatibilidade-'));
+try {
+  await new Promise((resolver, rejeitar) => {
+    servidor.once('error', rejeitar);
+    servidor.listen(0, '127.0.0.1', resolver);
+  });
+  const origem = 'http://127.0.0.1:' + servidor.address().port;
+  const capacidades = { browserName: navegador, acceptInsecureCerts: false };
+  if (navegador === 'firefox') capacidades['moz:firefoxOptions'] = { args: ['-headless'] };
+  if (navegador === 'chrome')
+    capacidades['goog:chromeOptions'] = { args: ['--headless', '--no-first-run'] };
+  const criada = await chamar('POST', '/session', { capabilities: { alwaysMatch: capacidades } });
+  sessao = criada.sessionId;
+  assert.ok(sessao, 'WebDriver não devolveu sessão.');
+  assert.equal(
+    criada.capabilities.browserName.toLowerCase(),
+    navegador,
+    'Motor de navegador inesperado.',
   );
+  console.log(
+    'Navegador real: ' + criada.capabilities.browserName + ' ' + criada.capabilities.browserVersion,
+  );
+  await comando('POST', '/timeouts', { script: 60_000, pageLoad: 90_000 });
+  await comando('POST', '/url', { url: origem + '/planejamento' });
+  await esperar(
+    'return !!document.querySelector("#metaEconomiaPorcentagem");',
+    'SQLite/OPFS ou aplicação indisponível.',
+  );
+  await conferirIdentidade(candidato);
+  await gravarMeta(37);
+  const workerAtivo = await avaliarAsync(`const done = arguments[arguments.length - 1];
+    if (!navigator.serviceWorker) return done(false);
+    navigator.serviceWorker.ready.then(registro => done(registro.active?.state === 'activated'), () => done(false));`);
+  assert.ok(workerAtivo, 'Service Worker não ativou antes da primeira recarga.');
+  await recarregarPagina();
+  await conferirMeta(37);
+  await conferirCache(candidato);
+  const preservadas = homologado ? registrosFicticios : [];
+  if (homologado) {
+    // Restaurar antes da primeira troca, não apenas depois do ciclo.
+    await restaurarBancoFicticio(temporario, 37);
+    await gravarMeta(37);
+    await conferirMovimentacoes(preservadas);
+  }
+  const novas = [];
+  if (anterior) {
+    const primeiroGasto = ['Gasto fictício antes da atualização', '12,34'];
+    const segundoGasto = ['Gasto fictício após a atualização', '56,78'];
+    await gravarMovimentacao(primeiroGasto[0], '1234', primeiroGasto[1]);
+    await trocarCandidato(atual, 37);
+    novas.push(primeiroGasto);
+    await conferirMovimentacoes([...preservadas, ...novas]);
+    await gravarMeta(42);
+    await gravarMovimentacao(segundoGasto[0], '5678', segundoGasto[1]);
+    novas.push(segundoGasto);
+    await trocarCandidato(anterior, 42);
+    await testarOffline(anterior, 42, [...preservadas, ...novas]);
+    if (homologado) await conferirExclusividade(origem);
+    console.log(
+      'REVERSAO_ANTERIOR_OK: atualização, escrita e reabertura offline no candidato anterior.',
+    );
+    // Sem terceiro build, preservar o ensaio original, inclusive sua falha conhecida.
+    // Com terceiro build, testar estratégia operacional de avanço por novo manifesto do mesmo SHA.
+    await trocarCandidato(retorno ?? atual, 42);
+    await testarOffline(retorno ?? atual, 42, [...preservadas, ...novas]);
+    console.log('ROLLBACK_LOCAL_OK: retorno ao código atual com identidade e dados preservados.');
+  } else {
+    await testarOffline(atual, 37);
+  }
+
+  await conferirExclusividade(origem);
+  await conferirMeta(anterior ? 42 : 37);
+  if (!homologado) await restaurarBancoFicticio(temporario, anterior ? 42 : 37);
   await navegar('Configurações', '#backup-dados');
   await clicar('.cash-configuracoes-abas a[href$="#backup-dados"]');
   // O arquivo restaurado acima conserva uma senha anterior à política de criação.
@@ -493,7 +530,7 @@ try {
       'Alternativa manual não apresentada.',
     );
   }
-  await testarOffline(candidato, 20);
+  await testarOffline(candidato, homologado ? 42 : 20, homologado ? [...preservadas, ...novas] : []);
   console.log(
     'COMPATIBILIDADE_OK: gravação, exclusividade, reload, cache, offline, restauração cifrada, senha inválida e preparação de exportação.',
   );

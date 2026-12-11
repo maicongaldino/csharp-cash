@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -142,27 +142,41 @@ async function obterHomologacao(repositorio, id, pasta) {
     manifestoSha256, integrado, build, pr };
 }
 
+/** Mantém os pacotes verificados em diretórios temporários somente durante a ação local. */
+export async function comHomologacoes(repositorio, idAtual, idAnterior, acao) {
+  exigir(repoValido.test(repositorio ?? '') && inteiro.test(idAtual ?? '') &&
+    inteiro.test(idAnterior ?? '') && idAtual !== idAnterior, 'IDs de homologação inválidos.');
+  const pasta = await mkdtemp(join(tmpdir(), 'cash-rollback-homologado-'));
+  try {
+    const pastaAtual = join(pasta, 'atual');
+    const pastaAnterior = join(pasta, 'anterior');
+    await mkdir(pastaAtual);
+    await mkdir(pastaAnterior);
+    const atual = await obterHomologacao(repositorio, idAtual, pastaAtual);
+    const anterior = await obterHomologacao(repositorio, idAnterior, pastaAnterior);
+    const triagem = triarHomologacoes(atual, anterior);
+    return await acao({
+      atual, anterior, triagem,
+      pastaAtual: join(pastaAtual, 'csharp-cash'),
+      pastaAnterior: join(pastaAnterior, 'csharp-cash'),
+    });
+  } finally {
+    await rm(pasta, { recursive: true, force: true });
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [repositorio, idAtual, idAnterior] = process.argv.slice(2);
-  exigir(process.argv.length === 5 && repoValido.test(repositorio ?? '') &&
-    inteiro.test(idAtual ?? '') && inteiro.test(idAnterior ?? '') && idAtual !== idAnterior,
-    'Uso: node tools/publicacao/triar-rollback-homologado.mjs OWNER/REPO CD_ATUAL CD_ANTERIOR');
-  const pastaAtual = await mkdtemp(join(tmpdir(), 'cash-rollback-atual-'));
   try {
-    const pastaAnterior = await mkdtemp(join(tmpdir(), 'cash-rollback-anterior-'));
-    try {
-      const atual = await obterHomologacao(repositorio, idAtual, pastaAtual);
-      const anterior = await obterHomologacao(repositorio, idAnterior, pastaAnterior);
-      console.log(triarHomologacoes(atual, anterior));
+    exigir(process.argv.length === 5,
+      'Uso: node tools/publicacao/triar-rollback-homologado.mjs OWNER/REPO CD_ATUAL CD_ANTERIOR');
+    await comHomologacoes(repositorio, idAtual, idAnterior, ({ triagem }) => {
+      console.log(triagem);
       console.log('Triagem somente leitura; não comprova ensaio em navegador nem autoriza deploy.');
-    } finally {
-      await rm(pastaAnterior, { recursive: true, force: true });
-    }
+    });
   } catch (erro) {
     // Não expor saída de gh, caminhos privados, URLs assinadas ou credenciais.
     console.error('Triagem bloqueada: ' + (erro.code ?? erro.name ?? 'Error'));
     process.exitCode = 1;
-  } finally {
-    await rm(pastaAtual, { recursive: true, force: true });
   }
 }

@@ -6,10 +6,11 @@ function hashManifesto(build) {
 }
 
 /** Retorno por nova compilação do mesmo código, sem mutar manifestos ou limpar caches. */
-export function validarRetornoRollback(atual, anterior, retorno) {
+function validarRetorno(atual, anterior, retorno, commitEsperado) {
   assert.ok(anterior, 'Retorno exige candidato anterior.');
   assert.match(atual.identidade.commit ?? '', /^[a-f0-9]{40}$/);
-  assert.equal(retorno.identidade.commit, atual.identidade.commit, 'Retorno deve usar o SHA atual.');
+  assert.match(commitEsperado ?? '', /^[a-f0-9]{40}$/);
+  assert.equal(retorno.identidade.commit, commitEsperado, 'Retorno deve usar a fonte atual comprovada.');
   assert.ok(
     Number.isFinite(Date.parse(retorno.identidade.compiladoEm)) &&
       Date.parse(retorno.identidade.compiladoEm) > Date.parse(atual.identidade.compiladoEm),
@@ -25,4 +26,15 @@ export function validarRetornoRollback(atual, anterior, retorno) {
     ),
     'Identidade de retorno deve estar incorporada ao JavaScript compilado.',
   );
+}
+
+export function validarRetornoRollback(atual, anterior, retorno) {
+  validarRetorno(atual, anterior, retorno, atual.identidade.commit);
+}
+
+/** Usar apenas após triagem dos recibos e correspondência da árvore da fonte integrada. */
+export function validarRetornoHomologado(atual, anterior, retorno, commitIntegrado) {
+  assert.equal(retorno.identidade.execucao, null, 'Retorno deve ser um build diagnóstico local.');
+  assert.equal(retorno.identidade.tentativa, null, 'Retorno não pode inventar tentativa de CI.');
+  validarRetorno(atual, anterior, retorno, commitIntegrado);
 }

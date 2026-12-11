@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validarRetornoRollback } from '../tools/testes/retorno-rollback.mjs';
+import { validarRetornoRollback, validarRetornoHomologado } from '../tools/testes/retorno-rollback.mjs';
 
 function candidato(commit, data, hash) {
   return {
@@ -27,4 +27,23 @@ test('Rollback rejeita retorno não identificável ou sem JavaScript novo', () =
     ...retorno,
     manifesto: { hashTable: { ...atual.manifesto.hashTable, '/metadados-build.json': 'novo' } },
   }));
+});
+
+test('Rollback homologado preserva identidade original e exige retorno local da integração comprovada', () => {
+  const integrado = 'c'.repeat(40);
+  const local = {
+    ...candidato(integrado, '2026-12-07T13:00:00Z', 'retorno'),
+    identidade: { commit: integrado, compiladoEm: '2026-12-07T13:00:00Z', execucao: null, tentativa: null },
+  };
+  assert.doesNotThrow(() => validarRetornoHomologado(atual, anterior, local, integrado));
+  assert.throws(() => validarRetornoRollback(atual, anterior, local));
+  for (const identidade of [
+    { ...local.identidade, commit: atual.identidade.commit },
+    { ...local.identidade, execucao: '123' },
+    { ...local.identidade, tentativa: '1' },
+    { ...local.identidade, compiladoEm: atual.identidade.compiladoEm },
+  ]) {
+    assert.throws(() => validarRetornoHomologado(atual, anterior, { ...local, identidade }, integrado));
+  }
+  assert.throws(() => validarRetornoHomologado(atual, anterior, { ...local, manifesto: atual.manifesto }, integrado));
 });
