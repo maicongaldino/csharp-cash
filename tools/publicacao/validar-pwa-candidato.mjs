@@ -11,9 +11,22 @@ const essenciais = [
 
 /** O Angular pode manter a sintaxe original quando inlineCritical está desativado. */
 export function validarBaseHref(html) {
-  const documento = html.replace(/<!--[\s\S]*?-->/g, '');
-  const bases = [...documento.matchAll(/<base(?=[\s/>])[^>]*>/gi)];
-  if (bases.length !== 1 || !/^<base\s+href\s*=\s*(?:"\/"|'\/')\s*\/?>$/i.test(bases[0][0])) {
+  const bases = [];
+  let comentario = false;
+  // Examinar o documento original, sem remover texto nem unir fragmentos de tags.
+  for (const [token] of html.matchAll(/<!--(?:-?>)?|--!>|-->|<base(?=[\s/>])[^>]*>/gi)) {
+    if (token.startsWith('<!--')) {
+      if (comentario || token !== '<!--') throw new Error('Base href incompatível: comentário ambíguo.');
+      comentario = true;
+    } else if (token === '--!>') {
+      if (comentario) throw new Error('Base href incompatível: comentário ambíguo.');
+    } else if (token === '-->') {
+      comentario = false;
+    } else if (!comentario) {
+      bases.push(token);
+    }
+  }
+  if (comentario || bases.length !== 1 || !/^<base\s+href\s*=\s*(?:"\/"|'\/')\s*\/?>$/i.test(bases[0])) {
     throw new Error('Base href incompatível com a raiz.');
   }
 }

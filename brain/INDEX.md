@@ -123,3 +123,6 @@ Aceite v1.0.0: sete aprovações do proprietário consolidadas na [matriz de ace
 CASH-0030/0077/0084: ponta `fbfee22` homologada no CD 48819421303, com recibo e conteúdo HTTPS conferidos. Proprietário aprovou adiar as verificações complementares e usar localmente o preparador existente quando os gates forem satisfeitos. Restam evidência da pasta física, conferência do relatório de rollback e controles de produção. Ver [revisão de encerramento](tarefas/CASH-0030.md#revisão-de-encerramento--2026-12-11).
 
 CASH-0030: proprietário autorizou preparar a v1.0.0 com o ensaio de rollback reportado e a validação física complementar de pasta de backup adiada. Ver [aceite formal](infraestrutura/aceite-v1.md#aceite-formal-para-preparar-a-v100--2026-12-11). A autorização específica de promoção e publicação será solicitada com a candidata homologada.
+
+
+CASH-0084: PR #55, CI 48828960759 e CD 48823215628 tentativa 2 aprovados; token de homologação individual Editor validado. Merge bloqueado por dois apontamentos CodeQL em ferramentas. Corrigir em lote único na develop, validar regressões e CodeQL, re-homologar a mesma versão 1.0.0 e retomar a PR #55; master intacta e produção ainda não publicada.

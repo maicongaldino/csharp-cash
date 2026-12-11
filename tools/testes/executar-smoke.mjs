@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
+import { recursoSqliteSmoke } from './recursos-sqlite-smoke.mjs';
 
 const perfil = await mkdtemp(join(tmpdir(), 'cash-smoke-'));
 let servidor;
@@ -80,15 +81,19 @@ try {
       `);
       return;
     }
-    if (/^\/sqlite\/vendor\/[\w.-]+$/.test(req.url)) {
+    const recurso = recursoSqliteSmoke(req.url);
+    if (recurso) {
       try {
-        const nome = req.url.split('/').pop();
-        const bytes = await readFile(join('node_modules/@sqlite.org/sqlite-wasm/dist', nome));
-        res.setHeader('Content-Type', nome.endsWith('.wasm') ? 'application/wasm' : 'application/javascript');
+        const bytes = await readFile(recurso.caminho);
+        res.setHeader('Content-Type', recurso.tipo);
         res.end(bytes);
       } catch {
         res.writeHead(404).end();
       }
+      return;
+    }
+    if (req.url?.startsWith('/sqlite/vendor/')) {
+      res.writeHead(404).end();
       return;
     }
     if (req.url === '/smoke.js') {
