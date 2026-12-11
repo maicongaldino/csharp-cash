@@ -1,0 +1,48 @@
+name: Auditoria de histórico Git
+
+on:
+  pull_request:
+    branches: [develop, main, master]
+    paths:
+      - '.github/workflows/auditoria-historico.yml'
+      - 'tools/seguranca/auditar-historico.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auditar:
+    name: Verificar histórico sem expor achados
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Obter todo o histórico das branches e tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Incluir referências de PRs disponíveis
+        shell: bash
+        run: |
+          git fetch --no-tags origin '+refs/pull/*/head:refs/audit/pull/*'
+          echo "Commits alcançáveis: $(git rev-list --all --count)"
+      - name: Triar arquivos e dados pessoais no histórico
+        run: python3 tools/seguranca/auditar-historico.py
+      - name: Verificar credenciais com Gitleaks
+        shell: bash
+        run: |
+          imagem=ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          docker pull "$imagem"
+          log="$(mktemp)"
+          trap 'rm -f "$log"' EXIT
+          status=0
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD:/repo:ro" -w /repo --entrypoint gitleaks "$imagem" \
+            git --log-opts="--all" --redact=100 --no-banner --exit-code 42 /repo >"$log" 2>&1 || status=$?
+          case "$status" in
+            0) echo 'Gitleaks: nenhum achado pelas regras utilizadas.' ;;
+            42) echo '::error::Gitleaks encontrou candidatos. Reproduza localmente e investigue em privado.'; exit 1 ;;
+            *) echo '::error::Falha técnica na varredura; resultado inconclusivo.'; exit 1 ;;
+          esac

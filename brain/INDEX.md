@@ -93,3 +93,5 @@ PR #33 integrada em develop `2fbe718`, CI #269 aprovado; CD #48211089405 reporto
 Safari iOS: proprietário confirmou abertura e funcionamento, com Dashboard renderizado; registramos evidência parcial no aceite e CASH-0076. Ajuste de centralização do aviso mobile em CASH-0066, mantendo desktop e trajetória. Novo CI e confirmação física pendentes; nenhum aceite integral de Safari.
 
 CI #272 aprovado para a centralização do aviso mobile. Proprietário aprovou refinamento da jornada de senha após captura Safari: componente compartilhado em duas etapas, uma para desbloqueio, modal desktop/tela imersiva mobile e ação de download após geração. Três fluxos migrados, testes e capturas preparados; novo CI e revisão física pendentes. PR #35 mantém o lote, sem produção.
+
+CASH-0084: repositório público, CD #48437525961 aprovado na tentativa 5. Lote de governança inclui MIT, contribuição, política de segurança, Dependabot e auditoria do histórico; revisão de dados pessoais e configurações administrativas ainda pendentes. Preservar a branch estável até renomeação nativa e apagar branches somente após auditoria. Sem produção.
