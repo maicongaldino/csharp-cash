@@ -116,6 +116,18 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           estado="$(node tools/publicacao/registro-release.mjs conferir "$VERSAO" "$GITHUB_SHA" "$MANIFESTO")"
           echo "estado=$estado" >> "$GITHUB_OUTPUT"
+      - name: Capturar galeria fictícia no candidato homologado
+        if: inputs.publicar_producao && steps.registro.outputs.estado != 'publicada'
+        env:
+          CASH_CAPTURAS_RELEASE: ${{ runner.temp }}/cash-release
+        shell: bash
+        run: |
+          mkdir "$CASH_CAPTURAS_RELEASE"
+          recibo="$RUNNER_TEMP/cash-recibo/cash-recibo.json"
+          CASH_COMMIT_BUILD="$(jq -er '.commitBuild // .commit' "$recibo")"
+          CASH_EXECUCAO_BUILD="$(jq -er '.execucaoBuild // .execucao' "$recibo")"
+          export CASH_COMMIT_BUILD CASH_EXECUCAO_BUILD
+          npm run demo:capturas
       - name: Instalar Wrangler fixado
         if: inputs.publicar_producao
         run: |
