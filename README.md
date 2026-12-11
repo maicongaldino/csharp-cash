@@ -1,10 +1,14 @@
 # C#ASH
 
+![CI](https://github.com/maicongaldino/csharp-cash/actions/workflows/ci.yml/badge.svg?branch=develop) ![Homologação](https://github.com/maicongaldino/csharp-cash/actions/workflows/cd-homologacao.yml/badge.svg?branch=develop) [![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue.svg)](LICENSE)
+
 Controle financeiro pessoal que funciona diretamente no navegador, sem servidor de aplicação ou conta obrigatória.
 
 O C#ASH é um projeto de portfólio frontend que combina organização financeira, persistência local e uma experiência instalável como PWA. O objetivo é manter os dados sob controle do usuário, inclusive quando não há conexão com a internet.
 
 ## Demonstração
+
+[Experimentar a homologação](https://csharp-cash-homologacao.baseweb.workers.dev/) — ambiente de validação, ainda não é a versão estável. Use dados fictícios.
 
 Capturas históricas com dados exclusivamente fictícios, geradas em um perfil de navegador descartável antes da adoção de Obsidian Violet. O runner atual gera as seis telas nos temas claro e escuro, inclusive em ultrawide. Para ver o candidato de qualidade mais recente já testado, consulte as [capturas do CI #245](https://github.com/maicongaldino/csharp-cash/actions/runs/47977299882/artifacts/16130594248), enquanto o artefato estiver disponível.
 
@@ -131,4 +135,8 @@ O projeto permanece exclusivamente frontend; backend e sincronização remota n�
 
 Consulte os [padrões do projeto](brain/padroes/INDEX.md). Utilize português brasileiro claro no código de negócio, preserve termos técnicos consolidados e mantenha os testes e a documentação atualizados.
 
-Projeto pessoal de portfólio. Não há concessão de licença de uso neste documento.
+Leia o [guia de contribuição](CONTRIBUTING.md) e a [política de segurança](SECURITY.md).
+
+## Licença
+
+O código e a documentação próprios do projeto são disponibilizados sob a [licença MIT](LICENSE). Componentes e dependências de terceiros mantêm suas licenças. A marca C#ASH não é licenciada como marca comercial pela MIT.

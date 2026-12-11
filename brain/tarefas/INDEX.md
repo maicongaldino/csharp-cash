@@ -90,3 +90,6 @@
 - [CASH-0081 — Limpar scripts e configurações legadas](CASH-0081.md)
 - [CASH-0082 — Detectar código morto automaticamente](CASH-0082.md)
 - [CASH-0083 — Consolidar documentação ativa](CASH-0083.md)
+
+## Governança do repositório público
+- [CASH-0084 — Preparar repositório público](CASH-0084.md)
