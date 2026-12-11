@@ -110,3 +110,6 @@ CI #278 aprovado no primeiro incremento CASH-0077; reforço na mesma PR #49 para
 
 
 CASH-0077/CASH-0084: PR #49 homologada em `a1fcfea`, CI #279 e CD 48696191085 aprovados; triagem real do par anterior passou no Windows. Novo modo de ensaio isolado com recibos, builds originais e base recuperada preparado; CI/execução real pendentes. Auditoria local Actions reportou 614 ok, 18 candidatos a e-mail; revisão privada, binários, JSON completo/CodeQL e critérios humanos pendentes. Sem produção; manter Dependabot para reconciliação autorizada.
+
+
+CASH-0077: PR #50 integrada em `3d38276`, CI #280 (243/243) e CD 48716350901 aprovados. Executor local v2 reportado pelo proprietário com sete etapas OK em Node 26.13.1/ChromeDriver 158.0.8127.107, CDs 48716350901/48696191085; resumo e log ainda não inspecionados. Consolidado [aceite v1](infraestrutura/aceite-v1.md) com rodada humana focada, sem flexibilizar gates. Não repetir diagnósticos por alterações documentais. Versão 0.0.1 e master intactas; manter reconciliação Dependabot após release autorizada.

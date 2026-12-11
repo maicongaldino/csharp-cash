@@ -104,3 +104,12 @@ node tools/testes/executar-compatibilidade.mjs chrome 9515 --homologado maiconga
 ````
 
 Usar dados fictícios, nunca apontar para a origem publicada. A recompilação de retorno é diagnóstica e não pode ser promovida; o operador deve produzi-la no checkout indicado, não fornecer build arbitrário com metadados editados. Se falhar, manter gate pendente. Regressões da validação de retorno adicionadas, CI e ensaio real do novo modo ainda pendentes. Não alterar workflows nem publicar produção.
+
+
+## Ensaio operacional homologado — execução reportada pelo proprietário
+
+[PR #50](https://github.com/maicongaldino/csharp-cash/pull/50) integrada em develop `3d38276d1782c186dd1ab1da38577b169c1e8027`. [CI #280](https://github.com/maicongaldino/csharp-cash/actions/runs/48715792040): 243 testes aprovados, zero falhas, zero vulnerabilidades npm reportadas em ambas as auditorias, Axe 64 cenários sem violações automáticas e 51 entradas de contraste a revisar. [CD 48716350901](https://github.com/maicongaldino/csharp-cash/actions/runs/48716350901) aprovado com candidato reutilizado, publicação e integridade HTTPS verificadas.
+
+O proprietário executou o executor local v2 no Windows com Node v26.13.1, npm 11.20.0, ChromeDriver 158.0.8127.107 e GitHub CLI autenticado. As sete etapas (worktree, dependências, identidade local, build, cache, PWA e ensaio) reportaram OK, sem deploy. O código do executor foi conferido: fixa o SHA integrado acima, CDs 48716350901/48696191085 e exige os marcadores REVERSAO_ANTERIOR_OK, ROLLBACK_LOCAL_OK e COMPATIBILIDADE_OK antes de registrar status final aprovado. A saída informada não contém falha. Evidência positiva reportada para atualização, reversão e retorno local com fixture recuperada, reabertura offline e identidade. O JSON final e o log detalhado permanecem com o proprietário; não atribuir inspeção independente desses arquivos. Node local diferente da CI v24.22.2; ensaio operacional, não reprodução exata do ambiente CI. [Registro da execução](https://github.com/maicongaldino/csharp-cash/pull/50#issuecomment-7622904315).
+
+Não repetir o ensaio para alterações exclusivamente documentais sem impacto na aplicação. Preservar relatório local. H10: execução reportada aprovada; conferência final do resumo/log e revisão operacional permanecem separadas. Instalação real, gravação do arquivo de backup fora do navegador, seleção/revogação de pasta, Safari físico, revisão de acessibilidade e desempenho físico não são comprovados pelo ensaio. Sem rollback remoto, publicação de produção ou mudança de versão.
