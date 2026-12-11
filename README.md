@@ -2,9 +2,9 @@
 
 **Controle financeiro pessoal no navegador.** Organize transações, despesas recorrentes, cartões e metas em uma PWA local-first que funciona offline após o primeiro carregamento.
 
-**[Experimentar o C#ASH](https://csharp-cash-homologacao.baseweb.workers.dev/)** · [Releases](https://github.com/maicongaldino/csharp-cash/releases) · [Código em desenvolvimento](https://github.com/maicongaldino/csharp-cash/tree/develop)
+**[Experimentar o C#ASH](https://csharp-cash.baseweb.workers.dev/)** · [Releases](https://github.com/maicongaldino/csharp-cash/releases) · [Homologação](https://csharp-cash-homologacao.baseweb.workers.dev/)
 
-A demonstração usa o ambiente público de homologação. Use dados fictícios.
+O endereço principal fica disponível após a publicação da primeira versão estável. Use dados fictícios no ambiente público de homologação.
 
 ## Capturas da versão estável
 

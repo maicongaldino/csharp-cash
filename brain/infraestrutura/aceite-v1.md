@@ -99,3 +99,15 @@ Se algum critério for inviável, registrar a limitação e obter decisão expl�
 ## Homologação do lote de README e galeria — 2026-12-11
 
 O [CD de 0050bbe](https://github.com/maicongaldino/csharp-cash/actions/runs/48806970353) aprovou a publicação por reuso do candidato da PR #52. O [registro CASH-0028](../tarefas/CASH-0028.md#homologação-da-pr-52--2026-12-11) reúne recibo, identidade, hashes e verificação HTTPS independente. Os critérios humanos de aceite e a autorização específica de produção continuam aplicáveis.
+
+## Decisões de encerramento — 2026-12-11
+
+O proprietário aprovou o adiamento das verificações complementares de Firefox, Edge e Safari, da PWA instalada e offline no iPhone, da revisão manual com leitores de tela e contraste e das medições de desempenho e memória em dispositivo físico. Registrar essas verificações como pendências pós-release, sem status de aprovação. O aceite mantém segurança, backup, integridade dos dados e rollback como pré-requisitos. A evidência de segunda aba e rejeição de senha incorreta já consta do runner funcional aprovado. As limitações do seletor de pasta simulado e a revisão final do relatório de rollback continuam em [CASH-0030](../tarefas/CASH-0030.md).
+
+O GitHub exige o workflow manual na branch padrão. A `master` legada ainda não oferece **Preparar release**. O proprietário aprovou executar localmente o mesmo script, com incremento major e os mesmos testes, quando os gates restantes forem satisfeitos. A PR para develop, o CI, a revisão e a homologação permanecem obrigatórios. A integração em master e a publicação exigem autorização explícita posterior.
+
+## Aceite formal para preparar a v1.0.0 — 2026-12-11
+
+O proprietário aprovou usar o ensaio de rollback no Windows conforme seu relato de sete etapas bem-sucedidas, junto com os recibos, triagens e a identidade do build local conferidos. A revisão não teve acesso ao JSON e ao log detalhado; sua ausência não impede a release. A experiência física de selecionar pasta, revogar acesso e reter cinco cópias automáticas foi adiada para o pós-release. Permanecem registradas as evidências automatizadas de integridade, retenção e tratamento de falhas e a aprovação humana de download e restauração do backup manual.
+
+Esta decisão libera a preparação da candidata `1.0.0`, sua revisão, CI e homologação em develop. As verificações complementares adiadas continuam em aberto e nenhuma delas foi classificada como aprovada. A promoção à master e o deploy em produção aguardam autorização explícita após a conferência da candidata homologada.

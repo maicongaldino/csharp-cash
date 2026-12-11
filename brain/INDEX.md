@@ -119,3 +119,7 @@ CASH-0028/0029: revisão final do README e galeria automatizada no workflow exis
 CASH-0028/0029: PR #52 integrada e `0050bbe` homologado pelo [CD 48806970353](https://github.com/maicongaldino/csharp-cash/actions/runs/48806970353). Recibo, SHA-256 dos dois ZIPs e do candidato, 37 hashes PWA e conteúdo publicado por HTTPS conferidos. Versão `0.0.1`. Ver [evidências da homologação](tarefas/CASH-0028.md#homologação-da-pr-52--2026-12-11).
 
 Aceite v1.0.0: sete aprovações do proprietário consolidadas na [matriz de aceite](infraestrutura/aceite-v1.md#aceite-humano-consolidado--2026-12-11), com checklist restrito às lacunas de evidência. O README agora lista Web Locks como requisito do navegador para a exclusividade do banco.
+
+CASH-0030/0077/0084: ponta `fbfee22` homologada no CD 48819421303, com recibo e conteúdo HTTPS conferidos. Proprietário aprovou adiar as verificações complementares e usar localmente o preparador existente quando os gates forem satisfeitos. Restam evidência da pasta física, conferência do relatório de rollback e controles de produção. Ver [revisão de encerramento](tarefas/CASH-0030.md#revisão-de-encerramento--2026-12-11).
+
+CASH-0030: proprietário autorizou preparar a v1.0.0 com o ensaio de rollback reportado e a validação física complementar de pasta de backup adiada. Ver [aceite formal](infraestrutura/aceite-v1.md#aceite-formal-para-preparar-a-v100--2026-12-11). A autorização específica de promoção e publicação será solicitada com a candidata homologada.
