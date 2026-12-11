@@ -107,3 +107,6 @@ Aceite v1.0.0 retomado após PR #47: develop `ee1dbc9`, CI #276 e CD 48691864271
 CASH-0077: PR #48 homologada em `c861045`, CI #277/CD 48693021496 aprovados, identidade de artefatos conferida. Novo diagnóstico de rollback por recibos preserva gate de ancestralidade e integrações comprovadas; testes CI pendentes. Revisão parcial de contraste e seis PNG históricos registrada; logs/artefatos, CodeQL develop e critérios humanos pendentes. Manter encerramento das PRs Dependabot obsoletas após release autorizada. Sem produção.
 
 CI #278 aprovado no primeiro incremento CASH-0077; reforço na mesma PR #49 para verificar os ZIPs por digest antes da extração, com regressões adicionais. Novo CI e diagnóstico real pendentes; nenhuma alteração no deploy.
+
+
+CASH-0077/CASH-0084: PR #49 homologada em `a1fcfea`, CI #279 e CD 48696191085 aprovados; triagem real do par anterior passou no Windows. Novo modo de ensaio isolado com recibos, builds originais e base recuperada preparado; CI/execução real pendentes. Auditoria local Actions reportou 614 ok, 18 candidatos a e-mail; revisão privada, binários, JSON completo/CodeQL e critérios humanos pendentes. Sem produção; manter Dependabot para reconciliação autorizada.

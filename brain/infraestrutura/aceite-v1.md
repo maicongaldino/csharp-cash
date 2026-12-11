@@ -66,3 +66,6 @@ Após integração autorizada da release na master, reconciliar alertas e encerr
 
 
 PR #48 homologada em `c861045`, CI #277 e CD 48693021496 aprovados. Recibo e candidato conferidos (43 SHA-256, 37 SHA-1). Axe: 64 cenários, zero violações automáticas, oito entradas ARIA resolvidas, 51 de contraste/176 alvos restantes. Triagem de rollback de artefatos homologados em implementação (CASH-0077); não substitui ensaio real. Validações humanas ainda pendentes; nenhuma alteração de versão ou produção.
+
+
+Checkpoint PR #49: CI #279 242/242, CD 48696191085 aprovado em `a1fcfea`, artefatos conferidos. Triagem real 48693021496 → 48691864271 aprovada pelo proprietário; runner `--homologado` preparado para ensaio do par mais recente com base fictícia recuperada, sujeito a CI e teste real. H10 segue pendente. Revisão manual/compatibilidade física/CodeQL e governança ainda abertas. Sem alteração de versão ou produção.
