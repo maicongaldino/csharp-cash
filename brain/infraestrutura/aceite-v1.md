@@ -69,3 +69,26 @@ PR #48 homologada em `c861045`, CI #277 e CD 48693021496 aprovados. Recibo e can
 
 
 Checkpoint PR #49: CI #279 242/242, CD 48696191085 aprovado em `a1fcfea`, artefatos conferidos. Triagem real 48693021496 → 48691864271 aprovada pelo proprietário; runner `--homologado` preparado para ensaio do par mais recente com base fictícia recuperada, sujeito a CI e teste real. H10 segue pendente. Revisão manual/compatibilidade física/CodeQL e governança ainda abertas. Sem alteração de versão ou produção.
+
+
+## Ensaio operacional homologado — execução reportada pelo proprietário
+
+[PR #50](https://github.com/maicongaldino/csharp-cash/pull/50) integrada em develop `3d38276d1782c186dd1ab1da38577b169c1e8027`. [CI #280](https://github.com/maicongaldino/csharp-cash/actions/runs/48715792040): 243 testes aprovados, zero falhas, zero vulnerabilidades npm reportadas em ambas as auditorias, Axe 64 cenários sem violações automáticas e 51 entradas de contraste a revisar. [CD 48716350901](https://github.com/maicongaldino/csharp-cash/actions/runs/48716350901) aprovado com candidato reutilizado, publicação e integridade HTTPS verificadas.
+
+O proprietário executou o executor local v2 no Windows com Node v26.13.1, npm 11.20.0, ChromeDriver 158.0.8127.107 e GitHub CLI autenticado. As sete etapas (worktree, dependências, identidade local, build, cache, PWA e ensaio) reportaram OK, sem deploy. O código do executor foi conferido: fixa o SHA integrado acima, CDs 48716350901/48696191085 e exige os marcadores REVERSAO_ANTERIOR_OK, ROLLBACK_LOCAL_OK e COMPATIBILIDADE_OK antes de registrar status final aprovado. A saída informada não contém falha. Evidência positiva reportada para atualização, reversão e retorno local com fixture recuperada, reabertura offline e identidade. O JSON final e o log detalhado permanecem com o proprietário; não atribuir inspeção independente desses arquivos. Node local diferente da CI v24.22.2; ensaio operacional, não reprodução exata do ambiente CI. [Registro da execução](https://github.com/maicongaldino/csharp-cash/pull/50#issuecomment-7622904315).
+
+Não repetir o ensaio para alterações exclusivamente documentais sem impacto na aplicação. Preservar relatório local. H10: execução reportada aprovada; conferência final do resumo/log e revisão operacional permanecem separadas. Instalação real, gravação do arquivo de backup fora do navegador, seleção/revogação de pasta, Safari físico, revisão de acessibilidade e desempenho físico não são comprovados pelo ensaio. Sem rollback remoto, publicação de produção ou mudança de versão.
+
+
+## Encerramento focado — próximos testes humanos
+
+O proprietário pediu simplificar o fechamento e evitar novos scripts e testes complementares sem necessidade. Agrupar as evidências humanas em uma única rodada, aproveitando as automatizadas já aprovadas. Não modificar critérios de aceite existentes nem declarar itens não executados aprovados. Priorização para a próxima rodada:
+
+- H01/H02: homologação em perfil novo, verificar seis telas, temas, criar movimentação fictícia, recarregar, segunda aba, instalação PWA e reabertura/gravação offline.
+- H03/H04: baixar arquivo .cashbackup efetivo, restaurar em outro perfil com senha errada e correta; selecionar pasta descartável, verificar cópias e revogação sem excluir arquivos alheios.
+- H05/H06/H07: registrar compatibilidade real Firefox/Safari e limitações de dispositivos disponíveis; no iPhone verificar instalação, persistência, offline e Arquivos.
+- H08/H09: revisão manual de teclado, zoom, contraste e leitor de tela; registrar desempenho e memória em dispositivo físico mais lento. Não afirmar conformidade WCAG nem desempenho universal com base no CI.
+- H10: preservar resultado reportado do executor e conferir relatório final, sem repetir o ensaio por mera mudança de documentação.
+- CASH-0084: ler relatório de auditoria já produzido, conferir 18 ocorrências de e-mail e CodeQL develop; revisão privada de imagens/binários ainda aberta. Não divulgar valores ou descartar alertas ativos.
+
+Se algum critério for inviável, registrar a limitação e obter decisão explícita do proprietário sobre escopo de suporte/adiamento antes de preparar a release. Não iniciar novo lote de funcionalidades, não alterar SemVer, criar tag ou publicar produção enquanto os gates aplicáveis estiverem abertos. Após os critérios e revisão, usar o workflow Preparar release major e solicitar autorização específica para promoção à master; reconciliar Dependabot #37–#46 após a release autorizada.
