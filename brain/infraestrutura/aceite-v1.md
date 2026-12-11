@@ -23,18 +23,18 @@ Os ensaios anteriores em Chrome, Edge e Firefox e a reversão com base recuperad
 
 Usar exclusivamente dados fictícios, perfis de navegador novos e separados dos dados pessoais. Não limpar dados de perfis reais, não desabilitar proteções e não alterar o ambiente de produção. Endereço de homologação: [C#ASH](https://csharp-cash-homologacao.baseweb.workers.dev/). Conferir a versão e identidade do build em Configurações → Sobre antes de registrar evidência. Se o candidato mudar, registrar o novo SHA e repetir os casos afetados.
 
-| ID | Ambiente e jornada | Resultado esperado | Estado inicial |
+| ID | Ambiente e jornada | Resultado esperado | Evidência e pendências |
 | --- | --- | --- | --- |
-| H01 | Chrome e Edge desktop: seis telas, claro/escuro, criar registros, recarregar e abrir segunda aba | Valores persistem; exclusividade protege o banco; nenhum corte ou perda silenciosa | Pendente no candidato físico |
-| H02 | Chrome/Edge: instalar PWA, abrir instalada, testar offline e retornar online | Ícones, identidade, gravação e reabertura offline corretos | Pendente |
-| H03 | Chrome/Edge: backup manual com senha de teste que atende à política, confirmação e mostrar/ocultar; baixar o arquivo real; restaurar em perfil descartável diferente | Arquivo externo íntegro; senha correta restaura; senha errada não altera registros; arquivo anterior continua restaurável | Pendente |
+| H01 | Chrome e Edge desktop: seis telas, claro/escuro, criar registros, recarregar e abrir segunda aba | Valores persistem; exclusividade protege o banco; nenhum corte ou perda silenciosa | Cadastro, recarga, temas, navegação e responsividade aprovados pelo proprietário. Pendente: segunda aba e evidência por navegador. |
+| H02 | Chrome/Edge: instalar PWA, abrir instalada, testar offline e retornar online | Ícones, identidade, gravação e reabertura offline corretos | Instalação e uso offline aprovados pelo proprietário. Pendente: evidência por navegador e confirmação de gravação, reabertura offline e retorno online. |
+| H03 | Chrome/Edge: backup manual com senha de teste que atende à política, confirmação e mostrar/ocultar; baixar o arquivo real; restaurar em perfil descartável diferente | Arquivo externo íntegro; senha correta restaura; senha errada não altera registros; arquivo anterior continua restaurável | Download e restauração em outro perfil aprovados pelo proprietário. Pendente: senha incorreta, arquivo anterior, controles de senha e evidência por navegador. |
 | H04 | Navegador que suporta pasta: autorização real, recusa/revogação, cinco cópias confirmadas após alterações e desbloqueio por sessão | Permissões preservadas, nunca apagar arquivo alheio, cópia anterior mantida em falha; sem travar uso | Pendente |
 | H05 | Firefox atual: executar runner e jornada manual de backup/cache; verificar instalação disponível | Persistência, exclusividade, offline e exportação/restauração; alternativa manual quando pasta não suportada | Pendente no candidato |
 | H06 | Safari macOS: runner e testes reais de instalação quando disponível, backup e VoiceOver | Mesma integridade, navegação e alternativa acessível | Pendente; sem dispositivo neste ambiente |
 | H07 | Safari iOS: Adicionar à Tela de Início, abrir PWA, gravar, recarregar, ficar offline e exportar/importar via Arquivos | Dados persistentes, acesso por toque e alternativa manual funcional | Parcial: proprietário confirmou funcionamento no Safari e exibiu Dashboard com aviso de backup; instalação, offline, backup e identidade exata ainda não comprovados |
 | H08 | Teclado, zoom 200%, reflow e leitores de tela em ambiente real; revisar 49 entradas Axe por alvo/estado | Foco visível, rótulos, erros, ações, contraste e alternativa dos gráficos utilizáveis | Pendente/parcial; ver roteiro específico |
 | H09 | Aparelho físico mais lento: histórico grande com fixture fictícia, três amostras por condição e memória total observada pelo sistema | Sem perda de registros; paginação, CSV e interações corretas; registrar tempos, memória e falhas reais | Pendente |
-| H10 | Revisão operacional de rollback com artefatos imutáveis e compatibilidade da base recuperada | Triagem ancestral, schema, SW e dados; procedimento revisado sem deploy remoto | Pendente no candidato final |
+| H10 | Revisão operacional de rollback com artefatos imutáveis e compatibilidade da base recuperada | Triagem ancestral, schema, SW e dados; procedimento revisado sem deploy remoto | Ensaio aprovado conforme relato do proprietário. Pendente: conferência do resumo e do log e revisão operacional. |
 
 Os passos detalhados, comandos existentes e critérios por navegador permanecem no [protocolo de compatibilidade e rollback](compatibilidade-e-rollback.md), no [roteiro de acessibilidade](revisao-manual-acessibilidade.md) e no [benchmark](../tarefas/CASH-0073.md). H08 não é aprovação genérica por ausência de violações: cada alvo relevante e estado interativo deve ter evidência. Registrar versão exata do SO/navegador e dispositivo, SHA, data, tema, viewport/zoom, modo aba/PWA, resultado esperado/observado, falhas e evidência fictícia. Usar status aprovado, falhou ou não executado.
 
@@ -80,15 +80,22 @@ O proprietário executou o executor local v2 no Windows com Node v26.13.1, npm 1
 Não repetir o ensaio para alterações exclusivamente documentais sem impacto na aplicação. Preservar relatório local. H10: execução reportada aprovada; conferência final do resumo/log e revisão operacional permanecem separadas. Instalação real, gravação do arquivo de backup fora do navegador, seleção/revogação de pasta, Safari físico, revisão de acessibilidade e desempenho físico não são comprovados pelo ensaio. Sem rollback remoto, publicação de produção ou mudança de versão.
 
 
-## Encerramento focado — próximos testes humanos
+## Aceite humano consolidado — 2026-12-11
 
-O proprietário pediu simplificar o fechamento e evitar novos scripts e testes complementares sem necessidade. Agrupar as evidências humanas em uma única rodada, aproveitando as automatizadas já aprovadas. Não modificar critérios de aceite existentes nem declarar itens não executados aprovados. Priorização para a próxima rodada:
+O proprietário aprovou sete verificações na rodada orientada à homologação da PR #50 (`3d38276`): cadastrar movimentação e recarregar, instalar a PWA, usar offline, baixar backup criptografado, restaurar em outro perfil, testar no iPhone e conferir temas, navegação e responsividade. O relato fica registrado como evidência humana. Faltam o SHA exibido na interface e as versões do sistema e dos navegadores. O ensaio de rollback aprovado pelo proprietário tem evidência separada acima. [Registro dos sete resultados](https://github.com/maicongaldino/csharp-cash/pull/51#issuecomment-7623383617).
 
-- H01/H02: homologação em perfil novo, verificar seis telas, temas, criar movimentação fictícia, recarregar, segunda aba, instalação PWA e reabertura/gravação offline.
-- H03/H04: baixar arquivo .cashbackup efetivo, restaurar em outro perfil com senha errada e correta; selecionar pasta descartável, verificar cópias e revogação sem excluir arquivos alheios.
-- H05/H06/H07: registrar compatibilidade real Firefox/Safari e limitações de dispositivos disponíveis; no iPhone verificar instalação, persistência, offline e Arquivos.
-- H08/H09: revisão manual de teclado, zoom, contraste e leitor de tela; registrar desempenho e memória em dispositivo físico mais lento. Não afirmar conformidade WCAG nem desempenho universal com base no CI.
-- H10: preservar resultado reportado do executor e conferir relatório final, sem repetir o ensaio por mera mudança de documentação.
-- CASH-0084: ler relatório de auditoria já produzido, conferir 18 ocorrências de e-mail e CodeQL develop; revisão privada de imagens/binários ainda aberta. Não divulgar valores ou descartar alertas ativos.
+### Checklist restante
+
+- [ ] **Identidade e Chrome/Edge (H01–H03).** Recuperar SHA, navegador, versão do sistema e dispositivo das evidências já aprovadas. Completar a cobertura específica de cada navegador, a abertura de uma segunda aba e, na PWA instalada, gravação e reabertura offline e retorno online.
+- [ ] **Backup e recuperação (H03–H04).** Confirmar que senha incorreta preserva os dados, um backup anterior abre e os controles de confirmação e visibilidade da senha funcionam. Em uma pasta descartável, testar autorização, recusa, revogação, desbloqueio por sessão e retenção das cinco cópias verificadas, preservando arquivos alheios.
+- [ ] **Firefox e Safari (H05–H07).** Em Firefox e Safari macOS, verificar persistência, exclusividade, offline, backup/restauração e instalação onde disponível. No iPhone, confirmar instalação pela Tela de Início, gravação e recarga, reabertura offline e exportação/restauração pelo app Arquivos.
+- [ ] **Acessibilidade (H08).** Conferir teclado, foco, zoom/reflow, contraste e leitores de tela, incluindo VoiceOver, e revisar os alvos manuais do relatório Axe vigente.
+- [ ] **Desempenho (H09).** Em dispositivo físico mais lento, medir tempos e memória do histórico grande em três amostras por condição e conferir paginação, CSV e integridade dos dados fictícios.
+- [ ] **Rollback (H10).** Conferir o resumo e o log do ensaio já aprovado e concluir a revisão operacional. Reabrir a execução se houver mudança que afete o procedimento ou o candidato.
+- [ ] **Revisão privada do repositório (CASH-0084).** Conferir os 18 candidatos a e-mail, imagens, binários, logs e artefatos do relatório existente e verificar CodeQL em develop. Preservar alertas ativos e dados privados.
 
 Se algum critério for inviável, registrar a limitação e obter decisão explícita do proprietário sobre escopo de suporte/adiamento antes de preparar a release. Não iniciar novo lote de funcionalidades, não alterar SemVer, criar tag ou publicar produção enquanto os gates aplicáveis estiverem abertos. Após os critérios e revisão, usar o workflow Preparar release major e solicitar autorização específica para promoção à master; reconciliar Dependabot #37–#46 após a release autorizada.
+
+## Homologação do lote de README e galeria — 2026-12-11
+
+O [CD de 0050bbe](https://github.com/maicongaldino/csharp-cash/actions/runs/48806970353) aprovou a publicação por reuso do candidato da PR #52. O [registro CASH-0028](../tarefas/CASH-0028.md#homologação-da-pr-52--2026-12-11) reúne recibo, identidade, hashes e verificação HTTPS independente. Os critérios humanos de aceite e a autorização específica de produção continuam aplicáveis.
