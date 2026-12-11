@@ -113,3 +113,5 @@ CASH-0077/CASH-0084: PR #49 homologada em `a1fcfea`, CI #279 e CD 48696191085 ap
 
 
 CASH-0077: PR #50 integrada em `3d38276`, CI #280 (243/243) e CD 48716350901 aprovados. Executor local v2 reportado pelo proprietário com sete etapas OK em Node 26.13.1/ChromeDriver 158.0.8127.107, CDs 48716350901/48696191085; resumo e log ainda não inspecionados. Consolidado [aceite v1](infraestrutura/aceite-v1.md) com rodada humana focada, sem flexibilizar gates. Não repetir diagnósticos por alterações documentais. Versão 0.0.1 e master intactas; manter reconciliação Dependabot após release autorizada.
+
+CASH-0028/0029: revisão final do README e galeria automatizada no workflow existente de release. Capturas locais fictícias aprovadas e inspecionadas. A publicação e a validação dos links da galeria aguardam a primeira release estável autorizada. Ver [registro do lote](tarefas/CASH-0028.md).

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { validarVersao } from './validar-versao.mjs';
+import { capturasRelease, validarCapturaRelease, validarCapturasRelease } from './capturas-release.mjs';
 
 const semver = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const sha = /^[a-f0-9]{40}$/;
@@ -66,6 +67,7 @@ function registrar(repo, dados, pasta) {
   const notas = extrairNotas(readFileSync('CHANGELOG.md', 'utf8'), dados.versao);
   const { tag } = atual;
   const arquivos = ['csharp-cash-' + tag + '.zip', 'SHA256SUMS.txt'];
+  if (atual.estado !== 'publicada') validarCapturasRelease(pasta);
   if (!atual.tagExiste) executar('api', '--method', 'POST', 'repos/' + repo + '/git/refs', '-f', 'ref=refs/tags/' + tag, '-f', 'sha=' + dados.commit);
   const temporaria = mkdtempSync(join(tmpdir(), 'cash-release-'));
   try {
@@ -83,6 +85,19 @@ function registrar(repo, dados, pasta) {
       }
       executar('release', 'download', tag, '--repo', repo, '--pattern', nome, '--dir', temporaria);
       if (hash(destino) !== hash(join(temporaria, nome))) throw new Error('Artefato existente diverge: ' + nome);
+    }
+    for (const nome of capturasRelease.keys()) {
+      const destino = resolve(pasta, nome);
+      if (release.isDraft) {
+        // Capturas de uma nova execução podem variar. Somente o rascunho é atualizado.
+        executar('release', 'upload', tag, destino, '--repo', repo, '--clobber');
+      }
+      executar('release', 'download', tag, '--repo', repo, '--pattern', nome, '--dir', temporaria);
+      const baixada = join(temporaria, nome);
+      validarCapturaRelease(nome, readFileSync(baixada));
+      if (release.isDraft && hash(destino) !== hash(baixada)) {
+        throw new Error('Captura anexada diverge: ' + nome);
+      }
     }
     // Conferir de novo a identidade antes de tornar o rascunho público.
     const conferido = consultar(repo, dados);

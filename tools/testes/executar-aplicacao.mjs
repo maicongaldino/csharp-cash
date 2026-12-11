@@ -11,6 +11,11 @@ import assert from 'node:assert/strict';
 import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
 import { lerOpcoesBenchmark, medirHistorico } from './benchmark-historico.mjs';
 import { HEADERS_SEGURANCA } from '../publicacao/headers-seguranca.mjs';
+import {
+  capturasRelease,
+  validarCapturaRelease,
+  validarCapturasRelease,
+} from '../publicacao/capturas-release.mjs';
 import { setTimeout as aguardar } from 'node:timers/promises';
 
 const versaoEsperada = 'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
@@ -18,6 +23,10 @@ const benchmarkHistorico = lerOpcoesBenchmark(process.argv.slice(2));
 const demonstracao = process.argv.includes('--demonstracao');
 const gerarCapturas = demonstracao && !process.argv.includes('--sem-capturas');
 const auditarAxe = process.argv.includes('--axe');
+const pastaCapturasRelease = process.env.CASH_CAPTURAS_RELEASE;
+if (pastaCapturasRelease && (!gerarCapturas || benchmarkHistorico)) {
+  throw new Error('Capturas da release exigem o modo demonstração com imagens.');
+}
 if (auditarAxe && !demonstracao) throw new Error('Use --demonstracao --axe com dados fictícios.');
 const auditoria = auditarAxe ? await criarAuditoriaAcessibilidade() : null;
 const verificarCabecalho = `(() => {
@@ -42,8 +51,10 @@ const base = '/';
 const pasta = resolve('dist/csharp-cash');
 const buildEsperado = JSON.parse(await readFile(resolve(pasta, 'metadados-build.json'), 'utf8'));
 if (process.env.GITHUB_ACTIONS === 'true') {
-  assert.equal(buildEsperado.commit, process.env.GITHUB_SHA, 'SHA do build incorreto');
-  assert.equal(buildEsperado.execucao, process.env.GITHUB_RUN_ID, 'Execução do build incorreta');
+  const commit = pastaCapturasRelease ? process.env.CASH_COMMIT_BUILD : process.env.GITHUB_SHA;
+  const execucao = pastaCapturasRelease ? process.env.CASH_EXECUCAO_BUILD : process.env.GITHUB_RUN_ID;
+  assert.equal(buildEsperado.commit, commit, 'SHA do build incorreto');
+  assert.equal(buildEsperado.execucao, execucao, 'Execução do build incorreta');
   assert.match(buildEsperado.tentativa, /^[1-9]\d*$/);
   assert.ok(Number.isFinite(Date.parse(buildEsperado.compiladoEm)), 'Data do build inválida');
 }
@@ -328,14 +339,19 @@ try {
       });
     } else {
     let capturas;
-    if (gerarCapturas) {
+    if (pastaCapturasRelease) {
+      capturas = resolve(pastaCapturasRelease);
+    } else if (gerarCapturas) {
       await mkdir(resolve('.test-build'), { recursive: true });
       capturas = await mkdtemp(resolve('.test-build', 'demo-'));
     }
     async function salvarCaptura(nome) {
       if (!capturas) return;
+      if (pastaCapturasRelease && !capturasRelease.has(nome)) return;
       const imagem = await primeiro('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-      await writeFile(resolve(capturas, nome), Buffer.from(imagem.data, 'base64'), { flag: 'wx' });
+      const dados = Buffer.from(imagem.data, 'base64');
+      if (pastaCapturasRelease) validarCapturaRelease(nome, dados);
+      await writeFile(resolve(capturas, nome), dados, { flag: 'wx' });
     }
     let combinacoesDemonstracao = 0;
     for (const tema of ['escuro', 'claro']) {
@@ -1237,6 +1253,7 @@ try {
     await escolherMovimento('sistema', 'completo');
     console.log('Lembrete de backup: trajetória com opção completa, ausência de trajetória com opção reduzida, foco e dispensa persistente confirmados.');
     auditoria?.finalizar();
+    if (pastaCapturasRelease) validarCapturasRelease(capturas);
     console.log('Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.');
     console.log(gerarCapturas ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.');
     }

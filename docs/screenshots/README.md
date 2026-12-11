@@ -1,18 +1,21 @@
-# Capturas de tela
+# Capturas da release
 
-Imagens reais da aplicação compilada, geradas em perfil de navegador descartável com dados exclusivamente fictícios.
+Os três PNGs do README são anexos da última GitHub Release estável, acessíveis por `releases/latest/download/<nome>`.
 
-Capturas selecionadas para o README principal: `dashboard-1440.png`, `transacoes-1440.png` e `dashboard-390.png`.
+| Arquivo                      | Tela                                 |
+| ---------------------------- | ------------------------------------ |
+| `dashboard-1440-escuro.png`  | Dashboard desktop em tema escuro     |
+| `dashboard-390-claro.png`    | Dashboard mobile em tema claro       |
+| `transacoes-1440-escuro.png` | Transações no desktop em tema escuro |
 
-Para reproduzir, execute `npm run build -- --configuration production` e `npm run demo:capturas`. Não inclua imagens com dados financeiros reais.
+O workflow **Validar e publicar release** executa o runner de demonstração após conferir o recibo, o SHA-256, a árvore, a versão e a autorização de produção. O Chromium abre o candidato homologado em loopback, com perfil descartável e banco exclusivamente fictício. Os PNGs ficam fora dos assets enviados à Cloudflare. O runner confere as dimensões, a estrutura e os CRCs dos blocos PNG e aplica um limite de 1 MiB por arquivo.
 
-## Geração local e atualização
+O deploy e a verificação HTTPS usam o mesmo candidato. O job de registro confere o SHA-256 dos PNGs gerados, anexa as imagens ao rascunho e confere os bytes baixados antes de marcar a nova release como latest. Em falha de captura, o deploy sequer começa. Em falha no registro dos anexos, a galeria pública anterior continua disponível. A reexecução pode atualizar os PNGs do mesmo rascunho. Releases publicadas permanecem intactas. Antes da primeira release com galeria, os três URLs ainda não servem imagens.
 
-Use as versões de Node/npm indicadas no README principal. O runner tenta localizar um navegador Chromium compatível no sistema; CHROME_BIN permite indicar o executável explicitamente (sem aspas dentro do valor). No PowerShell, por exemplo:
+## Reproduzir e revisar
 
-```powershell
-$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
-npm run demo:capturas
-```
+No workflow de release, `ensaiar_capturas=true` com `publicar_producao=false` valida as capturas em um candidato homologado sem publicar nem arquivar as imagens.
 
-O runner atual cobre as seis rotas em 320, 390, 768, 1440 e 3440 px nos dois temas (60 combinações principais), além de diálogos, filtros, seletores, calendário e estados de gráficos. A quantidade de PNGs adicionais varia conforme as jornadas; não confundir quantidade de imagens com número de combinações de rota. Elas ficam no diretório `.test-build/demo-*` informado ao final da execução. Após conferir os dados fictícios, substitua os três PNGs selecionados pelos arquivos com o sufixo do tema escolhido, mantendo os nomes das três imagens incorporadas. Não substitua imagens por mockups. Retire do README principal o aviso de versão anterior somente após conferir os novos PNGs.
+Após compilar, execute `npm run demo:capturas` para rodar a demonstração completa e gerar as capturas em `.test-build/demo-*`. Para reproduzir somente os três PNGs selecionados, crie um diretório local descartável vazio e indique seu caminho em `CASH_CAPTURAS_RELEASE`. As asserções da demonstração completa continuam ativas.
+
+O runner encontra Chrome, Chromium ou Edge no sistema. Caso necessário, indique o executável com `CHROME_BIN`. Use somente os dados fictícios gerados pelo runner. As capturas de diagnóstico da CI são separadas da galeria pública.
