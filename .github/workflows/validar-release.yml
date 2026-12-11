@@ -15,6 +15,10 @@ on:
         description: Versão exata a publicar (ex. 0.1.0)
         type: string
         required: false
+      ensaiar_capturas:
+        description: Exercitar as capturas em validação sem publicação
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,6 +37,7 @@ jobs:
     outputs:
       versao: ${{ steps.identidade.outputs.versao }}
       manifesto: ${{ steps.identidade.outputs.manifesto }}
+      estado: ${{ steps.registro.outputs.estado }}
     steps:
       - name: Obter código da versão de produção
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -116,8 +121,11 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           estado="$(node tools/publicacao/registro-release.mjs conferir "$VERSAO" "$GITHUB_SHA" "$MANIFESTO")"
           echo "estado=$estado" >> "$GITHUB_OUTPUT"
+      - name: Instalar dependências do runner de demonstração
+        if: (inputs.publicar_producao && steps.registro.outputs.estado != 'publicada') || (!inputs.publicar_producao && inputs.ensaiar_capturas)
+        run: npm ci --strict-peer-deps --strict-allow-scripts --no-audit
       - name: Capturar galeria fictícia no candidato homologado
-        if: inputs.publicar_producao && steps.registro.outputs.estado != 'publicada'
+        if: (inputs.publicar_producao && steps.registro.outputs.estado != 'publicada') || (!inputs.publicar_producao && inputs.ensaiar_capturas)
         env:
           CASH_CAPTURAS_RELEASE: ${{ runner.temp }}/cash-release
         shell: bash
@@ -128,6 +136,7 @@ jobs:
           CASH_EXECUCAO_BUILD="$(jq -er '.execucaoBuild // .execucao' "$recibo")"
           export CASH_COMMIT_BUILD CASH_EXECUCAO_BUILD
           npm run demo:capturas
+          (cd "$CASH_CAPTURAS_RELEASE" && sha256sum -- *.png > capturas.sha256)
       - name: Instalar Wrangler fixado
         if: inputs.publicar_producao
         run: |
@@ -219,9 +228,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSAO: ${{ needs.conferir.outputs.versao }}
           MANIFESTO: ${{ needs.conferir.outputs.manifesto }}
+          ESTADO: ${{ needs.conferir.outputs.estado }}
         shell: bash
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           (cd "$RUNNER_TEMP/cash-release" && sha256sum --check SHA256SUMS.txt)
+          if [[ "$ESTADO" != 'publicada' ]]; then
+            (cd "$RUNNER_TEMP/cash-release" && sha256sum --check capturas.sha256)
+          fi
           node tools/publicacao/registro-release.mjs registrar "$VERSAO" "$GITHUB_SHA" "$MANIFESTO" "$RUNNER_TEMP/cash-release"
           echo "GitHub Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSAO" >> "$GITHUB_STEP_SUMMARY"

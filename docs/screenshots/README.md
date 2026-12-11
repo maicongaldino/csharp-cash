@@ -8,11 +8,13 @@ Os três PNGs do README são anexos da última GitHub Release estável, acessív
 | `dashboard-390-claro.png`    | Dashboard mobile em tema claro       |
 | `transacoes-1440-escuro.png` | Transações no desktop em tema escuro |
 
-O workflow **Validar e publicar release** executa o runner de demonstração após conferir o recibo, o SHA-256, a árvore, a versão e a autorização de produção. O Chromium abre o candidato homologado em loopback, com perfil descartável e banco exclusivamente fictício. Os PNGs ficam fora dos assets enviados à Cloudflare. O runner confere a dimensão e a estrutura básica do PNG e aplica um limite de 1 MiB por arquivo.
+O workflow **Validar e publicar release** executa o runner de demonstração após conferir o recibo, o SHA-256, a árvore, a versão e a autorização de produção. O Chromium abre o candidato homologado em loopback, com perfil descartável e banco exclusivamente fictício. Os PNGs ficam fora dos assets enviados à Cloudflare. O runner confere as dimensões, a estrutura e os CRCs dos blocos PNG e aplica um limite de 1 MiB por arquivo.
 
-O deploy e a verificação HTTPS usam o mesmo candidato. O registro existente anexa e confere os PNGs no rascunho antes de marcar a nova release como latest. Em falha de captura, o deploy sequer começa. Em falha no registro dos anexos, a galeria pública anterior continua disponível. A reexecução pode atualizar os PNGs do mesmo rascunho; releases publicadas permanecem intactas. Nenhum commit de imagem, mudança de regra de branch ou workflow disparado por release é necessário. Antes da primeira release com galeria, os três URLs ainda não servem imagens.
+O deploy e a verificação HTTPS usam o mesmo candidato. O job de registro confere o SHA-256 dos PNGs gerados, anexa as imagens ao rascunho e confere os bytes baixados antes de marcar a nova release como latest. Em falha de captura, o deploy sequer começa. Em falha no registro dos anexos, a galeria pública anterior continua disponível. A reexecução pode atualizar os PNGs do mesmo rascunho. Releases publicadas permanecem intactas. Antes da primeira release com galeria, os três URLs ainda não servem imagens.
 
 ## Reproduzir e revisar
+
+No workflow de release, `ensaiar_capturas=true` com `publicar_producao=false` valida as capturas em um candidato homologado sem publicar nem arquivar as imagens.
 
 Após compilar, execute `npm run demo:capturas` para rodar a demonstração completa e gerar as capturas em `.test-build/demo-*`. Para reproduzir somente os três PNGs selecionados, crie um diretório local descartável vazio e indique seu caminho em `CASH_CAPTURAS_RELEASE`. As asserções da demonstração completa continuam ativas.
 
