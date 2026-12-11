@@ -72,3 +72,18 @@ Para a PR de qualidade, etiqueta ensaio-rollback aciona tools/testes/ensaiar-rol
 ### Resultado do CI #245
 
 O ciclo de três candidatos passou em Chrome 158.0.8127.88 no runner Linux, com ancestral real 79cfc88, SHA de build 642994af9f4a60bcb323f0774de04836cbc855cd e recompilação do mesmo SHA. Logs e identidades estão no [artefato de rollback](https://github.com/maicongaldino/csharp-cash/actions/runs/47977299882/artifacts/16130392877), detalhados em [CASH-0077](../tarefas/CASH-0077.md). Não repetir automaticamente o ensaio: retirar etiqueta ensaio-rollback após coleta. A produção e o candidato de promoção permaneceram intactos. Safari, leitor de tela, instalação/download e rollback de base recuperada continuam sem evidência.
+
+
+## Triagem de artefatos homologados — Build once, deploy many
+
+PR #48 integrada em `c861045`, [CI #277](https://github.com/maicongaldino/csharp-cash/actions/runs/48692451032) e [CD](https://github.com/maicongaldino/csharp-cash/actions/runs/48693021496) aprovados. Recibo 16477912701 e candidato 16477772856 conferidos: 43 SHA-256 e 37 SHA-1, digest do manifesto correspondente. `ee1dbc9` é pai direto de `c861045`; SQLite idêntico; os builds sintéticos `7c4ff2e` e `504cb4c` divergem, mas árvores coincidem com os commits integrados. O validador original permanece inalterado e deve rejeitar SHAs divergentes.
+
+Novo diagnóstico somente leitura `tools/publicacao/triar-rollback-homologado.mjs` obtém recibos e candidatos diretamente de execuções CD aprovadas via GitHub CLI, confere manifesto SHA-256, PWA, recibo, jobs, árvore de build, identidade e origem da PR; exige histórico Git completo sem refs de substituição e chama a triagem existente com os commits integrados comprovados. Não edita metadados, não executa o runner de navegador nem autoriza publicação. O download usa o GitHub CLI diretamente e verifica os arquivos contra o recibo confiável; não recalcula separadamente o digest do ZIP nesse diagnóstico. O teste local do comando completo exige `gh` autenticado e conectividade. CI e testes de regressão do incremento pendentes.
+
+Em checkout completo atualizado, com Node e GitHub CLI autenticado, executar na raiz:
+
+```sh
+node tools/publicacao/triar-rollback-homologado.mjs maicongaldino/csharp-cash 48693021496 48691864271
+```
+
+IDs são os dois CDs aprovados examinados; reavaliar para o candidato final. Se houver falha, não contornar; obter evidência ou tratar incompatibilidade. A triagem positiva ainda exige ensaio com base fictícia recuperada, cache/SW, identidade real, retorno offline e autorização operacional específica. Nenhum rollback remoto ou produção.

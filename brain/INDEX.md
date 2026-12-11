@@ -102,3 +102,6 @@ CASH-0084: PR #36 integrada em `54ec4de`; CI #275, auditoria #2 e CD 48682919749
 
 
 Aceite v1.0.0 retomado após PR #47: develop `ee1dbc9`, CI #276 e CD 48691864271 aprovados, recibo/candidato conferidos (43 SHA-256, 37 SHA-1). Axe 64 cenários, 59 entradas manuais: correção semântica da jornada de senha (CASH-0066/0068) preparada, novo CI pendente. Ver [checkpoint](infraestrutura/aceite-v1.md). Encerrar PRs Dependabot obsoletas após integração autorizada da release na master, conforme CASH-0084. Sem produção.
+
+
+CASH-0077: PR #48 homologada em `c861045`, CI #277/CD 48693021496 aprovados, identidade de artefatos conferida. Novo diagnóstico de rollback por recibos preserva gate de ancestralidade e integrações comprovadas; testes CI pendentes. Revisão parcial de contraste e seis PNG históricos registrada; logs/artefatos, CodeQL develop e critérios humanos pendentes. Manter encerramento das PRs Dependabot obsoletas após release autorizada. Sem produção.
