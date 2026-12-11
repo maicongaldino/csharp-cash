@@ -14,9 +14,9 @@ export function validarBaseHref(html) {
   const bases = [];
   let comentario = false;
   // Examinar o documento original, sem remover texto nem unir fragmentos de tags.
-  for (const [token] of html.matchAll(/<!--|--!>|-->|<base(?=[\s/>])[^>]*>/gi)) {
-    if (token === '<!--') {
-      if (comentario) throw new Error('Base href incompatível: comentário ambíguo.');
+  for (const [token] of html.matchAll(/<!--(?:-?>)?|--!>|-->|<base(?=[\s/>])[^>]*>/gi)) {
+    if (token.startsWith('<!--')) {
+      if (comentario || token !== '<!--') throw new Error('Base href incompatível: comentário ambíguo.');
       comentario = true;
     } else if (token === '--!>') {
       if (comentario) throw new Error('Base href incompatível: comentário ambíguo.');

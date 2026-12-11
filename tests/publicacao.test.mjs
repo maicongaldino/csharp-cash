@@ -112,6 +112,8 @@ test('PWA_QuandoComentarioInterrompeTagOuAtributo_DeveRejeitar', () => {
     '<!-- aberto <base href="/">',
     '<!-- <!-- ambíguo --> <base href="/">',
     '<!-- ambíguo --!> <base href="/">',
+    '<!--><base href="/outro/"> --><base href="/">',
+    '<!---><base href="/outro/"> --><base href="/">',
   ]) {
     assert.throws(() => validarBaseHref(html), /Base href incompatível/);
   }
