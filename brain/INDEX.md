@@ -99,3 +99,6 @@ CASH-0084: repositório público, CD #48437525961 aprovado na tentativa 5. Lote 
 CASH-0084: CI #274 e auditoria histórica #1 aprovadas em `58cd284`; Gitleaks sem achados, revisão privada de metadados de autoria, binários, imagens, logs e artefatos ainda necessária. Rulesets consultados sem configuração encontrada. Manter PR #36 e preservar as duas branches permanentes conforme decisão do proprietário. Sem produção.
 
 CASH-0084: PR #36 integrada em `54ec4de`; CI #275, auditoria #2 e CD 48682919749 aprovados. Ruleset 29243583 ativo, Pages desativado, branches antigas locais/remotas removidas, segurança nativa habilitada e primeiro CodeQL aprovado em master. Dependabot abriu PRs #37–#46 contra master legada; revisão dos lockfiles registrada na tarefa. Aguardam nova auditoria da develop, CodeQL develop, revisão privada integral e version updates na branch padrão. Não fechar governança integral nem promover produção.
+
+
+Aceite v1.0.0 retomado após PR #47: develop `ee1dbc9`, CI #276 e CD 48691864271 aprovados, recibo/candidato conferidos (43 SHA-256, 37 SHA-1). Axe 64 cenários, 59 entradas manuais: correção semântica da jornada de senha (CASH-0066/0068) preparada, novo CI pendente. Ver [checkpoint](infraestrutura/aceite-v1.md). Encerrar PRs Dependabot obsoletas após integração autorizada da release na master, conforme CASH-0084. Sem produção.

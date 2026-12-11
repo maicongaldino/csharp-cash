@@ -598,6 +598,13 @@ try {
             await avaliar(primeiro, abrirSenha + '.focus(); ' + abrirSenha + '.click()');
             await esperar(primeiro, "!!document.getElementById('senha-backup-manual')", 'Jornada indisponível na demonstração');
             await aguardarLayoutEstavel(primeiro, 'backup/jornada/' + largura + '/' + tema);
+            if (!(await avaliar(primeiro, `(() => {
+              const progresso = document.querySelector('app-senha-backup dialog[open] .cash-senha-progresso');
+              return progresso?.getAttribute('role') === 'group'
+                && progresso.getAttribute('aria-label') === 'Progresso da criação'
+                && progresso.querySelector('.cash-senha-estado')?.textContent.trim() === 'Etapa 1 de 2'
+                && progresso.querySelector('div')?.getAttribute('aria-hidden') === 'true';
+            })()`))) throw new Error('Semântica inválida no progresso da senha: etapa 1');
             await auditoria?.auditar(primeiro, 'backup/jornada-criacao/' + largura + '/' + tema);
             await salvarCaptura('backup-jornada-criacao-' + largura + '-' + tema + '.png');
             await avaliar(primeiro, `(() => {
@@ -610,6 +617,13 @@ try {
             await avaliar(primeiro, continuar + '.click()');
             await esperar(primeiro, "!!document.getElementById('confirmar-senha-backup-manual')", 'Confirmação não abriu na demonstração');
             await aguardarLayoutEstavel(primeiro, 'backup/confirmacao/' + largura + '/' + tema);
+            if (!(await avaliar(primeiro, `(() => {
+              const progresso = document.querySelector('app-senha-backup dialog[open] .cash-senha-progresso');
+              return progresso?.getAttribute('role') === 'group'
+                && progresso.getAttribute('aria-label') === 'Progresso da criação'
+                && progresso.querySelector('.cash-senha-estado')?.textContent.trim() === 'Etapa 2 de 2'
+                && progresso.querySelector('div')?.getAttribute('aria-hidden') === 'true';
+            })()`))) throw new Error('Semântica inválida no progresso da senha: etapa 2');
             await auditoria?.auditar(primeiro, 'backup/jornada-confirmacao/' + largura + '/' + tema);
             await salvarCaptura('backup-jornada-confirmacao-' + largura + '-' + tema + '.png');
             await avaliar(primeiro, dialogoSenhaDemo + ".dispatchEvent(new Event('cancel', { cancelable: true }))");
