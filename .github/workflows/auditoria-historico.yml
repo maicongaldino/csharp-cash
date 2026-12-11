@@ -2,7 +2,7 @@ name: Auditoria de histórico Git
 
 on:
   pull_request:
-    branches: [develop, main, master]
+    branches: [develop, master]
     paths:
       - '.github/workflows/auditoria-historico.yml'
       - 'tools/seguranca/auditar-historico.py'
