@@ -69,3 +69,6 @@ Pares estáticos atendem ao mínimo de contraste de texto AA. Não marcar as 49 
 ## Triagem do CI #276
 
 [Relatório](https://github.com/maicongaldino/csharp-cash/actions/runs/48691126159/artifacts/16477110675), SHA-256 `ff256e6a4b5262bce24ab3244ed82a284cd9665b615483d6b452292683a8e67a`, conferido. 64 cenários, zero violações automáticas, 59 entradas manuais e 184 ocorrências de alvos. 51 entradas são color-contrast (176 alvos); oito são aria-prohibited-attr (oito alvos), no progresso das duas etapas de criação de senha em 390/1440 px e ambos os temas. Corrigir semântica e repetir CI; não declarar as oito resolvidas até nova evidência. Contraste, leitor de tela, teclado e zoom continuam pendentes. Os números históricos acima correspondem aos respectivos builds.
+
+
+CI #277: 64 cenários, zero violações automáticas, 51 entradas exclusivamente color-contrast/176 alvos; oito ocorrências ARIA resolvidas. Capturas da jornada de confirmação mobile: Voltar 6,08:1 e 11,48:1; título do aviso 6,16:1 e 11,21:1; texto 5,34:1 e 7,75:1, claro/escuro respectivamente. Evidência estática parcial; preservar critérios por alvo, zoom, teclado e leitor de tela. Ver [checkpoint PR #48](https://github.com/maicongaldino/csharp-cash/pull/48#issuecomment-7607017902).
