@@ -50,7 +50,7 @@ A criptografia protege o backup externo. O banco ativo permanece no OPFS da orig
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Referência do CI | Node.js **24.22.2** e npm **11.19.1**                                                                                                                                                                      |
 | Execução local   | Node.js **22.22.3+** na linha 22, **24.15.0+** na linha 24 ou **26+**, conforme o lockfile. Use npm **11.19.1** ou uma versão compatível que aplique `--strict-allow-scripts` e a política `allowScripts`. |
-| Navegador        | Contexto seguro (HTTPS ou localhost), WebAssembly e OPFS. Os runners locais de smoke e capturas usam Chrome, Chromium ou Edge compatível.                                                                  |
+| Navegador        | Contexto seguro (HTTPS ou localhost), WebAssembly, OPFS e Web Locks API para acesso exclusivo ao banco entre abas. Os runners locais de smoke e capturas usam Chrome, Chromium ou Edge compatível.         |
 
 ```bash
 git clone --branch develop https://github.com/maicongaldino/csharp-cash.git
