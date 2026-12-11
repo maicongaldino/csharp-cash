@@ -103,3 +103,20 @@ test('PWA_QuandoBaseAusenteDuplicadaOuNaoRaiz_DeveRejeitar', () => {
     assert.throws(() => validarBaseHref(html), /Base href incompatível/);
   }
 });
+
+
+test('PWA_QuandoComentarioInterrompeTagOuAtributo_DeveRejeitar', () => {
+  for (const html of [
+    '<ba<!-- comentário -->se href="/">',
+    '<base hr<!-- comentário -->ef="/">',
+    '<!-- aberto <base href="/">',
+    '<!-- <!-- ambíguo --> <base href="/">',
+    '<!-- ambíguo --!> <base href="/">',
+  ]) {
+    assert.throws(() => validarBaseHref(html), /Base href incompatível/);
+  }
+});
+
+test('PWA_QuandoComentarioValido_DeveIgnorarBaseComentadaSemUnirTexto', () => {
+  assert.doesNotThrow(() => validarBaseHref('<!-- <base href="/antigo/"> --><base href="/">'));
+});
