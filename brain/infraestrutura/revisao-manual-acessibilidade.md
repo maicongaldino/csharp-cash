@@ -64,3 +64,8 @@ Estados estáticos dos alvos acima atendem ao contraste de texto AA. A revisão 
 | Atalho Preferências na central mobile clara | #7045c4/#ffffff | 6,29:1 |
 
 Pares estáticos atendem ao mínimo de contraste de texto AA. Não marcar as 49 entradas como resolvidas: verificar individualmente os demais alvos, gradientes, SVG, hover/foco, zoom e leitor de tela. Tentativa de abrir o artefato do CI no Chromium 144.0.7559.96 via servidor loopback resultou em `ERR_BLOCKED_BY_ADMINISTRATOR`; não houve nova execução interativa. Manter critérios de CASH-0068 e compatibilidade pendentes.
+
+
+## Triagem do CI #276
+
+[Relatório](https://github.com/maicongaldino/csharp-cash/actions/runs/48691126159/artifacts/16477110675), SHA-256 `ff256e6a4b5262bce24ab3244ed82a284cd9665b615483d6b452292683a8e67a`, conferido. 64 cenários, zero violações automáticas, 59 entradas manuais e 184 ocorrências de alvos. 51 entradas são color-contrast (176 alvos); oito são aria-prohibited-attr (oito alvos), no progresso das duas etapas de criação de senha em 390/1440 px e ambos os temas. Corrigir semântica e repetir CI; não declarar as oito resolvidas até nova evidência. Contraste, leitor de tela, teclado e zoom continuam pendentes. Os números históricos acima correspondem aos respectivos builds.

@@ -8,7 +8,7 @@
   } @else {
     <form class="cash-senha-backup" [id]="idSenha() + '-form'" (submit)="$event.preventDefault(); avancar()">
       @if (!existente()) {
-        <div class="cash-senha-progresso" aria-label="Progresso da criação">
+        <div class="cash-senha-progresso" role="group" aria-label="Progresso da criação">
           <span class="cash-senha-estado">Etapa {{ etapa() }} de 2</span>
           <div aria-hidden="true"><span data-ativo="true"></span><span [attr.data-ativo]="etapa() === 2"></span></div>
         </div>
