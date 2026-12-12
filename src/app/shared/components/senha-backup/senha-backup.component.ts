@@ -27,6 +27,7 @@ import {
   imports: [DialogoAdaptativoComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './senha-backup.component.html',
+  styleUrl: './senha-backup.component.scss',
 })
 export class SenhaBackupComponent {
   readonly idSenha = input.required<string>();

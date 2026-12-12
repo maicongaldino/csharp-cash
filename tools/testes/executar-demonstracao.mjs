@@ -569,6 +569,10 @@ export async function executarDemonstracao({
           const abrirSenha =
             "Array.from(document.querySelectorAll('#backup-dados button')).find(b => b.textContent.trim() === 'Criar backup')";
           const dialogoSenhaDemo = "document.querySelector('app-senha-backup dialog[open]')";
+          const coresProgresso = `Array.from(
+            (${dialogoSenhaDemo}).querySelectorAll('.cash-senha-progresso div > span'),
+            etapa => getComputedStyle(etapa).backgroundColor
+          )`;
           await avaliar(primeiro, abrirSenha + '.focus(); ' + abrirSenha + '.click()');
           await esperar(
             primeiro,
@@ -589,6 +593,13 @@ export async function executarDemonstracao({
             ))
           )
             throw new Error('Semântica inválida no progresso da senha: etapa 1');
+          const coresPrimeiraEtapa = await avaliar(primeiro, coresProgresso);
+          assert.equal(coresPrimeiraEtapa.length, 2);
+          assert.notEqual(
+            coresPrimeiraEtapa[0],
+            coresPrimeiraEtapa[1],
+            'A etapa ativa precisa ter destaque visual',
+          );
           await auditoria?.auditar(primeiro, 'backup/jornada-criacao/' + largura + '/' + tema);
           await salvarCaptura('backup-jornada-criacao-' + largura + '-' + tema + '.png');
           await avaliar(
@@ -625,6 +636,11 @@ export async function executarDemonstracao({
             ))
           )
             throw new Error('Semântica inválida no progresso da senha: etapa 2');
+          assert.deepEqual(
+            await avaliar(primeiro, coresProgresso),
+            [coresPrimeiraEtapa[0], coresPrimeiraEtapa[0]],
+            'As duas etapas devem ter destaque visual na confirmação',
+          );
           await auditoria?.auditar(primeiro, 'backup/jornada-confirmacao/' + largura + '/' + tema);
           await salvarCaptura('backup-jornada-confirmacao-' + largura + '-' + tema + '.png');
           await avaliar(
