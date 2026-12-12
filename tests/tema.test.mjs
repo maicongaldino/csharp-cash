@@ -115,8 +115,8 @@ test('Estilos_QuandoProjetoAngular_DeveUsarCssNasFolhasProprias', () => {
   assert.ok(estilos.length > 0);
   assert.ok(estilos.every((arquivo) => arquivo.endsWith('.css')));
   const arquivos = readdirSync(new URL('../src', import.meta.url), { recursive: true });
-  const folhasScss = arquivos.filter((arquivo) => /\.(?:scss|sass)$/.test(arquivo));
-  assert.deepEqual(folhasScss, []);
+  const folhasNaoPermitidas = arquivos.filter((arquivo) => /\.(?:scss|sass|less)$/.test(arquivo));
+  assert.deepEqual(folhasNaoPermitidas, []);
 });
 
 test('Estilos_QuandoTailwind4_DeveLimitarFontesEPreservarCoresUtilitarias', () => {
