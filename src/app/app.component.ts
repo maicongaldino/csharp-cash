@@ -40,7 +40,7 @@ import { AppStateService } from './core/services/app-state.service';
             <p role="alert">{{ estado.mensagem() }}</p>
             <button
               type="button"
-              class="rounded-lg bg-pink-700 px-4 py-2 focus-visible:outline focus-visible:outline-2"
+              class="rounded-lg bg-pink-700 px-4 py-2 focus-visible:outline-solid focus-visible:outline-2"
               [disabled]="recuperando()"
               (click)="estado.inicializar()"
             >
@@ -90,7 +90,7 @@ import { AppStateService } from './core/services/app-state.service';
                 <button
                   type="submit"
                   [disabled]="recuperando()"
-                  class="min-h-11 rounded-lg bg-purple-700 px-4 py-2 font-semibold focus-visible:outline focus-visible:outline-2"
+                  class="min-h-11 rounded-lg bg-purple-700 px-4 py-2 font-semibold focus-visible:outline-solid focus-visible:outline-2"
                 >
                   Recuperar backup
                 </button>

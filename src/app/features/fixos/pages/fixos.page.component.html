@@ -66,7 +66,7 @@
                 placeholder="Ex.: internet residencial"
                 type="text"
                 formControlName="descricao"
-                class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-purple-500 outline-none transition shadow-inner"
+                class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-purple-500 outline-hidden transition shadow-inner"
               />
             </app-campo-formulario>
             <app-campo-formulario
@@ -109,7 +109,7 @@
                 max="31"
                 formControlName="diaVencimento"
                 appSomenteNumeros
-                class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-purple-500 outline-none transition shadow-inner"
+                class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-purple-500 outline-hidden transition shadow-inner"
               />
             </app-campo-formulario>
             <app-campo-formulario
@@ -207,7 +207,7 @@
             />
             <p
               id="data-pagamento-fixo-dica"
-              class="text-xs text-[var(--texto-secundario)]"
+              class="text-xs text-(--texto-secundario)"
             >
               Informe o dia em que pagou, mesmo que seja de outro mês.
             </p>
@@ -219,7 +219,7 @@
               [formControl]="metodoPagamento"
               [obrigatorio]="true"
             />
-            <p class="text-xs text-[var(--texto-secundario)]">
+            <p class="text-xs text-(--texto-secundario)">
               Se a forma prevista não estiver disponível, escolha outra apenas para este pagamento.
             </p>
           </div>
@@ -359,7 +359,7 @@
                 </svg>
               </div>
               <div>
-                <p class="break-words text-lg font-semibold text-white">{{ fixo.descricao }}</p>
+                <p class="wrap-break-word text-lg font-semibold text-white">{{ fixo.descricao }}</p>
                 <p class="text-xs text-slate-400">
                   Vence dia {{ fixo.diaVencimento }} · {{ fixo.categoria }} ·
                   {{ getNomeMetodo(fixo.metodoPagamento) }}
@@ -368,12 +368,12 @@
                   <span class="cash-fixo-estado">Condições anteriores</span>
                 }
                 @if (fixo.vigenteDesde) {
-                  <p class="text-xs text-[var(--texto-secundario)]">
+                  <p class="text-xs text-(--texto-secundario)">
                     Condições desde: {{ fixo.vigenteDesde }}
                   </p>
                 }
                 @if (fixo.vigenteAte) {
-                  <p class="text-xs text-[var(--texto-secundario)]">
+                  <p class="text-xs text-(--texto-secundario)">
                     {{ fixo.versaoAnterior ? 'Condições até:' : 'Última competência:' }}
                     {{ fixo.vigenteAte }}
                   </p>

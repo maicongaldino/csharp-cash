@@ -21,10 +21,14 @@ jobs:
         with:
           node-version: '24.22.2'
           cache: npm
-      - name: Instalar dependências atuais
+      - name: Fixar versões com npm
+        run: npm install --save-dev --save-exact tailwindcss@4.3.5 @tailwindcss/postcss@4.3.5 --strict-peer-deps --strict-allow-scripts --no-audit
+      - name: Conferir instalação reproduzível
         run: npm ci --strict-peer-deps --strict-allow-scripts --no-audit
-      - name: Executar atualização oficial em checkout descartável
-        run: npx --yes @tailwindcss/upgrade@4
+      - name: Formatar com Prettier fixado
+        run: npm run format
+      - name: Verificar build Angular
+        run: npm run build -- --configuration production
       - name: Registrar diff para revisão
         if: always()
         shell: bash

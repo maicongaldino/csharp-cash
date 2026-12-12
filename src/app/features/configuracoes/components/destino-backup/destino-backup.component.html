@@ -1,7 +1,7 @@
 <section class="cash-panel space-y-4">
   <div class="space-y-2">
     <h2 class="text-lg font-semibold">Backup a cada acesso</h2>
-    <p class="text-sm text-[var(--texto-secundario)]">
+    <p class="text-sm text-(--texto-secundario)">
       Opcional: proteja alterações automaticamente enquanto a aplicação estiver aberta. As últimas
       cinco cópias automáticas verificadas são mantidas. O uso nunca é bloqueado.
     </p>
@@ -9,7 +9,7 @@
   @if (ultimoConfirmado(); as data) {
     <p class="text-sm">Última cópia confirmada: {{ data | date: 'dd/MM/yyyy HH:mm' }}.</p>
   } @else {
-    <p class="text-sm text-[var(--texto-secundario)]">
+    <p class="text-sm text-(--texto-secundario)">
       Nenhuma cópia automática confirmada nesta pasta.
     </p>
   }
@@ -17,11 +17,11 @@
   @if (disponivel) {
     @if (destino(); as pasta) {
       <p class="break-all text-sm font-semibold">Pasta: {{ pasta.name }}</p>
-      <p class="text-sm text-[var(--texto-secundario)]">
+      <p class="text-sm text-(--texto-secundario)">
         {{ permissao() === 'granted' ? 'Acesso autorizado' : 'Precisa de autorização' }}
       </p>
     } @else {
-      <p class="text-sm text-[var(--texto-secundario)]">Nenhuma pasta vinculada.</p>
+      <p class="text-sm text-(--texto-secundario)">Nenhuma pasta vinculada.</p>
     }
 
     <div class="flex flex-wrap gap-2">
@@ -94,7 +94,7 @@
       }
     }
   } @else {
-    <p class="text-sm text-[var(--texto-secundario)]">
+    <p class="text-sm text-(--texto-secundario)">
       Este navegador não permite selecionar uma pasta. Utilize o backup manual criptografado.
     </p>
   }
@@ -113,7 +113,7 @@
   <div
     role="status"
     aria-live="polite"
-    class="break-words text-sm text-slate-200"
+    class="wrap-break-word text-sm text-slate-200"
   >
     {{ ocupado() ? 'Aguarde, operação em andamento...' : mensagem() }}
   </div>

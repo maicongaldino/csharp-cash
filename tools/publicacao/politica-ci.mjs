@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 const sha = /^[a-f0-9]{40}$/;
 const visual =
-  /^(?:public\/|src\/assets\/|src\/.*\.(?:html|css|scss|sass|less|svg|png|webp|jpg|woff2?)$|src\/.*\.(?:component|page)\.ts$|src\/(?:index\.html|styles\.[^/]+)$|(?:angular|package|package-lock|tailwind\.config|postcss\.config)\.[^/]+$)/i;
+  /^(?:public\/|src\/assets\/|src\/.*\.(?:html|css|scss|sass|less|svg|png|webp|jpg|woff2?)$|src\/.*\.(?:component|page)\.ts$|src\/(?:index\.html|styles\.[^/]+)$|(?:angular|package|package-lock|tailwind\.config|postcss\.config|\.postcssrc)\.[^/]+$)/i;
 const publicacao = /^(?:\.github\/workflows\/|tools\/publicacao\/)/;
 
 export function decidirValidacoes({ evento, destino, arquivos, solicitarCapturas = false }) {

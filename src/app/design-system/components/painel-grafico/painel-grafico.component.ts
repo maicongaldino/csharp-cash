@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     <header>
       <h3 class="text-lg font-semibold">{{ titulo() }}</h3>
       @if (descricao()) {
-        <p class="mt-1 text-sm text-[var(--texto-secundario)]">{{ descricao() }}</p>
+        <p class="mt-1 text-sm text-(--texto-secundario)">{{ descricao() }}</p>
       }
     </header>
     <ng-content />

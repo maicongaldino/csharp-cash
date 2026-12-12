@@ -22,6 +22,7 @@ test('CI_QuandoInterfaceMuda_DeveGerarCapturas', () => {
     'src/app/a.component.scss',
     'public/logo.svg',
     'package-lock.json',
+    '.postcssrc.json',
   ]) {
     assert.equal(pr([arquivo]).capturas, true, arquivo);
   }
