@@ -1,8 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
-export type TipoAviso = 'sucesso' | 'erro' | 'info' | 'atencao';
+type TipoAviso = 'sucesso' | 'erro' | 'info' | 'atencao';
 
-export interface MensagemAviso {
+interface MensagemAviso {
   id: string;
   tipo: TipoAviso;
   titulo: string;

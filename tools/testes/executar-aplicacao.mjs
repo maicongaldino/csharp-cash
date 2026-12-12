@@ -14,7 +14,8 @@ import { conectar as conectarCdp, avaliar, esperar } from './cdp.mjs';
 import { executarDemonstracao } from './executar-demonstracao.mjs';
 import { executarJornadas } from './executar-jornadas.mjs';
 
-const versaoEsperada = 'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
+const versaoEsperada =
+  'v' + JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const benchmarkHistorico = lerOpcoesBenchmark(process.argv.slice(2));
 const demonstracao = process.argv.includes('--demonstracao');
 const gerarCapturas = demonstracao && !process.argv.includes('--sem-capturas');
@@ -30,7 +31,9 @@ const pasta = resolve('dist/csharp-cash');
 const buildEsperado = JSON.parse(await readFile(resolve(pasta, 'metadados-build.json'), 'utf8'));
 if (process.env.GITHUB_ACTIONS === 'true') {
   const commit = pastaCapturasRelease ? process.env.CASH_COMMIT_BUILD : process.env.GITHUB_SHA;
-  const execucao = pastaCapturasRelease ? process.env.CASH_EXECUCAO_BUILD : process.env.GITHUB_RUN_ID;
+  const execucao = pastaCapturasRelease
+    ? process.env.CASH_EXECUCAO_BUILD
+    : process.env.GITHUB_RUN_ID;
   assert.equal(buildEsperado.commit, commit, 'SHA do build incorreto');
   assert.equal(buildEsperado.execucao, execucao, 'Execução do build incorreta');
   assert.match(buildEsperado.tentativa, /^[1-9]\d*$/);
@@ -66,10 +69,14 @@ const servidor = createServer(async (req, res) => {
       return;
     }
     const destino = extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
-    const bytes = destino === resolve(pasta, 'ngsw.json') && estadoServidor.manifestoAtualizado
-      ? estadoServidor.manifestoAtualizado
-      : await readFile(destino);
-    res.writeHead(200, { ...HEADERS_SEGURANCA, 'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream' });
+    const bytes =
+      destino === resolve(pasta, 'ngsw.json') && estadoServidor.manifestoAtualizado
+        ? estadoServidor.manifestoAtualizado
+        : await readFile(destino);
+    res.writeHead(200, {
+      ...HEADERS_SEGURANCA,
+      'Content-Type': tipos[extname(destino)] ?? 'application/octet-stream',
+    });
     res.end(bytes);
   } catch {
     res.writeHead(404).end();
@@ -95,48 +102,115 @@ try {
   const executavel = resolverNavegador();
   console.log('Navegador de teste: ' + executavel);
   let erroNavegador;
-  navegador = spawn(executavel, [
-    '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-    '--user-data-dir=' + perfil, '--remote-debugging-port=0', 'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'inherit'] });
-  navegador.once('error', (erro) => { erroNavegador = erro; });
+  navegador = spawn(
+    executavel,
+    [
+      '--headless',
+      '--disable-gpu',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--user-data-dir=' + perfil,
+      '--remote-debugging-port=0',
+      'about:blank',
+    ],
+    { stdio: ['ignore', 'ignore', 'inherit'] },
+  );
+  navegador.once('error', (erro) => {
+    erroNavegador = erro;
+  });
   let porta;
   const limite = Date.now() + 90000;
   while (!porta && Date.now() < limite) {
-    if (erroNavegador) throw new Error('Falha ao iniciar navegador: ' + erroNavegador.message, { cause: erroNavegador });
+    if (erroNavegador)
+      throw new Error('Falha ao iniciar navegador: ' + erroNavegador.message, {
+        cause: erroNavegador,
+      });
     if (navegador.exitCode !== null || navegador.signalCode !== null) {
-      throw new Error('Navegador encerrou antes de iniciar: ' + executavel + ' (código ' + navegador.exitCode + ', sinal ' + navegador.signalCode + '). Confira CHROME_BIN e a instalação.');
+      throw new Error(
+        'Navegador encerrou antes de iniciar: ' +
+          executavel +
+          ' (código ' +
+          navegador.exitCode +
+          ', sinal ' +
+          navegador.signalCode +
+          '). Confira CHROME_BIN e a instalação.',
+      );
     }
-    try { porta = (await readFile(resolve(perfil, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; } catch {}
+    try {
+      porta = (await readFile(resolve(perfil, 'DevToolsActivePort'), 'utf8')).split('\n')[0];
+    } catch {}
     if (!porta) await aguardar(200);
   }
   if (!porta) throw new Error('DevTools indisponível.');
   const endpoint = 'http://127.0.0.1:' + porta;
-  const listar = async () => (await (await fetch(endpoint + '/json/list')).json());
+  const listar = async () => await (await fetch(endpoint + '/json/list')).json();
   const alvo = (await listar()).find((item) => item.type === 'page');
   const primeiro = await conectar(alvo);
   await primeiro('Page.navigate', { url });
-  await esperar(primeiro, "!!document.querySelector('app-root') && document.readyState !== 'loading'", 'HTML inicial indisponível');
-  assert.equal(await avaliar(primeiro, 'document.baseURI'), new URL('/', url).href, 'Base efetiva da aplicação não aponta para a raiz');
+  await esperar(
+    primeiro,
+    "!!document.querySelector('app-root') && document.readyState !== 'loading'",
+    'HTML inicial indisponível',
+  );
+  assert.equal(
+    await avaliar(primeiro, 'document.baseURI'),
+    new URL('/', url).href,
+    'Base efetiva da aplicação não aponta para a raiz',
+  );
   if (demonstracao || benchmarkHistorico) {
     const arquivo = await criarBancoDemonstracao(perfil, benchmarkHistorico?.total ?? null);
     const navegar = async (rotulo) => {
       await esperar(primeiro, "!!document.querySelector('nav a')", 'Menu indisponível');
-      await avaliar(primeiro, `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`);
+      await avaliar(
+        primeiro,
+        `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`,
+      );
     };
     await navegar('Configurações');
-    await esperar(primeiro, "!!document.querySelector('.cash-configuracoes-abas')", 'Ajustes indisponível');
-    await avaliar(primeiro, "document.querySelector('.cash-configuracoes-abas a[href$=restaurar-dados]').click()");
-    await esperar(primeiro, "document.querySelector('#arquivo-restauracao')?.checkVisibility()", 'Restauração indisponível');
+    await esperar(
+      primeiro,
+      "!!document.querySelector('.cash-configuracoes-abas')",
+      'Ajustes indisponível',
+    );
+    await avaliar(
+      primeiro,
+      "document.querySelector('.cash-configuracoes-abas a[href$=restaurar-dados]').click()",
+    );
+    await esperar(
+      primeiro,
+      "document.querySelector('#arquivo-restauracao')?.checkVisibility()",
+      'Restauração indisponível',
+    );
     const documento = await primeiro('DOM.getDocument', { depth: 0 });
-    const campo = await primeiro('DOM.querySelector', { nodeId: documento.root.nodeId, selector: '#arquivo-restauracao' });
+    const campo = await primeiro('DOM.querySelector', {
+      nodeId: documento.root.nodeId,
+      selector: '#arquivo-restauracao',
+    });
     assert.ok(campo.nodeId);
     await primeiro('DOM.setFileInputFiles', { nodeId: campo.nodeId, files: [arquivo] });
-    await esperar(primeiro, "!!document.querySelector('#restaurar-dados input[type=checkbox]')", 'Confirmação ausente');
-    await avaliar(primeiro, "document.querySelector('#restaurar-dados input[type=checkbox]').click()");
-    await esperar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)", 'Botão restaurar indisponível');
-    await avaliar(primeiro, "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()");
-    await esperar(primeiro, "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')", 'Demonstração não restaurada');
+    await esperar(
+      primeiro,
+      "!!document.querySelector('#restaurar-dados input[type=checkbox]')",
+      'Confirmação ausente',
+    );
+    await avaliar(
+      primeiro,
+      "document.querySelector('#restaurar-dados input[type=checkbox]').click()",
+    );
+    await esperar(
+      primeiro,
+      "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)",
+      'Botão restaurar indisponível',
+    );
+    await avaliar(
+      primeiro,
+      "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()",
+    );
+    await esperar(
+      primeiro,
+      "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')",
+      'Demonstração não restaurada',
+    );
     if (benchmarkHistorico) {
       const bytes = (await readFile(arquivo)).byteLength;
       assert.ok(bytes <= 32 * 1024 * 1024, 'Fixture excede limite de restauração.');
@@ -150,10 +224,32 @@ try {
         bytes,
       });
     } else {
-      await executarDemonstracao({ primeiro, navegar, gerarCapturas, pastaCapturasRelease, auditoria, versaoEsperada, buildEsperado });
+      await executarDemonstracao({
+        primeiro,
+        navegar,
+        base,
+        gerarCapturas,
+        pastaCapturasRelease,
+        auditoria,
+        versaoEsperada,
+        buildEsperado,
+      });
     }
   } else {
-    await executarJornadas({ primeiro, alvo, listar, conectar, origem, url, base, pasta, perfil, estadoServidor, versaoEsperada, buildEsperado });
+    await executarJornadas({
+      primeiro,
+      alvo,
+      listar,
+      conectar,
+      origem,
+      url,
+      base,
+      pasta,
+      perfil,
+      estadoServidor,
+      versaoEsperada,
+      buildEsperado,
+    });
   }
 } catch (erro) {
   console.error('Diagnóstico do Chrome:\\n' + diagnosticos.join('\\n'));

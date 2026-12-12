@@ -78,7 +78,9 @@ if (homologado) {
     assert.deepEqual(anterior.identidade, par.anterior.metadados);
     validarRetornoHomologado(atual, anterior, retorno, par.atual.recibo.commit);
     console.log('Ensaio isolado dos CDs ' + idAtual + ' e ' + idAnterior + '.');
-    console.log('Builds originais: ' + atual.identidade.commit + ' / ' + anterior.identidade.commit);
+    console.log(
+      'Builds originais: ' + atual.identidade.commit + ' / ' + anterior.identidade.commit,
+    );
     console.log('Retorno LOCAL: ' + retorno.identidade.commit);
   });
 } else {
@@ -530,7 +532,11 @@ try {
       'Alternativa manual não apresentada.',
     );
   }
-  await testarOffline(candidato, homologado ? 42 : 20, homologado ? [...preservadas, ...novas] : []);
+  await testarOffline(
+    candidato,
+    homologado ? 42 : 20,
+    homologado ? [...preservadas, ...novas] : [],
+  );
   console.log(
     'COMPATIBILIDADE_OK: gravação, exclusividade, reload, cache, offline, restauração cifrada, senha inválida e preparação de exportação.',
   );

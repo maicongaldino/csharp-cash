@@ -15,10 +15,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { ConfigService } from '../../../core/services/config.service';
-import {
-  calcularPercentualMonetario,
-  somarValores,
-} from '../../../shared/utils/monetario.util';
+import { calcularPercentualMonetario, somarValores } from '../../../shared/utils/monetario.util';
 import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 import type { ConfigUsuario } from '../../../shared/models/config-usuario.model';
 import { criarProtecaoSaida } from '../../../core/utils/protecao-saida.util';

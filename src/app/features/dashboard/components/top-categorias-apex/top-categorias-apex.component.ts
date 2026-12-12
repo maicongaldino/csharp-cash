@@ -17,8 +17,14 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   imports: [GraficoApexComponent, PainelGraficoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-painel-grafico class="flex h-full min-h-[320px] flex-col gap-3" [titulo]="titulo">
-      <app-grafico-apex [opcoes]="opcoes" [titulo]="titulo" />
+    <app-painel-grafico
+      class="flex h-full min-h-[320px] flex-col gap-3"
+      [titulo]="titulo"
+    >
+      <app-grafico-apex
+        [opcoes]="opcoes"
+        [titulo]="titulo"
+      />
     </app-painel-grafico>
   `,
 })

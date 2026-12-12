@@ -17,8 +17,14 @@ test('Suites_QuandoNovoTeste_DeveDescobrirSemDuplicarOsGates', () => {
     'tests/infra/novo.test.mjs',
   ]);
   assert.ok(ampliadas.unitariasTs.includes('tests/dominio/novo.test.ts'));
-  assert.equal(ampliadas.infraestrutura.filter((nome) => nome === 'tests/infra/novo.test.mjs').length, 1);
+  assert.equal(
+    ampliadas.infraestrutura.filter((nome) => nome === 'tests/infra/novo.test.mjs').length,
+    1,
+  );
   assert.ok(ampliadas.infraestrutura.includes('tests/suites.test.mjs'));
   assert.ok(!arquivos.includes('tests/sqlite.smoke.ts'));
-  assert.throws(() => classificarSuites(arquivos.filter((nome) => nome !== 'tests/brain.test.mjs')), /ausente/);
+  assert.throws(
+    () => classificarSuites(arquivos.filter((nome) => nome !== 'tests/brain.test.mjs')),
+    /ausente/,
+  );
 });

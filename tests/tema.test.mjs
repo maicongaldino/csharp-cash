@@ -4,10 +4,17 @@ import { readFileSync } from 'node:fs';
 
 const configuracao = JSON.parse(readFileSync(new URL('../angular.json', import.meta.url), 'utf8'));
 const estilos = configuracao.projects['csharp-cash'].architect.build.options.styles;
-const css = estilos.map((arquivo) => readFileSync(new URL('../' + arquivo, import.meta.url), 'utf8')).join('\n');
+const css = estilos
+  .map((arquivo) => readFileSync(new URL('../' + arquivo, import.meta.url), 'utf8'))
+  .join('\n');
 const cssEscuro = css.match(/:root\s*\{([\s\S]*?)\}/)?.[1] ?? '';
 const cssClaro = css.match(/:root\[data-tema=["\']claro["\']\]\s*\{([\s\S]*?)\}/)?.[1] ?? '';
-const tokens = new Map([...cssEscuro.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(([, nome, cor]) => [nome, cor.toLowerCase()]));
+const tokens = new Map(
+  [...cssEscuro.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(([, nome, cor]) => [
+    nome,
+    cor.toLowerCase(),
+  ]),
+);
 
 function luminancia(cor) {
   assert.match(cor ?? '', /^#[0-9a-f]{6}$/);
@@ -27,22 +34,22 @@ test('Tema_QuandoObsidianViolet_DeveRespeitarPaletaAprovada', () => {
   const esperado = {
     'fundo-aplicacao': '#121214',
     'fundo-navegacao': '#19191c',
-    'superficie': '#202024',
+    superficie: '#202024',
     'borda-superficie': '#333338',
     'borda-controle': '#777780',
     'acao-primaria': '#b69af7',
     'texto-acao-primaria': '#20152f',
     'fundo-selecao': '#30283e',
-    'foco': '#b69af7',
+    foco: '#b69af7',
     'cor-rosa': '#dfa0c1',
-    'texto': '#f3f3f5',
+    texto: '#f3f3f5',
     'texto-secundario': '#a6a6af',
     'cor-sucesso': '#6ee7b7',
     'cor-erro': '#fda4af',
     'cor-atencao': '#fbbf24',
     'superficie-elevada': '#29292e',
-    'cor-turquesa': '#2dd4bf'
-};
+    'cor-turquesa': '#2dd4bf',
+  };
   for (const [nome, cor] of Object.entries(esperado)) assert.equal(tokens.get(nome), cor, nome);
 });
 
@@ -63,7 +70,12 @@ test('Tema_QuandoIndicadorDeFoco_DeveContrastarComSuperficies', () => {
   }
 });
 
-const tokensClaro = new Map([...cssClaro.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(([, nome, cor]) => [nome, cor.toLowerCase()]));
+const tokensClaro = new Map(
+  [...cssClaro.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(([, nome, cor]) => [
+    nome,
+    cor.toLowerCase(),
+  ]),
+);
 
 test('Tema_QuandoClaro_DevePreservarPaletaEContrasteAA', () => {
   assert.equal(tokensClaro.get('fundo-aplicacao'), '#f6f6f7');
@@ -80,7 +92,9 @@ test('Tema_QuandoClaro_DevePreservarPaletaEContrasteAA', () => {
   assert.equal(tokensClaro.get('texto-secundario'), '#65656e');
   assert.equal(tokensClaro.get('superficie-elevada'), '#f0f0f2');
   const verificar = (a, b, minimo) => {
-    const valores = [luminancia(tokensClaro.get(a)), luminancia(tokensClaro.get(b))].sort((x, y) => y - x);
+    const valores = [luminancia(tokensClaro.get(a)), luminancia(tokensClaro.get(b))].sort(
+      (x, y) => y - x,
+    );
     assert.ok((valores[0] + 0.05) / (valores[1] + 0.05) >= minimo, a + '/' + b);
   };
   for (const fundo of ['fundo-aplicacao', 'fundo-navegacao', 'superficie', 'superficie-elevada']) {

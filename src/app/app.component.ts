@@ -14,7 +14,10 @@ import { AppStateService } from './core/services/app-state.service';
   template: `
     @if (estado.pronto()) {
       @if (atualizacao.disponivel() || atualizacao.aviso()) {
-        <aside class="border-b border-slate-700 bg-slate-800 px-4 py-3" role="status">
+        <aside
+          class="border-b border-slate-700 bg-slate-800 px-4 py-3"
+          role="status"
+        >
           <div class="cash-container space-y-1 text-sm text-slate-100">
             @if (atualizacao.disponivel()) {
               <p class="font-semibold">Nova versão disponível</p>
@@ -92,10 +95,20 @@ import { AppStateService } from './core/services/app-state.service';
                   Recuperar backup
                 </button>
                 @if (recuperando()) {
-                  <p role="status" class="text-sm">Verificando o backup e recuperando dados…</p>
+                  <p
+                    role="status"
+                    class="text-sm"
+                  >
+                    Verificando o backup e recuperando dados…
+                  </p>
                 }
                 @if (erroRecuperacao()) {
-                  <p role="alert" class="text-sm text-red-300">{{ erroRecuperacao() }}</p>
+                  <p
+                    role="alert"
+                    class="text-sm text-red-300"
+                  >
+                    {{ erroRecuperacao() }}
+                  </p>
                 }
               </form>
             }

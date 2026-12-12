@@ -9,7 +9,12 @@ import {
 } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { HeaderComponent } from '../header/header.component';
-import { DATA_BUILD_APLICACAO, EXIBIR_METADADOS_TECNICOS, METADADOS_BUILD, VERSAO_APLICACAO } from '../../versao-aplicacao';
+import {
+  DATA_BUILD_APLICACAO,
+  EXIBIR_METADADOS_TECNICOS,
+  METADADOS_BUILD,
+  VERSAO_APLICACAO,
+} from '../../versao-aplicacao';
 import { AvisosService } from '../../services/avisos.service';
 
 import { NotificacoesService } from '../../services/notificacoes.service';

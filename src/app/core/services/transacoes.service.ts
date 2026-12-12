@@ -93,5 +93,4 @@ export class TransacoesService {
   aguardarPendencias(): Promise<void> {
     return this.fila.aguardarPendencias();
   }
-
 }

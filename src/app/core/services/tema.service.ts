@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 
-export type TemaInterface = 'escuro' | 'claro';
+type TemaInterface = 'escuro' | 'claro';
 
 /** Preferência de apresentação local, independente do banco financeiro. */
 @Injectable({ providedIn: 'root' })

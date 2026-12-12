@@ -20,7 +20,15 @@ export function lerOpcoesBenchmark(argumentos) {
 }
 
 /** Uma amostra por perfil descartável. Não é memória total de processo, Worker ou sistema. */
-export async function medirHistorico({ comando, avaliar, esperar, navegar, opcoes, identidade, bytes }) {
+export async function medirHistorico({
+  comando,
+  avaliar,
+  esperar,
+  navegar,
+  opcoes,
+  identidade,
+  bytes,
+}) {
   const { total, cpu } = opcoes;
   await mkdir(resolve('.test-build'), { recursive: true });
   const pasta = await mkdtemp(resolve('.test-build', 'benchmark-historico-'));
@@ -42,8 +50,7 @@ export async function medirHistorico({ comando, avaliar, esperar, navegar, opcoe
     estado: 'em_andamento',
     medicoes: {},
   };
-  const registrar = async () =>
-    writeFile(caminho, JSON.stringify(relatorio, null, 2) + '\n');
+  const registrar = async () => writeFile(caminho, JSON.stringify(relatorio, null, 2) + '\n');
 
   async function memoria() {
     const heap = await comando('Runtime.getHeapUsage');
@@ -56,24 +63,46 @@ export async function medirHistorico({ comando, avaliar, esperar, navegar, opcoe
   await registrar();
   try {
     await comando('Emulation.setDeviceMetricsOverride', {
-      ...relatorio.viewport, deviceScaleFactor: 1, mobile: false,
+      ...relatorio.viewport,
+      deviceScaleFactor: 1,
+      mobile: false,
     });
     await comando('Emulation.setCPUThrottlingRate', { rate: cpu });
     await navegar('Transações');
-    await esperar("!!document.querySelector('app-transacoes-page .cash-periodo-aplicado')", 'Histórico indisponível');
-    await avaliar("document.querySelector('app-transacoes-page .cash-historico-modos button:first-child').click()");
-    await esperar("document.querySelector('app-transacoes-page .cash-historico-modos button:first-child')?.getAttribute('aria-pressed') === 'true'", 'Modo lista indisponível');
+    await esperar(
+      "!!document.querySelector('app-transacoes-page .cash-periodo-aplicado')",
+      'Histórico indisponível',
+    );
+    await avaliar(
+      "document.querySelector('app-transacoes-page .cash-historico-modos button:first-child').click()",
+    );
+    await esperar(
+      "document.querySelector('app-transacoes-page .cash-historico-modos button:first-child')?.getAttribute('aria-pressed') === 'true'",
+      'Modo lista indisponível',
+    );
     // Começar com a lista mensal vazia para medir a renderização de todo o histórico.
-    assert.equal(await avaliar("document.querySelectorAll('app-transacoes-page .cash-transacao-linha').length"), 0, 'A lista inicial precisa estar vazia.');
+    assert.equal(
+      await avaliar(
+        "document.querySelectorAll('app-transacoes-page .cash-transacao-linha').length",
+      ),
+      0,
+      'A lista inicial precisa estar vazia.',
+    );
     await avaliar("document.querySelector('app-transacoes-page app-botao-filtros button').click()");
-    await esperar("!!document.querySelector('.cash-filtro-periodo app-modo-periodo')", 'Filtro indisponível');
-    await avaliar("document.querySelector('.cash-filtro-periodo app-modo-periodo button:last-child').click()");
+    await esperar(
+      "!!document.querySelector('.cash-filtro-periodo app-modo-periodo')",
+      'Filtro indisponível',
+    );
+    await avaliar(
+      "document.querySelector('.cash-filtro-periodo app-modo-periodo button:last-child').click()",
+    );
     relatorio.medicoes.antes = await memoria();
     await registrar();
 
     // Medir do clique até a primeira página completa, preservando o volume total do recorte.
     // O prazo falha explicitamente em máquinas sem capacidade; não reduz o volume para aprovar.
-    const resultado = await avaliar(`(async () => {
+    const resultado = await avaliar(
+      `(async () => {
       const total = ${total};
       const porPagina = 50;
       const botao = [...document.querySelectorAll('app-acoes-filtros button')]
@@ -111,41 +140,72 @@ export async function medirHistorico({ comando, avaliar, esperar, navegar, opcoe
       } finally {
         observador?.disconnect();
       }
-    })()`, 150000);
+    })()`,
+      150000,
+    );
     assert.equal(resultado.linhas, 50);
     assert.equal(resultado.total, total);
     assert.equal(resultado.periodo, 'Todo o histórico');
-    assert.ok(Number.isFinite(resultado.pinturaMs) && resultado.pinturaMs >= resultado.domCompletoMs);
+    assert.ok(
+      Number.isFinite(resultado.pinturaMs) && resultado.pinturaMs >= resultado.domCompletoMs,
+    );
     relatorio.medicoes.renderizacao = resultado;
     relatorio.medicoes.depois = await memoria();
     await registrar();
 
     // Confirmar que a otimização não esconde registros, altera totais ou reduz o CSV.
     const pagina = '.cash-historico-inicio';
-    const linhas = "Array.from(document.querySelectorAll('.cash-transacao-linha')).map(linha => linha.querySelector('p').textContent.trim())";
+    const linhas =
+      "Array.from(document.querySelectorAll('.cash-transacao-linha')).map(linha => linha.querySelector('p').textContent.trim())";
     const primeira = await avaliar(linhas);
     const ir = async (rotulo, numero) => {
-      await avaliar(`document.querySelector('.cash-paginacao-historico button[aria-label="${rotulo}"]').click()`);
-      await esperar(`document.querySelector('${pagina}')?.dataset.pagina === '${numero}'`, 'Página não aplicada: ' + numero);
+      await avaliar(
+        `document.querySelector('.cash-paginacao-historico button[aria-label="${rotulo}"]').click()`,
+      );
+      await esperar(
+        `document.querySelector('${pagina}')?.dataset.pagina === '${numero}'`,
+        'Página não aplicada: ' + numero,
+      );
       assert.equal(await avaliar("document.querySelectorAll('.cash-transacao-linha').length"), 50);
-      assert.equal(await avaliar("document.querySelector('.cash-historico-inicio').dataset.totalRegistros"), String(total));
-      assert.equal(await avaliar("document.activeElement === document.querySelector('.cash-historico-inicio')"), true, 'Foco não retornou ao início da lista');
+      assert.equal(
+        await avaliar("document.querySelector('.cash-historico-inicio').dataset.totalRegistros"),
+        String(total),
+      );
+      assert.equal(
+        await avaliar(
+          "document.activeElement === document.querySelector('.cash-historico-inicio')",
+        ),
+        true,
+        'Foco não retornou ao início da lista',
+      );
     };
     await ir('Próxima página', 2);
     const segunda = await avaliar(linhas);
     assert.equal(new Set([...primeira, ...segunda]).size, 100, 'Registros repetidos entre páginas');
     await ir('Última página', total / 50);
-    assert.equal(await avaliar("document.querySelector('.cash-paginacao-historico button[aria-label=\"Próxima página\"]').disabled"), true);
+    assert.equal(
+      await avaliar(
+        'document.querySelector(\'.cash-paginacao-historico button[aria-label="Próxima página"]\').disabled',
+      ),
+      true,
+    );
     const ultima = await avaliar(linhas);
     assert.equal(new Set([...primeira, ...segunda, ...ultima]).size, 150, 'Última página repetida');
-    const resumo = await avaliar("document.querySelector('app-transacoes-page .cash-resumo-linha').textContent.trim()");
+    const resumo = await avaliar(
+      "document.querySelector('app-transacoes-page .cash-resumo-linha').textContent.trim()",
+    );
     assert.ok(resumo.includes(total + ' registros'), 'Resumo do recorte incompleto: ' + resumo);
-    assert.equal(await avaliar(`(() => {
+    assert.equal(
+      await avaliar(`(() => {
       const totalEsperado = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(${total} * 1234 / 100);
       const normalizar = s => s.replace(/\\s/g, '');
       return normalizar(document.querySelector('app-transacoes-page .cash-resumo-linha strong').textContent) === normalizar(totalEsperado);
-    })()`), true, 'Total financeiro do recorte incompleto');
-    const csv = await avaliar(`(async () => {
+    })()`),
+      true,
+      'Total financeiro do recorte incompleto',
+    );
+    const csv = await avaliar(
+      `(async () => {
       let arquivo;
       const criar = URL.createObjectURL;
       const clicar = HTMLAnchorElement.prototype.click;
@@ -166,14 +226,25 @@ export async function medirHistorico({ comando, avaliar, esperar, navegar, opcoe
         URL.createObjectURL = criar;
         HTMLAnchorElement.prototype.click = clicar;
       }
-    })()`, 30000);
-    assert.deepEqual(csv, { registros: total, ids: total }, 'CSV deve preservar todos os registros do recorte');
+    })()`,
+      30000,
+    );
+    assert.deepEqual(
+      csv,
+      { registros: total, ids: total },
+      'CSV deve preservar todos os registros do recorte',
+    );
     await ir('Primeira página', 1);
     assert.deepEqual(await avaliar(linhas), primeira, 'Ordem mudou ao retornar');
     await ir('Próxima página', 2);
     const buscar = async (termo) => {
-      await avaliar("document.querySelector('app-transacoes-page app-botao-filtros button').click()");
-      await esperar("!!document.querySelector('.cash-filtros-campos input[type=search]')", 'Busca indisponível');
+      await avaliar(
+        "document.querySelector('app-transacoes-page app-botao-filtros button').click()",
+      );
+      await esperar(
+        "!!document.querySelector('.cash-filtros-campos input[type=search]')",
+        'Busca indisponível',
+      );
       await avaliar(`(() => {
         const campo = document.querySelector('.cash-filtros-campos input[type=search]');
         campo.value = ${JSON.stringify(termo)};
@@ -182,29 +253,64 @@ export async function medirHistorico({ comando, avaliar, esperar, navegar, opcoe
       })()`);
     };
     const prefixo = 'Registro fictício 1';
-    const totalPrefixo = Array.from({ length: total }, (_, i) => 'Registro fictício ' + (i + 1))
-      .filter(valor => valor.includes(prefixo)).length;
+    const totalPrefixo = Array.from(
+      { length: total },
+      (_, i) => 'Registro fictício ' + (i + 1),
+    ).filter((valor) => valor.includes(prefixo)).length;
     await buscar(prefixo);
-    await esperar(`document.querySelector('.cash-historico-inicio')?.dataset.totalRegistros === '${totalPrefixo}' && document.querySelector('.cash-historico-inicio')?.dataset.pagina === '1'`, 'Filtro não reiniciou a paginação');
+    await esperar(
+      `document.querySelector('.cash-historico-inicio')?.dataset.totalRegistros === '${totalPrefixo}' && document.querySelector('.cash-historico-inicio')?.dataset.pagina === '1'`,
+      'Filtro não reiniciou a paginação',
+    );
     assert.equal(await avaliar("document.querySelectorAll('.cash-transacao-linha').length"), 50);
     await buscar('Registro fictício ' + total);
-    await esperar("document.querySelectorAll('.cash-transacao-linha').length === 1 && !document.querySelector('.cash-paginacao-historico')", 'Recorte único não ocultou paginação');
+    await esperar(
+      "document.querySelectorAll('.cash-transacao-linha').length === 1 && !document.querySelector('.cash-paginacao-historico')",
+      'Recorte único não ocultou paginação',
+    );
     assert.equal(await avaliar(linhas + '[0]'), 'Registro fictício ' + total);
     await buscar('');
-    await esperar(`document.querySelector('.cash-historico-inicio')?.dataset.totalRegistros === '${total}' && document.querySelector('.cash-historico-inicio')?.dataset.pagina === '1'`, 'Limpar busca não restaurou o recorte');
+    await esperar(
+      `document.querySelector('.cash-historico-inicio')?.dataset.totalRegistros === '${total}' && document.querySelector('.cash-historico-inicio')?.dataset.pagina === '1'`,
+      'Limpar busca não restaurou o recorte',
+    );
     for (const width of [320, 390]) {
-      await comando('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      await comando('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
       await esperar('innerWidth === ' + width, 'Viewport não aplicado');
-      assert.equal(await avaliar("document.documentElement.scrollWidth <= innerWidth + 1"), true, 'Paginação excedeu a largura em ' + width);
+      assert.equal(
+        await avaliar('document.documentElement.scrollWidth <= innerWidth + 1'),
+        true,
+        'Paginação excedeu a largura em ' + width,
+      );
       await ir('Próxima página', 2);
       await ir('Página anterior', 1);
     }
-    await comando('Emulation.setDeviceMetricsOverride', { ...relatorio.viewport, deviceScaleFactor: 1, mobile: false });
-    relatorio.medicoes.validacao = { primeira: true, segunda: true, ultima: true, csv, filtro: true, total: true, mobile: [320, 390] };
+    await comando('Emulation.setDeviceMetricsOverride', {
+      ...relatorio.viewport,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    relatorio.medicoes.validacao = {
+      primeira: true,
+      segunda: true,
+      ultima: true,
+      csv,
+      filtro: true,
+      total: true,
+      mobile: [320, 390],
+    };
     // Diferentemente do baseline sem paginação, a amostra após sair inclui as interações acima.
     await registrar();
     await navegar('Configurações');
-    await esperar("!document.querySelector('app-transacoes-page') && !!document.querySelector('app-configuracoes-page')", 'Histórico não desmontou');
+    await esperar(
+      "!document.querySelector('app-transacoes-page') && !!document.querySelector('app-configuracoes-page')",
+      'Histórico não desmontou',
+    );
     relatorio.medicoes.aposSair = await memoria();
     relatorio.estado = 'medido';
     console.table(resultado);

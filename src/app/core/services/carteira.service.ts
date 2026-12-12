@@ -78,5 +78,4 @@ export class CarteiraService {
   aguardarPendencias(): Promise<void> {
     return this.fila.aguardarPendencias();
   }
-
 }

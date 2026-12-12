@@ -27,4 +27,6 @@ npm run demo:capturas -- --sem-capturas --axe
 
 Para WebDriver, Safari e rollback, veja o [protocolo](../compatibilidade-e-rollback.md). Para escala de histórico, veja [CASH-0073](../../tarefas/CASH-0073.md). O histórico inicial de IndexedDB permanece em [CASH-0004](../../tarefas/CASH-0004.md), não como procedimento vigente.
 
+O campo `arquivosVersionados` lista todos os caminhos do índice Git, inclusive documentação, binários e artefatos históricos que ficam fora da análise de código.
+
 O comando `test:app` permanece único. `executar-aplicacao.mjs` coordena o servidor e o Chrome; `cdp.mjs` encapsula comandos do navegador; `executar-jornadas.mjs` reúne testes funcionais/PWA e `executar-demonstracao.mjs` mantém cenários visuais, axe e capturas. Não duplicar jornadas nem reduzir as asserções para adequar o runner.

@@ -14,7 +14,10 @@ test('Avisos_QuandoFilaCheia_DevePreservarErrosELimitarTransitorios', () => {
   const avisos = new AvisosService();
   avisos.mostrar('erro', 'Não foi possível salvar', 0);
   for (let i = 0; i < 5; i++) avisos.mostrar('info', String(i), 0);
-  assert.deepEqual(avisos.mensagens().map((a) => a.texto), ['Não foi possível salvar', '2', '3', '4']);
+  assert.deepEqual(
+    avisos.mensagens().map((a) => a.texto),
+    ['Não foi possível salvar', '2', '3', '4'],
+  );
 });
 
 test('Avisos_QuandoFechado_DeveRemoverMensagem', () => {

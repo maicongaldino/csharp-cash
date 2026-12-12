@@ -52,7 +52,10 @@ import { FundoDialogoDirective } from '../../directives/fundo-dialogo.directive'
             </svg>
           </button>
         </header>
-        <div class="cash-dialogo-corpo" [attr.tabindex]="corpoFocavel() ? 0 : null">
+        <div
+          class="cash-dialogo-corpo"
+          [attr.tabindex]="corpoFocavel() ? 0 : null"
+        >
           <ng-content />
         </div>
         @if (variante() === 'jornada') {

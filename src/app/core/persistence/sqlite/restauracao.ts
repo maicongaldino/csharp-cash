@@ -6,7 +6,7 @@ import type { ComandoSql, LinhaSql, ValorSql } from './sqlite-protocol.model';
 
 export const LIMITE_ARQUIVO_RESTAURACAO = 32 * 1024 * 1024;
 
-export interface BancoRestauravel {
+interface BancoRestauravel {
   exec(comando: string | { sql: string; bind: ValorSql[] }): unknown;
   selectValue(sql: string): unknown;
   selectObjects(sql: string, parametros: ValorSql[]): LinhaSql[];

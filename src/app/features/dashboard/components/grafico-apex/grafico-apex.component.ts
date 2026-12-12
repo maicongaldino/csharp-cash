@@ -38,7 +38,10 @@ import {
     ></div>
     @if (linhas().length) {
       <div class="cash-grafico-dados">
-        <app-botao tipo="texto" (aoClicar)="dadosAbertos.set(true)">
+        <app-botao
+          tipo="texto"
+          (aoClicar)="dadosAbertos.set(true)"
+        >
           Consultar dados do gráfico
         </app-botao>
       </div>
@@ -79,7 +82,12 @@ import {
       </app-dialogo-adaptativo>
     }
     @if (erro()) {
-      <p role="alert" class="text-sm text-red-300">Não foi possível exibir o gráfico.</p>
+      <p
+        role="alert"
+        class="text-sm text-red-300"
+      >
+        Não foi possível exibir o gráfico.
+      </p>
     }
   `,
 })

@@ -17,7 +17,11 @@ import { Router, RouterModule } from '@angular/router';
 import { buscarDestinos, type DestinoBusca } from '../busca-navegacao';
 import { TemaService } from '../../services/tema.service';
 import { PrivacidadeService } from '../../services/privacidade.service';
-import { EXIBIR_METADADOS_TECNICOS, METADADOS_BUILD, VERSAO_APLICACAO } from '../../versao-aplicacao';
+import {
+  EXIBIR_METADADOS_TECNICOS,
+  METADADOS_BUILD,
+  VERSAO_APLICACAO,
+} from '../../versao-aplicacao';
 
 @Component({
   selector: 'app-header',

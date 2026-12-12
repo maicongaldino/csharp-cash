@@ -1,7 +1,7 @@
 import { criptografarBackup, hashBackup, LIMITE_BACKUP_CRIPTOGRAFADO } from './criptografia-backup';
 import { gravarArquivoVerificado, type ArquivoDeBackupGravavel } from './gravacao-externa';
 
-export const LIMITE_COPIAS_AUTOMATICAS = 5;
+const LIMITE_COPIAS_AUTOMATICAS = 5;
 const NOME_COPIA =
   /^csharp-cash-auto-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.cashbackup$/;
 const HASH = /^[a-f0-9]{64}$/;

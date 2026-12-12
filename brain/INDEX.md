@@ -6,6 +6,8 @@
 
 **Lote vigente:** [CASH-0074](tarefas/CASH-0074.md), revisão de qualidade estrutural autorizada, uma branch/PR para develop, sem publicar produção. Consultar [pendências](PENDENCIAS.md) e [aceite da v1](infraestrutura/aceite-v1.md). Não confundir as verificações humanas adiadas com critérios aprovados.
 
+**Evidência local do lote:** Prettier, inventário, revisão estrutural, suítes, Chrome/Axe, comparação com a tag v1.0.0 e dry-runs Wrangler concluídos. Integração e homologação dependem do CI final e CodeQL. [Registro da revisão](tarefas/CASH-0074.md#revisão-e-validação-local-do-lote--2026-12-11).
+
 Aplicação Angular 22 standalone, Signals, SQLite WASM/OPFS em Worker, centavos inteiros, PWA offline-first, sem API/autenticação ou infraestrutura paga. Backup externo criptografado conforme [ADR-0004](decisoes/ADR-0004.md). Apenas master e develop são permanentes. Cloudflare Workers Static Assets é o único destino. Histórico de desenvolvimento anterior preservado no [snapshot de lançamento](https://github.com/maicongaldino/csharp-cash/blob/a8dffe31535c8dce178f73a742c9fdbdfa7e1a42/brain/INDEX.md), nas tarefas e nos ADRs.
 
 ## Navegação

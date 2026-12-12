@@ -1,5 +1,5 @@
 /* Obsidian Violet — tema claro com contraste próprio, não inversão. */
-:root[data-tema="claro"] {
+:root[data-tema='claro'] {
   color-scheme: light;
   --fundo-aplicacao: #f6f6f7;
   --fundo-navegacao: #fafafb;
@@ -21,20 +21,58 @@
   --texto-acao-secundaria: #0f655b;
 }
 /* Utilitários legados: manter os acentos e neutros alinhados ao tema escuro. */
-:root:not([data-tema="claro"]) :is(.text-purple-200, .text-purple-300, .text-purple-400) { color: var(--foco); }
-:root:not([data-tema="claro"]) :is(.text-pink-300, .text-pink-400, .text-pink-500) { color: var(--cor-rosa); }
-:root:not([data-tema="claro"]) :is(.bg-slate-950, .bg-slate-900) { background-color: var(--fundo-aplicacao); }
-:root:not([data-tema="claro"]) :is(.bg-slate-800, .bg-slate-700) { background-color: var(--superficie-elevada); }
-:root:not([data-tema="claro"]) :is(.border-slate-600, .border-slate-700, .border-slate-800) { border-color: var(--borda-superficie); }
-:root[data-tema="claro"] :is(.text-white, .text-gray-100, .text-slate-100, .text-slate-200, .text-slate-300) { color: var(--texto); }
-:root[data-tema="claro"] :is(.text-slate-400, .text-slate-500, .text-gray-400) { color: var(--texto-secundario); }
-:root[data-tema="claro"] :is(.text-purple-200, .text-purple-300, .text-purple-400) { color: var(--foco); }
-:root[data-tema="claro"] :is(.text-pink-300, .text-pink-400, .text-pink-500) { color: var(--cor-rosa); }
-:root[data-tema="claro"] :is(.text-red-300, .text-red-400, .text-rose-300, .text-rose-400) { color: var(--cor-erro); }
-:root[data-tema="claro"] :is(.text-green-300, .text-green-400, .text-emerald-300, .text-emerald-400) { color: var(--cor-sucesso); }
-:root[data-tema="claro"] :is(.text-yellow-300, .text-yellow-400, .text-amber-300, .text-amber-400) { color: var(--cor-atencao); }
-:root[data-tema="claro"] :is(.bg-slate-950, .bg-slate-900) { background-color: var(--fundo-aplicacao); }
-:root[data-tema="claro"] :is(.bg-slate-800, .bg-slate-700) { background-color: var(--superficie-elevada); }
-:root[data-tema="claro"] :is(.border-slate-600, .border-slate-700, .border-slate-800) { border-color: var(--borda-superficie); }
-:root[data-tema="claro"] :is(.bg-red-700, .bg-red-800, .bg-pink-700) { color: #fff; }
-:root[data-tema="claro"] .cash-cartao-premium :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400) { color: #f3f3f5; }
+:root:not([data-tema='claro']) :is(.text-purple-200, .text-purple-300, .text-purple-400) {
+  color: var(--foco);
+}
+:root:not([data-tema='claro']) :is(.text-pink-300, .text-pink-400, .text-pink-500) {
+  color: var(--cor-rosa);
+}
+:root:not([data-tema='claro']) :is(.bg-slate-950, .bg-slate-900) {
+  background-color: var(--fundo-aplicacao);
+}
+:root:not([data-tema='claro']) :is(.bg-slate-800, .bg-slate-700) {
+  background-color: var(--superficie-elevada);
+}
+:root:not([data-tema='claro']) :is(.border-slate-600, .border-slate-700, .border-slate-800) {
+  border-color: var(--borda-superficie);
+}
+:root[data-tema='claro']
+  :is(.text-white, .text-gray-100, .text-slate-100, .text-slate-200, .text-slate-300) {
+  color: var(--texto);
+}
+:root[data-tema='claro'] :is(.text-slate-400, .text-slate-500, .text-gray-400) {
+  color: var(--texto-secundario);
+}
+:root[data-tema='claro'] :is(.text-purple-200, .text-purple-300, .text-purple-400) {
+  color: var(--foco);
+}
+:root[data-tema='claro'] :is(.text-pink-300, .text-pink-400, .text-pink-500) {
+  color: var(--cor-rosa);
+}
+:root[data-tema='claro'] :is(.text-red-300, .text-red-400, .text-rose-300, .text-rose-400) {
+  color: var(--cor-erro);
+}
+:root[data-tema='claro']
+  :is(.text-green-300, .text-green-400, .text-emerald-300, .text-emerald-400) {
+  color: var(--cor-sucesso);
+}
+:root[data-tema='claro'] :is(.text-yellow-300, .text-yellow-400, .text-amber-300, .text-amber-400) {
+  color: var(--cor-atencao);
+}
+:root[data-tema='claro'] :is(.bg-slate-950, .bg-slate-900) {
+  background-color: var(--fundo-aplicacao);
+}
+:root[data-tema='claro'] :is(.bg-slate-800, .bg-slate-700) {
+  background-color: var(--superficie-elevada);
+}
+:root[data-tema='claro'] :is(.border-slate-600, .border-slate-700, .border-slate-800) {
+  border-color: var(--borda-superficie);
+}
+:root[data-tema='claro'] :is(.bg-red-700, .bg-red-800, .bg-pink-700) {
+  color: #fff;
+}
+:root[data-tema='claro']
+  .cash-cartao-premium
+  :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300, .text-slate-400) {
+  color: #f3f3f5;
+}

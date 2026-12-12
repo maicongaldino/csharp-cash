@@ -24,7 +24,7 @@ import { exigirNovaSenhaBackup } from '../backup/politica-senha-backup';
 import { gravarCopiaAutomatica, type ResultadoRotacao } from '../backup/rotacao-backup';
 import type { EventoBackup } from '../backup/agendamento-backup';
 
-export interface ArquivoDeBackup {
+interface ArquivoDeBackup {
   nome: string;
   tamanhoBytes: number;
   dataIso: string;

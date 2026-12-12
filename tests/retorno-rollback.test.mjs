@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validarRetornoRollback, validarRetornoHomologado } from '../tools/testes/retorno-rollback.mjs';
+import {
+  validarRetornoRollback,
+  validarRetornoHomologado,
+} from '../tools/testes/retorno-rollback.mjs';
 
 function candidato(commit, data, hash) {
   return {
@@ -21,19 +24,30 @@ test('Rollback rejeita retorno não identificável ou sem JavaScript novo', () =
   assert.throws(() => validarRetornoRollback(atual, null, retorno));
   assert.throws(() => validarRetornoRollback(atual, anterior, atual));
   assert.throws(() => validarRetornoRollback(atual, anterior, anterior));
-  assert.throws(() => validarRetornoRollback(atual, anterior, { ...retorno, manifesto: atual.manifesto }));
-  assert.throws(() => validarRetornoRollback(atual, anterior, { ...retorno, manifesto: anterior.manifesto }));
-  assert.throws(() => validarRetornoRollback(atual, anterior, {
-    ...retorno,
-    manifesto: { hashTable: { ...atual.manifesto.hashTable, '/metadados-build.json': 'novo' } },
-  }));
+  assert.throws(() =>
+    validarRetornoRollback(atual, anterior, { ...retorno, manifesto: atual.manifesto }),
+  );
+  assert.throws(() =>
+    validarRetornoRollback(atual, anterior, { ...retorno, manifesto: anterior.manifesto }),
+  );
+  assert.throws(() =>
+    validarRetornoRollback(atual, anterior, {
+      ...retorno,
+      manifesto: { hashTable: { ...atual.manifesto.hashTable, '/metadados-build.json': 'novo' } },
+    }),
+  );
 });
 
 test('Rollback homologado preserva identidade original e exige retorno local da integração comprovada', () => {
   const integrado = 'c'.repeat(40);
   const local = {
     ...candidato(integrado, '2026-12-07T13:00:00Z', 'retorno'),
-    identidade: { commit: integrado, compiladoEm: '2026-12-07T13:00:00Z', execucao: null, tentativa: null },
+    identidade: {
+      commit: integrado,
+      compiladoEm: '2026-12-07T13:00:00Z',
+      execucao: null,
+      tentativa: null,
+    },
   };
   assert.doesNotThrow(() => validarRetornoHomologado(atual, anterior, local, integrado));
   assert.throws(() => validarRetornoRollback(atual, anterior, local));
@@ -43,7 +57,11 @@ test('Rollback homologado preserva identidade original e exige retorno local da 
     { ...local.identidade, tentativa: '1' },
     { ...local.identidade, compiladoEm: atual.identidade.compiladoEm },
   ]) {
-    assert.throws(() => validarRetornoHomologado(atual, anterior, { ...local, identidade }, integrado));
+    assert.throws(() =>
+      validarRetornoHomologado(atual, anterior, { ...local, identidade }, integrado),
+    );
   }
-  assert.throws(() => validarRetornoHomologado(atual, anterior, { ...local, manifesto: atual.manifesto }, integrado));
+  assert.throws(() =>
+    validarRetornoHomologado(atual, anterior, { ...local, manifesto: atual.manifesto }, integrado),
+  );
 });

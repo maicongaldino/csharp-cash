@@ -1,161 +1,319 @@
 <section class="cash-configuracoes space-y-6">
   <app-cabecalho-pagina titulo="Configurações"></app-cabecalho-pagina>
 
-  <nav class="cash-configuracoes-abas" aria-label="Seções de configurações">
+  <nav
+    class="cash-configuracoes-abas"
+    aria-label="Seções de configurações"
+  >
     @for (secao of secoes; track secao.id) {
-      <a routerLink="/configuracoes" [fragment]="secao.id"
-        [attr.aria-current]="secaoAtiva() === secao.id ? 'location' : null">{{ secao.nome }}</a>
+      <a
+        routerLink="/configuracoes"
+        [fragment]="secao.id"
+        [attr.aria-current]="secaoAtiva() === secao.id ? 'location' : null"
+        >{{ secao.nome }}</a
+      >
     }
   </nav>
-  <div class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'backup-dados'">
-  <app-painel id="backup-dados" titulo="Backup dos seus dados">
-    <p class="text-sm text-[var(--texto-secundario)]">Crie uma cópia criptografada para guardar fora do navegador.</p>
-    <p class="text-sm text-[var(--texto-secundario)]">A cópia é protegida com AES-256. Você escolhe onde guardar o arquivo e a senha.</p>
-    <app-botao [desabilitado]="preparando() || restaurando() || backupOcupado()" (aoClicar)="abrirJornadaBackup()">Criar backup</app-botao>
-    @if (jornadaBackupAberta()) {
-      <app-senha-backup idSenha="senha-backup-manual" idConfirmacao="confirmar-senha-backup-manual"
-        titulo="Criar backup" acao="Gerar backup criptografado"
-        [(senha)]="senhaBackup" [(confirmacao)]="confirmacaoSenhaBackup"
-        [desabilitado]="preparando() || restaurando() || backupOcupado()" [concluido]="!!arquivo()" [erro]="erro()"
-        (confirmar)="prepararBackup()" (fechar)="fecharJornadaBackup()">
+  <div
+    class="cash-configuracoes-coluna"
+    [hidden]="secaoAtiva() !== 'backup-dados'"
+  >
+    <app-painel
+      id="backup-dados"
+      titulo="Backup dos seus dados"
+    >
+      <p class="text-sm text-[var(--texto-secundario)]">
+        Crie uma cópia criptografada para guardar fora do navegador.
+      </p>
+      <p class="text-sm text-[var(--texto-secundario)]">
+        A cópia é protegida com AES-256. Você escolhe onde guardar o arquivo e a senha.
+      </p>
+      <app-botao
+        [desabilitado]="preparando() || restaurando() || backupOcupado()"
+        (aoClicar)="abrirJornadaBackup()"
+        >Criar backup</app-botao
+      >
+      @if (jornadaBackupAberta()) {
+        <app-senha-backup
+          idSenha="senha-backup-manual"
+          idConfirmacao="confirmar-senha-backup-manual"
+          titulo="Criar backup"
+          acao="Gerar backup criptografado"
+          [(senha)]="senhaBackup"
+          [(confirmacao)]="confirmacaoSenhaBackup"
+          [desabilitado]="preparando() || restaurando() || backupOcupado()"
+          [concluido]="!!arquivo()"
+          [erro]="erro()"
+          (confirmar)="prepararBackup()"
+          (fechar)="fecharJornadaBackup()"
+        >
+          @if (arquivo(); as copia) {
+            <div
+              resultado-backup
+              class="grid gap-3"
+            >
+              <p>Seu arquivo criptografado está pronto. Salve-o fora do navegador.</p>
+              <a
+                [href]="copia.url"
+                [attr.download]="copia.nome"
+                (click)="informarDownloadSolicitado()"
+                class="cash-acao-secundaria"
+                >Baixar backup (.cashbackup)</a
+              >
+              <p role="status">{{ mensagem() }}</p>
+            </div>
+          }
+        </app-senha-backup>
+      } @else {
         @if (arquivo(); as copia) {
-          <div resultado-backup class="grid gap-3">
-            <p>Seu arquivo criptografado está pronto. Salve-o fora do navegador.</p>
-            <a [href]="copia.url" [attr.download]="copia.nome" (click)="informarDownloadSolicitado()" class="cash-acao-secundaria">Baixar backup (.cashbackup)</a>
-            <p role="status">{{ mensagem() }}</p>
-          </div>
+          <a
+            [href]="copia.url"
+            [attr.download]="copia.nome"
+            (click)="informarDownloadSolicitado()"
+            class="cash-acao-secundaria"
+            >Baixar backup (.cashbackup)</a
+          >
         }
-      </app-senha-backup>
-    } @else {
-      @if (arquivo(); as copia) {
-        <a [href]="copia.url" [attr.download]="copia.nome" (click)="informarDownloadSolicitado()" class="cash-acao-secundaria">Baixar backup (.cashbackup)</a>
+        <p
+          role="status"
+          class="break-words text-sm text-[var(--texto-secundario)]"
+        >
+          {{ mensagem() }}
+        </p>
+        @if (erro()) {
+          <p
+            role="alert"
+            class="text-sm text-[var(--cor-erro)]"
+          >
+            {{ erro() }}
+          </p>
+        }
       }
-      <p role="status" class="break-words text-sm text-[var(--texto-secundario)]">{{ mensagem() }}</p>
-      @if (erro()) {
-        <p role="alert" class="text-sm text-[var(--cor-erro)]">{{ erro() }}</p>
-      }
+    </app-painel>
+
+    @if (!restaurando()) {
+      <app-destino-backup />
+      <app-diagnostico-armazenamento />
     }
-  </app-painel>
-
-  @if (!restaurando()) {
-    <app-destino-backup />
-    <app-diagnostico-armazenamento />
-  }
-
   </div>
-  <div class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'restaurar-dados'">
-  <app-painel id="restaurar-dados" titulo="Restaurar dados">
-    <p class="cash-orientacao cash-orientacao-perigo">
-      Restaure um backup criptografado ou um arquivo .db anterior (banco de até 32 MiB). Os registros financeiros atuais serão substituídos.
-      Uma cópia de segurança local será criada antes da alteração.
-    </p>
-    <app-seletor-arquivo
-      idCampo="arquivo-restauracao"
-      rotulo="Arquivo de backup"
-      aceita=".cashbackup,.db,application/octet-stream"
-      [arquivo]="arquivoRestauracao()"
-      [desabilitado]="restaurando()"
-      (alterado)="selecionarRestauracao($event)"
-    />
-    @if (arquivoRestauracao()) {
-      @if (restauracaoCriptografada()) {
-        <label for="senha-restauracao" class="grid gap-1 text-sm">
-          Senha de recuperação
-          <input id="senha-restauracao" type="password" autocomplete="current-password"
-            class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
-            #campoSenhaRestauracao [value]="senhaRestauracao()" [disabled]="restaurando()"
-            (input)="senhaRestauracao.set(campoSenhaRestauracao.value)" />
+  <div
+    class="cash-configuracoes-coluna"
+    [hidden]="secaoAtiva() !== 'restaurar-dados'"
+  >
+    <app-painel
+      id="restaurar-dados"
+      titulo="Restaurar dados"
+    >
+      <p class="cash-orientacao cash-orientacao-perigo">
+        Restaure um backup criptografado ou um arquivo .db anterior (banco de até 32 MiB). Os
+        registros financeiros atuais serão substituídos. Uma cópia de segurança local será criada
+        antes da alteração.
+      </p>
+      <app-seletor-arquivo
+        idCampo="arquivo-restauracao"
+        rotulo="Arquivo de backup"
+        aceita=".cashbackup,.db,application/octet-stream"
+        [arquivo]="arquivoRestauracao()"
+        [desabilitado]="restaurando()"
+        (alterado)="selecionarRestauracao($event)"
+      />
+      @if (arquivoRestauracao()) {
+        @if (restauracaoCriptografada()) {
+          <label
+            for="senha-restauracao"
+            class="grid gap-1 text-sm"
+          >
+            Senha de recuperação
+            <input
+              id="senha-restauracao"
+              type="password"
+              autocomplete="current-password"
+              class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
+              #campoSenhaRestauracao
+              [value]="senhaRestauracao()"
+              [disabled]="restaurando()"
+              (input)="senhaRestauracao.set(campoSenhaRestauracao.value)"
+            />
+          </label>
+        }
+        <label class="flex items-start gap-3 text-sm text-white">
+          <input
+            class="mt-1 h-5 w-5 shrink-0 accent-purple-500"
+            type="checkbox"
+            #confirmacao
+            [checked]="confirmaRestauracao()"
+            [disabled]="restaurando()"
+            (change)="confirmaRestauracao.set(confirmacao.checked)"
+          />
+          Confirmo a substituição dos dados financeiros atuais.
         </label>
       }
-      <label class="flex items-start gap-3 text-sm text-white">
-        <input
-          class="mt-1 h-5 w-5 shrink-0 accent-purple-500"
-          type="checkbox"
-          #confirmacao
-          [checked]="confirmaRestauracao()"
-          [disabled]="restaurando()"
-          (change)="confirmaRestauracao.set(confirmacao.checked)"
-        />
-        Confirmo a substituição dos dados financeiros atuais.
-      </label>
-    }
-    <app-botao
-      tipo="perigo"
-      [carregando]="restaurando()"
-      [desabilitado]="!arquivoRestauracao() || verificandoArquivo() || !confirmaRestauracao() || backupOcupado() || preparando() || (restauracaoCriptografada() && senhaRestauracao().length < 12)"
-      (aoClicar)="restaurar()"
-    >
-      Restaurar backup
-    </app-botao>
-    <p role="status" class="break-words text-sm text-slate-200">{{ mensagemRestauracao() }}</p>
-    @if (erroRestauracao()) {
-      <p role="alert" class="text-sm text-red-300">{{ erroRestauracao() }}</p>
-    }
-  </app-painel>
+      <app-botao
+        tipo="perigo"
+        [carregando]="restaurando()"
+        [desabilitado]="
+          !arquivoRestauracao() ||
+          verificandoArquivo() ||
+          !confirmaRestauracao() ||
+          backupOcupado() ||
+          preparando() ||
+          (restauracaoCriptografada() && senhaRestauracao().length < 12)
+        "
+        (aoClicar)="restaurar()"
+      >
+        Restaurar backup
+      </app-botao>
+      <p
+        role="status"
+        class="break-words text-sm text-slate-200"
+      >
+        {{ mensagemRestauracao() }}
+      </p>
+      @if (erroRestauracao()) {
+        <p
+          role="alert"
+          class="text-sm text-red-300"
+        >
+          {{ erroRestauracao() }}
+        </p>
+      }
+    </app-painel>
 
-  @if (!restaurando()) {
-    <app-copias-seguranca />
-  }
-
+    @if (!restaurando()) {
+      <app-copias-seguranca />
+    }
   </div>
-  <section id="aparencia" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'aparencia'" aria-label="Aparência">
+  <section
+    id="aparencia"
+    class="cash-configuracoes-coluna"
+    [hidden]="secaoAtiva() !== 'aparencia'"
+    aria-label="Aparência"
+  >
     <app-painel titulo="Tema da aplicação">
-      <p class="text-sm text-[var(--texto-secundario)]" id="tema-dica">Escolha a aparência que prefere usar neste dispositivo.</p>
-      <fieldset class="cash-tema-preferencia" aria-describedby="tema-dica">
+      <p
+        class="text-sm text-[var(--texto-secundario)]"
+        id="tema-dica"
+      >
+        Escolha a aparência que prefere usar neste dispositivo.
+      </p>
+      <fieldset
+        class="cash-tema-preferencia"
+        aria-describedby="tema-dica"
+      >
         <legend class="sr-only">Tema da aplicação</legend>
         <label>
-          <input type="radio" name="tema-aplicacao" id="tema-escuro"
-            [checked]="tema.tema() === 'escuro'" (change)="tema.alterar('escuro')" />
+          <input
+            type="radio"
+            name="tema-aplicacao"
+            id="tema-escuro"
+            [checked]="tema.tema() === 'escuro'"
+            (change)="tema.alterar('escuro')"
+          />
           Escuro
         </label>
         <label>
-          <input type="radio" name="tema-aplicacao" id="tema-claro"
-            [checked]="tema.tema() === 'claro'" (change)="tema.alterar('claro')" />
+          <input
+            type="radio"
+            name="tema-aplicacao"
+            id="tema-claro"
+            [checked]="tema.tema() === 'claro'"
+            (change)="tema.alterar('claro')"
+          />
           Claro
         </label>
       </fieldset>
     </app-painel>
     <app-painel titulo="Animações da interface">
-      <p class="text-sm text-[var(--texto-secundario)]" id="movimento-dica">Escolha como o C#ASH apresenta movimentos e transições neste dispositivo.</p>
-      <fieldset class="cash-tema-preferencia" aria-describedby="movimento-dica">
+      <p
+        class="text-sm text-[var(--texto-secundario)]"
+        id="movimento-dica"
+      >
+        Escolha como o C#ASH apresenta movimentos e transições neste dispositivo.
+      </p>
+      <fieldset
+        class="cash-tema-preferencia"
+        aria-describedby="movimento-dica"
+      >
         <legend class="sr-only">Animações da interface</legend>
         <label>
-          <input type="radio" name="movimento-aplicacao" id="movimento-sistema"
-            [checked]="movimento.preferencia() === 'sistema'" (change)="movimento.alterar('sistema')" />
+          <input
+            type="radio"
+            name="movimento-aplicacao"
+            id="movimento-sistema"
+            [checked]="movimento.preferencia() === 'sistema'"
+            (change)="movimento.alterar('sistema')"
+          />
           <span class="cash-movimento-opcao">
             <strong>Seguir o sistema (recomendado)</strong>
             <span>Respeita a preferência de acessibilidade do dispositivo.</span>
           </span>
         </label>
         <label>
-          <input type="radio" name="movimento-aplicacao" id="movimento-completas"
-            [checked]="movimento.preferencia() === 'completas'" (change)="movimento.alterar('completas')" />
+          <input
+            type="radio"
+            name="movimento-aplicacao"
+            id="movimento-completas"
+            [checked]="movimento.preferencia() === 'completas'"
+            (change)="movimento.alterar('completas')"
+          />
           <span class="cash-movimento-opcao">
             <strong>Completas</strong>
-            <span>Ativa as animações do C#ASH mesmo que o sistema solicite movimento reduzido.</span>
+            <span
+              >Ativa as animações do C#ASH mesmo que o sistema solicite movimento reduzido.</span
+            >
           </span>
         </label>
         <label>
-          <input type="radio" name="movimento-aplicacao" id="movimento-reduzidas"
-            [checked]="movimento.preferencia() === 'reduzidas'" (change)="movimento.alterar('reduzidas')" />
+          <input
+            type="radio"
+            name="movimento-aplicacao"
+            id="movimento-reduzidas"
+            [checked]="movimento.preferencia() === 'reduzidas'"
+            (change)="movimento.alterar('reduzidas')"
+          />
           <span class="cash-movimento-opcao">
             <strong>Reduzidas</strong>
-            <span>Evita deslocamentos e transições não essenciais, mantendo o feedback das ações.</span>
+            <span
+              >Evita deslocamentos e transições não essenciais, mantendo o feedback das ações.</span
+            >
           </span>
         </label>
       </fieldset>
-      <p role="status" class="cash-movimento-atual">Em uso: {{ movimento.reduzido() ? 'movimento reduzido' : 'animações completas' }}.</p>
+      <p
+        role="status"
+        class="cash-movimento-atual"
+      >
+        Em uso: {{ movimento.reduzido() ? 'movimento reduzido' : 'animações completas' }}.
+      </p>
     </app-painel>
   </section>
 
-  <section id="notificacoes" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'notificacoes'" aria-label="Notificações">
+  <section
+    id="notificacoes"
+    class="cash-configuracoes-coluna"
+    [hidden]="secaoAtiva() !== 'notificacoes'"
+    aria-label="Notificações"
+  >
     <app-painel titulo="Preferências de notificações">
-      <p id="notificacoes-dica" class="text-sm text-[var(--texto-secundario)]">Escolha os avisos que deseja receber na central. Seus dados financeiros e os indicadores do Dashboard não são alterados.</p>
-      <fieldset class="cash-tema-preferencia" aria-describedby="notificacoes-dica">
+      <p
+        id="notificacoes-dica"
+        class="text-sm text-[var(--texto-secundario)]"
+      >
+        Escolha os avisos que deseja receber na central. Seus dados financeiros e os indicadores do
+        Dashboard não são alterados.
+      </p>
+      <fieldset
+        class="cash-tema-preferencia"
+        aria-describedby="notificacoes-dica"
+      >
         <legend class="sr-only">Categorias de notificações</legend>
         @for (categoria of categoriasNotificacao; track categoria.id) {
           <label>
-            <input type="checkbox" [checked]="!notificacoes.preferencias().includes(categoria.id)" (change)="notificacoes.alternarCategoria(categoria.id)" />
+            <input
+              type="checkbox"
+              [checked]="!notificacoes.preferencias().includes(categoria.id)"
+              (change)="notificacoes.alternarCategoria(categoria.id)"
+            />
             <span class="cash-movimento-opcao">
               <strong>{{ categoria.nome }}</strong>
               <span>{{ categoria.descricao }}</span>
@@ -165,15 +323,29 @@
       </fieldset>
     </app-painel>
     <app-painel titulo="Lembretes de backup">
-      <p class="text-sm text-[var(--texto-secundario)]">Gerencie os lembretes de proteção de dados nas opções de backup.</p>
-      <a class="cash-acao-secundaria" routerLink="/configuracoes" fragment="backup-dados">Configurar lembretes de backup</a>
+      <p class="text-sm text-[var(--texto-secundario)]">
+        Gerencie os lembretes de proteção de dados nas opções de backup.
+      </p>
+      <a
+        class="cash-acao-secundaria"
+        routerLink="/configuracoes"
+        fragment="backup-dados"
+        >Configurar lembretes de backup</a
+      >
     </app-painel>
   </section>
 
-  <section id="sobre" class="cash-configuracoes-coluna" [hidden]="secaoAtiva() !== 'sobre'" aria-label="Sobre o C#ASH">
+  <section
+    id="sobre"
+    class="cash-configuracoes-coluna"
+    [hidden]="secaoAtiva() !== 'sobre'"
+    aria-label="Sobre o C#ASH"
+  >
     <div class="cash-panel space-y-2">
       <h2 class="text-lg font-semibold">Sobre o C#ASH</h2>
-      <p class="text-sm text-[var(--texto-secundario)]">Versão <strong data-versao>v{{ versao }}</strong></p>
+      <p class="text-sm text-[var(--texto-secundario)]">
+        Versão <strong data-versao>v{{ versao }}</strong>
+      </p>
       @if (exibirMetadadosTecnicos && build.commit; as commit) {
         <dl class="cash-build-detalhes text-sm">
           <div>
@@ -183,7 +355,9 @@
           <div>
             <dt>Build</dt>
             @if (build.execucao && build.tentativa) {
-              <dd [attr.data-build-execucao]="build.execucao">#{{ build.execucao }}.{{ build.tentativa }}</dd>
+              <dd [attr.data-build-execucao]="build.execucao">
+                #{{ build.execucao }}.{{ build.tentativa }}
+              </dd>
             } @else {
               <dd>Ensaio local</dd>
             }
@@ -196,21 +370,38 @@
       } @else if (exibirMetadadosTecnicos) {
         <p class="text-sm text-[var(--texto-secundario)]">Build local</p>
       }
-      <p class="text-sm text-[var(--texto-secundario)]">Seus dados financeiros ficam neste dispositivo. Guarde um backup fora do navegador.</p>
+      <p class="text-sm text-[var(--texto-secundario)]">
+        Seus dados financeiros ficam neste dispositivo. Guarde um backup fora do navegador.
+      </p>
       <p class="text-sm text-[var(--texto-secundario)]">Licença a definir.</p>
     </div>
-  <section class="cash-panel space-y-3" id="instalar-aplicativo">
-    <h2 class="text-lg font-semibold text-white">Instalar o C#ASH</h2>
-    @if (instalacao.instalado()) {
-      <p class="text-sm text-emerald-300">Aplicação instalada ou aberta em modo aplicativo.</p>
-    } @else if (instalacao.disponivel() || instalacao.ocupado()) {
-      <app-botao [carregando]="instalacao.ocupado()" (aoClicar)="instalacao.instalar()">
-        Instalar aplicativo
-      </app-botao>
-    } @else {
-      <p class="text-sm text-slate-300">Se a instalação estiver disponível, use a opção de instalar aplicativo ou adicionar à tela inicial no menu do navegador. No Safari do iPhone, procure essa opção no menu Compartilhar.</p>
-    }
-    <p role="status" class="text-sm text-slate-300">{{ instalacao.mensagem() }}</p>
-  </section>
+    <section
+      class="cash-panel space-y-3"
+      id="instalar-aplicativo"
+    >
+      <h2 class="text-lg font-semibold text-white">Instalar o C#ASH</h2>
+      @if (instalacao.instalado()) {
+        <p class="text-sm text-emerald-300">Aplicação instalada ou aberta em modo aplicativo.</p>
+      } @else if (instalacao.disponivel() || instalacao.ocupado()) {
+        <app-botao
+          [carregando]="instalacao.ocupado()"
+          (aoClicar)="instalacao.instalar()"
+        >
+          Instalar aplicativo
+        </app-botao>
+      } @else {
+        <p class="text-sm text-slate-300">
+          Se a instalação estiver disponível, use a opção de instalar aplicativo ou adicionar à tela
+          inicial no menu do navegador. No Safari do iPhone, procure essa opção no menu
+          Compartilhar.
+        </p>
+      }
+      <p
+        role="status"
+        class="text-sm text-slate-300"
+      >
+        {{ instalacao.mensagem() }}
+      </p>
+    </section>
   </section>
 </section>

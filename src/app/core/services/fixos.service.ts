@@ -103,5 +103,4 @@ export class FixosService {
   aguardarPendencias(): Promise<void> {
     return this.fila.aguardarPendencias();
   }
-
 }

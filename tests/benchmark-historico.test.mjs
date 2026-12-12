@@ -7,7 +7,10 @@ test('Benchmark histórico só executa com opção explícita e volume previsto'
   assert.equal(lerOpcoesBenchmark(['--demonstracao', '--axe']), null);
   for (const total of [1000, 10000, 50000, 100000]) {
     assert.deepEqual(lerOpcoesBenchmark(['--benchmark-historico=' + total]), { total, cpu: 1 });
-    assert.deepEqual(lerOpcoesBenchmark(['--benchmark-historico=' + total, '--cpu=4']), { total, cpu: 4 });
+    assert.deepEqual(lerOpcoesBenchmark(['--benchmark-historico=' + total, '--cpu=4']), {
+      total,
+      cpu: 4,
+    });
   }
 });
 

@@ -106,7 +106,13 @@ export class FixosPageComponent {
   });
   readonly cadastroAberto = signal(false);
   readonly filtrosAbertos = signal(false);
-  private readonly filtrosVazios = { busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' };
+  private readonly filtrosVazios = {
+    busca: '',
+    situacao: '',
+    categoria: '',
+    pagamento: '',
+    vigencia: '',
+  };
   readonly filtro = signal({ ...this.filtrosVazios });
   private readonly estadoRascunho = criarRascunhoFiltros(this.filtrosVazios);
   readonly rascunho = this.estadoRascunho.valor;

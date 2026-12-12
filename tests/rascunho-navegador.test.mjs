@@ -18,14 +18,16 @@ test('Rascunho_QuandoPreenche_DeveEnviarDadosSeparadosDoCodigo', async () => {
   const { comando, chamadas } = criarComando();
   const valores = ['#modal', 'input[data-campo="nome"]', 'Texto com aspas " e quebra\n de linha'];
   await preencherRascunho(comando, ...valores);
-  assert.deepEqual(chamadas.map((item) => item.metodo), [
-    'Runtime.evaluate',
-    'Runtime.callFunctionOn',
-    'Runtime.releaseObject',
-  ]);
+  assert.deepEqual(
+    chamadas.map((item) => item.metodo),
+    ['Runtime.evaluate', 'Runtime.callFunctionOn', 'Runtime.releaseObject'],
+  );
   assert.equal(chamadas[0].parametros.expression, 'globalThis');
   const chamada = chamadas[1].parametros;
-  assert.deepEqual(chamada.arguments, valores.map((value) => ({ value })));
+  assert.deepEqual(
+    chamada.arguments,
+    valores.map((value) => ({ value })),
+  );
   for (const valor of valores) assert.ok(!chamada.functionDeclaration.includes(valor));
   assert.deepEqual(chamadas[2].parametros, { objectId: 'contexto' });
 });
@@ -34,7 +36,10 @@ test('Rascunho_QuandoVerifica_DevePreservarResultadoESepararArgumentos', async (
   const { comando, chamadas } = criarComando({ result: { value: false } });
   const valores = ['#modal', '#campo', 'Rascunho fictício', 'dialog[open]'];
   assert.equal(await rascunhoPreservado(comando, ...valores), false);
-  assert.deepEqual(chamadas[1].parametros.arguments, valores.map((value) => ({ value })));
+  assert.deepEqual(
+    chamadas[1].parametros.arguments,
+    valores.map((value) => ({ value })),
+  );
   for (const valor of valores) {
     assert.ok(!chamadas[1].parametros.functionDeclaration.includes(valor));
   }

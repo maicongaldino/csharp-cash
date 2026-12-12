@@ -31,10 +31,7 @@ import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { HostListener } from '@angular/core';
-import {
-  calcularPercentualMonetario,
-  somarValores,
-} from '../../../shared/utils/monetario.util';
+import { calcularPercentualMonetario, somarValores } from '../../../shared/utils/monetario.util';
 import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -108,7 +105,13 @@ export class DashboardPageComponent {
   );
   readonly visualizacao = signal<'lista' | 'analise'>('lista');
   readonly filtrosAbertos = signal(false);
-  private readonly filtrosVazios = { categoria: '', pagamento: '', busca: '', tipo: '', origem: '' };
+  private readonly filtrosVazios = {
+    categoria: '',
+    pagamento: '',
+    busca: '',
+    tipo: '',
+    origem: '',
+  };
   readonly recorte = signal({ ...this.filtrosVazios });
   private readonly estadoRascunho = criarRascunhoFiltros(this.filtrosVazios);
   readonly rascunho = this.estadoRascunho.valor;

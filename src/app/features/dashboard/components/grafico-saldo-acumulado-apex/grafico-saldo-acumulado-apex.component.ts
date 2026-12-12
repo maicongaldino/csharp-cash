@@ -21,7 +21,10 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
       [titulo]="titulo"
       [descricao]="descricaoReferencia"
     >
-      <app-grafico-apex [opcoes]="opcoes" [titulo]="titulo" />
+      <app-grafico-apex
+        [opcoes]="opcoes"
+        [titulo]="titulo"
+      />
     </app-painel-grafico>
   `,
 })
