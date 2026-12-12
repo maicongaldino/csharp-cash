@@ -30,7 +30,7 @@ O proprietário aprovou agrupar implementações relacionadas e revisões em lot
 
 ## Lote ativo
 
-A v1.0.0 foi publicada (tag v1.0.0, master c7f48e9, [CD 48908210870](https://github.com/maicongaldino/csharp-cash/actions/runs/48908210870)). Lote de qualidade estrutural autorizado pelo proprietário: CASH-0074, 0075, 0078 a 0083 e formatação/versão visível. Uma branch, uma PR ao final após formatação e validação local; nenhum CI intermediário desnecessário. Preservar dados, comportamento visual, PWA, segurança e candidato promovível. Não publicar em produção sem autorização específica. Consulte [CASH-0074](brain/tarefas/CASH-0074.md).
+A v1.0.0 foi publicada (tag v1.0.0, master c7f48e9, [CD 48908210870](https://github.com/maicongaldino/csharp-cash/actions/runs/48908210870)). Lote estrutural anterior: PR #62, integrada e homologada. Migração CSS moderno e Tailwind 4.3.5: PR #64, homologada em `a63cb96`. Lote ativo autorizado: [CASH-0085](brain/tarefas/CASH-0085.md), com CASH-0082 e CASH-0083. Uma branch, uma PR ao final após formatação e validação local; nenhum CI intermediário desnecessário. Preservar dados, comportamento visual, PWA, segurança e candidato promovível. Não publicar em produção sem autorização específica. Consulte [CASH-0074](brain/tarefas/CASH-0074.md).
 
 ## Registro histórico do fechamento v1.0.0
 Decisão aprovada em 2026-12-07: [ADR-0004](brain/decisoes/ADR-0004.md) substitui exportação .db por backup externo criptografado .cashbackup e frequência agendada por verificação por acesso; pasta opcional, últimas cinco cópias automáticas confirmadas, sem impedir uso. Banco ativo SQLite e restauração .db legada permanecem. Congelar funcionalidades, concluir confiabilidade, acessibilidade, compatibilidade e release. Não publicar produção sem autorização específica. Preservar fluxo de CI por lotes.
@@ -40,4 +40,4 @@ Use `.prettierrc.json` como fonte única: dois espaços, LF, aspas simples em TS
 
 ## Estilos vigentes
 
-Folhas próprias em CSS moderno, globais ou junto ao componente (`styleUrl`), conforme [padrão de componentes](brain/design-system/componentes.md#estilos-por-componente). Preservar ordem global, tokens CSS dinâmicos, especificidade, temas, movimento reduzido e responsividade. Migração para CSS moderno e Tailwind 4 autorizada em [CASH-0080](brain/tarefas/CASH-0080.md): comparar com develop homologada `e14e341`, sem redesign, sem relaxar testes e sem publicar produção.
+Folhas próprias em CSS moderno, globais ou junto ao componente (`styleUrl`), conforme [padrão de componentes](brain/design-system/componentes.md#estilos-por-componente). Preservar ordem global, tokens CSS dinâmicos, especificidade, temas, movimento reduzido e responsividade. Migração para CSS moderno e Tailwind 4.3.5 homologada em [CASH-0080](brain/tarefas/CASH-0080.md). No lote [CASH-0085](brain/tarefas/CASH-0085.md), comparar com develop homologada `a63cb96` (CI #315), sem redesign, sem relaxar testes e sem publicar produção.

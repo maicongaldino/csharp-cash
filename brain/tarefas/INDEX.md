@@ -93,3 +93,6 @@
 
 ## Governança do repositório público
 - [CASH-0084 — Preparar repositório público](CASH-0084.md)
+
+## Organização frontend
+- [CASH-0085 — Organização dos estilos, inventário e arquitetura frontend](CASH-0085.md)

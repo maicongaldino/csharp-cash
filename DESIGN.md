@@ -2,6 +2,10 @@
 
 A referência ativa é [Obsidian Violet](brain/design-system/obsidian-violet.md), com superfícies neutras, violeta pontual e dois temas. A navegação vigente é exclusivamente superior no desktop e inferior no mobile (CASH-0049); sidebar e Dock foram descartados. Cadastro e edição usam diálogos adaptativos, filtros em painel lateral/bottom sheet, busca não modal, rodapé funcional desktop e componentes compartilhados. Preservar acessibilidade, foco, contraste, movimento reduzido, responsividade de 320 a 3440 px, dados e funcionamento offline. Consulte [qualidade UX/UI](brain/design-system/qualidade-ux-ui.md) e as tarefas vigentes para evidência de aceite. Não redesenhar nem publicar sem autorização aplicável.
 
+## Arquitetura de estilos vigente
+
+CSS moderno e Tailwind 4.3.5, variáveis CSS semânticas para os temas, encapsulamento padrão do Angular. Estilos exclusivos junto ao componente; composição e contratos compartilhados nas folhas globais. A organização em [CASH-0085](brain/tarefas/CASH-0085.md) preserva a referência visual homologada `a63cb96`, inclusive animação de aviso de backup, top layer, foco e movimento reduzido. Nenhuma redefinição de identidade.
+
 ## Histórico de decisões — Amethyst Graphite e evoluções
 
 Os trechos abaixo são registros históricos, não instruções ativas quando conflitam com decisões posteriores. Menções a implementação pendente refletem o momento da decisão; o status atual está no Brain.
