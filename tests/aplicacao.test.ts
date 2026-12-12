@@ -151,6 +151,7 @@ const configuracaoBase = {
   metaEconomiaPorcentagem: 10,
   dinheiroGuardadoAtual: 0,
   objetivoFinanceiro: 5000,
+  nomeObjetivoFinanceiro: '',
 };
 
 test('prepararAlteracaoConfiguracao_QuandoSemMudanca_DeveDispensarGravacao', () => {
@@ -359,4 +360,18 @@ test('ProtecaoSaida_QuandoHaRascunho_DevePedirConfirmacaoAteLiberar', () => {
   protecao.atualizar(true);
   protecao.destruir();
   assert.equal(disparar(), true);
+});
+
+test('prepararAlteracaoConfiguracao_QuandoNomeAlterado_DeveNormalizarEPreservarValores', () => {
+  assert.deepEqual(
+    prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: ' Minha R3 ' }),
+    { ...configuracaoBase, nomeObjetivoFinanceiro: 'Minha R3' },
+  );
+  assert.equal(prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: ' ' }), null);
+  assert.throws(() =>
+    prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: 'a'.repeat(81) }),
+  );
+  assert.throws(() =>
+    prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: 'a\tb' }),
+  );
 });

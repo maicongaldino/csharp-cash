@@ -14,6 +14,7 @@ const dados = (): AppData => ({
     metaEconomiaPorcentagem: 0,
     dinheiroGuardadoAtual: 0,
     objetivoFinanceiro: 0,
+    nomeObjetivoFinanceiro: '',
   },
 });
 

@@ -599,3 +599,42 @@ test('Schema5_QuandoVersoesSobrepostas_DeveRejeitarERestaurarHistoricoValido', (
     ativo.close();
   }
 });
+
+test('Migration6_QuandoBancoV5_DevePreservarValoresEAdicionarNomeVazio', () => {
+  const banco = criarBanco();
+  try {
+    aplicarMigrations(banco, undefined, 5);
+    banco.exec('UPDATE configuracoes SET objetivo_financeiro_centavos = 12345');
+    assert.throws(() => aplicarMigrations(banco), /cópia de segurança/);
+    aplicarMigrations(banco, 5);
+    assert.equal(banco.selectValue('PRAGMA user_version'), 6);
+    assert.equal(banco.selectValue('SELECT objetivo_financeiro_centavos FROM configuracoes'), 12345);
+    assert.equal(banco.selectValue('SELECT nome_objetivo_financeiro FROM configuracoes'), '');
+    const atualizar = banco.db.prepare('UPDATE configuracoes SET nome_objetivo_financeiro = ?');
+    for (const nome of ['Minha R3', 'Casa 🏡', 'a'.repeat(80), '']) atualizar.run(nome);
+    for (const nome of ['a'.repeat(81), ' nome', 'nome ', 'a\u0000b', 'a\tb', 'a\u007fb']) {
+      assert.throws(() => atualizar.run(nome));
+    }
+  } finally {
+    banco.close();
+  }
+});
+
+test('restauracao_QuandoObjetivoNomeado_DevePreservarNomeEValor', () => {
+  const origem = criarBanco();
+  const ativo = criarBanco();
+  try {
+    aplicarMigrations(origem);
+    aplicarMigrations(ativo);
+    origem.db.prepare(
+      'UPDATE configuracoes SET nome_objetivo_financeiro = ?, objetivo_financeiro_centavos = ?',
+    ).run('Minha R3', 9999);
+    validarBancoRestauracao(origem, ativo);
+    restaurarRegistros(prepararRestauracao(origem), ativo);
+    assert.equal(ativo.selectValue('SELECT nome_objetivo_financeiro FROM configuracoes'), 'Minha R3');
+    assert.equal(ativo.selectValue('SELECT objetivo_financeiro_centavos FROM configuracoes'), 9999);
+  } finally {
+    origem.close();
+    ativo.close();
+  }
+});

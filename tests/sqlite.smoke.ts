@@ -79,8 +79,13 @@ async function testarRepositories(cliente: SqliteClient): Promise<void> {
   await transacoes.remover('transacao');
   exigir((await transacoes.listar()).length === 0, 'Transação não removida.');
   const config = await configuracao.obter();
-  await configuracao.salvar({ ...config, objetivoFinanceiro: 99.99 });
+  await configuracao.salvar({
+    ...config,
+    objetivoFinanceiro: 99.99,
+    nomeObjetivoFinanceiro: 'Minha R3',
+  });
   exigir((await configuracao.obter()).objetivoFinanceiro === 99.99, 'Configuração divergente.');
+  exigir((await configuracao.obter()).nomeObjetivoFinanceiro === 'Minha R3', 'Nome do objetivo divergente.');
 }
 
 function exigir(condicao: boolean, mensagem: string): void {

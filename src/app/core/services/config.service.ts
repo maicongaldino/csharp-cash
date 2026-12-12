@@ -15,6 +15,7 @@ export class ConfigService {
     metaEconomiaPorcentagem: 10,
     dinheiroGuardadoAtual: 0,
     objetivoFinanceiro: 0,
+    nomeObjetivoFinanceiro: '',
   });
 
   readonly config = this._config.asReadonly();

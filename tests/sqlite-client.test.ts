@@ -105,13 +105,14 @@ test('ConfiguracaoRepository_QuandoSalvar_DeveEnviarValoresEmCentavos', async ()
     metaEconomiaPorcentagem: 37,
     dinheiroGuardadoAtual: 0.35,
     objetivoFinanceiro: 2000.01,
+    nomeObjetivoFinanceiro: 'Minha R3',
   });
   const requisicao = worker.requisicoes[0];
   assert.equal(requisicao.tipo, 'executar');
   if (requisicao.tipo !== 'executar') throw new Error('Operação inesperada');
   assert.equal(requisicao.comandos.length, 1);
   assert.match(requisicao.comandos[0].sql, /UPDATE configuracoes/);
-  assert.deepEqual(requisicao.comandos[0].parametros, [123456, 37, 35, 200001]);
+  assert.deepEqual(requisicao.comandos[0].parametros, [123456, 37, 35, 200001, 'Minha R3']);
   worker.onmessage?.({ data: { id: requisicao.id, sucesso: true, linhas: [] } });
   await gravacao;
 });
@@ -127,6 +128,7 @@ test('ConfiguracaoRepository_QuandoMetaInvalida_DeveRejeitarSemEnviarComando', a
       metaEconomiaPorcentagem: 101,
       dinheiroGuardadoAtual: 0,
       objetivoFinanceiro: 2000,
+      nomeObjetivoFinanceiro: '',
     }),
     /Meta de economia inválida/,
   );
@@ -143,6 +145,7 @@ test('ConfiguracaoRepository_QuandoGravacaoFalhar_DevePropagarFalha', async () =
     metaEconomiaPorcentagem: 10,
     dinheiroGuardadoAtual: 0,
     objetivoFinanceiro: 2000,
+    nomeObjetivoFinanceiro: '',
   });
   const rejeicao = assert.rejects(gravacao, /Falha de gravação/);
   worker.onmessage?.({
