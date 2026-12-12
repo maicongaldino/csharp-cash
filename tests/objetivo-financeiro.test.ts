@@ -5,6 +5,7 @@ import {
   calcularAporteParaPrazo,
   calcularProjecaoComAporte,
   marcosCruzados,
+  calcularPercentualParaAporte,
 } from '../src/app/shared/utils/objetivo-financeiro.util.js';
 
 test('Objetivo_QuandoSimulaPercentuais_DeveArredondarPrazoParaCima', () => {
@@ -79,4 +80,15 @@ test('Objetivo_QuandoAumentaSaldoReal_DeveIdentificarSomenteMarcosCruzados', () 
   assert.deepEqual(marcosCruzados(anterior, { ...atual, objetivoFinanceiro: 500 }), []);
   assert.deepEqual(marcosCruzados(anterior, { ...atual, nomeObjetivoFinanceiro: 'Casa' }), []);
   assert.deepEqual(marcosCruzados(atual, anterior), []);
+});
+
+
+test('Objetivo_QuandoAplicaPrazo_DeveEncontrarMenorPercentualSuficiente', () => {
+  assert.equal(calcularPercentualParaAporte(5000, 833.34), 16.7);
+  assert.equal(calcularPercentualParaAporte(100, 100), 100);
+  assert.equal(calcularPercentualParaAporte(100, 100.01), null);
+  assert.equal(calcularPercentualParaAporte(0, 1), null);
+  assert.equal(calcularPercentualParaAporte(100, 0), 0);
+  assert.equal(calcularPercentualParaAporte(0.01, 0.01), 50);
+  assert.throws(() => calcularPercentualParaAporte(100, -1));
 });

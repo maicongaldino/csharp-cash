@@ -1,23 +1,20 @@
-<section class="cash-panel simulador-objetivo" aria-labelledby="titulo-simulador">
-  <header>
-    <h2 id="titulo-simulador" class="text-lg font-semibold text-(--texto)">Simule sua próxima conquista</h2>
-    <p class="mt-1 text-sm text-(--texto-secundario)">
-      Experimente outros ritmos de economia sem alterar os dados do seu planejamento.
-    </p>
-  </header>
+<app-painel titulo="Simule sua próxima conquista">
+  <p class="text-sm text-(--texto-secundario)">
+    Experimente outros ritmos de economia sem alterar os dados do seu planejamento.
+  </p>
   <div class="simulador-controles">
     <div class="simulador-valores">
       <div>
         <label for="renda-simulada">Renda mensal simulada</label>
-        <app-input-moeda id="renda-simulada" [formControl]="rendaSimulada" />
+        <app-input-moeda [id]="'renda-simulada'" [formControl]="rendaSimulada" />
       </div>
       <div>
         <label for="alvo-simulado">Valor do objetivo simulado</label>
-        <app-input-moeda id="alvo-simulado" [formControl]="alvoSimulado" />
+        <app-input-moeda [id]="'alvo-simulado'" [formControl]="alvoSimulado" />
       </div>
       <div>
         <label for="saldo-simulado">Valor já guardado (simulação)</label>
-        <app-input-moeda id="saldo-simulado" [formControl]="saldoSimulado" />
+        <app-input-moeda [id]="'saldo-simulado'" [formControl]="saldoSimulado" />
       </div>
     </div>
       <fieldset class="simulador-modos">
@@ -73,7 +70,7 @@
         </div>
         <div>
           <p class="text-sm text-(--texto-secundario)">Prazo estimado</p>
-          <strong class="text-xl text-(--foco) tabular-nums">
+          <strong class="text-xl text-(--foco) tabular-nums" data-simulador-prazo>
             @if (resultado.meses !== null) { {{ resultado.meses | number }} meses } @else { Sem previsão }
           </strong>
         </div>
@@ -85,6 +82,12 @@
         <figure class="simulador-grafico">
           <svg viewBox="0 0 320 156" aria-hidden="true">
             <path d="M20 30H300 M20 80H300 M20 130H300" class="simulador-grade" />
+            @if (comparavel() && plano().estado === 'projetavel') {
+              <path
+                class="simulador-plano"
+                [attr.d]="'M20 ' + origemY() + 'L' + (20 + 280 * escalaPlano()) + ' 30'"
+              />
+            }
             <g class="simulador-projecao" [style.transform]="'scaleX(' + escala() + ')'">
               <path [attr.d]="'M20 ' + origemY() + 'L300 30L300 130H20Z'" class="simulador-area" />
               <path [attr.d]="'M20 ' + origemY() + 'L300 30'" class="simulador-linha" />
@@ -100,14 +103,20 @@
             Linha tracejada: projeção de {{ base()?.dinheiroGuardadoAtual | currency: 'BRL' }}
             até {{ base()?.objetivoFinanceiro | currency: 'BRL' }}. Aportes mensais constantes,
             sem rendimentos ou retiradas.
+            @if (comparavel() && plano().estado === 'projetavel') {
+              Linha neutra: plano salvo de {{ plano().meses | number }} meses.
+            }
           </figcaption>
         </figure>
-        @if (diferenca(); as delta) {
+        @if (diferenca() !== null) {
+          @let delta = diferenca() ?? 0;
           <p class="simulador-insight">
             @if (delta > 0) {
               Nesse cenário, você poderá alcançar seu objetivo {{ delta | number }} meses antes.
-            } @else {
+            } @else if (delta < 0) {
               Nesse cenário, serão necessários mais {{ -delta | number }} meses em relação ao plano salvo.
+            } @else {
+              O prazo estimado é o mesmo do plano salvo.
             }
           </p>
         }
@@ -126,15 +135,21 @@
     }
     <footer class="flex flex-wrap items-center gap-3">
       <button type="button" class="cash-acao-secundaria" (click)="restaurar()">Restaurar simulação</button>
-      @if (modo() === 'percentual') {
+      @if (percentualAplicavel() !== null) {
         <button
           type="button"
           class="cash-acao-principal"
-          [disabled]="!podeAplicar() || !comparavel() || percentual() === configuracao().metaEconomiaPorcentagem"
-          (click)="aplicarPercentual.emit(percentual())"
+          [disabled]="!podeAplicar() || percentualAplicavel() === configuracao().metaEconomiaPorcentagem"
+          (click)="aplicarAoPlano()"
         >
-          Aplicar percentual ao plano
+          Aplicar {{ percentualAplicavel() | number: '1.0-2' }}% ao plano
         </button>
       }
+      @if (modo() === 'prazo' && comparavel() && percentualAplicavel() !== null) {
+        <p class="text-sm text-(--texto-secundario)">
+          O percentual aplicável é arredondado para cima quando necessário, em passos de 0,1 ponto percentual.
+          Somente a meta de economia será alterada.
+        </p>
+      }
     </footer>
-</section>
+</app-painel>

@@ -2,18 +2,20 @@ import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal, type OnInit } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { PainelComponent } from '../../../../design-system/components/painel/painel.component';
 import { InputMoedaComponent } from '../../../../shared/components/input-moeda/input-moeda.component';
 import { valorMonetarioValido } from '../../../../shared/utils/validacao-financeira.util';
 import type { ConfigUsuario } from '../../../../shared/models/config-usuario.model';
 import {
   calcularAporteParaPrazo,
+  calcularPercentualParaAporte,
   calcularProjecaoComAporte,
   calcularProjecaoObjetivo,
 } from '../../../../shared/utils/objetivo-financeiro.util';
 
 @Component({
   selector: 'app-simulador-objetivo',
-  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, InputMoedaComponent],
+  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, InputMoedaComponent, PainelComponent],
   templateUrl: './simulador-objetivo.component.html',
   styleUrl: './simulador-objetivo.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +77,14 @@ export class SimuladorObjetivoComponent implements OnInit {
     );
   });
   readonly horizonte = computed(() => Math.max(12, this.plano().meses ?? 0, this.cenario()?.meses ?? 0));
+  readonly escalaPlano = computed(() => (this.plano().meses ?? 0) / this.horizonte());
+  readonly percentualAplicavel = computed(() => {
+    if (!this.comparavel()) return null;
+    if (this.modo() === 'percentual') return this.percentual();
+    const resultado = this.cenario();
+    if (resultado?.estado !== 'projetavel') return null;
+    return calcularPercentualParaAporte(this.configuracao().rendaMensal, resultado.aporteMensal);
+  });
   readonly origemY = computed(() => 130 - (this.cenario()?.progresso ?? 0));
   readonly escala = computed(() => (this.cenario()?.meses ?? 0) / this.horizonte());
   readonly diferenca = computed(() => {
@@ -83,6 +93,13 @@ export class SimuladorObjetivoComponent implements OnInit {
     const simulado = this.cenario()?.meses;
     return salvo === null || simulado == null ? null : salvo - simulado;
   });
+
+  aplicarAoPlano(): void {
+    const percentual = this.percentualAplicavel();
+    if (percentual !== null && this.podeAplicar() && percentual !== this.configuracao().metaEconomiaPorcentagem) {
+      this.aplicarPercentual.emit(percentual);
+    }
+  }
 
   alterarPercentual(valor: number): void {
     if (Number.isFinite(valor) && valor >= 0 && valor <= 100) this.percentualSimulado.set(valor);

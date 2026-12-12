@@ -3,7 +3,6 @@
   min-width: 0;
 }
 
-.simulador-objetivo,
 .simulador-controles {
   display: grid;
   gap: 1rem;
@@ -94,4 +93,12 @@
 .simulador-valores label {
   color: var(--texto-secundario);
   font-size: 0.875rem;
+}
+
+.simulador-plano {
+  fill: none;
+  stroke: var(--texto-secundario);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 5;
+  vector-effect: non-scaling-stroke;
 }

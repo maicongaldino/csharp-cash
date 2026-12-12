@@ -82,3 +82,22 @@ export function marcosCruzados(
     return antes < limite && depois >= limite;
   });
 }
+
+/** Menor percentual em décimos que cobre o aporte, respeitando o arredondamento monetário. */
+export function calcularPercentualParaAporte(rendaMensal: number, aporteMensal: number): number | null {
+  const renda = paraCentavos(rendaMensal);
+  const aporte = paraCentavos(aporteMensal);
+  if (aporte === 0) return 0;
+  if (aporte > renda) return null;
+  let minimo = 0;
+  let maximo = 1000;
+  while (minimo < maximo) {
+    const meio = Math.floor((minimo + maximo) / 2);
+    if (paraCentavos(calcularPercentualMonetario(rendaMensal, meio / 10)) >= aporte) {
+      maximo = meio;
+    } else {
+      minimo = meio + 1;
+    }
+  }
+  return minimo / 10;
+}
