@@ -33,7 +33,7 @@ import { HostListener } from '@angular/core';
 import {
   calcularPercentualMonetario,
   somarValores,
-} from '../../../core/repositories/conversao-monetaria';
+} from '../../../shared/utils/monetario.util';
 import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';

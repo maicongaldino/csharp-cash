@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { Cartao } from '../../shared/models/cartao.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
-import { normalizarValor } from '../repositories/conversao-monetaria';
+import { normalizarValor } from '../../shared/utils/monetario.util';
 
 @Injectable({ providedIn: 'root' })
 export class CarteiraService {

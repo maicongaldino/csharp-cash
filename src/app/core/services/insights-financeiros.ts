@@ -1,7 +1,7 @@
 import type { AppData } from '../../shared/models/app-data.model';
 import { competenciaDoPagamento, fixoNaCompetencia } from '../../shared/utils/vigencia-fixo.util';
 import { obterAnoMesLocal } from '../../shared/utils/data.util';
-import { paraCentavos } from '../repositories/conversao-monetaria';
+import { paraCentavos } from '../../shared/utils/monetario.util';
 
 export interface InsightFinanceiro {
   id: string;

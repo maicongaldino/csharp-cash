@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { somarValores } from '../../../../core/repositories/conversao-monetaria';
+import { somarValores } from '../../../../shared/utils/monetario.util';
 
 @Component({
   selector: 'app-objetivo-economia-card',

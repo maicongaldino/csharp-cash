@@ -31,7 +31,7 @@ import {
   ModoVisualizacao,
   paginarRegistros,
 } from '../../../shared/utils/analise-transacoes.util';
-import { somarValores } from '../../../core/repositories/conversao-monetaria';
+import { somarValores } from '../../../shared/utils/monetario.util';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';

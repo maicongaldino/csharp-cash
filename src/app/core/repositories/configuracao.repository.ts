@@ -1,6 +1,6 @@
 import type { ConfigUsuario } from '../../shared/models/config-usuario.model';
 import type { SqliteClient } from '../persistence/sqlite/sqlite-client';
-import { paraCentavos, paraReais } from './conversao-monetaria';
+import { paraCentavos, paraReais } from '../../shared/utils/monetario.util';
 import { lerNumero } from './leitura-sql';
 
 export class ConfiguracaoRepository {

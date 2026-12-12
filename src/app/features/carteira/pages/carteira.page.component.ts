@@ -33,7 +33,7 @@ import { InputMoedaComponent } from '../../../shared/components/input-moeda/inpu
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { Cartao } from '../../../shared/models/cartao.model';
-import { somarValores } from '../../../core/repositories/conversao-monetaria';
+import { somarValores } from '../../../shared/utils/monetario.util';
 import { criarFormularioCartao } from '../forms/carteira.form';
 import { protegerFormularios } from '../../../core/utils/protecao-formulario.util';
 

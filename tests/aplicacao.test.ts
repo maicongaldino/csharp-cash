@@ -26,7 +26,7 @@ import {
   normalizarValor,
   LIMITE_CENTAVOS,
   calcularPercentualMonetario,
-} from '../src/app/core/repositories/conversao-monetaria.js';
+} from '../src/app/shared/utils/monetario.util.js';
 import { prepararAlteracaoConfiguracao } from '../src/app/core/services/preparar-alteracao-configuracao.js';
 import { gerarCsvTransacoes } from '../src/app/features/transacoes/utils/exportacao-csv.util.js';
 import type { Transacao } from '../src/app/shared/models/transacao.model.js';

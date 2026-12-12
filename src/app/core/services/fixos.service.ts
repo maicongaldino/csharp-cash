@@ -11,7 +11,7 @@ import { Transacao } from '../../shared/models/transacao.model';
 import { GastoFixoStatus } from '../models/gasto-fixo-status.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
-import { normalizarValor, somarValores } from '../repositories/conversao-monetaria';
+import { normalizarValor, somarValores } from '../../shared/utils/monetario.util';
 
 @Injectable({ providedIn: 'root' })
 export class FixosService {

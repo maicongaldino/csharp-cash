@@ -1,4 +1,4 @@
-import { somarValores } from '../../core/repositories/conversao-monetaria';
+import { somarValores } from './monetario.util';
 import { Transacao } from '../models/transacao.model';
 
 export interface FiltroTransacoes {

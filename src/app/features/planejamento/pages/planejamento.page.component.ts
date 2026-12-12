@@ -18,7 +18,7 @@ import { ConfigService } from '../../../core/services/config.service';
 import {
   calcularPercentualMonetario,
   somarValores,
-} from '../../../core/repositories/conversao-monetaria';
+} from '../../../shared/utils/monetario.util';
 import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 import type { ConfigUsuario } from '../../../shared/models/config-usuario.model';
 import { criarProtecaoSaida } from '../../../core/utils/protecao-saida.util';

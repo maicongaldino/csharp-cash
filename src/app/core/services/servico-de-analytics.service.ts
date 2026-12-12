@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Transacao } from '../../shared/models/transacao.model';
-import { paraCentavos, reaisComSinal, somarCentavos } from '../repositories/conversao-monetaria';
+import { paraCentavos, reaisComSinal, somarCentavos } from '../../shared/utils/monetario.util';
 
 @Injectable({ providedIn: 'root' })
 export class ServicoDeAnalytics {

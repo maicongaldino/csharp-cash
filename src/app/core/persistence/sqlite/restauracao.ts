@@ -1,7 +1,7 @@
 import { aplicarMigrations, IDENTIFICADOR_BANCO, VERSAO_BANCO } from './migrations/migrations';
 import { validarRegistrosFinanceiros } from './migrations/migration-0002';
 import { validarLimitesFinanceiros } from './limites-financeiros';
-import { paraReais } from '../../repositories/conversao-monetaria';
+import { paraReais } from '../../../shared/utils/monetario.util';
 import type { ComandoSql, LinhaSql, ValorSql } from './sqlite-protocol.model';
 
 export const LIMITE_ARQUIVO_RESTAURACAO = 32 * 1024 * 1024;

@@ -1,5 +1,5 @@
 import type { ConfigUsuario } from '../../shared/models/config-usuario.model';
-import { normalizarValor } from '../repositories/conversao-monetaria';
+import { normalizarValor } from '../../shared/utils/monetario.util';
 
 /** Valida e normaliza antes de decidir se existe uma alteração persistível. */
 export function prepararAlteracaoConfiguracao(
