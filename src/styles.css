@@ -149,6 +149,11 @@
   color: var(--texto-secundario);
   opacity: 1;
 }
+/* Manter a cor efetiva dos placeholders do Preflight homologado. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-gray-400);
+}
 body {
   margin: 0;
   background: var(--fundo-aplicacao);

@@ -636,6 +636,9 @@ body:has(.cash-dialogo[open]) {
 .cash-filtros-barra {
   align-items: center;
 }
+.cash-filtros-barra:empty {
+  display: none;
+}
 .cash-dialogo select,
 .cash-filtro-controle:is(select) {
   appearance: auto;

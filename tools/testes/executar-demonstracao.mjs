@@ -449,6 +449,18 @@ export async function executarDemonstracao({
         if (auditoria && [390, 1440].includes(largura)) {
           await auditoria.auditar(primeiro, rota + '/' + largura + '/' + tema);
         }
+        if (rota === 'transacoes') {
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const barra = document.querySelector('.cash-filtros-barra');
+                return barra && (!barra.matches(':empty') || getComputedStyle(barra).display === 'none');
+              })()`,
+            ),
+            'Barra vazia de filtros ocupa espaço em ' + largura + '/' + tema,
+          );
+        }
         await salvarCaptura(rota + '-' + largura + '-' + tema + '.png');
         if (rota === 'planejamento' && largura === 390) {
           await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
