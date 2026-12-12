@@ -1,0 +1,256 @@
+name: CI — Qualidade e Build
+
+on:
+  pull_request:
+    branches: [develop, master, main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+    inputs:
+      gerar_capturas:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      gerar_capturas:
+        description: Gerar capturas visuais para revisão
+        type: boolean
+        default: false
+
+concurrency:
+  group: cash-ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  validar-build:
+    name: Qualidade, build e testes funcionais
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ensaio-rollback') && '0' || '2' }}
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          cache: npm
+      - name: Selecionar validações adicionais
+        id: politica
+        env:
+          CASH_BASE_DIFF: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          CASH_GERAR_CAPTURAS: ${{ inputs.gerar_capturas || false }}
+        run: node tools/publicacao/politica-ci.mjs
+      - name: Instalar dependências (npm ci)
+        id: install
+        run: npm ci --strict-peer-deps --strict-allow-scripts --no-audit
+      - name: Versões do ambiente e dependências
+        run: |
+          node --version
+          npm --version
+          npx --no-install ng version
+      - name: Validar versão da aplicação
+        run: npm run version:check
+      - name: Exigir incremento na release de produção
+        if: github.event_name == 'pull_request' && (github.base_ref == 'master' || github.base_ref == 'main')
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git show "$BASE_SHA:package.json" | npm run version:check -- --release
+      - name: Diagnosticar vulnerabilidades das dependências
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm audit --audit-level=low
+      - name: Validar Project Brain
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run brain:check
+      - name: Testes das regras Git e Brain
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:rules
+      - name: Testes unitários da aplicação
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:coverage
+      - name: Testar schema e migrations SQLite
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --test tests/sqlite-migrations.test.mjs
+      - name: Verificar tipagem TypeScript
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Verificar código com ESLint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+      - name: Testar SQLite WASM e OPFS no Chrome
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:smoke
+      - name: Testar integridade e regras de release
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:publicacao
+      - name: Inventariar candidatos à limpeza quando solicitado
+        id: inventario
+        if: ${{ success() && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'inventario-codigo') }}
+        run: npm run audit:codigo
+      - name: Arquivar inventário de código
+        if: ${{ !cancelled() && steps.inventario.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-inventario-${{ github.sha }}
+          path: .test-build/inventario-codigo.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
+      - name: Incorporar identidade do build
+        id: identidade
+        run: node tools/publicacao/metadados-build.mjs
+      - name: Build de produção
+        id: build
+        if: ${{ success() && steps.identidade.outcome == 'success' }}
+        run: npm run build -- --configuration production
+      - name: Preparar política de cache do candidato
+        run: node tools/publicacao/cache-cloudflare.mjs dist/csharp-cash
+      - name: Validar PWA e gerar manifesto de integridade do candidato
+        shell: bash
+        run: |
+          node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
+          node tools/publicacao/integridade-candidato.mjs gerar dist/csharp-cash dist/SHA256SUMS.txt
+      - name: Validar pacote de homologação sem credenciais
+        shell: bash
+        run: |
+          npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
+          npm --prefix tools/publicacao/wrangler audit --audit-level=low
+          cd tools/publicacao/wrangler
+          WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config wrangler.jsonc --dry-run --outdir "$RUNNER_TEMP/cash-wrangler"
+      - name: Validar pacote de produção sem credenciais
+        if: steps.politica.outputs.producao == 'true'
+        working-directory: tools/publicacao/wrangler
+        run: WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config producao.jsonc --dry-run --outdir "$RUNNER_TEMP/cash-wrangler-producao"
+
+      - name: Testar aplicação compilada no Chrome
+        if: ${{ success() && steps.build.outcome == 'success' }}
+        run: npm run test:app
+      - name: Validar interface com dados fictícios
+        id: demonstracao
+        env:
+          GERAR_CAPTURAS: ${{ steps.politica.outputs.capturas }}
+        shell: bash
+        run: |
+          if [[ "$GERAR_CAPTURAS" == true ]]; then
+              npm run demo:capturas -- --axe
+          else
+              npm run demo:capturas -- --sem-capturas --axe
+          fi
+      - name: Arquivar relatório axe para revisão
+        if: ${{ !cancelled() && steps.demonstracao.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-axe-${{ github.sha }}
+          path: .test-build/axe-*/relatorio.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
+      - name: Arquivar capturas fictícias para revisão
+        if: ${{ !cancelled() && steps.demonstracao.outcome == 'success' && steps.politica.outputs.capturas == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-demo-${{ github.sha }}
+          path: .test-build/demo-*/*.png
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - name: Medir histórico fictício quando solicitado
+        id: benchmark
+        if: ${{ success() && github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'benchmark-historico') || contains(github.event.pull_request.labels.*.name, 'benchmark-historico-grande')) }}
+        timeout-minutes: 5
+        env:
+          CASH_BENCHMARK_GRANDE: ${{ contains(github.event.pull_request.labels.*.name, 'benchmark-historico-grande') }}
+        shell: bash
+        run: |
+          if [[ "$CASH_BENCHMARK_GRANDE" == true ]]; then
+            npm run test:app -- --benchmark-historico=10000 --cpu=4
+            for volume in 50000 100000; do
+              npm run test:app -- --benchmark-historico="$volume"
+              npm run test:app -- --benchmark-historico="$volume" --cpu=4
+            done
+          else
+            npm run test:app -- --benchmark-historico=1000
+            npm run test:app -- --benchmark-historico=1000 --cpu=4
+            npm run test:app -- --benchmark-historico=10000
+          fi
+      - name: Arquivar medições do histórico
+        if: ${{ !cancelled() && steps.benchmark.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-benchmark-historico-${{ github.sha }}
+          path: .test-build/benchmark-historico-*/relatorio.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
+      - name: Ensaiar rollback local quando solicitado
+        id: rollback
+        if: ${{ !cancelled() && steps.demonstracao.outcome == 'success' && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ensaio-rollback') }}
+        timeout-minutes: 5
+        env:
+          CASH_ROLLBACK_BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          mkdir -p .test-build/rollback-ci
+          bash tools/testes/ensaiar-rollback-ci.sh 2>&1 | tee .test-build/rollback-ci/relatorio.log
+      - name: Arquivar evidências do rollback
+        if: ${{ !cancelled() && steps.rollback.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-rollback-${{ github.sha }}
+          path: .test-build/rollback-ci/
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
+      - name: Verificar integridade após testes funcionais
+        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+      - name: Registrar tamanho e identidade do candidato
+        shell: bash
+        run: |
+          {
+            echo "### Candidato Cloudflare"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Versão: $(node -p 'require("./package.json").version')"
+            echo "- Tamanho: $(du -sh dist/csharp-cash | cut -f1)"
+            echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Arquivar candidato Cloudflare
+        # Candidatos de forks nunca são promovidos; CD valida novamente o commit integrado.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-cloudflare-${{ github.sha }}
+          path: |
+            dist/csharp-cash/
+            dist/SHA256SUMS.txt
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  validar-aplicacao:
+    name: Validação da aplicação
+    needs: validar-build
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consolidar checks obrigatórios
+        env:
+          BUILD: ${{ needs.validar-build.result }}
+        shell: bash
+        run: |
+          {
+            echo "### Resultado das validações"
+            echo "- Qualidade, build e testes: $BUILD"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$BUILD" = success

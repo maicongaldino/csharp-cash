@@ -1,0 +1,36 @@
+<button #gatilho type="button" [id]="id()" class="cash-seletor-gatilho"
+  [disabled]="desabilitado()" [attr.aria-label]="rotulo() + ': ' + selecionado() + (obrigatorio() ? ', obrigatório' : '')"
+  [attr.aria-describedby]="descricao()"
+  [attr.aria-expanded]="aberto()" [attr.aria-invalid]="invalido()" aria-haspopup="dialog"
+  [attr.aria-controls]="id() + '-opcoes'" (click)="abrir()">
+  <span>{{ selecionado() }}</span>
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</button>
+<dialog #painel tabindex="-1" class="cash-seletor-painel" [id]="id() + '-opcoes'" [attr.aria-label]="rotulo()"
+  (cancel)="cancelar($event)" appFundoDialogo (cliqueFora)="fechar()" (keydown.escape)="cancelar($event)">
+  <div class="cash-seletor-conteudo">
+    <header class="cash-seletor-topo">
+      <h3>{{ rotulo() }}</h3>
+      <button type="button" class="cash-dialogo-fechar" aria-label="Fechar opções" (click)="fechar()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    @if (opcoes().length > 8) {
+      <input type="search" #pesquisa class="cash-seletor-busca" aria-label="Buscar opção"
+        placeholder="Buscar opção" [value]="busca()" (input)="busca.set(pesquisa.value)" (keydown.enter)="$event.preventDefault()" />
+    }
+    <div class="cash-seletor-lista" role="group" [attr.aria-label]="rotulo()">
+      @for (opcao of filtradas(); track opcao.valor) {
+        <button type="button" class="cash-seletor-opcao" [attr.data-valor]="opcao.valor"
+          [attr.aria-pressed]="opcao.valor === valor()" [disabled]="opcao.desabilitada" (click)="escolher(opcao.valor)" (keydown)="navegar($event)">
+          <span>{{ opcao.rotulo }}</span>
+          @if (opcao.valor === valor()) {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+          }
+        </button>
+      } @empty {
+        <p class="cash-seletor-vazio">Nenhuma opção encontrada.</p>
+      }
+    </div>
+  </div>
+</dialog>

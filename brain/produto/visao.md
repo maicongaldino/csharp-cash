@@ -1,0 +1,2 @@
+# Visão
+C#ASH organiza finanças pessoais em uma aplicação exclusivamente frontend, simples, confiável, responsiva e instalável. Dados permanecem no dispositivo; hospedagem estática inicialmente no GitHub Pages, com possibilidade de avaliar outra hospedagem futuramente. SQLite WASM/OPFS e backup .db aprovados, implementação pendente. O projeto serve também de estudo de persistência local e portfólio. Backend, autenticação e sincronização remota estão fora do escopo, sem roadmap de V2.

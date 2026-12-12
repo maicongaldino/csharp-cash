@@ -1,52 +1,50 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { somarValores } from '../../../../core/repositories/conversao-monetaria';
 
 @Component({
   selector: 'app-objetivo-economia-card',
-  standalone: true,
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="bg-gradient-to-br from-slate-900 to-slate-800 border border-white/5 p-6 rounded-3xl min-h-[320px] sm:min-h-[360px]"
-    >
-      <h3 class="text-lg font-bold mb-4 text-white">Objetivo de Economia</h3>
-      <div class="flex justify-between text-sm mb-1 text-slate-400">
-        <span>Meta Mensal ({{ metaEconomiaPorcentagem }}%)</span>
-        <span class="text-white font-mono">{{ valorParaGuardar | currency: 'BRL' }}</span>
+    <section class="cash-panel space-y-4">
+      <h2 class="text-lg font-semibold text-white">Objetivo de economia</h2>
+      <div class="flex flex-wrap justify-between gap-2 text-sm text-slate-400">
+        <span>Meta mensal ({{ metaEconomiaPorcentagem }}%)</span>
+        <span class="break-all font-semibold text-white tabular-nums">
+          {{ valorParaGuardar | currency: 'BRL' }}
+        </span>
       </div>
-      <div class="mt-6 pt-6 border-t border-white/5">
-        <div class="flex justify-between items-end mb-2">
-          <span class="text-sm text-slate-400">Total Guardado</span>
-          <span class="text-2xl font-bold text-pink-400">
-            {{ dinheiroGuardadoAtual | currency: 'BRL' }}
-          </span>
-        </div>
-        <div class="flex justify-between items-end">
-          <span class="text-xs text-slate-500">
-            Objetivo: {{ objetivoFinanceiro | currency: 'BRL' }}
-          </span>
-          <span class="text-xs text-pink-400 font-bold">
-            {{ porcentagemConquista | number: '1.0-1' }}%
-          </span>
-        </div>
-        <div
-          class="w-full bg-slate-950 h-3 mt-2 rounded-full overflow-hidden border border-white/5"
-        >
-          <div
-            class="h-full bg-gradient-to-r from-pink-600 to-purple-600 shadow-[0_0_15px_rgba(236,72,153,0.5)] transition-all duration-1000"
-            [style.width.%]="porcentagemConquista > 100 ? 100 : porcentagemConquista"
-          ></div>
-        </div>
-        <p class="text-xs text-center mt-3 text-slate-400">
-          Falta
-          <span class="text-white">
-            {{ objetivoFinanceiro - dinheiroGuardadoAtual | currency: 'BRL' }}
-          </span>
-          para seu sonho!
+      <div class="space-y-1 border-t border-slate-700 pt-4">
+        <p class="text-sm text-slate-400">Total guardado</p>
+        <p class="break-all text-2xl font-semibold text-purple-300 tabular-nums">
+          {{ dinheiroGuardadoAtual | currency: 'BRL' }}
         </p>
       </div>
-    </div>
+      @if (objetivoFinanceiro > 0) {
+        <div class="flex flex-wrap justify-between gap-2 text-sm text-slate-400">
+          <span>Objetivo: {{ objetivoFinanceiro | currency: 'BRL' }}</span>
+          <span>{{ progresso() | number: '1.0-1' }}%</span>
+        </div>
+        <progress
+          class="h-3 w-full accent-purple-500"
+          [value]="progresso()"
+          max="100"
+          aria-label="Progresso do objetivo de economia"
+        ></progress>
+        <p class="text-sm text-slate-400">
+          @if (valorRestante() > 0) {
+            Falta {{ valorRestante() | currency: 'BRL' }} para atingir o objetivo.
+          } @else {
+            Objetivo alcançado!
+          }
+        </p>
+      } @else {
+        <p class="text-sm text-slate-400">
+          Defina um objetivo financeiro no planejamento para acompanhar seu progresso.
+        </p>
+      }
+    </section>
   `,
 })
 export class ObjetivoEconomiaCardComponent {
@@ -55,4 +53,12 @@ export class ObjetivoEconomiaCardComponent {
   @Input() dinheiroGuardadoAtual = 0;
   @Input() objetivoFinanceiro = 0;
   @Input() porcentagemConquista = 0;
+
+  progresso(): number {
+    return Math.max(0, Math.min(100, this.porcentagemConquista));
+  }
+
+  valorRestante(): number {
+    return Math.max(0, somarValores([this.objetivoFinanceiro, -this.dinheiroGuardadoAtual]));
+  }
 }

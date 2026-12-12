@@ -1,0 +1,36 @@
+# AGENTS.md — C#ASH
+
+Leia brain/INDEX.md, a tarefa autorizada e somente documentos e código pertinentes. Planejamento não autoriza implementação. Preserve alterações existentes. Antes de executar, confira branch, dependências, critérios e escopo; implemente, teste, atualize Brain e entregue. O proprietário autorizou execução contínua das tarefas elegíveis do roadmap alinhado, com revisão, testes e squash merge em develop sem confirmação individual. Avance conforme dependências e critérios de aceite. Corrija falhas antes da integração; não contorne checks. Pare quando houver bloqueio real ou decisão fora do escopo aprovado. A autorização abrange substituição do banco e backup conforme ADR-0002 aprovada em 2026-12-01; outras mudanças arquiteturais relevantes, publicação, operações destrutivas e recursos pagos exigem aprovação específica.
+
+Aplicação exclusivamente frontend, local-first, offline-first, sem backend, autenticação ou infraestrutura paga. Cloudflare Workers Static Assets com Wrangler é o único destino ativo; não manter configuração, build ou testes específicos de outra hospedagem. Adotar SQLite WASM + OPFS em Worker, migrations SQL, centavos inteiros e backup .db conforme brain/decisoes/ADR-0002.md. Proprietário informou ausência de usuários e dispensou importação legada; não apagar automaticamente armazenamento antigo. Remover Dexie e persistência financeira localStorage/JSON do caminho ativo. Não publicar ou contratar serviços sem aprovação.
+
+KISS, SOLID, DRY, YAGNI, Clean Code, segurança, performance, acessibilidade e portabilidade. Angular standalone, feature-first, sem any ou supressões indevidas. Português natural para negócio, inglês para termos técnicos consolidados. Consulte brain/padroes/nomenclatura.md.
+
+Gitmoji, branches numeradas, commits coesos, PR para develop, squash após revisão e checks. Não fazer force push nem merge direto em master. Não registrar segredos ou dados financeiros reais. Não declarar testes, homologação ou publicação sem evidência.
+
+## Continuidade
+Atualize o Markdown da tarefa a cada incremento: mudanças, arquivos, decisões, testes efetivamente executados, resultados, bloqueios e próximo passo. Ao retomar, confira branch e diff. Atualize documentação afetada no mesmo PR.
+
+## Interfaces
+Consulte brain/design-system/qualidade-ux-ui.md antes de alterar UI. Use Impeccable quando disponível, registre limitações, valide interface renderizada, acessibilidade e responsividade na própria tarefa. Não deixe defeitos conhecidos para auditoria final.
+
+## Organização de conteúdo
+Evitar accordions (`details/summary`) e expansões verticais como padrão de navegação ou organização de ações. Preferir painéis visíveis, abas para visões equivalentes, menus para ações contextuais e diálogos adaptativos para fluxos focados. Preferências permanentes pertencem a Configurações, não a modais operacionais. Não esconder informações essenciais nem remover alternativas acessíveis. Ao revisar uma tela, substituir expansões desnecessárias de acordo com a função, preservando foco e comportamento.
+
+Diálogos e offcanvas devem permitir fechamento por clique/toque no fundo, além de Escape e do botão de fechar. Reutilizar a diretiva `FundoDialogoDirective`; o gesto deve começar e terminar fora, sem atravessar a área interna. Encaminhar a solicitação ao mesmo fluxo de fechamento, respeitando operações em curso e confirmação de descarte de rascunhos; clicar fora de uma confirmação equivale a cancelar, nunca confirmar.
+
+## Reutilização obrigatória de componentes
+Antes de criar ou alterar uma interface, verificar os componentes existentes. Se um componente será utilizado em mais de uma tela ou feature, **é obrigatório criar ou extrair um componente compartilhado e reutilizá-lo**; não duplicar templates, estilos ou comportamento entre telas. Componentes genéricos de UI pertencem a `src/app/design-system/components`; componentes compartilhados com responsabilidade funcional pertencem a `src/app/shared/components`. Componentes exclusivos de uma feature permanecem nela. Manter contratos explícitos, composição, acessibilidade, responsividade e tipagem estrita; regras de negócio permanecem nas features ou serviços responsáveis. Evitar abstrações especulativas para reutilização apenas hipotética. No code review, conferir reaproveitamento e extrair duplicações relacionadas ao escopo antes de concluir a tarefa. Consulte [componentes](brain/design-system/componentes.md).
+
+## Qualidade de código e infraestrutura
+Revisar nomenclatura, responsabilidades, arquitetura, tipagem e formatação dos arquivos alterados antes de integrar. Aplicar o padrão Prettier do projeto e verificar ESLint, sem reformatação global fora do escopo. Workflows e jobs devem indicar finalidade, seguir [CI/CD](brain/infraestrutura/ci-cd.md) e evitar etapas experimentais permanentes. Não declarar formatação ou validação executada sem evidência.
+
+## Execução em lotes
+O proprietário aprovou agrupar implementações relacionadas e revisões em lotes maiores, com um CI completo após o lote e squash merge por lote após checks e critérios satisfeitos. Evitar solicitar confirmação a cada incremento. Manter uma branch e uma PR por lote coerente de tarefas, com critérios e evidências separados por tarefa, respeitar dependências e registrar limitações reais; não flexibilizar validações para acelerar. Só interromper por bloqueio real, decisão fora do escopo ou necessidade de novo ciclo de CI.
+
+## Lote ativo
+
+PRs #33 e #34 integradas; develop `4a7117d`, CI #271 e CD #48307469194 aprovados. Escopo funcional congelado. Próximo lote: [aceite da v1.0.0](brain/infraestrutura/aceite-v1.md), com evidências humanas de compatibilidade, acessibilidade, desempenho e revisão operacional de rollback. Preservar ADR-0004 e os dados existentes. Não iniciar novas funcionalidades, alterar a versão, promover produção ou dispensar critérios de aceite sem autorização aplicável.
+
+## Fechamento v1.0.0
+Decisão aprovada em 2026-12-07: [ADR-0004](brain/decisoes/ADR-0004.md) substitui exportação .db por backup externo criptografado .cashbackup e frequência agendada por verificação por acesso; pasta opcional, últimas cinco cópias automáticas confirmadas, sem impedir uso. Banco ativo SQLite e restauração .db legada permanecem. Congelar funcionalidades, concluir confiabilidade, acessibilidade, compatibilidade e release. Não publicar produção sem autorização específica. Preservar fluxo de CI por lotes.

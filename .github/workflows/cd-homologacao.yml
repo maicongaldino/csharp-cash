@@ -1,0 +1,204 @@
+name: CD — Homologação Cloudflare
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      forcar_ci:
+        description: Executar toda a CI novamente antes da publicação
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+jobs:
+  selecionar:
+    name: Localizar candidato previamente aprovado
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      reutilizado: ${{ steps.resultado.outputs.reutilizado }}
+      commit: ${{ steps.candidato.outputs.commit }}
+      execucao: ${{ steps.candidato.outputs.execucao }}
+      tentativa: ${{ steps.candidato.outputs.tentativa }}
+      pr: ${{ steps.candidato.outputs.pr }}
+    steps:
+      - name: Obter código integrado
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Conferir execução, árvore e conteúdo do artefato da PR
+        id: candidato
+        if: ${{ !inputs.forcar_ci }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/publicacao/selecionar-candidato.mjs
+      - name: Arquivar os mesmos bytes para promoção
+        id: arquivo
+        if: steps.candidato.outputs.reutilizado == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-cloudflare-${{ github.sha }}
+          path: |
+            dist/csharp-cash/
+            dist/SHA256SUMS.txt
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+      - name: Registrar decisão de promoção
+        id: resultado
+        env:
+          REUTILIZADO: ${{ steps.candidato.outputs.reutilizado == 'true' && steps.arquivo.outcome == 'success' }}
+        shell: bash
+        run: |
+          echo "reutilizado=$REUTILIZADO" >> "$GITHUB_OUTPUT"
+          echo "Reutilizar candidato da PR: $REUTILIZADO" >> "$GITHUB_STEP_SUMMARY"
+
+  validar-novamente:
+    name: CI completa de segurança
+    needs: selecionar
+    if: ${{ !cancelled() && needs.selecionar.result == 'success' && needs.selecionar.outputs.reutilizado == 'false' }}
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+    with:
+      gerar_capturas: false
+
+  validar-aplicacao:
+    name: Validação da aplicação
+    needs: [selecionar, validar-novamente]
+    if: ${{ always() && github.ref == 'refs/heads/develop' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Exigir candidato aprovado ou CI completa bem-sucedida
+        env:
+          SELECAO: ${{ needs.selecionar.result }}
+          REUTILIZADO: ${{ needs.selecionar.outputs.reutilizado }}
+          CI: ${{ needs.validar-novamente.result }}
+          HABILITADO: ${{ vars.CASH_DEPLOY_HOMOLOGACAO == 'true' }}
+        shell: bash
+        run: |
+          test "$SELECAO" = success
+          if [[ "$REUTILIZADO" == true ]]; then
+            test "$CI" = skipped
+            echo 'Candidato aprovado na PR; sem recompilar.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            test "$REUTILIZADO" = false
+            test "$CI" = success
+            echo 'CI completa de segurança aprovada.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Homologação habilitada: $HABILITADO" >> "$GITHUB_STEP_SUMMARY"
+
+  publicar-homologacao-cloudflare:
+    name: Publicação de homologação na Cloudflare
+    needs: [selecionar, validar-aplicacao]
+    # Exigir explicitamente o gate consolidado e rejeitar cancelamento.
+    if: >-
+      ${{ !cancelled() &&
+      needs.validar-aplicacao.result == 'success' &&
+      vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
+      github.ref == 'refs/heads/develop' &&
+      (github.event_name == 'push' ||
+       github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: cash-cloudflare-homologacao
+      cancel-in-progress: false
+    steps:
+      - name: Obter configuração do deploy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/publicacao
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Baixar candidato aprovado para este commit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-cloudflare-${{ github.sha }}
+          path: dist
+      - name: Instalar Wrangler fixado para publicação
+        run: npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
+      - name: Conferir identidade do build promovido
+        env:
+          CASH_REUTILIZADO: ${{ needs.selecionar.outputs.reutilizado }}
+          CASH_COMMIT_BUILD: ${{ needs.selecionar.outputs.commit }}
+          CASH_EXECUCAO_BUILD: ${{ needs.selecionar.outputs.execucao }}
+          CASH_TENTATIVA_BUILD: ${{ needs.selecionar.outputs.tentativa }}
+          CASH_PR_BUILD: ${{ needs.selecionar.outputs.pr }}
+        run: node tools/publicacao/recibo-homologacao.mjs conferir-origem dist
+      - name: Conferir se o commit ainda é a ponta da branch
+        id: ponta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          atual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')"
+          if [[ "$atual" == "$GITHUB_SHA" ]]; then
+            echo 'publicar=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Deploy ignorado porque a branch já avançou."
+          fi
+      - name: Publicar arquivos estáticos em workers.dev
+        if: steps.ponta.outputs.publicar == 'true'
+        shell: bash
+        working-directory: tools/publicacao/wrangler
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_HOMOLOGACAO }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Configure o ID da conta em Actions secrets}"
+          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN_HOMOLOGACAO em Actions secrets}"
+          WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deployments list --config wrangler.jsonc
+          WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config wrangler.jsonc --tag "$GITHUB_SHA" --message "C#ASH homologação $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
+      - name: Verificar HTTPS e integridade dos arquivos publicados
+        if: steps.ponta.outputs.publicar == 'true'
+        shell: bash
+        env:
+          CASH_HOMOLOGACAO_SUBDOMINIO: ${{ vars.CASH_HOMOLOGACAO_SUBDOMINIO || 'baseweb' }}
+          CASH_REUTILIZADO: ${{ needs.selecionar.outputs.reutilizado }}
+          CASH_COMMIT_BUILD: ${{ needs.selecionar.outputs.commit }}
+          CASH_EXECUCAO_BUILD: ${{ needs.selecionar.outputs.execucao }}
+          CASH_TENTATIVA_BUILD: ${{ needs.selecionar.outputs.tentativa }}
+          CASH_PR_BUILD: ${{ needs.selecionar.outputs.pr }}
+        run: |
+          [[ "$CASH_HOMOLOGACAO_SUBDOMINIO" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+          url="https://csharp-cash-homologacao.$CASH_HOMOLOGACAO_SUBDOMINIO.workers.dev"
+          dir=dist/csharp-cash
+          node tools/publicacao/verificar-cache-publicado.mjs "$url" "$dir"
+          node tools/publicacao/recibo-homologacao.mjs gerar-cd dist "$RUNNER_TEMP/cash-recibo.json" \
+            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')" "$url"
+          {
+            echo "### Homologação publicada e verificada"
+            echo "- Commit integrado: $GITHUB_SHA"
+            echo "- Build: $(node -p 'require("./dist/csharp-cash/metadados-build.json").commit')"
+            echo "- Reutilização da PR: $CASH_REUTILIZADO"
+            echo "- Endereço: $url"
+            echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Arquivar recibo de homologação verificada
+        if: steps.ponta.outputs.publicar == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-homologacao-recibo-${{ github.sha }}
+          path: ${{ runner.temp }}/cash-recibo.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30

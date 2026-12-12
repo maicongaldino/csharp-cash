@@ -1,39 +1,240 @@
-<div
-  class="min-h-screen bg-slate-950 text-gray-100 font-sans selection:bg-pink-500 selection:text-white pb-6"
->
-  <app-header [tabs]="tabs"></app-header>
-  <main class="max-w-screen-2xl mx-auto px-4 py-4 space-y-6">
-    <router-outlet></router-outlet>
+<div class="cash-shell font-sans" [attr.data-privacidade]="privacidade.valoresOcultos()">
+  <a href="#conteudo-principal" class="cash-pular" (click)="pularParaConteudo($event, conteudo)">Pular para o conteúdo</a>
+  <app-header #cabecalho [tabs]="tabs" [totalNaoLidos]="totalNaoLidos()" (notificar)="abrirNotificacoes(centralDialogo)"></app-header>
+  <div #rolagem class="cash-rolagem">
+  <main #conteudo id="conteudo-principal" tabindex="-1" class="cash-container py-5 sm:py-8">
+    @if (privacidade.valoresOcultos()) {
+      <aside data-valores-ocultos class="cash-panel mb-6 flex flex-wrap items-center justify-between gap-2 text-sm" aria-label="Privacidade financeira">
+        <p role="status">Valores financeiros ocultos.</p>
+        <button type="button" class="cash-acao-secundaria" (click)="privacidade.alternar(); conteudo.focus()">Mostrar valores</button>
+      </aside>
+    }
+    <router-outlet (activate)="rolagem.scrollTop = 0"></router-outlet>
   </main>
-
-  <app-dialogo-simples
-    [aberto]="mostrarBackupModal"
-    (aoConfirmar)="confirmarBackup()"
-    (aoCancelar)="fecharModalBackup()"
-  >
-    <h3 class="text-lg font-bold mb-3">Backup recomendado</h3>
-    <p class="text-sm text-slate-300" *ngIf="existeBackupAnterior; else textoSemBackup">
-      Já se passaram {{ diasPassados }} dias desde o último backup. Deseja realizar um novo backup
-      agora?
-    </p>
-    <ng-template #textoSemBackup>
-      <p class="text-sm text-slate-300">
-        Nunca foi realizado backup. Deseja realizar um novo backup agora?
-      </p>
-    </ng-template>
-  </app-dialogo-simples>
-
-  <div class="fixed bottom-4 right-4 space-y-2 z-50">
-    <div
-      *ngFor="let t of toast.mensagens()"
-      class="px-4 py-2 rounded-xl shadow-lg border text-sm"
-      [ngClass]="{
-        'bg-green-800 border-green-500/30': t.tipo === 'sucesso',
-        'bg-red-800 border-red-500/30': t.tipo === 'erro',
-        'bg-slate-800 border-slate-500/30': t.tipo === 'info',
-      }"
-    >
-      {{ t.texto }}
+  </div>
+    @if (backupPendente() && !backupRecolhido()) {
+      <app-aviso-recolhivel [destino]="cabecalho.botaoNotificacoes()?.nativeElement" (recolhido)="backupRecolhido.set(true)">
+      <aside class="cash-lembrete-backup" aria-label="Proteção dos dados">
+        <a routerLink="/configuracoes" fragment="backup-dados" (click)="revisarBackup()">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4"/>
+          </svg>
+          <span class="cash-lembrete-backup-texto">
+            <strong>Backup pendente</strong>
+            <span>Revise as opções para proteger seus dados.</span>
+          </span>
+        </a>
+        <button
+          #dispensarBackup
+          type="button"
+          aria-label="Dispensar lembretes de backup"
+          title="Dispensar lembretes de backup"
+          [disabled]="backupOcupado()"
+          (click)="dispensarLembreteBackup(conteudo, dispensarBackup)"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </aside>
+      </app-aviso-recolhivel>
+    }
+  <footer class="cash-rodape" aria-label="Estado da aplicação">
+    <div class="cash-rodape-conteudo">
+      <div class="cash-rodape-grupo">
+        <span class="cash-rodape-item" title="Dados financeiros armazenados neste dispositivo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>
+          </svg>
+          Dados locais
+        </span>
+        <a class="cash-rodape-item cash-rodape-acao" routerLink="/configuracoes" fragment="backup-dados"
+           [attr.data-atencao]="situacaoBackup().atencao" title="Consultar histórico e opções de backup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4"/>
+          </svg>
+          <span data-backup>{{ situacaoBackup().texto }}</span>
+        </a>
+      </div>
+      <div class="cash-rodape-grupo cash-rodape-grupo-final">
+        <span class="cash-rodape-item cash-rodape-conexao" [attr.data-conexao]="online() ? 'online' : 'offline'"
+              title="Estado da conexão informado pelo navegador; os dados continuam locais" role="status">
+          <span class="cash-rodape-ponto" aria-hidden="true"></span>
+          {{ online() ? 'Online' : 'Modo offline' }}
+        </span>
+        <span class="cash-rodape-separador" aria-hidden="true"></span>
+        <button type="button" class="cash-rodape-item cash-rodape-acao" popovertarget="cash-rodape-atalhos"
+                aria-label="Atalhos de teclado" title="Atalhos de teclado">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h.01M12 9h.01M17 9h.01M7 12h.01M12 12h.01M17 12h.01M8 16h8"/>
+          </svg>
+          <span class="cash-rodape-atalho-texto">Atalhos</span>
+        </button>
+        <button type="button" class="cash-rodape-item cash-rodape-acao" popovertarget="cash-rodape-versao"
+                [attr.aria-label]="'v' + versao + (build.commit ? ' · ' + build.commit.slice(0, 7) : '') + ' · Sobre o C#ASH'" title="Informações da versão">
+          <span class="cash-versao" data-versao>v{{ versao }}</span>
+          @if (build.commit; as commit) {
+            <span class="cash-rodape-build" aria-hidden="true">· {{ commit.slice(0, 7) }}</span>
+          }
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>
+          </svg>
+        </button>
+      </div>
     </div>
+    <section id="cash-rodape-atalhos" popover="auto" role="dialog" aria-labelledby="cash-rodape-atalhos-titulo" class="cash-rodape-popover">
+      <h2 id="cash-rodape-atalhos-titulo">Atalhos de teclado</h2>
+      <p class="cash-rodape-comando"><span>Buscar páginas</span><kbd>Ctrl / ⌘ + K</kbd></p>
+      <p class="cash-rodape-comando"><span>Navegar na busca</span><kbd>↑ ↓</kbd></p>
+      <p class="cash-rodape-comando"><span>Abrir resultado</span><kbd>Enter</kbd></p>
+      <p class="cash-rodape-comando"><span>Fechar busca</span><kbd>Esc</kbd></p>
+    </section>
+    <section id="cash-rodape-versao" popover="auto" role="dialog" aria-labelledby="cash-rodape-versao-titulo" class="cash-rodape-popover">
+      <div class="cash-rodape-identidade">
+        <span class="cash-rodape-marca" aria-hidden="true">C#</span>
+        <div>
+          <h2 id="cash-rodape-versao-titulo">C#ASH</h2>
+          <p>Versão {{ versao }}</p>
+        </div>
+      </div>
+      @if (build.commit; as commit) {
+        <dl class="cash-build-detalhes">
+          <div>
+            <dt>Commit</dt>
+            <dd [attr.data-build-commit]="commit" [title]="commit">{{ commit.slice(0, 7) }}</dd>
+          </div>
+          <div>
+            <dt>Build</dt>
+            @if (build.execucao && build.tentativa) {
+              <dd [attr.data-build-execucao]="build.execucao">#{{ build.execucao }}.{{ build.tentativa }}</dd>
+            } @else {
+              <dd>Ensaio local</dd>
+            }
+          </div>
+          <div>
+            <dt>Compilado em (UTC)</dt>
+            <dd>{{ dataBuild }}</dd>
+          </div>
+        </dl>
+      } @else {
+        <p>Build local</p>
+      }
+      <p>Seus dados ficam neste dispositivo. Guarde uma cópia de backup fora do navegador.</p>
+      <a routerLink="/configuracoes" fragment="sobre" (click)="fecharRodape('cash-rodape-versao')">Sobre o C#ASH</a>
+    </section>
+  </footer>
+  <dialog #centralDialogo class="cash-dialogo cash-dialogo-lateral cash-central" aria-labelledby="cash-central-titulo" appFundoDialogo (cliqueFora)="centralDialogo.close()" (close)="restaurarFocoNotificacoes()">
+    <div class="cash-dialogo-estrutura">
+      <header class="cash-dialogo-cabecalho cash-busca-cabecalho">
+        <h2 #tituloCentral id="cash-central-titulo" tabindex="-1">Notificações</h2>
+        <button type="button" class="cash-dialogo-fechar" aria-label="Fechar notificações" (click)="centralDialogo.close()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      @if (privacidade.valoresOcultos()) {
+        <p class="cash-central-privacidade" data-notificacoes-ocultas role="status">Detalhes financeiros ocultos pelo modo de privacidade.</p>
+      } @else {
+        <div class="cash-central-controles">
+          <div class="cash-historico-modos cash-central-filtros" role="group" aria-label="Filtrar notificações">
+            <button type="button" [attr.aria-pressed]="!mostrarHistorico() && !apenasNaoLidos()" (click)="mostrarHistorico.set(false); apenasNaoLidos.set(false)">Todas</button>
+            <button type="button" [attr.aria-pressed]="!mostrarHistorico() && apenasNaoLidos()" (click)="mostrarHistorico.set(false); apenasNaoLidos.set(true)">Não lidas ({{ totalNaoLidos() }})</button>
+            <button type="button" [attr.aria-pressed]="mostrarHistorico()" (click)="mostrarHistorico.set(true)">Histórico</button>
+          </div>
+          @if (!mostrarHistorico()) {
+            <div class="cash-central-barra">
+              <span>Marcar como lida não resolve a situação.</span>
+              <button type="button" class="cash-central-texto" [disabled]="!totalNaoLidos()" (click)="marcarTodosLidos()">Marcar todas como lidas</button>
+            </div>
+          }
+        </div>
+      }
+      <div class="cash-dialogo-corpo cash-central-lista">
+        @if (mostrarHistorico() && !privacidade.valoresOcultos()) {
+          <p class="cash-central-descricao">Situações que não estão mais ativas.</p>
+          @for (registro of central.historico(); track registro.chave) {
+            <article class="cash-central-item" data-notificacao-historico>
+              <p class="cash-central-estado">Encerrada</p>
+              <h3>{{ registro.categoria === 'fixos' ? 'Contas recorrentes' : registro.categoria === 'planejamento' ? 'Objetivos' : 'Comparação de gastos' }}</h3>
+              <p>Esta situação não está mais ativa na central.</p>
+            </article>
+          } @empty {
+            <div class="cash-central-vazio" role="status">
+              <h3>Nenhuma situação encerrada</h3>
+              <p>O histórico aparecerá aqui quando uma situação deixar de estar ativa.</p>
+            </div>
+          }
+        } @else {
+          @if (mostrarBackupNaCentral()) {
+            <article class="cash-central-item" data-tipo="atencao" data-notificacao-backup>
+              <div>
+                <p class="cash-central-estado">{{ backupLido() ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}</p>
+                <h3>Backup pendente</h3>
+                <p>Confira suas opções para guardar uma cópia fora do navegador.</p>
+              </div>
+              <div class="cash-central-acoes">
+                <a class="cash-acao-secundaria" routerLink="/configuracoes" fragment="backup-dados" (click)="revisarBackup(centralDialogo)">Revisar backup</a>
+                @if (!backupLido()) {
+                  <button type="button" (click)="backupLido.set(true); tituloCentral.focus()">Marcar como lida</button>
+                }
+                <button #dispensarNaCentral type="button" aria-label="Dispensar lembretes de backup" [disabled]="backupOcupado()" (click)="dispensarLembreteBackup(tituloCentral, dispensarNaCentral)">Dispensar lembretes de backup</button>
+              </div>
+            </article>
+          }
+          @if (!privacidade.valoresOcultos()) {
+            @for (insight of notificacoes(); track insight.id) {
+              <article class="cash-central-item" [attr.data-tipo]="insight.tipo">
+                <div>
+                  <p class="cash-central-estado">{{ lidos().has(insight.id) ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}</p>
+                  <h3>{{ insight.titulo }}</h3>
+                  <p>{{ insight.descricao }}</p>
+                </div>
+                <div class="cash-central-acoes">
+                  <button type="button" class="cash-acao-secundaria" (click)="abrirInsight(insight, centralDialogo)">{{ insight.acao }}</button>
+                  @if (!lidos().has(insight.id)) {
+                    <button type="button" (click)="marcarLido(insight.id); tituloCentral.focus()">Marcar como lida</button>
+                  }
+                </div>
+              </article>
+            } @empty {
+              @if (!mostrarBackupNaCentral()) {
+                <div class="cash-central-vazio" role="status">
+                  <h3>{{ apenasNaoLidos() ? 'Tudo lido por aqui' : 'Nenhum aviso no momento' }}</h3>
+                  <p>{{ apenasNaoLidos() ? 'Você não tem notificações não lidas.' : 'Novas informações aparecem conforme seus registros mudam.' }}</p>
+                </div>
+              }
+            }
+          }
+        }
+      </div>
+      <footer class="cash-central-rodape">
+        <a routerLink="/configuracoes" fragment="notificacoes" (click)="centralDialogo.close()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M9 16v4"/></svg>
+          Preferências de notificações
+        </a>
+      </footer>
+    </div>
+  </dialog>
+  <div class="cash-avisos" role="group" aria-label="Avisos da aplicação">
+    @for (aviso of toast.mensagens(); track aviso.id) {
+      <div class="cash-aviso" [attr.data-tipo]="aviso.tipo" (mouseenter)="toast.pausar(aviso.id)" (mouseleave)="toast.retomar(aviso.id)" (focusin)="toast.pausar(aviso.id)" (focusout)="toast.retomar(aviso.id)">
+        <svg class="cash-aviso-icone" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          @if (aviso.tipo === 'sucesso') { <path d="m8 12 3 3 5-6"/> }
+          @else if (aviso.tipo === 'erro' || aviso.tipo === 'atencao') { <path d="M12 7v6m0 4h.01"/> }
+          @else { <path d="M12 11v6m0-10h.01"/> }
+        </svg>
+        <div class="cash-aviso-texto" [attr.role]="aviso.tipo === 'erro' ? 'alert' : 'status'">
+          <p class="cash-aviso-titulo">{{ aviso.titulo }}</p>
+          @if (privacidade.valoresOcultos()) {
+            <p>Detalhes do aviso ocultos.</p>
+          } @else {
+            <p>{{ aviso.texto }}</p>
+          }
+        </div>
+        <button type="button" aria-label="Fechar aviso" (click)="toast.remover(aviso.id)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    }
   </div>
 </div>

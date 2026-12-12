@@ -1,79 +1,276 @@
-<div class="bg-slate-900/50 backdrop-blur-md border-b border-white/5 sticky top-0 z-50">
-  <div
-    class="max-w-screen-2xl mx-auto px-4 py-2 flex flex-col sm:flex-row justify-between items-center gap-3"
-  >
-    <a [routerLink]="'/dashboard'" class="flex items-center gap-3 cursor-pointer select-none">
-      <div
-        class="w-9 h-9 rounded-2xl bg-slate-900 border border-purple-500/30 flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.2)] group hover:border-purple-500/60 transition hover:scale-105 hover:shadow-[0_0_25px_rgba(236,72,153,0.3)]"
+<header class="cash-header">
+  <div class="cash-header-conteudo">
+    <div class="cash-header-marca">
+      <a routerLink="/dashboard" class="cash-marca-link" aria-label="C# C#ASH — Dashboard">
+        <svg
+          class="cash-marca shrink-0"
+          viewBox="0 0 36 36"
+          width="36"
+          height="36"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect width="36" height="36" rx="8" fill="var(--acao-primaria)" />
+          <text
+            x="18"
+            y="23"
+            font-size="15"
+            font-weight="700"
+            text-anchor="middle"
+            fill="var(--texto-acao-primaria)"
+          >
+            C#
+          </text>
+        </svg>
+        <span class="cash-marca-nome">C<span class="cash-marca-acento">#</span>ASH</span>
+      </a>
+    </div>
+
+    <nav #navegacao id="navegacao-principal" class="cash-nav" aria-label="Navegação principal">
+      <span #indicador class="cash-nav-indicador" aria-hidden="true"></span>
+      @for (tab of tabs; track tab.id) {
+        <a
+          [routerLink]="['/', tab.id]"
+          routerLinkActive="ativo"
+          (isActiveChange)="posicionarIndicador()"
+          ariaCurrentWhenActive="page"
+          [attr.aria-label]="tab.label"
+          [attr.aria-labelledby]="tab.curto === tab.label ? null : 'nome-nav-' + tab.id"
+          [attr.title]="tab.label"
+        >
+          <svg
+            class="cash-nav-icone"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            @switch (tab.id) {
+              @case ('dashboard') {
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" />
+              }
+              @case ('fixos') {
+                <rect x="3" y="5" width="18" height="16" rx="2" />
+                <path d="M7 3v4m10-4v4M3 10h18m-14 5h4" />
+              }
+              @case ('transacoes') {
+                <path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" />
+              }
+              @case ('carteira') {
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="M3 10h18m-14 5h4" />
+              }
+              @case ('planejamento') {
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="5" />
+                <circle cx="12" cy="12" r="1" />
+              }
+              @case ('configuracoes') {
+                <path d="M4 6h16M4 12h16M4 18h16" />
+                <circle cx="8" cy="6" r="2" fill="var(--fundo-navegacao)" />
+                <circle cx="16" cy="12" r="2" fill="var(--fundo-navegacao)" />
+                <circle cx="10" cy="18" r="2" fill="var(--fundo-navegacao)" />
+              }
+            }
+          </svg>
+          <span class="cash-nav-rotulo">{{ tab.label }}</span>
+          <span class="cash-nav-curto" aria-hidden="true">{{ tab.curto }}</span>
+          @if (tab.curto !== tab.label) {
+            <span class="sr-only" [id]="'nome-nav-' + tab.id">{{ tab.label }} · {{ tab.curto }}</span>
+          }
+        </a>
+      }
+    </nav>
+    <div class="cash-header-acoes">
+      <button
+        class="cash-header-icone cash-busca-abrir"
+        type="button"
+        popovertarget="cash-busca"
+        [attr.aria-expanded]="buscaAberta()"
+        aria-controls="cash-busca"
+        aria-haspopup="dialog"
+        title="Buscar páginas (Ctrl/⌘ + K)"
+        aria-label="Buscar páginas"
+        aria-keyshortcuts="Control+K Meta+K"
       >
         <svg
-          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
           viewBox="0 0 24 24"
-          class="w-7 h-7 drop-shadow-[0_0_5px_rgba(168,85,247,0.6)]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          aria-hidden="true"
         >
-          <defs>
-            <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" style="stop-color: #a855f7; stop-opacity: 1" />
-              <stop offset="100%" style="stop-color: #ec4899; stop-opacity: 1" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M21 12c0-4.97-4.03-9-9-9s-9 4.03-9 9c0 4.38 3.13 8.03 7.26 8.84l.86-1.95C7.88 18.24 5 15.4 5 12c0-3.87 3.13-7 7-7s7 3.13 7 7c0 3.4-2.88 6.24-6.12 6.89l.86 1.95C17.87 20.03 21 16.38 21 12z"
-            fill="url(#grad1)"
-            opacity="0.8"
-          />
-          <path
-            d="M16 8h-2V6h-2v2H8v2h4v4H8v2h4v2h2v-2h4v-2h-4v-4h4V8zm-6 6v-4h2v4h-2z"
-            fill="#a855f7"
-            class="drop-shadow-[0_0_8px_#a855f7]"
-          />
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m16 16 4 4" />
         </svg>
-      </div>
-      <div>
-        <h1 class="text-2xl font-black tracking-tighter flex items-center select-none">
-          <span
-            class="text-white"
-            style="
-              text-shadow:
-                0 0 5px #fff,
-                0 0 10px #fff,
-                0 0 20px #ec4899;
-            "
-            >C</span
-          >
-          <span
-            class="text-purple-500 mx-0.5 text-2xl translate-y-[1px] font-extrabold"
-            style="
-              text-shadow:
-                0 0 5px #a855f7,
-                0 0 15px #a855f7,
-                0 0 25px #a855f7;
-            "
-            >#</span
-          >
-          <span
-            class="text-white"
-            style="
-              text-shadow:
-                0 0 5px #fff,
-                0 0 10px #fff,
-                0 0 20px #ec4899;
-            "
-            >ASH</span
-          >
-        </h1>
-      </div>
-    </a>
-    <nav
-      class="flex p-1 bg-slate-900/80 rounded-full border border-white/5 overflow-x-auto shadow-xl w-full sm:w-auto"
-    >
-      <a
-        *ngFor="let tab of tabs"
-        [routerLink]="tab.id"
-        routerLinkActive="bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg"
-        class="flex-1 sm:flex-none min-w-[90px] py-1.5 text-xs font-bold rounded-full transition-all duration-300 whitespace-nowrap px-3 text-slate-400 text-center"
-        >{{ tab.label }}</a
+      </button>
+      <button
+        type="button"
+        class="cash-notificacoes-abrir"
+        #botaoNotificacoes
+        (click)="abrirNotificacoes()"
+        [attr.aria-label]="'Notificações: ' + totalNaoLidos + ' não lidas'"
       >
-    </nav>
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+        </svg>
+        @if (totalNaoLidos > 0) {
+          <span class="cash-notificacoes-contador" aria-hidden="true">{{ totalNaoLidos }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        class="cash-header-icone cash-perfil-abrir"
+        aria-label="Perfil local"
+        aria-haspopup="dialog"
+        title="Perfil local"
+        popovertarget="cash-perfil"
+        [attr.aria-expanded]="perfilAberto()"
+        aria-controls="cash-perfil"
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
+        </svg>
+      </button>
+    </div>
   </div>
-</div>
+
+  <section
+    #busca
+    id="cash-busca"
+    popover="auto"
+    tabindex="-1"
+    role="dialog"
+    aria-labelledby="cash-busca-titulo"
+    class="cash-busca cash-popover"
+    (beforetoggle)="prepararBusca($event)"
+    (toggle)="sincronizarBusca()"
+    (keydown.escape)="fecharComEscape($event, busca)"
+  >
+    <div class="cash-busca-cabecalho">
+      <h2 id="cash-busca-titulo">Buscar páginas</h2>
+      <button type="button" (click)="busca.hidePopover()">Fechar</button>
+    </div>
+    <label for="cash-busca-campo" class="sr-only">Buscar páginas</label>
+    <input
+      #campo
+      id="cash-busca-campo"
+      type="search"
+      role="combobox"
+      [attr.aria-expanded]="buscaAberta()"
+      aria-controls="cash-busca-resultados"
+      aria-autocomplete="list"
+      [attr.aria-activedescendant]="
+        destinos()[selecionado()] ? 'cash-destino-' + destinos()[selecionado()].rota : null
+      "
+      placeholder="Ex.: contas, cartões, backup"
+      [value]="consulta()"
+      (input)="pesquisar(campo.value)"
+      (keydown)="navegarBusca($event)"
+    />
+    <div
+      id="cash-busca-resultados"
+      class="cash-busca-resultados"
+      role="listbox"
+      aria-label="Páginas encontradas"
+    >
+      @for (destino of destinos(); track destino.rota; let i = $index) {
+        <button
+          type="button"
+          tabindex="-1"
+          role="option"
+          data-destino
+          [id]="'cash-destino-' + destino.rota"
+          [attr.aria-selected]="i === selecionado()"
+          (click)="abrirDestino(destino)"
+        >
+          <strong>{{ destino.titulo }}</strong
+          ><span>{{ destino.descricao }}</span>
+        </button>
+      }
+    </div>
+    @if (!destinos().length) {
+      <p role="status">Nenhuma página encontrada. Tente outro termo.</p>
+    }
+    <p class="cash-busca-dica">Use as setas para escolher, Enter para abrir ou Esc para fechar.</p>
+  </section>
+
+  <section
+    #perfil
+    id="cash-perfil"
+    popover="auto"
+    tabindex="-1"
+    role="dialog"
+    aria-labelledby="cash-perfil-titulo"
+    class="cash-busca cash-popover"
+    (toggle)="sincronizarPerfil()"
+    (keydown.escape)="fecharComEscape($event, perfil)"
+  >
+    <div class="cash-busca-cabecalho">
+      <h2 id="cash-perfil-titulo">Perfil local</h2>
+    </div>
+    <div class="cash-perfil-conteudo">
+      <p>
+        Você usa o C#ASH neste dispositivo. Seus dados financeiros são armazenados no navegador.
+      </p>
+      <button
+        type="button"
+        #botaoTema
+        class="cash-tema-alternar cash-acao-secundaria"
+        [attr.aria-label]="nomeTemaAlternativo()"
+        (click)="alterarTema()"
+      >
+        {{ nomeTemaAlternativo() }}
+      </button>
+      <button type="button" class="cash-acao-secundaria" (click)="privacidade.alternar()">
+        {{ privacidade.valoresOcultos() ? 'Mostrar valores financeiros' : 'Ocultar valores financeiros' }}
+      </button>
+      <a routerLink="/configuracoes" fragment="aparencia" (click)="perfil.hidePopover()"
+        >Configurações</a
+      >
+      <p class="cash-perfil-versao">
+        Versão {{ versao }}
+        @if (build.commit; as commit) {
+          <span [attr.data-build-commit]="commit"> · {{ commit.slice(0, 7) }}</span>
+        } @else {
+          <span> · Build local</span>
+        }
+      </p>
+      <a routerLink="/configuracoes" fragment="sobre" (click)="perfil.hidePopover()"
+        >Sobre o C#ASH</a
+      >
+    </div>
+  </section>
+</header>

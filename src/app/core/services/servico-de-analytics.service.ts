@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Transacao } from '../../shared/models/transacao.model';
+import { paraCentavos, reaisComSinal, somarCentavos } from '../repositories/conversao-monetaria';
 
 @Injectable({ providedIn: 'root' })
 export class ServicoDeAnalytics {
@@ -14,18 +15,17 @@ export class ServicoDeAnalytics {
       for (const t of transacoes) {
         if (t.tipo !== 'despesa') continue;
         const chave = t.data.slice(0, 7);
-        porMes.set(chave, (porMes.get(chave) ?? 0) + t.valor);
+        porMes.set(chave, somarCentavos(porMes.get(chave) ?? 0, paraCentavos(t.valor)));
       }
       const ordenados = Array.from(porMes.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-      const valores = ordenados.map(([, v]) => v);
-      const valorMaximo = Math.max(...valores, 1);
+      const valorMaximo = ordenados.reduce((maximo, [, valor]) => Math.max(maximo, valor), 100);
       return ordenados.map(([chave, valor]) => ({
         label: new Date(
           Number(chave.slice(0, 4)),
           Number(chave.slice(5)) - 1,
           1,
         ).toLocaleDateString('pt-BR', { month: 'short' }),
-        valor,
+        valor: reaisComSinal(valor),
         altura: (valor / valorMaximo) * 100,
       }));
     }
@@ -33,25 +33,24 @@ export class ServicoDeAnalytics {
     for (const t of transacoes) {
       if (t.tipo !== 'despesa') continue;
       const chaveDia = t.data.slice(8, 10);
-      porDia.set(chaveDia, (porDia.get(chaveDia) ?? 0) + t.valor);
+      porDia.set(chaveDia, somarCentavos(porDia.get(chaveDia) ?? 0, paraCentavos(t.valor)));
     }
     const [anoStr, mesStr] = anoMes.split('-');
     const ano = Number(anoStr);
     const mes = Number(mesStr);
     const diasNoMes = new Date(ano, mes, 0).getDate();
-    const valores: number[] = [];
+    let valorMaximo = 100;
     for (let d = 1; d <= diasNoMes; d++) {
-      const key = String(d).padStart(2, '0');
-      valores.push(porDia.get(key) ?? 0);
+      const chave = String(d).padStart(2, '0');
+      valorMaximo = Math.max(valorMaximo, porDia.get(chave) ?? 0);
     }
-    const valorMaximo = Math.max(...valores, 1);
     const resultado: { label: string; valor: number; altura: number }[] = [];
     for (let d = 1; d <= diasNoMes; d++) {
       const key = String(d).padStart(2, '0');
       const valor = porDia.get(key) ?? 0;
       resultado.push({
         label: `${key}/${String(mes).padStart(2, '0')}`,
-        valor,
+        valor: reaisComSinal(valor),
         altura: (valor / valorMaximo) * 100,
       });
     }
@@ -61,10 +60,11 @@ export class ServicoDeAnalytics {
   gastosPorCategoria(transacoes: Transacao[], topN = 8): { label: string; valor: number }[] {
     const mapa = new Map<string, number>();
     for (const t of transacoes) {
-      mapa.set(t.categoria, (mapa.get(t.categoria) ?? 0) + t.valor);
+      if (t.tipo !== 'despesa') continue;
+      mapa.set(t.categoria, somarCentavos(mapa.get(t.categoria) ?? 0, paraCentavos(t.valor)));
     }
     return Array.from(mapa.entries())
-      .map(([label, valor]) => ({ label, valor }))
+      .map(([label, valor]) => ({ label, valor: reaisComSinal(valor) }))
       .sort((a, b) => b.valor - a.valor)
       .slice(0, topN);
   }
@@ -75,11 +75,15 @@ export class ServicoDeAnalytics {
       .sort((a, b) => a.data.localeCompare(b.data));
     const porDia = new Map<string, number>();
     for (const t of dadosOrdenados) {
-      const dia = t.data.slice(8, 10);
-      const v = t.tipo === 'despesa' ? -Math.abs(t.valor) : Math.abs(t.valor);
-      porDia.set(dia, (porDia.get(dia) ?? 0) + v);
+      const dia = t.data.slice(0, 10);
+      const v = (t.tipo === 'despesa' ? -1 : 1) * paraCentavos(t.valor);
+      porDia.set(dia, somarCentavos(porDia.get(dia) ?? 0, v));
     }
-    const ordenados = Array.from(porDia.entries()).sort((a, b) => Number(a[0]) - Number(b[0]));
-    return ordenados.map(([d, v]) => ({ label: d, valor: v }));
+    const ordenados = Array.from(porDia.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    let acumulado = 0;
+    return ordenados.map(([data, centavos]) => {
+      acumulado = somarCentavos(acumulado, centavos);
+      return { label: data.slice(8, 10) + '/' + data.slice(5, 7), valor: reaisComSinal(acumulado) };
+    });
   }
 }

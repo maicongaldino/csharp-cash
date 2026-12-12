@@ -1,231 +1,83 @@
-# C#ASH — Controle Financeiro Pessoal em Angular
+# C#ASH
 
-Aplicativo web simples e direto para organizar finanças pessoais: registra transações, gerencia gastos fixos, cartões e metas de economia. Feito com Angular 18 (standalone + Signals) e Tailwind CSS.
+**Controle financeiro pessoal no navegador.** Organize transações, despesas recorrentes, cartões e metas em uma PWA local-first que funciona offline após o primeiro carregamento.
 
-## Stack
+**[Experimentar o C#ASH](https://csharp-cash.baseweb.workers.dev/)** · [Releases](https://github.com/maicongaldino/csharp-cash/releases) · [Homologação](https://csharp-cash-homologacao.baseweb.workers.dev/)
 
-- Angular 18 (standalone components, Angular Signals)
-- TypeScript 5
-- Tailwind CSS + PostCSS
-- IndexedDB (Dexie) + localStorage
-- File System Access API (salvar em arquivo local opcional)
+O endereço principal fica disponível após a publicação da primeira versão estável. Use dados fictícios no ambiente público de homologação.
 
-## Como rodar
+## Capturas da versão estável
 
-1. Instalar dependências:
-   ```bash
-   npm install
-   ```
-2. Ambiente de desenvolvimento:
-   ```bash
-   npm start
-   ```
-   Acessar em `http://localhost:4200/`.
-3. Build de produção:
-   ```bash
-   npm run build
-   ```
-4. Preview com otimizações:
-   ```bash
-   npm run preview
-   ```
-5. Verificações:
-   ```bash
-   npm run typecheck
-   npm run lint
-   ```
+A galeria usa dados fictícios e é atualizada quando uma versão estável é publicada. As imagens ficam disponíveis a partir da primeira release com galeria.
 
-## Scripts relevantes
+![Dashboard desktop em tema escuro, com despesas do período e transações recentes](https://github.com/maicongaldino/csharp-cash/releases/latest/download/dashboard-1440-escuro.png)
 
-- `start` / `serve`: servidor de desenvolvimento Angular
-- `build`: build para `dist/csharp-cash`
-- `preview`: serve com `production` configuration
-- `serve:hmr` / `start:hmr`: servidor com Hot Module Replacement (HMR)
-- `typecheck`: checagem de tipos (sem emissão)
-- `lint`: ESLint configurado com `angular-eslint` e regra do Prettier
-- `format`: formata todo o projeto com Prettier
-- `format:check`: verifica se o código está formatado pelo Prettier
-
-## Padrão de Forms
-
-- Componentes:
-  - `app-form-field`: wrapper com `label`, `hint` e exibição automática de erros
-  - `app-error-message`: mensagem de erro centralizada e personalizável
-  - `app-currency-input`: input de moeda `pt-BR` com máscara (CVA)
-  - `app-month-input`: input de mês com UI padronizada (CVA)
-  - `app-categoria-select` / `app-pagamento-select`: selects integrados a Reactive Forms (CVA)
-- Builders (`shared/forms/builders.ts`):
-  - `buildNovoGastoForm(fb)`
-  - `buildFixosForm(fb)`
-  - `buildCartaoForm(fb)`
-  - `createCategoriaAsyncValidator(categorias)`
-- Telas padronizadas:
-  - Dashboard (modal de novo gasto com wrappers e currency)
-  - Fixos (form reativo com currency, selects e month-filter)
-  - Carteira (form reativo com currency e color picker)
-
-### Exemplo de uso
-
-```html
-<form [formGroup]="form">
-  <app-form-field label="Valor" [controlName]="'valor'" [required]="true">
-    <app-currency-input formControlName="valor"></app-currency-input>
-  </app-form-field>
-  <app-form-field label="Categoria" [controlName]="'categoria'" [required]="true">
-    <app-categoria-select formControlName="categoria"></app-categoria-select>
-  </app-form-field>
-  <app-form-field label="Pagamento" [controlName]="'metodoPagamento'" [required]="true">
-    <app-pagamento-select formControlName="metodoPagamento"></app-pagamento-select>
-  </app-form-field>
-</form>
-```
-
-## Mensagens de Erro personalizáveis
-
-- `app-error-message` aceita `@Input() messages` para customização por tela:
-
-```html
-<app-error-message
-  [control]="form.get('valor')"
-  [messages]="{ required: 'Informe o valor', min: 'Valor mínimo é 0,01' }"
-></app-error-message>
-```
-
-## Filtro de Mês rápido
-
-- `app-month-input` padroniza o input de mês; botões rápidos (mês atual/anterior/próximo) serão adicionados.
-- Exemplo:
-
-```html
-<app-month-input [ngModel]="mesAtual" (ngModelChange)="mesAtual = $event"></app-month-input>
-```
-
-## Estrutura
-
-```
-src/
- ├─ app/
- │   ├─ core/
- │   │   ├─ layout/ (Header + Shell)
- │   │   └─ services/ (estado, persistência, carteiras, fixos, transações, config)
- │   ├─ features/
- │   │   ├─ dashboard/ (resumo, gráfico, top categorias)
- │   │   ├─ fixos/ (cadastro e pagamento de gastos fixos)
- │   │   ├─ transacoes/ (lançamentos e histórico)
- │   │   ├─ carteira/ (cartões e limites)
- │   │   └─ planejamento/ (renda, meta %, objetivo)
- │   └─ shared/ (models e utils)
- ├─ assets/
- ├─ index.html
- ├─ main.ts
- └─ styles.css (Tailwind + utilitários)
-```
-
-## Conceitos principais
-
-- Estado global com Signals em `AppStateService` (`src/app/core/services/app-state.service.ts`) consolidando `transacoes`, `fixos`, `cartoes` e `config`.
-- Persistência híbrida em `PersistenciaService`:
-  - Salva/recupera automaticamente em IndexedDB (Dexie) e também em `localStorage`.
-  - Com arquivo vinculado, grava JSON via File System Access API.
-  - `conectarArquivo()` abre write handle para `csharp-cash-dados.json`.
-  - `salvar(dados)` grava JSON no arquivo vinculado.
-  - `exportarDados(dados)` baixa backup (`backup-csharp-cash.json`).
-  - `importarDadosDeInput(evento)` lê JSON de `<input type="file">`.
-- Layout com `ShellComponent` e navegação por abas.
-- Tailwind configurado via `postcss.config.cjs` e `tailwind.config.cjs`.
+| Transações no desktop                                                                                                                                        | Dashboard mobile em tema claro                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Histórico de transações com filtros e valores fictícios](https://github.com/maicongaldino/csharp-cash/releases/latest/download/transacoes-1440-escuro.png) | ![Dashboard mobile com resumo financeiro e navegação inferior](https://github.com/maicongaldino/csharp-cash/releases/latest/download/dashboard-390-claro.png) |
 
 ## Funcionalidades
 
-- Dashboard: resumo financeiro, barras por dia/mês, top categorias.
-- Fixos: cadastro, edição, remoção e pagamento que gera transação do mês.
-- Transações: lançamento avulso, edição, filtro por mês e exclusão.
-- Carteira: cadastro, edição e remoção de cartões (nome, limite, cor).
-- Planejamento: renda, meta de economia (%), total guardado e objetivo.
+- **Dashboard** com indicadores, gráficos com alternativa em tabela e acompanhamento de metas.
+- **Transações** com filtros, agrupamento por período, histórico paginado, gráficos e exportação CSV do recorte.
+- **Gastos fixos** para organizar recorrências e registrar pagamentos.
+- **Carteira e planejamento** com cartões, limites, movimentações vinculadas, renda e metas de economia.
+- **Experiência responsiva** com temas claro e escuro, busca por atalhos e notificações calculadas localmente.
 
-## Persistência e backup
+## Arquitetura local-first
 
-- Sem arquivo vinculado: dados são salvos em IndexedDB (Dexie) e também em `localStorage`.
-- Com arquivo vinculado: auto-salva ao mudar estado (Signals + efeito) no arquivo e mantém IndexedDB/localStorage sincronizados.
-- Sempre é possível exportar/importar JSON.
+A interface usa Angular standalone, TypeScript, Signals, Tailwind CSS e ApexCharts. Um Web Worker executa SQLite WASM com migrações SQL, transações e valores inteiros em centavos. O arquivo do banco fica no [OPFS](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system), no perfil do navegador e vinculado à origem do site.
 
-## Requisitos
-
-- Node.js LTS (>= 18)
-- Angular CLI instalado localmente via `devDependencies`
-
-## Formatação com Prettier
-
-O projeto é totalmente formatado com Prettier. Para aplicar formatação:
-
-```bash
-npm run format
+```mermaid
+flowchart LR
+    A["Interface Angular"] --> B["Serviços e repositórios"]
+    B --> C["Web Worker · SQLite WASM"]
+    C --> D[("Banco no OPFS")]
+    E["Service Worker da PWA"] --> F["Cache dos arquivos da aplicação"]
 ```
 
-Para verificar a formatação (CI/local):
+O C#ASH funciona sem conta ou servidor de aplicação. Em navegadores compatíveis, a PWA pode ser instalada e reaberta offline após o carregamento e o cache iniciais.
+
+### Backup e recuperação
+
+O backup externo usa arquivos `.cashbackup` criptografados com senha de recuperação. É possível baixar uma cópia manual ou, em navegadores com acesso a pastas, configurar a verificação automática durante o uso. A pasta é opcional e a política retém as cinco últimas cópias automáticas verificadas. A restauração também aceita arquivos `.db` legados.
+
+A criptografia protege o backup externo. O banco ativo permanece no OPFS da origem, sem criptografia em repouso. Limpar os dados do site ou trocar de origem ou perfil pode interromper o acesso à base local. Consulte o [guia de backup e recuperação](brain/infraestrutura/backup-e-recuperacao.md).
+
+## Executar localmente
+
+| Ambiente         | Requisito                                                                                                                                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Referência do CI | Node.js **24.22.2** e npm **11.19.1**                                                                                                                                                                      |
+| Execução local   | Node.js **22.22.3+** na linha 22, **24.15.0+** na linha 24 ou **26+**, conforme o lockfile. Use npm **11.19.1** ou uma versão compatível que aplique `--strict-allow-scripts` e a política `allowScripts`. |
+| Navegador        | Contexto seguro (HTTPS ou localhost), WebAssembly, OPFS e Web Locks API para acesso exclusivo ao banco entre abas. Os runners locais de smoke e capturas usam Chrome, Chromium ou Edge compatível.         |
 
 ```bash
-npm run format:check
+git clone --branch develop https://github.com/maicongaldino/csharp-cash.git
+cd csharp-cash
+npm ci --strict-peer-deps --strict-allow-scripts
+npm start
 ```
 
-ESLint também valida a formatação via regra `prettier/prettier` (arquivos TypeScript). Arquivos gerados/cache e build são ignorados em `.prettierignore`.
+Abra [localhost:4300](http://localhost:4300/). Para compilar o candidato de produção, execute `npm run build -- --configuration production`.
 
-## Roadmap sugerido
+## Qualidade e entrega
 
-- Padronizar lint + format no CI (rodar `npm run format:check` e `npm run lint`).
-- Aplicar padrão de forms nas telas de Transações e Planejamento.
-- MonthInput com ações rápidas (atual/anterior/próximo).
-- Helpers adicionais em `shared/forms` (ex.: `resetToDefaults(form, defaults)`).
-- Adicionar testes unitários (Jasmine/Karma padrão do Angular ou Jest):
-  - Services (`FixosService`, `TransacoesService`, `CarteiraService`, `ConfigService`).
-  - Utils (`getIconeCategoria`).
-- Persistência híbrida: fallback para `localStorage` quando File System Access não estiver disponível.
-- Botões de Importar/Exportar no Header (UI): adicionar `<input type="file">` e botão “Exportar”.
-- Melhorar acessibilidade (ARIA, foco, contraste) e responsividade.
-- Internacionalização simples (i18n) ou ajuste fino para pt-BR.
-- Formatação de moeda consistente e tolerância a timezone.
-- Guardar receitas vs despesas e relatórios por categoria/período.
+O GitHub Actions verifica regras do projeto, tipagem, lint, testes unitários e de migração, SQLite WASM/OPFS no navegador, fluxos offline, integridade da PWA, acessibilidade automatizada e dependências. O [CI #280](https://github.com/maicongaldino/csharp-cash/actions/runs/48715792040) registrou 243 testes aprovados, zero vulnerabilidades reportadas pelo npm e 64 cenários Axe sem violações automáticas. A [matriz de aceite da v1](brain/infraestrutura/aceite-v1.md) registra as verificações humanas de compatibilidade, acessibilidade, desempenho e rollback.
 
-## Dicas de contribuição
+```mermaid
+flowchart TD
+    A["Pull request"] --> B["CI · testes e build"]
+    B --> C["Candidato com SHA-256"]
+    C --> D["CD em develop · homologação"]
+    D --> E["Mesmo candidato, com recibo verificado"]
+    E --> F["Promoção manual autorizada · master"]
+    F --> G["Produção verificada · Cloudflare Workers Static Assets"]
+    G --> H["GitHub Release · pacote e galeria"]
+```
 
-- Manter SOLID/DRY/KISS e componentes pequenos.
-- Preferir Signals para estado local e computados para derivação.
-- Evitar logs de dados sensíveis; backups ficam no disco do usuário.
-- Convenção de nomes: arquivos, parâmetros, variáveis, funções e métodos em português.
+Consulte os [comandos e controles de CI/CD](brain/infraestrutura/ci-cd.md) e o [fluxo de capturas](docs/screenshots/README.md).
 
-## Licença
+## Projeto
 
-Projeto pessoal. Use e modifique à vontade.
-
----
-
-## Deploy no GitHub Pages
-
-GitHub Pages hospeda arquivos estáticos. Para publicar o app diretamente com o script do projeto:
-
-### Passo a passo
-
-1. Publicar usando o script (repo: `csharp-cash`):
-
-   ```bash
-   npm run deploy:ghpages -- --repo csharp-cash
-   ```
-
-   Isso roda o build com `--base-href` e `--deploy-url` já configurados para `csharp-cash` e publica via `angular-cli-ghpages` na branch `gh-pages`.
-
-2. Verificar publicação:
-   - Acesse: `https://<seu-usuario>.github.io/csharp-cash/`
-
-3. Somente build (sem publicar), se precisar:
-
-   ```bash
-   npm run build:ghpages -- --repo csharp-cash
-   ```
-
-### Roteamento no Pages
-
-- GitHub Pages não faz rewrite para SPA. Caso use rotas sem hash, inclua um `404.html` copiando o `index.html` no diretório publicado.
-- Alternativamente, use hash (`HashLocationStrategy`), resultando em URLs como `/#/transacoes`.
-
-### Notas de API de Arquivos
-
-- File System Access API requer HTTPS (Pages é HTTPS). Suporte é melhor em Chrome/Edge; Safari/Firefox podem limitar. O app mantém IndexedDB/localStorage como fallback.
+[Project Brain](brain/INDEX.md) · [Changelog](CHANGELOG.md) · [Contribuição](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Licença MIT](LICENSE)

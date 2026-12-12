@@ -1,56 +1,155 @@
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import {
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+  ChangeDetectionStrategy,
+  HostListener,
+} from '@angular/core';
+import { Router, RouterModule } from '@angular/router';
 import { HeaderComponent } from '../header/header.component';
-import { DialogoSimplesComponent } from '../../../design-system/components/dialogo-simples/dialogo-simples.component';
-import { ServicoDeBackup } from '../../services/servico-de-backup.service';
+import { DATA_BUILD_APLICACAO, METADADOS_BUILD, VERSAO_APLICACAO } from '../../versao-aplicacao';
 import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
+
+import { ServicoDeNotificacoes } from '../../services/servico-de-notificacoes.service';
+import type { InsightFinanceiro } from '../../services/insights-financeiros';
+import { BackupService } from '../../services/backup.service';
+import { PrivacidadeService } from '../../services/privacidade.service';
+import { FundoDialogoDirective } from '../../../design-system/directives/fundo-dialogo.directive';
+import { AvisoRecolhivelComponent } from '../../../design-system/components/aviso-recolhivel/aviso-recolhivel.component';
 
 @Component({
   selector: 'app-shell',
-  standalone: true,
-  imports: [CommonModule, RouterModule, HeaderComponent, DialogoSimplesComponent],
+  imports: [RouterModule, HeaderComponent, AvisoRecolhivelComponent, FundoDialogoDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {
-  readonly toast: ServicoDeAvisos = inject(ServicoDeAvisos);
-  private readonly backup: ServicoDeBackup = inject(ServicoDeBackup);
-  mostrarBackupModal = false;
-  diasPassados = 0;
-  existeBackupAnterior = false;
-  tabs = [
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'fixos', label: 'Fixos' },
-    { id: 'transacoes', label: 'Transações' },
-    { id: 'carteira', label: 'Carteira' },
-    { id: 'planejamento', label: 'Planejamento' },
-    { id: 'configuracoes', label: 'Configurações' },
-  ];
+  readonly privacidade = inject(PrivacidadeService);
+  readonly versao = VERSAO_APLICACAO;
+  readonly build = METADADOS_BUILD;
+  readonly dataBuild = DATA_BUILD_APLICACAO;
+  private readonly backup = inject(BackupService);
+  readonly online = signal(navigator.onLine);
+  readonly backupOcupado = this.backup.ocupado;
+  readonly situacaoBackup = computed(() => {
+    const ultimo = this.backup.historico()[0];
+    if (this.backup.precisaAtencao()) return { texto: 'Revisar backup', atencao: true };
+    if (this.backup.ocupado()) return { texto: 'Backup em operação', atencao: false };
+    switch (ultimo?.estado) {
+      case 'gravado':
+        return { texto: 'Backup gravado', atencao: false };
+      case 'download_solicitado':
+        return { texto: 'Download solicitado', atencao: false };
+      case 'falha':
+      case 'sem_destino':
+      case 'sem_permissao':
+        return { texto: 'Revisar backup', atencao: this.backup.lembretes() };
+      default:
+        return { texto: 'Backup', atencao: false };
+    }
+  });
+  readonly backupPendente = computed(() => this.situacaoBackup().atencao);
+  readonly backupRecolhido = linkedSignal({
+    source: this.backupPendente,
+    computation: () => false,
+  });
+  readonly backupLido = linkedSignal({ source: this.backupPendente, computation: () => false });
+  readonly mostrarBackupNaCentral = computed(
+    () =>
+      this.backupPendente() &&
+      (!this.apenasNaoLidos() || (this.backupRecolhido() && !this.backupLido())),
+  );
 
-  constructor() {
-    this.initBackupCheck();
-  }
-
-  private async initBackupCheck() {
-    const r = await this.backup.verificarNecessidadeDeBackup();
-    this.diasPassados = r.diasDesdeUltimo;
-    this.existeBackupAnterior = r.existeBackupAnterior;
-    if (r.automatico && r.diasDesdeUltimo > 0) {
-      await this.backup.gerarBackupComoJson();
-      this.toast.sucesso('Backup automático realizado');
-      this.mostrarBackupModal = false;
-    } else {
-      this.mostrarBackupModal = r.deveMostrarModal;
+  async dispensarLembreteBackup(conteudo: HTMLElement, botao: HTMLButtonElement): Promise<void> {
+    try {
+      await this.backup.configurarLembretes(false);
+      if (document.activeElement === botao || document.activeElement === document.body) {
+        conteudo.focus();
+      }
+    } catch {
+      this.toast.erro('Não foi possível dispensar o lembrete de backup. Tente novamente.');
     }
   }
 
-  confirmarBackup() {
-    this.backup.baixarBackup('backup-csharp-cash.json');
-    this.toast.sucesso('Backup gerado');
-    this.mostrarBackupModal = false;
+  @HostListener('window:online')
+  @HostListener('window:offline')
+  atualizarConexao(): void {
+    this.online.set(navigator.onLine);
   }
 
-  fecharModalBackup() {
-    this.mostrarBackupModal = false;
+  readonly toast = inject(ServicoDeAvisos);
+  readonly central = inject(ServicoDeNotificacoes);
+  readonly insights = this.central.ativos;
+  readonly lidos = this.central.lidos;
+  readonly mostrarHistorico = signal(false);
+  readonly apenasNaoLidos = signal(false);
+  readonly naoLidos = computed(() => this.insights().filter((i) => !this.lidos().has(i.id)));
+  readonly totalNaoLidos = computed(
+    () =>
+      this.naoLidos().length +
+      Number(this.backupPendente() && this.backupRecolhido() && !this.backupLido()),
+  );
+  readonly notificacoes = computed(() =>
+    this.apenasNaoLidos() ? this.naoLidos() : this.insights(),
+  );
+
+  fecharRodape(id: string): void {
+    const painel = document.getElementById(id);
+    if (painel?.matches(':popover-open')) painel.hidePopover();
+  }
+
+  marcarLido(id: string): void {
+    this.central.marcarLido(id);
+  }
+
+  marcarTodosLidos(): void {
+    this.central.marcarTodosLidos();
+    if (this.backupPendente()) this.backupLido.set(true);
+  }
+
+  revisarBackup(dialogo?: HTMLDialogElement): void {
+    this.backupLido.set(true);
+    this.backupRecolhido.set(true);
+    dialogo?.close();
+  }
+
+  abrirNotificacoes(dialogo: HTMLDialogElement): void {
+    if (dialogo.open) return;
+    this.apenasNaoLidos.set(false);
+    this.mostrarHistorico.set(false);
+    this.retornoFoco =
+      document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    dialogo.showModal();
+    dialogo.querySelector<HTMLElement>('#cash-central-titulo')?.focus();
+  }
+
+  async abrirInsight(insight: InsightFinanceiro, dialogo: HTMLDialogElement): Promise<void> {
+    dialogo.close();
+    if (await this.router.navigate(['/', insight.rota])) this.marcarLido(insight.id);
+  }
+
+  private readonly router = inject(Router);
+  private retornoFoco?: HTMLElement;
+
+  restaurarFocoNotificacoes(): void {
+    this.retornoFoco?.focus();
+    this.retornoFoco = undefined;
+  }
+
+  readonly tabs = [
+    { id: 'dashboard', label: 'Dashboard', curto: 'Início' },
+    { id: 'fixos', label: 'Fixos', curto: 'Fixos' },
+    { id: 'transacoes', label: 'Transações', curto: 'Mov.' },
+    { id: 'carteira', label: 'Carteira', curto: 'Cartões' },
+    { id: 'planejamento', label: 'Planejamento', curto: 'Metas' },
+    { id: 'configuracoes', label: 'Configurações', curto: 'Ajustes' },
+  ];
+
+  pularParaConteudo(evento: MouseEvent, conteudo: HTMLElement): void {
+    evento.preventDefault();
+    conteudo.focus();
+    conteudo.scrollIntoView({ block: 'start' });
   }
 }

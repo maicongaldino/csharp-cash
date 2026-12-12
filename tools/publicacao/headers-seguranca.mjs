@@ -1,0 +1,30 @@
+// Política compartilhada pelo candidato Cloudflare, servidor de testes e verificação pós-deploy.
+export const HEADERS_SEGURANCA = Object.freeze({
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    "connect-src 'self'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-src 'none'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+  ].join('; '),
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+});
+
+export function validarHeadersSeguranca(headers) {
+  for (const [nome, esperado] of Object.entries(HEADERS_SEGURANCA)) {
+    if (headers.get(nome)?.trim() !== esperado) {
+      throw new Error('Header de segurança ausente ou incompatível: ' + nome);
+    }
+  }
+}

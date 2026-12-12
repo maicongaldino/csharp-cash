@@ -1,11 +1,26 @@
-import { Component, EventEmitter, Input, Output, forwardRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  forwardRef,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  inject,
+} from '@angular/core';
+
+import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
+import { obterOpcoesCategoria } from '../../utils/formatacao.util';
+import {
+  OpcaoSeletor,
+  SeletorOpcoesComponent,
+} from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
+
+import { CampoFormularioComponent } from '../campo-formulario/campo-formulario.component';
 
 @Component({
   selector: 'app-categoria-select',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [SeletorOpcoesComponent],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -13,26 +28,26 @@ import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/f
       multi: true,
     },
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './categoria-select.component.html',
 })
 export class CategoriaSelectComponent implements ControlValueAccessor {
+  private readonly detector = inject(ChangeDetectorRef);
+  readonly campo = inject(CampoFormularioComponent, { optional: true });
   id = 'cat-' + Math.random().toString(36).slice(2, 9);
   @Input() valor = '';
   @Output() valorChange = new EventEmitter<string>();
   @Input() obrigatorio = false;
   @Input() tocado = false;
 
-  categorias = [
-    { value: 'Alimentacao', label: '🍔 Alimentação' },
-    { value: 'Transporte', label: '🚗 Transporte' },
-    { value: 'Lazer', label: '🎉 Lazer' },
-    { value: 'Saude', label: '💊 Saúde' },
-    { value: 'Casa', label: '🏠 Casa' },
-    { value: 'Educacao', label: '🎓 Educação' },
-    { value: 'Streaming', label: '📺 Streaming' },
-  ];
+  @Input() categoriasDisponiveis: readonly string[] = [];
+
+  get opcoesSeletor(): OpcaoSeletor[] {
+    return obterOpcoesCategoria(this.categoriasDisponiveis, this.valor);
+  }
 
   alterarValor(v: string) {
+    this.valor = v;
     this.valorChange.emit(v);
     this._aoMudar?.(v);
   }
@@ -42,6 +57,7 @@ export class CategoriaSelectComponent implements ControlValueAccessor {
   desabilitado = false;
   writeValue(obj: string): void {
     this.valor = obj ?? '';
+    this.detector.markForCheck();
   }
   registerOnChange(fn: (valor: string) => void): void {
     this._aoMudar = fn;
@@ -51,6 +67,7 @@ export class CategoriaSelectComponent implements ControlValueAccessor {
   }
   setDisabledState?(isDisabled: boolean): void {
     this.desabilitado = isDisabled;
+    this.detector.markForCheck();
   }
   marcarTocado() {
     this._aoTocar?.();

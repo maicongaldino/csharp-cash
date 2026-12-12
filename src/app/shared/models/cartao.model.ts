@@ -3,4 +3,5 @@ export interface Cartao {
   nome: string;
   limite?: number;
   cor: string;
+  arquivado?: boolean;
 }

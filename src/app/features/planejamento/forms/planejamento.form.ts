@@ -1,14 +1,24 @@
 import { FormBuilder, Validators } from '@angular/forms';
+import {
+  validarPercentual,
+  validarValorNaoNegativo,
+} from '../../../shared/validators/financeiro.validator';
 import { ConfigUsuario } from '../../../shared/models/config-usuario.model';
 
 export function criarFormularioPlanejamento(fb: FormBuilder, defaults: ConfigUsuario) {
   return fb.nonNullable.group({
-    rendaMensal: [defaults.rendaMensal, [Validators.min(0)]],
+    rendaMensal: [defaults.rendaMensal, [Validators.required, validarValorNaoNegativo]],
     metaEconomiaPorcentagem: [
       defaults.metaEconomiaPorcentagem,
-      [Validators.min(0), Validators.max(100)],
+      [Validators.required, validarPercentual],
     ],
-    dinheiroGuardadoAtual: [defaults.dinheiroGuardadoAtual, [Validators.min(0)]],
-    objetivoFinanceiro: [defaults.objetivoFinanceiro, [Validators.min(0)]],
+    dinheiroGuardadoAtual: [
+      defaults.dinheiroGuardadoAtual,
+      [Validators.required, validarValorNaoNegativo],
+    ],
+    objetivoFinanceiro: [
+      defaults.objetivoFinanceiro,
+      [Validators.required, validarValorNaoNegativo],
+    ],
   });
 }

@@ -1,0 +1,8 @@
+# Testes
+Testes unitários de regras financeiras, datas, cálculos, estado, importação e falhas; integração SQLite WASM/OPFS real conforme objetivo; E2E com navegador para persistência, reload, offline e backup. Nomes Metodo_QuandoCenario_DeveResultado ou equivalente legível. Dados fictícios, isolamento, determinismo. Avaliar runner compatível com Angular atual em CASH-0004. Nenhum teste automatizado identificado na branch original. Não declarar cobertura sem medição.
+
+CASH-0004: Node test runner para regras puras e serviços sem DI, TypeScript já instalado para compilar os testes, Chrome headless e esbuild já presente no lockfile Angular para smoke do ServicoDexie em origem e perfil descartáveis. Não adicionar dependência direta sem revisar lockfile. Testes de UI/Angular TestBed e E2E completos ficam para evolução conforme necessidade. Testes usam dados fictícios.
+
+CASH-0006: smoke Dexie substituído por SQLite WASM/OPFS (`npm run test:smoke`), migrations via Node SQLite e smoke da aplicação compilada (`npm run test:app`) em perfil descartável do Chrome. CI valida também subdiretório. Confirmar cache prefetch antes de simular indisponibilidade; verificar documento novo após reload. Não confundir rejeição monetária com falha física do armazenamento.
+
+CASH-0011/0015: `npm run test:coverage` compila TypeScript, empacota imports locais com esbuild e executa todas as suites com cobertura experimental do Node. Relatório de arquivos de bundle, não percentual por fonte nem cobertura de UI, Worker, WASM ou integração. Usar evidências reais do CI e documentar lacunas antes de definir metas.

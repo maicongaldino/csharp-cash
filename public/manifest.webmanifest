@@ -1,8 +1,8 @@
 {
-  "name": "csharp-cash",
-  "short_name": "csharp-cash",
-  "theme_color": "#8b5cf6",
-  "background_color": "#0f172a",
+  "name": "C#ASH — Controle financeiro",
+  "short_name": "C#ASH",
+  "theme_color": "#121214",
+  "background_color": "#121214",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
@@ -19,5 +19,7 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "lang": "pt-BR",
+  "description": "Controle suas finanças pessoais, mesmo sem conexão."
 }

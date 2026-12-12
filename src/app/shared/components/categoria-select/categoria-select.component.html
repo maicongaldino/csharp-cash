@@ -1,13 +1,6 @@
-<select
-  [id]="id"
-  [ngModel]="valor"
-  (ngModelChange)="alterarValor($event)"
-  (blur)="marcarTocado()"
-  class="w-full bg-slate-800 border border-slate-700 rounded-2xl px-4 py-2 text-sm text-white outline-none"
->
-  <option *ngFor="let c of categorias" [value]="c.value">{{ c.label }}</option>
-  <option value="Outros">Outros</option>
-</select>
-<p *ngIf="obrigatorio && tocado && !valor" class="mt-1 text-[10px] text-red-400">
-  Campo obrigatório
-</p>
+<app-seletor-opcoes [id]="campo?.idInput || id" [descricao]="campo?.descricaoControle ?? null" rotulo="Categoria" [valor]="valor" [opcoes]="opcoesSeletor"
+  [desabilitado]="desabilitado" [obrigatorio]="obrigatorio" [invalido]="obrigatorio && tocado && !valor"
+  (alterado)="alterarValor($event)" (tocado)="marcarTocado()" />
+@if (!campo && obrigatorio && tocado && !valor) {
+  <p class="mt-1 text-xs text-[var(--cor-erro)]">Campo obrigatório</p>
+}

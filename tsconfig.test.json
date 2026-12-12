@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": ".test-build",
+    "rootDir": ".",
+    "sourceMap": false,
+    "types": ["node"],
+    "module": "ES2022"
+  },
+  "include": ["tests/**/*.test.ts", "tests/sqlite.smoke.ts"]
+}

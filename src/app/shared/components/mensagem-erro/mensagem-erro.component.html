@@ -1,1 +1,5 @@
-<p *ngIf="obterMensagemErro()" class="mt-1 text-[10px] text-red-400">{{ obterMensagemErro() }}</p>
+<div aria-live="polite">
+  @if (obterMensagemErro(); as mensagem) {
+    <p class="mt-1 text-[10px] text-red-400">{{ mensagem }}</p>
+  }
+</div>

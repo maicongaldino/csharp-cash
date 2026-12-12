@@ -1,20 +1,58 @@
-import { Component, computed, signal, inject, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { MovimentoService } from '../../../core/services/movimento.service';
+import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
+import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
+import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
+import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
+import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
+import { ModoPeriodoComponent } from '../../../design-system/components/modo-periodo/modo-periodo.component';
+import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
+import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
+import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
+import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
+import {
+  Component,
+  computed,
+  signal,
+  inject,
+  ChangeDetectionStrategy,
+  viewChild,
+} from '@angular/core';
+
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ServicoDeInsights } from '../../../core/services/servico-de-insights.service';
 import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { PrivacidadeService } from '../../../core/services/privacidade.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { HostListener } from '@angular/core';
+import {
+  calcularPercentualMonetario,
+  somarValores,
+} from '../../../core/repositories/conversao-monetaria';
 import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import { CarteiraService } from '../../../core/services/carteira.service';
 import { getIconeCategoria } from '../../../shared/utils/formatacao.util';
-import { obterAnoMesLocal } from '../../../shared/utils/data.util';
-import { TipoBotaoEnum, TamanhoBotaoEnum } from '../../../design-system/models/enums.model';
+import {
+  compararDespesasMensais,
+  filtrarTransacoes,
+  agruparTransacoes,
+  obterTransacoesRecentes,
+} from '../../../shared/utils/analise-transacoes.util';
+import {
+  formatarCompetencia,
+  obterAnoMesLocal,
+  obterDataLocalISO,
+} from '../../../shared/utils/data.util';
+import { criarFormularioNovoGasto } from '../forms/novo-gasto.form';
+import { protegerFormularios } from '../../../core/utils/protecao-formulario.util';
+import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { GraficoFluxoDiarioApexComponent } from '../components/grafico-fluxo-diario-apex/grafico-fluxo-diario-apex.component';
 import { GraficoSaldoAcumuladoApexComponent } from '../components/grafico-saldo-acumulado-apex/grafico-saldo-acumulado-apex.component';
 import { GraficoDonutApexComponent } from '../components/grafico-donut-apex/grafico-donut-apex.component';
@@ -23,9 +61,20 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 
 @Component({
   selector: 'app-dashboard-page',
-  standalone: true,
   imports: [
-    CommonModule,
+    DialogoConfirmacaoComponent,
+    PainelGraficoComponent,
+    BotaoFiltrosComponent,
+    FiltroChipComponent,
+    EstadoVazioComponent,
+    ModoPeriodoComponent,
+    CabecalhoPaginaComponent,
+    AcoesFiltrosComponent,
+    DialogoAdaptativoComponent,
+    SeletorOpcoesComponent,
+    CurrencyPipe,
+    DatePipe,
+    DecimalPipe,
     ReactiveFormsModule,
     RouterModule,
     NovoGastoModalComponent,
@@ -41,46 +90,190 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPageComponent {
+  private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
+  readonly privacidade = inject(PrivacidadeService);
+  private readonly movimento = inject(MovimentoService);
   readonly config = inject(ConfigService);
+  readonly insights = inject(ServicoDeInsights).insights;
   private readonly fixos = inject(FixosService);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
   private readonly toast = inject(ServicoDeAvisos);
 
+  readonly valoresOcultos = this.privacidade.valoresOcultos;
+  private readonly parametrosDaRota = toSignal(inject(ActivatedRoute).queryParamMap);
+  readonly mostrandoIndicadores = computed(
+    () => this.parametrosDaRota()?.get('visao') === 'indicadores',
+  );
+  readonly visualizacao = signal<'lista' | 'analise'>('lista');
+  readonly filtrosAbertos = signal(false);
+  readonly recorte = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+  readonly rascunho = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+  readonly temRecorte = computed(() => Object.values(this.recorte()).some(Boolean));
+  readonly pagamentosFiltro = computed(() =>
+    [...new Set(this.transacoes.transacoes().map((t) => t.metodoPagamento))].sort(),
+  );
+  abrirFiltros(): void {
+    this.rascunho.set({ ...this.recorte() });
+    this.historicoRascunho.set(this.filtroTodoPeriodo());
+    this.mesRascunho.setValue(this.filtroMes());
+    this.filtrosAbertos.set(true);
+  }
+  readonly opcoesFiltroPagamento = computed(() => [
+    { valor: '', rotulo: 'Todos' },
+    ...this.pagamentosFiltro().map((valor) => ({ valor, rotulo: this.nomePagamento(valor) })),
+  ]);
+
+  readonly opcoesFiltroCategoria = computed(() => [
+    { valor: '', rotulo: 'Todas' },
+    ...this.categoriasDisponiveis().map((valor) => ({ valor, rotulo: valor })),
+  ]);
+
+  alterarRascunho(
+    chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem',
+    valor: string,
+  ): void {
+    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+  }
+  aplicarFiltros(): void {
+    this.recorte.set({ ...this.rascunho() });
+    this.filtroTodoPeriodo.set(this.historicoRascunho());
+    this.filtroMes.set(this.mesRascunho.value);
+    this.filtrosAbertos.set(false);
+  }
+  limparRascunho(): void {
+    this.rascunho.set({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+    this.historicoRascunho.set(false);
+    this.mesRascunho.setValue(obterAnoMesLocal());
+  }
+  removerFiltro(chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem'): void {
+    this.recorte.update((atual) => ({ ...atual, [chave]: '' }));
+  }
+  readonly quantidadeFiltros = computed(
+    () =>
+      Object.values(this.recorte()).filter(Boolean).length +
+      Number(this.filtroTodoPeriodo() || this.filtroMes() !== obterAnoMesLocal()),
+  );
+  readonly filtroAnalise = computed(() => {
+    const { tipo, origem, ...recorte } = this.recorte();
+    return {
+      ...recorte,
+      mes: this.filtroTodoPeriodo() ? null : this.filtroMes(),
+      tipo:
+        tipo === 'receita'
+          ? ('receita' as const)
+          : tipo === 'despesa'
+            ? ('despesa' as const)
+            : null,
+      origem:
+        origem === 'fixo' ? ('fixo' as const) : origem === 'avulso' ? ('avulso' as const) : null,
+    };
+  });
+  readonly gruposPagamento = computed(() =>
+    agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'pagamento'),
+  );
+  readonly gruposCategoria = computed(() =>
+    agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'categoria'),
+  );
+  readonly gruposOrigem = computed(() =>
+    ['fixo', 'avulso'].map((origem) => ({
+      chave: origem,
+      total: somarValores(
+        filtrarTransacoes(this.transacoes.transacoes(), { ...this.filtroAnalise(), origem: null })
+          .filter((t) => (origem === 'fixo' ? !!t.origemFixoId : !t.origemFixoId))
+          .map((t) => t.valor),
+      ),
+    })),
+  );
+  selecionarGrupo(chave: 'categoria' | 'pagamento' | 'origem', valor: string): void {
+    this.recorte.update((atual) => ({ ...atual, [chave]: atual[chave] === valor ? '' : valor }));
+  }
+  nomePagamento(id: string): string {
+    return this.carteira.getNomeMetodo(id);
+  }
+  navegarGraficos(trilho: HTMLElement, direcao: number): void {
+    const primeiro = trilho.firstElementChild;
+    const largura = primeiro?.getBoundingClientRect().width ?? trilho.clientWidth;
+    trilho.scrollBy({
+      left: direcao * (largura + 16),
+      behavior: this.movimento.reduzido() ? 'instant' : 'smooth',
+    });
+  }
+  readonly parametrosHistorico = computed(() => ({
+    periodo: this.periodoTransacoes(),
+    ...this.recorte(),
+  }));
+
   readonly filtroTodoPeriodo = signal(false);
   readonly filtroMes = signal<string>(obterAnoMesLocal());
-  private readonly fb = inject(FormBuilder);
-  readonly filtroForm = this.fb.group({
-    mes: [obterAnoMesLocal()],
-  });
+  readonly historicoRascunho = signal(false);
+  readonly mesRascunho = new FormControl(obterAnoMesLocal(), { nonNullable: true });
 
   readonly novoGastoAberto = signal(false);
+  readonly novoGastoForm = criarFormularioNovoGasto(inject(FormBuilder));
   readonly TipoBotaoEnum = TipoBotaoEnum;
-  readonly TamanhoBotaoEnum = TamanhoBotaoEnum;
+  readonly salvandoGasto = signal(false);
 
   constructor() {
-    this.filtroForm
-      .get('mes')!
-      .valueChanges.subscribe((v) => this.filtroMes.set(v ?? obterAnoMesLocal()));
+    protegerFormularios(
+      [this.novoGastoForm],
+      () => this.novoGastoForm.dirty,
+      () => this.salvandoGasto(),
+    );
   }
 
-  abrirNovoGasto() {
+  podeSair(): boolean | Promise<boolean> {
+    if (this.salvandoGasto()) {
+      this.toast.info('Aguarde o registro do gasto antes de sair.');
+      return false;
+    }
+    return (
+      !this.novoGastoForm.dirty ||
+      this.confirmacao().pedirDescarte('Há um novo gasto não salvo. Sair e descartar o rascunho?')
+    );
+  }
+
+  abrirNovoGasto(): void {
+    if (this.salvandoGasto() || this.novoGastoAberto()) return;
+    if (!this.novoGastoForm.dirty) {
+      this.novoGastoForm.controls.data.setValue(obterDataLocalISO());
+    }
     this.novoGastoAberto.set(true);
   }
-  fecharNovoGasto() {
-    this.novoGastoAberto.set(false);
-  }
-  onSubmitNovoGasto(payload: NovoGastoPayload) {
-    this.transacoes.adicionar(payload);
-    this.toast.sucesso('Gasto adicionado');
-    this.novoGastoAberto.set(false);
+
+  fecharNovoGasto(): void {
+    if (this.salvandoGasto()) return;
+    this.limparNovoGasto();
   }
 
-  readonly mesFormatado = computed(() => {
-    const [ano, mes] = this.filtroMes().split('-');
-    const data = new Date(Number(ano), Number(mes) - 1, 1);
-    return data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-  });
+  private limparNovoGasto(): void {
+    this.novoGastoAberto.set(false);
+    this.novoGastoForm.reset({
+      descricao: '',
+      valor: null,
+      data: obterDataLocalISO(),
+      categoria: 'Geral',
+      metodoPagamento: 'DINHEIRO',
+    });
+  }
+
+  async onSubmitNovoGasto(payload: NovoGastoPayload): Promise<void> {
+    if (this.salvandoGasto()) return;
+    this.salvandoGasto.set(true);
+    this.novoGastoForm.disable({ emitEvent: false });
+    try {
+      await this.transacoes.adicionar(payload);
+      this.toast.sucesso('Gasto registrado! Seu resumo financeiro foi atualizado.');
+      this.limparNovoGasto();
+    } catch {
+      this.toast.erro('Não foi possível salvar o gasto. Seus dados continuam no formulário.');
+    } finally {
+      this.novoGastoForm.enable({ emitEvent: false });
+      this.salvandoGasto.set(false);
+    }
+  }
+
+  readonly mesFormatado = computed(() => formatarCompetencia(this.filtroMes()));
 
   readonly tituloFluxoDiario = computed(() =>
     this.filtroTodoPeriodo()
@@ -89,50 +282,72 @@ export class DashboardPageComponent {
   );
 
   readonly totalFixos = computed(() => this.fixos.totalNoMes(this.filtroMes()));
-  readonly porcentagemRendaComprometida = computed(() => {
-    const renda = this.config.config().rendaMensal || 1;
-    return (this.totalFixos() / renda) * 100;
-  });
 
   readonly transacoesFiltradas = computed(() => {
     const todas = this.transacoes.transacoes();
-    if (this.filtroTodoPeriodo()) return todas;
-    const anoMes = this.filtroMes();
-    return todas.filter((t) => t.data.startsWith(anoMes));
+    return filtrarTransacoes(todas, this.filtroAnalise());
   });
 
   readonly totalGastosDisplay = computed(() => {
-    return this.transacoesFiltradas().reduce((acc, t) => acc + t.valor, 0);
+    return somarValores(
+      this.transacoesFiltradas()
+        .filter((t) => t.tipo === 'despesa')
+        .map((t) => t.valor),
+    );
   });
 
-  readonly porcentagemGastoRenda = computed(() => {
-    const renda = this.config.config().rendaMensal || 1;
-    return Math.min(100, (this.totalGastosDisplay() / renda) * 100);
-  });
+  readonly recentes = computed(() => obterTransacoesRecentes(this.transacoesFiltradas()));
+
+  readonly comparacaoDespesas = computed(() =>
+    this.filtroTodoPeriodo() || this.temRecorte()
+      ? null
+      : compararDespesasMensais(this.transacoes.transacoes(), this.filtroMes()),
+  );
+
+  readonly diferencaRenda = computed(() =>
+    this.filtroTodoPeriodo() || this.temRecorte()
+      ? null
+      : somarValores([this.config.config().rendaMensal, -this.totalGastosDisplay()]),
+  );
+
+  readonly periodoTransacoes = computed(() =>
+    this.filtroTodoPeriodo() ? 'historico' : this.filtroMes(),
+  );
 
   readonly valorParaGuardar = computed(() => {
     const configuracaoAtual = this.config.config();
-    return (configuracaoAtual.rendaMensal * configuracaoAtual.metaEconomiaPorcentagem) / 100;
+    return calcularPercentualMonetario(
+      configuracaoAtual.rendaMensal,
+      configuracaoAtual.metaEconomiaPorcentagem,
+    );
   });
 
   readonly porcentagemConquista = computed(() => {
     const configuracaoAtual = this.config.config();
-    const alvo = configuracaoAtual.objetivoFinanceiro || 1;
-    return Math.min(100, (configuracaoAtual.dinheiroGuardadoAtual / alvo) * 100);
+    const alvo = configuracaoAtual.objetivoFinanceiro;
+    return alvo > 0 ? Math.min(100, (configuracaoAtual.dinheiroGuardadoAtual / alvo) * 100) : 0;
   });
 
   readonly categoriasDisponiveis = computed(() => {
     const set = new Set<string>();
     for (const t of this.transacoes.transacoes()) set.add(t.categoria);
-    for (const f of this.fixos.fixos()) set.add(f.categoria);
+    for (const f of this.fixos.fixos()) {
+      set.add(f.categoria);
+      for (const versao of f.historico ?? []) set.add(versao.categoria);
+    }
     return Array.from(set.values());
   });
 
   @HostListener('document:keydown', ['$event'])
   handleAtalho(e: KeyboardEvent) {
-    if (e.shiftKey && e.key.toLowerCase() === 'n') {
+    if (this.valoresOcultos()) return;
+    const alvo = e.target;
+    if (alvo instanceof HTMLElement && alvo.closest('input, textarea, select, [contenteditable]')) {
+      return;
+    }
+    if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'n') {
       e.preventDefault();
-      if (!this.novoGastoAberto()) this.abrirNovoGasto();
+      if (!this.novoGastoAberto() && !document.querySelector('dialog[open]')) this.abrirNovoGasto();
     }
   }
 
