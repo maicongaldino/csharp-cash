@@ -1,6 +1,10 @@
-# Aceite da v1.0.0 — checkpoint de 2026-12-09
+# Aceite da v1.0.0
 
-## Decisão vigente
+**Encerramento — 2026-12-11.** Proprietário autorizou promoção e publicação condicionadas aos gates. PR #55 integrada após correções #56 e #57 e CodeQL da PR sem novos alertas; master `c7f48e9`, árvore igual a develop. [CodeQL da master](https://github.com/maicongaldino/csharp-cash/actions/runs/48907377906), [ensaio](https://github.com/maicongaldino/csharp-cash/actions/runs/48907691876) e [CD de produção](https://github.com/maicongaldino/csharp-cash/actions/runs/48908210870) concluídos com sucesso. [Release v1.0.0](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.0.0) publicada. ZIP, SHA256SUMS e três PNGs anexados. As verificações complementares explicitamente adiadas constam em [pendências](../PENDENCIAS.md). Não reinterpretar os checkpoints anteriores como estado vigente.
+
+## Checkpoint histórico de 2026-12-09
+
+## Decisão vigente naquele checkpoint
 
 Congelar funcionalidades. A versão homologada é **0.0.1**, candidata funcional à futura v1.0.0, não uma release publicada. Não alterar SemVer, criar tag, release, promover a branch de produção ou ativar deploy de produção antes dos gates de [CASH-0077](../tarefas/CASH-0077.md) e [CASH-0030](../tarefas/CASH-0030.md). Os resultados abaixo se referem à identidade exata informada; não atribuir validações antigas ao candidato atual.
 
