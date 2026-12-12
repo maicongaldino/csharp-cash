@@ -18,7 +18,9 @@
       </button>
     </app-cabecalho-pagina>
     <div class="cash-panel cash-planejamento-progresso">
-      <h2 class="text-lg font-semibold text-white">Progresso do objetivo</h2>
+      <h2 class="text-lg font-semibold text-white wrap-break-word">
+        {{ config.config().nomeObjetivoFinanceiro || 'Meu próximo objetivo' }}
+      </h2>
       @if (config.config().objetivoFinanceiro > 0) {
         <p class="mt-3 wrap-break-word tabular-nums">
           <strong class="text-2xl text-(--foco)">{{
@@ -48,6 +50,16 @@
         }
       } @else {
         <p class="mt-2 text-sm text-slate-400">Defina uma meta para acompanhar seu progresso.</p>
+      }
+      @if (projecao().estado === 'projetavel') {
+        <p class="mt-3 text-sm text-(--texto-secundario)">
+          Previsão: <strong class="text-(--foco)">{{ projecao().meses }} meses</strong>, mantendo o
+          aporte mensal planejado, sem rendimentos ou retiradas.
+        </p>
+      } @else if (projecao().estado === 'sem-aporte') {
+        <p class="mt-3 text-sm text-(--texto-secundario)">
+          Defina quanto deseja guardar por mês para estimar o prazo do objetivo.
+        </p>
       }
       <p class="cash-resumo-linha mt-3">
         Meta mensal:
@@ -148,6 +160,30 @@
         <div class="cash-planejamento-grupo"><h3>Objetivo de longo prazo</h3></div>
         <div>
           <label
+            for="nomeObjetivoFinanceiro"
+            class="block text-sm font-medium mb-2 text-(--texto)"
+          >
+            Qual é o seu objetivo?
+          </label>
+          <input
+            id="nomeObjetivoFinanceiro"
+            type="text"
+            formControlName="nomeObjetivoFinanceiro"
+            class="min-h-11 w-full rounded-lg border border-(--borda-controle) bg-(--fundo-aplicacao) px-3 text-(--texto)"
+            placeholder="Ex.: Minha casa, R3, viagem"
+            [attr.aria-invalid]="planejamentoForm.controls.nomeObjetivoFinanceiro.invalid"
+            aria-describedby="orientacao-nome-objetivo"
+          />
+          <p id="orientacao-nome-objetivo" class="mt-2 text-sm text-(--texto-secundario)">
+            @if (planejamentoForm.controls.nomeObjetivoFinanceiro.invalid) {
+              Informe um nome de até 80 caracteres, sem caracteres de controle.
+            } @else {
+              Dê um nome à conquista que deseja alcançar.
+            }
+          </p>
+        </div>
+        <div>
+          <label
             for="dinheiroGuardadoAtual"
             class="block text-sm font-medium mb-2 text-(--texto)"
             >Total já guardado</label
@@ -174,6 +210,19 @@
         </div>
       </form>
     </section>
+    <app-simulador-objetivo
+      [configuracao]="config.config()"
+      [podeAplicar]="podeAplicarSimulacao()"
+      (aplicarPercentual)="aplicarSimulacao($event)"
+    />
+    @if (!edicaoAberta() && estadoGravacao() === 'salvando') {
+      <p role="status" class="text-sm text-(--texto-secundario)">Salvando alterações...</p>
+    }
+    @if (!edicaoAberta() && estadoGravacao() === 'erro') {
+      <button type="button" class="cash-acao-secundaria" (click)="tentarNovamente()">
+        Tentar salvar novamente
+      </button>
+    }
   </section>
 }
 <app-dialogo-confirmacao />

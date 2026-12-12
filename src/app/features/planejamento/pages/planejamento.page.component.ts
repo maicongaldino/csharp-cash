@@ -15,7 +15,8 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { ConfigService } from '../../../core/services/config.service';
-import { calcularPercentualMonetario, somarValores } from '../../../shared/utils/monetario.util';
+import { calcularProjecaoObjetivo } from '../../../shared/utils/objetivo-financeiro.util';
+import { SimuladorObjetivoComponent } from '../components/simulador-objetivo/simulador-objetivo.component';
 import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 import type { ConfigUsuario } from '../../../shared/models/config-usuario.model';
 import { criarProtecaoSaida } from '../../../core/utils/protecao-saida.util';
@@ -32,6 +33,7 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
     CommonModule,
     ReactiveFormsModule,
     InputMoedaComponent,
+    SimuladorObjetivoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planejamento.page.component.html',
@@ -56,20 +58,29 @@ export class PlanejamentoPageComponent implements OnDestroy {
   private pendente?: ConfigUsuario;
   private gravacao?: Promise<boolean>;
   private destruido = false;
-  readonly metaMensal = computed(() => {
+  readonly projecao = computed(() => {
     const atual = this.config.config();
-    return calcularPercentualMonetario(atual.rendaMensal, atual.metaEconomiaPorcentagem);
+    return calcularProjecaoObjetivo(
+      atual.rendaMensal,
+      atual.objetivoFinanceiro,
+      atual.dinheiroGuardadoAtual,
+      atual.metaEconomiaPorcentagem,
+    );
   });
-  readonly valorRestante = computed(() => {
-    const atual = this.config.config();
-    return Math.max(0, somarValores([atual.objetivoFinanceiro, -atual.dinheiroGuardadoAtual]));
-  });
-  readonly progresso = computed(() => {
-    const atual = this.config.config();
-    return atual.objetivoFinanceiro > 0
-      ? Math.min(100, (atual.dinheiroGuardadoAtual / atual.objetivoFinanceiro) * 100)
-      : 0;
-  });
+  readonly metaMensal = computed(() => this.projecao().aporteMensal);
+  readonly valorRestante = computed(() => this.projecao().restante);
+  readonly progresso = computed(() => this.projecao().progresso);
+  readonly podeAplicarSimulacao = computed(
+    () =>
+      !this.edicaoAberta() &&
+      (this.estadoGravacao() === 'pronto' || this.estadoGravacao() === 'salvo'),
+  );
+
+  aplicarSimulacao(percentual: number): void {
+    if (!this.podeAplicarSimulacao() || this.privacidade.valoresOcultos()) return;
+    this.planejamentoForm.controls.metaEconomiaPorcentagem.setValue(percentual);
+    void this.gravarPendente();
+  }
 
   constructor() {
     this.planejamentoForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {

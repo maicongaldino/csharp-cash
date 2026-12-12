@@ -3,6 +3,7 @@ import * as assert from 'node:assert/strict';
 import {
   calcularProjecaoObjetivo,
   calcularAporteParaPrazo,
+  calcularProjecaoComAporte,
 } from '../src/app/shared/utils/objetivo-financeiro.util.js';
 
 test('Objetivo_QuandoSimulaPercentuais_DeveArredondarPrazoParaCima', () => {
@@ -59,4 +60,12 @@ test('Objetivo_QuandoDadosInvalidos_DeveRejeitar', () => {
   }
   assert.throws(() => calcularProjecaoObjetivo(100, -1, 0, 10));
   assert.throws(() => calcularProjecaoObjetivo(100, 1, 0, 101));
+});
+
+test('Objetivo_QuandoAporteDefinidoPeloPrazo_DeveProjetarSemPerderCentavos', () => {
+  const aporte = calcularAporteParaPrazo(10000, 0, 12);
+  const projecao = calcularProjecaoComAporte(10000, 0, aporte);
+  assert.equal(projecao.meses, 12);
+  assert.equal(projecao.aporteMensal, 833.34);
+  assert.equal(calcularProjecaoComAporte(0.01, 0, 0.01).meses, 1);
 });

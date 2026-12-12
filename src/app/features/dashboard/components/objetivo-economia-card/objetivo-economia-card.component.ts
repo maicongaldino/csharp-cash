@@ -8,7 +8,9 @@ import { somarValores } from '../../../../shared/utils/monetario.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="cash-panel space-y-4">
-      <h2 class="text-lg font-semibold text-white">Objetivo de economia</h2>
+      <h2 class="text-lg font-semibold text-white wrap-break-word">
+        {{ nomeObjetivoFinanceiro || 'Objetivo de economia' }}
+      </h2>
       <div class="flex flex-wrap justify-between gap-2 text-sm text-slate-400">
         <span>Meta mensal ({{ metaEconomiaPorcentagem }}%)</span>
         <span class="break-all font-semibold text-white tabular-nums">
@@ -35,6 +37,9 @@ import { somarValores } from '../../../../shared/utils/monetario.util';
         <p class="text-sm text-slate-400">
           @if (valorRestante() > 0) {
             Falta {{ valorRestante() | currency: 'BRL' }} para atingir o objetivo.
+            @if (meses !== null) {
+              Previsão: {{ meses }} meses com o aporte planejado.
+            }
           } @else {
             Objetivo alcançado!
           }
@@ -52,6 +57,8 @@ export class ObjetivoEconomiaCardComponent {
   @Input() valorParaGuardar = 0;
   @Input() dinheiroGuardadoAtual = 0;
   @Input() objetivoFinanceiro = 0;
+  @Input() nomeObjetivoFinanceiro = '';
+  @Input() meses: number | null = null;
   @Input() porcentagemConquista = 0;
 
   progresso(): number {

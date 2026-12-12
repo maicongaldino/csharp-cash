@@ -1,0 +1,123 @@
+<section class="cash-panel simulador-objetivo" aria-labelledby="titulo-simulador">
+  <header>
+    <h2 id="titulo-simulador" class="text-lg font-semibold text-(--texto)">Simule sua próxima conquista</h2>
+    <p class="mt-1 text-sm text-(--texto-secundario)">
+      Experimente outros ritmos de economia sem alterar os dados do seu planejamento.
+    </p>
+  </header>
+  @if (plano().estado === 'sem-objetivo') {
+    <p class="text-sm text-(--texto-secundario)">Defina o valor do seu objetivo para começar a simular.</p>
+  } @else if (plano().estado === 'alcancado') {
+    <p class="text-sm text-(--cor-sucesso)">O valor guardado registrado já atingiu sua meta!</p>
+  } @else {
+    <div class="simulador-controles">
+      <fieldset class="simulador-modos">
+        <legend class="sr-only">Modo de simulação</legend>
+        <label>
+          <input type="radio" name="modo-simulacao" [checked]="modo() === 'percentual'" (change)="modo.set('percentual')" />
+          Simular economia
+        </label>
+        <label>
+          <input type="radio" name="modo-simulacao" [checked]="modo() === 'prazo'" (change)="modo.set('prazo')" />
+          Definir prazo
+        </label>
+      </fieldset>
+      @if (modo() === 'percentual') {
+        <label for="percentual-simulado" class="flex flex-wrap justify-between gap-2">
+          <span>Percentual da renda para guardar</span>
+          <strong class="text-(--foco) tabular-nums">{{ percentual() | number: '1.0-2' }}%</strong>
+        </label>
+        <input
+          #campoPercentual
+          id="percentual-simulado"
+          type="range"
+          min="0"
+          max="100"
+          step="0.1"
+          class="min-h-11 w-full accent-purple-500"
+          [value]="percentual()"
+          (input)="alterarPercentual(campoPercentual.valueAsNumber)"
+        />
+      } @else {
+        <label for="prazo-simulado">Em quantos meses deseja alcançar seu objetivo?</label>
+        <input
+          #campoPrazo
+          id="prazo-simulado"
+          type="number"
+          min="1"
+          max="1200"
+          step="1"
+          class="min-h-11 w-full rounded-lg border border-(--borda-controle) bg-(--fundo-aplicacao) px-3"
+          [value]="prazo() ?? ''"
+          [attr.aria-invalid]="prazo() === null"
+          aria-describedby="orientacao-prazo"
+          (input)="alterarPrazo(campoPrazo.valueAsNumber)"
+        />
+        <p id="orientacao-prazo" class="text-sm text-(--texto-secundario)">Informe de 1 a 1.200 meses.</p>
+      }
+    </div>
+    @if (cenario(); as resultado) {
+      <div class="simulador-resultados">
+        <div>
+          <p class="text-sm text-(--texto-secundario)">Economia mensal simulada</p>
+          <strong class="text-xl tabular-nums wrap-break-word">{{ resultado.aporteMensal | currency: 'BRL' }}</strong>
+        </div>
+        <div>
+          <p class="text-sm text-(--texto-secundario)">Prazo estimado</p>
+          <strong class="text-xl text-(--foco) tabular-nums">
+            @if (resultado.meses !== null) { {{ resultado.meses | number }} meses } @else { Sem previsão }
+          </strong>
+        </div>
+      </div>
+      @if (resultado.aporteMensal > configuracao().rendaMensal) {
+        <p class="text-sm text-(--texto)">O aporte necessário ultrapassa a renda mensal informada.</p>
+      }
+      @if (resultado.estado === 'projetavel') {
+        <figure class="simulador-grafico">
+          <svg viewBox="0 0 320 156" aria-hidden="true">
+            <path d="M20 30H300 M20 80H300 M20 130H300" class="simulador-grade" />
+            <g class="simulador-projecao" [style.transform]="'scaleX(' + escala() + ')'">
+              <path [attr.d]="'M20 ' + origemY() + 'L300 30L300 130H20Z'" class="simulador-area" />
+              <path [attr.d]="'M20 ' + origemY() + 'L300 30'" class="simulador-linha" />
+            </g>
+            <circle cx="20" [attr.cy]="origemY()" r="4" class="simulador-marcador" />
+            <g class="simulador-chegada" [style.transform]="'translateX(' + (280 * escala()) + 'px)'">
+              <circle cx="20" cy="30" r="5" class="simulador-marcador" />
+            </g>
+            <text x="20" y="149">Hoje</text>
+            <text x="300" y="149" text-anchor="end">{{ horizonte() | number }} meses</text>
+          </svg>
+          <figcaption class="text-sm text-(--texto-secundario)">
+            Linha tracejada: projeção de {{ configuracao().dinheiroGuardadoAtual | currency: 'BRL' }}
+            até {{ configuracao().objetivoFinanceiro | currency: 'BRL' }}. Aportes mensais constantes,
+            sem rendimentos ou retiradas.
+          </figcaption>
+        </figure>
+        @if (diferenca(); as delta) {
+          <p class="simulador-insight">
+            @if (delta > 0) {
+              Nesse cenário, você poderá alcançar seu objetivo {{ delta | number }} meses antes.
+            } @else {
+              Nesse cenário, serão necessários mais {{ -delta | number }} meses em relação ao plano salvo.
+            }
+          </p>
+        }
+      } @else {
+        <p class="text-sm text-(--texto-secundario)">Informe um aporte maior que zero para estimar a conquista.</p>
+      }
+    }
+    <footer class="flex flex-wrap items-center gap-3">
+      <button type="button" class="cash-acao-secundaria" (click)="restaurar()">Restaurar simulação</button>
+      @if (modo() === 'percentual') {
+        <button
+          type="button"
+          class="cash-acao-principal"
+          [disabled]="!podeAplicar() || percentual() === configuracao().metaEconomiaPorcentagem"
+          (click)="aplicarPercentual.emit(percentual())"
+        >
+          Aplicar percentual ao plano
+        </button>
+      }
+    </footer>
+  }
+</section>

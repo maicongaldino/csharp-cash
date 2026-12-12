@@ -31,7 +31,8 @@ import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gas
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
-import { calcularPercentualMonetario, somarValores } from '../../../shared/utils/monetario.util';
+import { somarValores } from '../../../shared/utils/monetario.util';
+import { calcularProjecaoObjetivo } from '../../../shared/utils/objetivo-financeiro.util';
 import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -320,19 +321,18 @@ export class DashboardPageComponent {
     this.filtroTodoPeriodo() ? 'historico' : this.filtroMes(),
   );
 
-  readonly valorParaGuardar = computed(() => {
-    const configuracaoAtual = this.config.config();
-    return calcularPercentualMonetario(
-      configuracaoAtual.rendaMensal,
-      configuracaoAtual.metaEconomiaPorcentagem,
+  readonly projecaoObjetivo = computed(() => {
+    const atual = this.config.config();
+    return calcularProjecaoObjetivo(
+      atual.rendaMensal,
+      atual.objetivoFinanceiro,
+      atual.dinheiroGuardadoAtual,
+      atual.metaEconomiaPorcentagem,
     );
   });
 
-  readonly porcentagemConquista = computed(() => {
-    const configuracaoAtual = this.config.config();
-    const alvo = configuracaoAtual.objetivoFinanceiro;
-    return alvo > 0 ? Math.min(100, (configuracaoAtual.dinheiroGuardadoAtual / alvo) * 100) : 0;
-  });
+  readonly valorParaGuardar = computed(() => this.projecaoObjetivo().aporteMensal);
+  readonly porcentagemConquista = computed(() => this.projecaoObjetivo().progresso);
 
   readonly categoriasDisponiveis = computed(() => {
     const set = new Set<string>();

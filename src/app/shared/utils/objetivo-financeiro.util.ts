@@ -21,10 +21,23 @@ export function calcularProjecaoObjetivo(
   guardado: number,
   percentual: number,
 ): ProjecaoObjetivo {
+  return calcularProjecaoComAporte(
+    objetivo,
+    guardado,
+    calcularPercentualMonetario(rendaMensal, percentual),
+  );
+}
+
+/** Projeta também cenários cujo aporte foi determinado pelo prazo. */
+export function calcularProjecaoComAporte(
+  objetivo: number,
+  guardado: number,
+  aporteMensal: number,
+): ProjecaoObjetivo {
   const alvo = paraCentavos(objetivo);
   const saldo = paraCentavos(guardado);
-  const aporteMensal = calcularPercentualMonetario(rendaMensal, percentual);
   const aporte = paraCentavos(aporteMensal);
+  aporteMensal = paraReais(aporte);
   const faltante = Math.max(0, alvo - saldo);
   const restante = paraReais(faltante);
   const progresso = alvo > 0 ? Math.min(100, (saldo / alvo) * 100) : 0;
