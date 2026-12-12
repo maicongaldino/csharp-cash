@@ -19,6 +19,7 @@ export interface AcaoContextual {
 @Component({
   selector: 'app-menu-acoes',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './menu-acoes.component.css',
   template: `
     <button
       #gatilho

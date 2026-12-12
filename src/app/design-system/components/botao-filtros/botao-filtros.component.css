@@ -1,0 +1,24 @@
+:host {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+button {
+  gap: 8px;
+}
+.cash-filtros-contagem {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding-inline: 5px;
+  border-radius: 999px;
+  background: var(--acao-primaria);
+  color: var(--texto-acao-primaria);
+  font-size: 0.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+svg {
+  flex: none;
+}

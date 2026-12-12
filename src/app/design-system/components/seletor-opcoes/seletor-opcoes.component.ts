@@ -21,6 +21,7 @@ export interface OpcaoSeletor {
   selector: 'app-seletor-opcoes',
   imports: [FundoDialogoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './seletor-opcoes.component.css',
   templateUrl: './seletor-opcoes.component.html',
 })
 export class SeletorOpcoesComponent {

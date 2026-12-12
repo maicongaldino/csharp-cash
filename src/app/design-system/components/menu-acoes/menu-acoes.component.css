@@ -1,0 +1,39 @@
+/* Menu de ações compartilhado: top layer, sem alterar o tamanho da linha. */
+.cash-menu-gatilho {
+  min-inline-size: 44px;
+  padding-inline: 10px;
+}
+.cash-menu-acoes {
+  position: fixed;
+  inset: var(--menu-topo, auto) auto var(--menu-base, auto) var(--menu-esquerda, 12px);
+  margin: 0;
+  width: var(--menu-largura, 16rem);
+  max-height: var(--menu-altura, calc(100dvh - 24px));
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--borda-superficie);
+  border-radius: var(--raio-controle);
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+}
+.cash-menu-acoes:popover-open {
+  display: grid;
+  gap: 4px;
+}
+.cash-menu-acoes button {
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: start;
+  border-radius: var(--raio-controle);
+  overflow-wrap: anywhere;
+}
+.cash-menu-acoes button:hover:not(:disabled) {
+  background: var(--fundo-selecao);
+}
+.cash-menu-acoes button:disabled {
+  opacity: 0.55;
+}
+.cash-menu-acoes .cash-menu-perigo {
+  color: var(--cor-erro);
+}

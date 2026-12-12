@@ -1,0 +1,120 @@
+.cash-lembrete-backup {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-block-size: 76px;
+  padding: 8px;
+  border-radius: var(--raio-painel);
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.2);
+  font-size: 0.875rem;
+}
+.cash-lembrete-backup :is(a, button) {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  border-radius: var(--raio-controle);
+  color: var(--texto);
+}
+.cash-lembrete-backup a {
+  flex: 1;
+  min-inline-size: 0;
+  gap: 12px;
+  padding: 8px 10px;
+}
+.cash-lembrete-backup a svg {
+  flex: none;
+  color: var(--cor-atencao);
+}
+.cash-lembrete-backup-texto {
+  display: grid;
+  min-inline-size: 0;
+  gap: 4px;
+  line-height: 1.35;
+}
+.cash-lembrete-backup-texto strong {
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+.cash-lembrete-backup-texto > span {
+  color: var(--texto-secundario);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.cash-lembrete-backup button {
+  flex: none;
+  min-inline-size: 44px;
+  justify-content: center;
+  color: var(--texto-secundario);
+}
+.cash-lembrete-backup :is(a, button):hover:not(:disabled) {
+  background: var(--fundo-selecao);
+  color: var(--texto);
+}
+.cash-lembrete-backup button:disabled {
+  opacity: 0.55;
+}
+
+/* Avisos transitórios não cobrem a navegação inferior. */
+.cash-avisos {
+  position: fixed;
+  z-index: 50;
+  inset: auto 12px calc(5rem + env(safe-area-inset-bottom, 0px)) auto;
+  width: min(24rem, calc(100% - 24px));
+  display: grid;
+  gap: 8px;
+  max-height: 42dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cash-aviso {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: start;
+  padding: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-painel);
+  color: var(--texto);
+}
+.cash-aviso-icone {
+  color: var(--foco);
+  margin-top: 3px;
+}
+.cash-aviso[data-tipo='sucesso'] .cash-aviso-icone {
+  color: var(--cor-sucesso);
+}
+.cash-aviso[data-tipo='erro'] .cash-aviso-icone {
+  color: var(--cor-erro);
+}
+.cash-aviso[data-tipo='atencao'] .cash-aviso-icone {
+  color: var(--cor-atencao);
+}
+.cash-aviso-texto {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.cash-aviso-titulo {
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+.cash-aviso button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: var(--raio-controle);
+  color: var(--texto-secundario);
+}
+.cash-aviso button:hover {
+  background: var(--fundo-selecao);
+  color: var(--texto);
+}
+@media (min-width: 768px) {
+  .cash-avisos {
+    bottom: 52px;
+    right: 16px;
+  }
+}

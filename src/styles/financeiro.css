@@ -167,8 +167,6 @@ app-top-categorias-apex .apexcharts-datalabels rect {
 /* Planejamento e proteção de dados: composição sem alterar a persistência. */
 .cash-configuracoes-coluna {
   min-width: 0;
-}
-.cash-configuracoes-coluna {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
@@ -212,8 +210,6 @@ app-top-categorias-apex .apexcharts-datalabels rect {
 /* Ajustes da primeira rodada de inspeção visual (18 capturas). */
 .cash-resumo-item p.tabular-nums {
   font-size: clamp(1.05rem, 2.6vw, 1.5rem);
-}
-.cash-resumo-item p.tabular-nums {
   word-break: normal;
   overflow-wrap: anywhere;
 }

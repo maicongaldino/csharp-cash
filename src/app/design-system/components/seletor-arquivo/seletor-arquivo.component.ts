@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 @Component({
   selector: 'app-seletor-arquivo',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './seletor-arquivo.component.css',
   host: { class: 'cash-seletor-arquivo' },
   template: `
     <span

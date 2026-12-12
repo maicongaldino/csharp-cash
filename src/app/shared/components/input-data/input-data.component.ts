@@ -22,6 +22,7 @@ import { CampoFormularioComponent } from '../campo-formulario/campo-formulario.c
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => InputDataComponent), multi: true },
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './input-data.component.css',
   templateUrl: './input-data.component.html',
 })
 export class InputDataComponent implements ControlValueAccessor {

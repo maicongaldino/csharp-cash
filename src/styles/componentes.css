@@ -1,4 +1,4 @@
-/* Primitivas compartilhadas de composição: cabeçalho, indicador e ações. */
+/* Primitivas compartilhadas de composição: cabeçalho e ações. */
 .cash-cabecalho-pagina {
   display: flex;
   flex-wrap: wrap;
@@ -34,37 +34,6 @@
 .cash-cabecalho-acoes:empty {
   display: none;
 }
-.cash-indicador-resumo {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.cash-indicador-resumo h2 {
-  font-size: 0.875rem;
-  color: var(--texto-secundario);
-  line-height: 1.35;
-}
-.cash-indicador-valor {
-  font-size: clamp(1.125rem, 1.7vw, 1.5rem);
-  font-weight: 650;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-  color: var(--texto);
-}
-.cash-indicador-valor[data-tom='sucesso'] {
-  color: var(--cor-sucesso);
-}
-.cash-indicador-valor[data-tom='atencao'] {
-  color: var(--cor-atencao);
-}
-.cash-indicador-valor[data-tom='erro'] {
-  color: var(--cor-erro);
-}
-.cash-indicador-dica {
-  color: var(--texto-secundario);
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
 @media (max-width: 639px) {
   .cash-cabecalho-texto {
     flex-basis: 100%;
@@ -91,9 +60,6 @@
   .cash-cabecalho-compacto :is(.cash-botao, .cash-acao-principal) {
     padding-inline: 12px;
   }
-  .cash-indicador-resumo {
-    gap: 5px;
-  }
   app-acoes-filtros.cash-filtros-acoes {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
@@ -119,44 +85,6 @@
   }
 }
 
-/* Composição dos filtros e estados compartilhados. */
-.cash-botao-filtros,
-.cash-filtro-chip-host {
-  display: inline-flex;
-  min-width: 0;
-  max-width: 100%;
-}
-.cash-botao-filtros button,
-.cash-filtro-chip {
-  gap: 8px;
-}
-.cash-filtros-contagem {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.5rem;
-  min-height: 1.5rem;
-  padding-inline: 5px;
-  border-radius: 999px;
-  background: var(--acao-primaria);
-  color: var(--texto-acao-primaria);
-  font-size: 0.75rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.cash-filtro-chip {
-  max-width: 100%;
-  border-radius: 999px;
-  min-height: 44px;
-  text-align: left;
-}
-.cash-filtro-chip > span:first-child {
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-.cash-filtro-chip svg,
-.cash-botao-filtros svg {
-  flex: none;
-}
 .cash-estado-vazio {
   gap: 8px;
   align-content: start;
@@ -206,64 +134,6 @@
   .cash-modo-periodo {
     width: 100%;
   }
-}
-
-/* Campo de arquivo: mantém input nativo e teclado, com apresentação local em português. */
-.cash-seletor-arquivo {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.cash-arquivo-rotulo {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--texto);
-}
-.cash-arquivo-controle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 6px;
-  border: 1px solid var(--borda-controle);
-  border-radius: var(--raio-controle);
-  background: var(--fundo-aplicacao);
-}
-.cash-arquivo-acao {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 9px;
-  color: var(--foco);
-  background: var(--fundo-selecao);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.cash-arquivo-acao svg {
-  flex: none;
-}
-.cash-arquivo-controle input:focus-visible + .cash-arquivo-acao {
-  outline: 2px solid var(--foco);
-  outline-offset: 2px;
-}
-.cash-arquivo-nome {
-  flex: 1 1 9rem;
-  min-width: 0;
-  padding: 6px;
-  color: var(--texto-secundario);
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-.cash-arquivo-controle[data-desabilitado='true'] {
-  opacity: 0.6;
-}
-.cash-arquivo-controle[data-desabilitado='true'] .cash-arquivo-acao {
-  cursor: not-allowed;
 }
 
 @media (min-width: 768px) {
