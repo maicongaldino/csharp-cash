@@ -163,7 +163,7 @@ test('Inventario_QuandoFolhasGlobaisELocais_DeveDistinguirArquivosOrfaos', () =>
   const arquivos = new Map([
     ['src/main.ts', "import './app';"],
     ['src/app.ts', "const config = { styleUrl: './app.css' };"],
-    ['src/app.css', "@import './fragmento.css';"],
+    ['src/app.css', "@import './fragmento.css'; /* @import './orfao.css'; */"],
     ['src/fragmento.css', '.cash-fragmento {}'],
     ['src/styles.css', "@import url('./global.css');"],
     ['src/global.css', '.cash-global {}'],
@@ -189,6 +189,8 @@ test('Inventario_QuandoFolhasGlobaisELocais_DeveDistinguirArquivosOrfaos', () =>
     ],
   ]);
   const resultado = inventariar(arquivos, {});
+  const referencias = referenciasFonte('src/app.css', arquivos.get('src/app.css'));
+  assert.deepEqual(referencias, ['./fragmento.css']);
   assert.deepEqual(resultado.folhasCssParaRevisar, ['src/comentado.css', 'src/orfao.css']);
   assert.deepEqual(resultado.naoResolvidos, []);
 });
