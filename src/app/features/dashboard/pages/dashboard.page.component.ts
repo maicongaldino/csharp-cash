@@ -1,3 +1,4 @@
+import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { MovimentoService } from '../../../core/services/movimento.service';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
@@ -107,14 +108,16 @@ export class DashboardPageComponent {
   );
   readonly visualizacao = signal<'lista' | 'analise'>('lista');
   readonly filtrosAbertos = signal(false);
-  readonly recorte = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
-  readonly rascunho = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+  private readonly filtrosVazios = { categoria: '', pagamento: '', busca: '', tipo: '', origem: '' };
+  readonly recorte = signal({ ...this.filtrosVazios });
+  private readonly estadoRascunho = criarRascunhoFiltros(this.filtrosVazios);
+  readonly rascunho = this.estadoRascunho.valor;
   readonly temRecorte = computed(() => Object.values(this.recorte()).some(Boolean));
   readonly pagamentosFiltro = computed(() =>
     [...new Set(this.transacoes.transacoes().map((t) => t.metodoPagamento))].sort(),
   );
   abrirFiltros(): void {
-    this.rascunho.set({ ...this.recorte() });
+    this.estadoRascunho.carregar(this.recorte());
     this.historicoRascunho.set(this.filtroTodoPeriodo());
     this.mesRascunho.setValue(this.filtroMes());
     this.filtrosAbertos.set(true);
@@ -133,7 +136,7 @@ export class DashboardPageComponent {
     chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem',
     valor: string,
   ): void {
-    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+    this.estadoRascunho.alterar(chave, valor);
   }
   aplicarFiltros(): void {
     this.recorte.set({ ...this.rascunho() });
@@ -142,7 +145,7 @@ export class DashboardPageComponent {
     this.filtrosAbertos.set(false);
   }
   limparRascunho(): void {
-    this.rascunho.set({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+    this.estadoRascunho.limpar();
     this.historicoRascunho.set(false);
     this.mesRascunho.setValue(obterAnoMesLocal());
   }

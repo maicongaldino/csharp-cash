@@ -1,3 +1,4 @@
+import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
 import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
@@ -105,14 +106,10 @@ export class FixosPageComponent {
   });
   readonly cadastroAberto = signal(false);
   readonly filtrosAbertos = signal(false);
-  readonly filtro = signal({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
-  readonly rascunho = signal({
-    busca: '',
-    situacao: '',
-    categoria: '',
-    pagamento: '',
-    vigencia: '',
-  });
+  private readonly filtrosVazios = { busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' };
+  readonly filtro = signal({ ...this.filtrosVazios });
+  private readonly estadoRascunho = criarRascunhoFiltros(this.filtrosVazios);
+  readonly rascunho = this.estadoRascunho.valor;
   readonly hoje = signal(obterDataLocalISO());
   private readonly condicoesFiltro = computed(() =>
     this.fixos.fixos().flatMap((f) => [f, ...(f.historico ?? [])]),
@@ -130,7 +127,7 @@ export class FixosPageComponent {
   );
   abrirFiltros(): void {
     this.mesRascunho.setValue(this.anoMesAtual());
-    this.rascunho.set({ ...this.filtro() });
+    this.estadoRascunho.carregar(this.filtro());
     this.filtrosAbertos.set(true);
   }
   aplicarFiltros(): void {
@@ -152,15 +149,15 @@ export class FixosPageComponent {
     chave: 'busca' | 'situacao' | 'categoria' | 'pagamento' | 'vigencia',
     valor: string,
   ): void {
-    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+    this.estadoRascunho.alterar(chave, valor);
   }
   limparRascunho(): void {
     this.mesRascunho.setValue(obterAnoMesLocal());
-    this.rascunho.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
+    this.estadoRascunho.limpar();
   }
   limparFiltros(): void {
     this.anoMesAtual.set(obterAnoMesLocal());
-    this.filtro.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
+    this.filtro.set({ ...this.filtrosVazios });
   }
   readonly lista = computed(() => {
     const competencia = this.anoMesAtual();

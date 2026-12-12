@@ -1,3 +1,4 @@
+import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
@@ -80,8 +81,10 @@ export class CarteiraPageComponent {
 
   readonly cartaoId = signal<string | null>(null);
   readonly filtrosAbertos = signal(false);
-  readonly filtro = signal({ mes: '', categoria: '', tipo: '', busca: '' });
-  readonly rascunho = signal({ mes: '', categoria: '', tipo: '', busca: '' });
+  private readonly filtrosVazios = { mes: '', categoria: '', tipo: '', busca: '' };
+  readonly filtro = signal({ ...this.filtrosVazios });
+  private readonly estadoRascunho = criarRascunhoFiltros(this.filtrosVazios);
+  readonly rascunho = this.estadoRascunho.valor;
   readonly mesRascunho = this.fb.control<string | null>(null);
   readonly categoriasFiltro = computed(() =>
     [
@@ -95,7 +98,7 @@ export class CarteiraPageComponent {
   );
   readonly quantidadeFiltros = computed(() => Object.values(this.filtro()).filter(Boolean).length);
   abrirFiltros(): void {
-    this.rascunho.set({ ...this.filtro() });
+    this.estadoRascunho.carregar(this.filtro());
     this.mesRascunho.setValue(this.filtro().mes || null);
     this.filtrosAbertos.set(true);
   }
@@ -109,14 +112,14 @@ export class CarteiraPageComponent {
   ]);
 
   alterarRascunho(chave: 'categoria' | 'tipo' | 'busca', valor: string): void {
-    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+    this.estadoRascunho.alterar(chave, valor);
   }
   limparRascunho(): void {
-    this.rascunho.set({ mes: '', categoria: '', tipo: '', busca: '' });
+    this.estadoRascunho.limpar();
     this.mesRascunho.setValue(null);
   }
   limparFiltros(): void {
-    this.filtro.set({ mes: '', categoria: '', tipo: '', busca: '' });
+    this.filtro.set({ ...this.filtrosVazios });
   }
   readonly parametrosHistorico = computed(() => ({
     periodo: this.filtro().mes || 'historico',
