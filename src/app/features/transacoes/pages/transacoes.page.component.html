@@ -354,7 +354,7 @@
                 @for (categoria of comparacao.categorias; track categoria.categoria) {
                   <button
                     type="button"
-                    class="cash-grupo-grafico min-h-11 w-full text-left"
+                    class="cash-grupo-grafico flex min-h-11 w-full flex-col items-stretch gap-2 text-left"
                     [attr.aria-pressed]="filtroCategoria() === categoria.categoria"
                     (click)="selecionarGrupo('categoria', categoria.categoria)"
                   >
@@ -367,8 +367,13 @@
                         <small class="block">Sem base anterior</small>
                       }
                     </span>
+                    <span class="grid gap-1" aria-hidden="true">
+                      <span class="block h-2 rounded-sm bg-(--texto-secundario)" [style.width.%]="categoria.anterior / comparacao.maiorCategoria * 100"></span>
+                      <span class="block h-2 rounded-sm bg-(--foco)" [style.width.%]="categoria.atual / comparacao.maiorCategoria * 100"></span>
+                    </span>
                   </button>
                 }
+                <p class="text-xs text-(--texto-secundario)">Barras: anterior (neutra) e atual (destaque), na mesma escala.</p>
               </app-painel-grafico>
             }
             @if (mapaGastos(); as mapa) {

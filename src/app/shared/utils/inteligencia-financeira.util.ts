@@ -84,6 +84,9 @@ export function compararJanelasDespesas(
     dias,
     totalAnterior: paraReais(totalAnterior),
     totalAtual: paraReais(totalAtual),
+    maiorCategoria: paraReais([...categorias.values()].reduce(
+      (maximo, grupo) => Math.max(maximo, grupo.anterior, grupo.atual), 1,
+    )),
     percentual: percentual(totalAnterior, totalAtual),
     categorias: [...categorias].map(([categoria, grupo]) => ({
       categoria,
@@ -154,6 +157,7 @@ export function calcularCompromissosMensais(
   const renda = paraCentavos(rendaMensal);
   const comprometido = BigInt(despesas) + BigInt(futuras) + BigInt(pendentes);
   const restante = BigInt(renda) - comprometido;
+  const saldoProjetado = BigInt(receitas) - comprometido;
   const limite = BigInt(LIMITE_CENTAVOS);
   return {
     competencia,
@@ -166,6 +170,28 @@ export function calcularCompromissosMensais(
     pendentes: paraReais(pendentes),
     comprometido: comprometido <= limite ? paraReais(Number(comprometido)) : null,
     percentual: renda > 0 ? Number(comprometido) / renda * 100 : null,
+    saldoProjetado: saldoProjetado >= -limite && saldoProjetado <= limite
+      ? reaisComSinal(Number(saldoProjetado)) : null,
     restantePrevisto: renda > 0 && restante >= -limite ? reaisComSinal(Number(restante)) : null,
   };
+}
+
+/** Distribui todas as despesas; categorias fora do limite permanecem no denominador. */
+export function distribuicaoDespesas(transacoes: readonly Transacao[], topN: number) {
+  const grupos = new Map<string, number>();
+  for (const t of transacoes) {
+    if (t.tipo !== 'despesa') continue;
+    grupos.set(t.categoria, (grupos.get(t.categoria) ?? 0) + paraCentavos(t.valor));
+  }
+  const ordenados = [...grupos].filter(([, valor]) => valor > 0).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  );
+  const total = ordenados.reduce((soma, [, valor]) => soma + valor, 0);
+  const limite = Number.isSafeInteger(topN) ? Math.max(1, topN) : 8;
+  const dados: { categoria: string | null; valor: number; percentual: number }[] = ordenados
+    .slice(0, limite)
+    .map(([categoria, valor]) => ({ categoria, valor: paraReais(valor), percentual: valor / total * 100 }));
+  const outros = ordenados.slice(limite).reduce((soma, [, valor]) => soma + valor, 0);
+  if (outros) dados.push({ categoria: null, valor: paraReais(outros), percentual: outros / total * 100 });
+  return dados;
 }

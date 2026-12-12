@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Transacao } from '../src/app/shared/models/transacao.model';
-import { calcularCompromissosMensais, compararJanelasDespesas, evolucaoMensal, intensidadeDiaria } from '../src/app/shared/utils/inteligencia-financeira.util';
+import { calcularCompromissosMensais, compararJanelasDespesas, evolucaoMensal, intensidadeDiaria, distribuicaoDespesas } from '../src/app/shared/utils/inteligencia-financeira.util';
 
 const gasto = (data: string, valor: number, categoria = 'Casa'): Transacao => ({
   id: data + categoria, descricao: categoria, data, valor, categoria, metodoPagamento: 'PIX', tipo: 'despesa',
@@ -44,5 +44,14 @@ test('Compromissos_QuandoPagamentoRegistrado_DeveEvitarDuplicidade', () => {
   assert.equal(resultado.pendentes, 0);
   assert.equal(resultado.percentual, 15);
   assert.equal(resultado.restantePrevisto, 850);
+  assert.equal(resultado.saldoProjetado, -150);
   assert.equal(calcularCompromissosMensais([], fixos, 0, new Date(2026, 11, 2)).percentual, null);
+});
+
+test('Distribuicao_QuandoLimitaCategorias_DevePreservarTotal', () => {
+  const dados = distribuicaoDespesas([
+    gasto('2026-12-01', 60, 'A'), gasto('2026-12-02', 30, 'B'), gasto('2026-12-03', 10, 'C'),
+  ], 1);
+  assert.deepEqual(dados, [{ categoria: 'A', valor: 60, percentual: 60 }, { categoria: null, valor: 40, percentual: 40 }]);
+  assert.deepEqual(distribuicaoDespesas([], 8), []);
 });

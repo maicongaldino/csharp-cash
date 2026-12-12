@@ -297,6 +297,12 @@ export class DashboardPageComponent {
     return filtrarTransacoes(todas, this.filtroAnalise());
   });
 
+  readonly transacoesDistribuicao = computed(() => {
+    const filtro = this.filtroAnalise();
+    if (filtro.tipo === 'receita') return [];
+    return filtrarTransacoes(this.transacoes.transacoes(), { ...filtro, categoria: null, tipo: 'despesa' });
+  });
+
   readonly totalGastosDisplay = computed(() => {
     return somarValores(
       this.transacoesFiltradas()

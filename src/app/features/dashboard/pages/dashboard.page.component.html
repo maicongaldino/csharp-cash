@@ -256,6 +256,10 @@
             Saldo das movimentações registradas: {{ compromisso.saldoRegistrado | currency: 'BRL' }}.
             Não significa dinheiro efetivamente guardado.
           </p>
+          @if (compromisso.saldoProjetado !== null) {
+            <p>Fechamento considerando somente receitas já registradas e compromissos conhecidos: <strong>{{ compromisso.saldoProjetado | currency: 'BRL' }}</strong></p>
+            <p class="text-xs text-(--texto-secundario)">Não prevê entradas futuras nem despesas ainda desconhecidas.</p>
+          }
           <p class="text-sm text-(--texto-secundario)">
             Despesas com origem fixa: {{ compromisso.fixas | currency: 'BRL' }} · Avulsas: {{ compromisso.avulsas | currency: 'BRL' }}.
           </p>
@@ -523,8 +527,10 @@
                 @defer (on viewport) {
                   <app-grafico-donut-apex
                     class="block min-w-0"
-                    [transacoes]="transacoesFiltradas()"
+                    [transacoes]="transacoesDistribuicao()"
                     [topN]="8"
+                    [categoriaSelecionada]="recorte().categoria"
+                    (selecionarCategoria)="selecionarGrupo('categoria', $event)"
                   ></app-grafico-donut-apex>
                 } @placeholder {
                   <div

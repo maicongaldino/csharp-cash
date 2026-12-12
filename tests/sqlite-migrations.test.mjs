@@ -444,7 +444,7 @@ test('Migration3_QuandoBancoV2_DevePreservarCartaoEVigenciaDesconhecida', () => 
 });
 
 test('Restauracao_QuandoBackupV2OuV3_DevePreservarEstadoEInicioConhecido', () => {
-  for (const versao of [2, 3, 4, VERSAO_BANCO]) {
+  for (const versao of [2, 3, 4, 5, VERSAO_BANCO]) {
     const origem = criarBanco();
     const ativo = criarBanco();
     try {
