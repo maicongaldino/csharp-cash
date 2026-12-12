@@ -55,3 +55,14 @@ test('Distribuicao_QuandoLimitaCategorias_DevePreservarTotal', () => {
   assert.deepEqual(dados, [{ categoria: 'A', valor: 60, percentual: 60 }, { categoria: null, valor: 40, percentual: 40 }]);
   assert.deepEqual(distribuicaoDespesas([], 8), []);
 });
+
+test('Compromissos_QuandoPagamentoPrevistoEmOutroMes_DeveManterObrigacaoAtual', () => {
+  const fixos = [
+    { id: 'f', descricao: 'Internet', valor: 100, diaVencimento: 5, categoria: 'Casa', metodoPagamento: 'PIX' },
+  ];
+  const pagamento = { ...gasto('2027-01-02', 100), origemFixoId: 'f', competenciaFixo: '2026-12' };
+  const resultado = calcularCompromissosMensais([pagamento], fixos, 1000, new Date(2026, 11, 2));
+  assert.equal(resultado.pendentes, 100);
+  assert.equal(resultado.futuras, 0);
+  assert.equal(resultado.comprometido, 100);
+});

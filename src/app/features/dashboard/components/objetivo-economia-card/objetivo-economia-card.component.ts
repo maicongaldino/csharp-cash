@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { somarValores } from '../../../../shared/utils/monetario.util';
 
 @Component({
   selector: 'app-objetivo-economia-card',
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="cash-panel space-y-4">
@@ -49,6 +50,7 @@ import { somarValores } from '../../../../shared/utils/monetario.util';
           Defina um objetivo financeiro no planejamento para acompanhar seu progresso.
         </p>
       }
+      <a routerLink="/planejamento" class="cash-resumo-link">Acompanhar no planejamento</a>
     </section>
   `,
 })

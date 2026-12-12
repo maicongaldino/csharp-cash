@@ -227,6 +227,35 @@ export async function executarJornadas({
   );
   console.log('Gravação da configuração confirmada pela interface.');
 
+  // O cenário hipotético não deve compartilhar o formulário persistido.
+  const lerPlano = `JSON.stringify(['rendaMensal', 'objetivoFinanceiro', 'dinheiroGuardadoAtual', 'metaEconomiaPorcentagem', 'nomeObjetivoFinanceiro'].map(id => document.getElementById(id)?.value))`;
+  const planoAntes = await avaliar(primeiro, lerPlano);
+  await avaliar(
+    primeiro,
+    `(() => {
+      for (const [id, valor] of [['renda-simulada', '500000'], ['alvo-simulado', '1000000'], ['saldo-simulado', '0'], ['percentual-simulado', '20']]) {
+        const campo = document.querySelector('input#' + id);
+        if (!campo) throw new Error('Campo de simulação ausente: ' + id);
+        campo.value = valor;
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    })()`,
+  );
+  await esperar(
+    primeiro,
+    "document.querySelector('[data-simulador-prazo]')?.innerText.includes('10 meses')",
+    'Simulação de 20% não calculou dez meses',
+  );
+  assert.equal(await avaliar(primeiro, lerPlano), planoAntes, 'Simulação alterou o formulário real');
+  assert.equal(await avaliar(primeiro, confirmada), true);
+  assert.equal(await avaliar(primeiro, "document.querySelector('.cash-conquista') === null"), true);
+  assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true);
+  await recarregar(primeiro);
+  await esperar(primeiro, confirmada, 'Simulação alterou a meta persistida após recarga');
+  await esperar(primeiro, "!!document.querySelector('input#renda-simulada')", 'Simulador não reabriu');
+  assert.equal(await avaliar(primeiro, lerPlano), planoAntes, 'Simulação persistiu dados hipotéticos');
+  console.log('Simulador isolado da gravação, do progresso real e da recarga.');
+
   const nova = await primeiro('Target.createTarget', { url });
   const alvoSegundo = (await listar()).find((item) => item.id === nova.targetId);
   if (!alvoSegundo) throw new Error('Segunda aba indisponível.');

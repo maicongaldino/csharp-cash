@@ -356,7 +356,7 @@
                     type="button"
                     class="cash-grupo-grafico flex min-h-11 w-full flex-col items-stretch gap-2 text-left"
                     [attr.aria-pressed]="filtroCategoria() === categoria.categoria"
-                    (click)="selecionarGrupo('categoria', categoria.categoria)"
+                    (click)="selecionarCategoriaDespesa(categoria.categoria)"
                   >
                     <span class="min-w-0 wrap-break-word">{{ categoria.categoria }}</span>
                     <span class="text-right tabular-nums">

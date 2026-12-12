@@ -350,6 +350,12 @@ export class TransacoesPageComponent {
   });
   readonly diasSemana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
+  selecionarCategoriaDespesa(categoria: string): void {
+    const selecionada = this.filtroCategoria() === categoria;
+    if (!selecionada) this.filtroTipo.set('despesa');
+    this.filtroCategoria.set(selecionada ? null : categoria);
+  }
+
   selecionarDia(data: string): void {
     const selecionado = this.agrupamento() === 'dia' && this.filtroData() === data;
     this.agrupamento.set('dia');

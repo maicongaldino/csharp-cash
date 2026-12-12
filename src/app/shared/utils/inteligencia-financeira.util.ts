@@ -133,7 +133,12 @@ export function calcularCompromissosMensais(
   let fixas = 0;
   let avulsas = 0;
   for (const t of transacoes) {
-    if (t.tipo === 'despesa' && t.origemFixoId && competenciaDoPagamento(t) === competencia) {
+    if (
+      t.tipo === 'despesa' &&
+      t.origemFixoId &&
+      competenciaDoPagamento(t) === competencia &&
+      t.data.slice(0, 7) <= competencia
+    ) {
       pagos.add(t.origemFixoId);
     }
     if (!t.data.startsWith(competencia + '-')) continue;
