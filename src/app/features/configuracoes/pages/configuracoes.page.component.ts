@@ -5,6 +5,7 @@ import { MovimentoService } from '../../../core/services/movimento.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   DATA_BUILD_APLICACAO,
+  EXIBIR_METADADOS_TECNICOS,
   METADADOS_BUILD,
   VERSAO_APLICACAO,
 } from '../../../core/versao-aplicacao';
@@ -55,6 +56,7 @@ interface BackupPreparado {
 export class ConfiguracoesPageComponent implements OnDestroy {
   readonly versao = VERSAO_APLICACAO;
   readonly build = METADADOS_BUILD;
+  readonly exibirMetadadosTecnicos = EXIBIR_METADADOS_TECNICOS;
   readonly dataBuild = DATA_BUILD_APLICACAO;
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);

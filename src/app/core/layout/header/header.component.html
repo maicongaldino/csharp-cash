@@ -262,9 +262,9 @@
       >
       <p class="cash-perfil-versao">
         Versão {{ versao }}
-        @if (build.commit; as commit) {
+        @if (exibirMetadadosTecnicos && build.commit; as commit) {
           <span [attr.data-build-commit]="commit"> · {{ commit.slice(0, 7) }}</span>
-        } @else {
+        } @else if (exibirMetadadosTecnicos) {
           <span> · Build local</span>
         }
       </p>

@@ -71,9 +71,9 @@
           <span class="cash-rodape-atalho-texto">Atalhos</span>
         </button>
         <button type="button" class="cash-rodape-item cash-rodape-acao" popovertarget="cash-rodape-versao"
-                [attr.aria-label]="'v' + versao + (build.commit ? ' · ' + build.commit.slice(0, 7) : '') + ' · Sobre o C#ASH'" title="Informações da versão">
+                [attr.aria-label]="'v' + versao + (exibirMetadadosTecnicos && build.commit ? ' · ' + build.commit.slice(0, 7) : '') + ' · Sobre o C#ASH'" title="Informações da versão">
           <span class="cash-versao" data-versao>v{{ versao }}</span>
-          @if (build.commit; as commit) {
+          @if (exibirMetadadosTecnicos && build.commit; as commit) {
             <span class="cash-rodape-build" aria-hidden="true">· {{ commit.slice(0, 7) }}</span>
           }
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
@@ -97,7 +97,7 @@
           <p>Versão {{ versao }}</p>
         </div>
       </div>
-      @if (build.commit; as commit) {
+      @if (exibirMetadadosTecnicos && build.commit; as commit) {
         <dl class="cash-build-detalhes">
           <div>
             <dt>Commit</dt>
@@ -116,7 +116,7 @@
             <dd>{{ dataBuild }}</dd>
           </div>
         </dl>
-      } @else {
+      } @else if (exibirMetadadosTecnicos) {
         <p>Build local</p>
       }
       <p>Seus dados ficam neste dispositivo. Guarde uma cópia de backup fora do navegador.</p>

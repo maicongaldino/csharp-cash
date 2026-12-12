@@ -17,7 +17,7 @@ import { Router, RouterModule } from '@angular/router';
 import { buscarDestinos, type DestinoBusca } from '../busca-navegacao';
 import { TemaService } from '../../services/tema.service';
 import { PrivacidadeService } from '../../services/privacidade.service';
-import { METADADOS_BUILD, VERSAO_APLICACAO } from '../../versao-aplicacao';
+import { EXIBIR_METADADOS_TECNICOS, METADADOS_BUILD, VERSAO_APLICACAO } from '../../versao-aplicacao';
 
 @Component({
   selector: 'app-header',
@@ -43,6 +43,7 @@ export class HeaderComponent {
 
   readonly versao = VERSAO_APLICACAO;
   readonly build = METADADOS_BUILD;
+  readonly exibirMetadadosTecnicos = EXIBIR_METADADOS_TECNICOS;
   readonly buscaAberta = signal(false);
   readonly perfilAberto = signal(false);
   readonly consulta = signal('');
