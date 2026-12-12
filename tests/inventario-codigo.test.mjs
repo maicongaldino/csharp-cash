@@ -158,3 +158,63 @@ test('Inventario_QuandoFeatureDependeDeOutra_DeveSinalizarFronteira', () => {
     { origem: 'src/app/features/a/a.ts', alvo: 'src/app/features/b/b.ts' },
   ]);
 });
+
+test('Inventario_QuandoFolhasGlobaisELocais_DeveDistinguirArquivosOrfaos', () => {
+  const arquivos = new Map([
+    ['src/main.ts', "import './app';"],
+    ['src/app.ts', "const config = { styleUrl: './app.css' };"],
+    ['src/app.css', "@import './fragmento.css';"],
+    ['src/fragmento.css', '.cash-fragmento {}'],
+    ['src/styles.css', "@import url('./global.css');"],
+    ['src/global.css', '.cash-global {}'],
+    ['src/alternativa.css', '.cash-alternativa {}'],
+    ['src/orfao.css', '.cash-orfa {}'],
+    ['src/comentado.css', '/* @import "./orfao.css"; */'],
+    [
+      'angular.json',
+      JSON.stringify({
+        projects: {
+          app: {
+            architect: {
+              build: {
+                options: { styles: ['src/styles.css'] },
+                configurations: {
+                  alternativa: { styles: [{ input: 'src/alternativa.css', inject: false }] },
+                },
+              },
+            },
+          },
+        },
+      }),
+    ],
+  ]);
+  const resultado = inventariar(arquivos, {});
+  assert.deepEqual(resultado.folhasCssParaRevisar, ['src/comentado.css', 'src/orfao.css']);
+  assert.deepEqual(resultado.naoResolvidos, []);
+});
+
+test('Inventario_QuandoFolhaGlobalAusente_DeveRegistrarReferencia', () => {
+  const arquivos = new Map([
+    ['src/main.ts', 'export {};'],
+    [
+      'angular.json',
+      JSON.stringify({
+        projects: { app: { architect: { build: { options: { styles: ['src/ausente.css'] } } } } },
+      }),
+    ],
+  ]);
+  assert.deepEqual(inventariar(arquivos, {}).naoResolvidos, [
+    { origem: 'angular.json', referencia: 'src/ausente.css' },
+  ]);
+});
+
+test('Inventario_QuandoPostcssUsaPlugin_DeveReconhecerConfiguracao', () => {
+  const arquivos = new Map([
+    ['src/main.ts', 'export {};'],
+    ['.postcssrc.json', '{"plugins":{"@tailwindcss/postcss":{}}}'],
+  ]);
+  const resultado = inventariar(arquivos, {
+    devDependencies: { '@tailwindcss/postcss': '4.3.5' },
+  });
+  assert.deepEqual(resultado.dependencias[0].configuracao, ['.postcssrc.json']);
+});

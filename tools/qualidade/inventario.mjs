@@ -4,9 +4,10 @@ import { posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
-const fonte = /^src\/.*\.(?:ts|html|css|scss|json)$/;
+const fonte = /^src\/.*\.(?:ts|html|css|scss|sass|less|json)$/;
+const folha = /\.(?:css|scss|sass|less)$/;
 const config =
-  /^(?:angular\.json|ngsw-config\.json|(?:tsconfig[^/]*|package)\.json|[^/]+\.cjs|eslint\.config\.js|\.github\/workflows\/.*\.yml)$/;
+  /^(?:angular\.json|ngsw-config\.json|(?:tsconfig[^/]*|package)\.json|\.postcssrc(?:\.json)?|[^/]+\.cjs|eslint\.config\.js|\.github\/workflows\/.*\.yml)$/;
 const ferramenta = /^(?:tools|tests)\/.*\.(?:ts|mjs|js|cjs|sh|py|jsonc?)$/;
 const codigo = /\.(?:ts|mjs|js|cjs)$/;
 const executavel = /^tools\/.*\.(?:mjs|js|cjs|sh|py)$/;
@@ -19,6 +20,16 @@ const token = (valor) => new RegExp('(?<![a-zA-Z0-9_-])' + escapar(valor) + '(?!
 
 /** Imports estáticos/lazy, referências de template/estilo e URL literal de Worker. */
 export function referenciasFonte(caminho, texto) {
+  if (folha.test(caminho)) {
+    const semComentarios = texto.replace(/\/\*[\s\S]*?\*\//g, '');
+    return [
+      ...new Set(
+        [...semComentarios.matchAll(/@import\s+(?:url\(\s*)?(['"])(\.[^'"]+)\1/g)].map(
+          (item) => item[2],
+        ),
+      ),
+    ].sort();
+  }
   if (!codigo.test(caminho)) return [];
   const arquivo = ts.createSourceFile(caminho, texto, ts.ScriptTarget.Latest, true);
   const refs = new Set(
@@ -223,6 +234,27 @@ export function inventariarFronteiras(arquivos) {
   return ocorrencias;
 }
 
+/** Entradas globais declaradas pelo Angular, inclusive configurações alternativas. */
+function estilosGlobais(arquivos) {
+  const texto = arquivos.get('angular.json');
+  if (!texto) return [];
+  const configuracao = ts.parseConfigFileTextToJson('angular.json', texto).config;
+  const estilos = new Set();
+  for (const projeto of Object.values(configuracao?.projects ?? {})) {
+    const build = (projeto.architect ?? projeto.targets)?.build;
+    for (const opcoes of [build?.options, ...Object.values(build?.configurations ?? {})]) {
+      for (const entrada of opcoes?.styles ?? []) {
+        const caminho = typeof entrada === 'string' ? entrada : entrada.input;
+        if (typeof caminho === 'string') {
+          const normalizado = posix.normalize(caminho);
+          if (normalizado.startsWith('src/')) estilos.add(normalizado);
+        }
+      }
+    }
+  }
+  return [...estilos].sort();
+}
+
 export function inventariar(arquivos, manifesto, lock = {}, caminhos = [...arquivos.keys()]) {
   const fontes = [...arquivos.keys()].filter((nome) => fonte.test(nome)).sort();
   const modulos = fontes.filter((nome) => nome.endsWith('.ts'));
@@ -239,6 +271,10 @@ export function inventariar(arquivos, manifesto, lock = {}, caminhos = [...arqui
     }
   }
   entradas.forEach(visitar);
+  for (const estilo of estilosGlobais(arquivos)) {
+    if (arquivos.has(estilo)) visitar(estilo);
+    else naoResolvidos.push({ origem: 'angular.json', referencia: estilo });
+  }
   const ativos = [...arquivos].filter(([nome]) => !historico.test(nome));
   const pacotes = lock.packages ?? {};
   const dependencias = Object.entries({
@@ -273,7 +309,7 @@ export function inventariar(arquivos, manifesto, lock = {}, caminhos = [...arqui
   });
   // Apenas indícios: nomes dinâmicos e dependências implícitas de build podem não aparecer literalmente.
   const css = fontes
-    .filter((nome) => /\.(?:css|scss)$/.test(nome))
+    .filter((nome) => folha.test(nome))
     .map((nome) => arquivos.get(nome))
     .join('\n');
   const marcacoes = fontes
@@ -302,6 +338,7 @@ export function inventariar(arquivos, manifesto, lock = {}, caminhos = [...arqui
     naoResolvidos,
     dependencias,
     cssSemReferenciaLiteral,
+    folhasCssParaRevisar: fontes.filter((nome) => folha.test(nome) && !visitados.has(nome)),
     scriptsHistoricos,
     referenciasHistoricasAtivas,
     exportacoesParaRevisar: inventariarExportacoes(arquivos).filter((r) =>
@@ -354,6 +391,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       ' módulos e ' +
       resultado.cssSemReferenciaLiteral.length +
       ' classes, ' +
+      resultado.folhasCssParaRevisar.length +
+      ' folhas de estilo, ' +
       resultado.exportacoesParaRevisar.length +
       ' exportações e ' +
       resultado.ferramentas.semReferenciaLiteral.length +
