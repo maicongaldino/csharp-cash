@@ -5,8 +5,8 @@
   "scripts": {
     "start": "ng serve --port 4300",
     "build": "ng build",
-    "format": "prettier --write \"**/*.{ts,js,cjs,mjs,json,html,css,scss,md}\"",
-    "format:check": "prettier --check \"**/*.{ts,js,cjs,mjs,json,html,css,scss,md}\"",
+    "format": "prettier --write --ignore-unknown src tools tests .github package.json angular.json ngsw-config.json eslint.config.js postcss.config.cjs tailwind.config.cjs \"tsconfig*.json\" .prettierrc.json .vscode/settings.json",
+    "format:check": "prettier --check --ignore-unknown src tools tests .github package.json angular.json ngsw-config.json eslint.config.js postcss.config.cjs tailwind.config.cjs \"tsconfig*.json\" .prettierrc.json .vscode/settings.json",
     "typecheck": "tsc --noEmit",
     "lint": "ng lint",
     "git:hooks": "node tools/git/install-hooks.mjs",
@@ -53,11 +53,6 @@
     "tslib": "2.8.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0"
-  },
-  "prettier": {
-    "singleQuote": true,
-    "printWidth": 100,
-    "semi": true
   },
   "overrides": {
     "@oxc-parser/binding-wasm32-wasi": {

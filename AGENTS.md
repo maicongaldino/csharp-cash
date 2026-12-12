@@ -30,7 +30,10 @@ O proprietário aprovou agrupar implementações relacionadas e revisões em lot
 
 ## Lote ativo
 
-PRs #33 e #34 integradas; develop `4a7117d`, CI #271 e CD #48307469194 aprovados. Escopo funcional congelado. Próximo lote: [aceite da v1.0.0](brain/infraestrutura/aceite-v1.md), com evidências humanas de compatibilidade, acessibilidade, desempenho e revisão operacional de rollback. Preservar ADR-0004 e os dados existentes. Não iniciar novas funcionalidades, alterar a versão, promover produção ou dispensar critérios de aceite sem autorização aplicável.
+A v1.0.0 foi publicada (tag v1.0.0, master c7f48e9, [CD 48908210870](https://github.com/maicongaldino/csharp-cash/actions/runs/48908210870)). Lote de qualidade estrutural autorizado pelo proprietário: CASH-0074, 0075, 0078 a 0083 e formatação/versão visível. Uma branch, uma PR ao final após formatação e validação local; nenhum CI intermediário desnecessário. Preservar dados, comportamento visual, PWA, segurança e candidato promovível. Não publicar em produção sem autorização específica. Consulte [CASH-0074](brain/tarefas/CASH-0074.md).
 
 ## Fechamento v1.0.0
 Decisão aprovada em 2026-12-07: [ADR-0004](brain/decisoes/ADR-0004.md) substitui exportação .db por backup externo criptografado .cashbackup e frequência agendada por verificação por acesso; pasta opcional, últimas cinco cópias automáticas confirmadas, sem impedir uso. Banco ativo SQLite e restauração .db legada permanecem. Congelar funcionalidades, concluir confiabilidade, acessibilidade, compatibilidade e release. Não publicar produção sem autorização específica. Preservar fluxo de CI por lotes.
+
+## Formatação vigente
+Use `.prettierrc.json` como fonte única: dois espaços, LF, aspas simples em TS, atributos HTML em linhas separadas e parser Angular nos templates. `npm run format` formata código e configurações ativos; `npm run format:check` verifica sem escrever. Não formatar lockfiles, evidências históricas ou artefatos gerados. O baseline deve ser produzido com o Prettier fixado, não por regex, antes da PR consolidada. Preserve contratos de formatação ao extrair componentes.

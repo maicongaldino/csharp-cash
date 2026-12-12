@@ -79,6 +79,9 @@ jobs:
       - name: Verificar tipagem TypeScript
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
+      - name: Verificar formatação do código e configurações
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
       - name: Verificar código com ESLint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
