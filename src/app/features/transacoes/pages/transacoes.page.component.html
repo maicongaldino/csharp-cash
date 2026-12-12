@@ -370,9 +370,7 @@
                   </p>
                 }
                 @if (!grafico.grupos.length) {
-                  <p class="text-sm text-(--texto-secundario)">
-                    Nenhum registro neste recorte.
-                  </p>
+                  <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
                 }
                 <div class="max-h-80 space-y-1 overflow-y-auto">
                   @for (grupo of grafico.grupos; track grupo.chave) {
