@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { descobrirSuites } from './suites.mjs';
 
@@ -14,7 +14,8 @@ try {
     ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.test.json', '--outDir', destino],
     { stdio: 'inherit' },
   );
-  writeFileSync(destino + '/package.json', '{"type":"module"}\n');
+  const manifesto = JSON.parse(readFileSync(destino + '/package.json', 'utf8'));
+  writeFileSync(destino + '/package.json', JSON.stringify({ ...manifesto, type: 'module' }));
 
   // O compilador mantém os imports sem extensão usados pelo Angular.
   // O bundle resolve esses imports locais para execução ESM no Node.

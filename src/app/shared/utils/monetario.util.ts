@@ -49,7 +49,7 @@ export function normalizarValor(valor: number): number {
   return paraReais(paraCentavos(valor));
 }
 
-export function centavosComSinal(valor: number): number {
+function centavosComSinal(valor: number): number {
   return Math.sign(valor) * paraCentavos(Math.abs(valor));
 }
 

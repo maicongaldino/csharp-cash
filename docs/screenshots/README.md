@@ -10,7 +10,7 @@ Os três PNGs do README são anexos da última GitHub Release estável, acessív
 
 O workflow **Validar e publicar release** executa o runner de demonstração após conferir o recibo, o SHA-256, a árvore, a versão e a autorização de produção. O Chromium abre o candidato homologado em loopback, com perfil descartável e banco exclusivamente fictício. Os PNGs ficam fora dos assets enviados à Cloudflare. O runner confere as dimensões, a estrutura e os CRCs dos blocos PNG e aplica um limite de 1 MiB por arquivo.
 
-O deploy e a verificação HTTPS usam o mesmo candidato. O job de registro confere o SHA-256 dos PNGs gerados, anexa as imagens ao rascunho e confere os bytes baixados antes de marcar a nova release como latest. Em falha de captura, o deploy sequer começa. Em falha no registro dos anexos, a galeria pública anterior continua disponível. A reexecução pode atualizar os PNGs do mesmo rascunho. Releases publicadas permanecem intactas. Antes da primeira release com galeria, os três URLs ainda não servem imagens.
+O deploy e a verificação HTTPS usam o mesmo candidato. O job de registro confere o SHA-256 dos PNGs gerados, anexa as imagens ao rascunho e confere os bytes baixados antes de marcar a nova release como latest. Em falha de captura, o deploy sequer começa. Em falha no registro dos anexos, a galeria pública anterior continua disponível. A reexecução pode atualizar os PNGs do mesmo rascunho. Releases publicadas permanecem intactas.
 
 ## Reproduzir e revisar
 

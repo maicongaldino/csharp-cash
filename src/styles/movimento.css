@@ -1,0 +1,22 @@
+/* Preferência efetiva global: CSS e animações programáticas usam o mesmo serviço. */
+:root[data-movimento='reduzido'],
+:root[data-movimento='reduzido'] *,
+:root[data-movimento='reduzido'] *::before,
+:root[data-movimento='reduzido'] *::after,
+:root[data-movimento='reduzido'] *::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+/* Antes da inicialização do serviço, não ignorar a preferência do dispositivo. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-movimento]),
+  :root:not([data-movimento]) *,
+  :root:not([data-movimento]) *::before,
+  :root:not([data-movimento]) *::after,
+  :root:not([data-movimento]) *::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

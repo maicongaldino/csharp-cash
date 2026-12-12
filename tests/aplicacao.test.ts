@@ -18,7 +18,7 @@ import { criarProtecaoSaida } from '../src/app/core/utils/protecao-saida.util.js
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { obterDataLocalISO, obterAnoMesLocal } from '../src/app/shared/utils/data.util.js';
-import { ServicoDeAnalytics } from '../src/app/core/services/servico-de-analytics.service.js';
+import { AnaliseFinanceiraService } from '../src/app/core/services/analise-financeira.service.js';
 import {
   paraCentavos,
   paraReais,
@@ -26,7 +26,7 @@ import {
   normalizarValor,
   LIMITE_CENTAVOS,
   calcularPercentualMonetario,
-} from '../src/app/core/repositories/conversao-monetaria.js';
+} from '../src/app/shared/utils/monetario.util.js';
 import { prepararAlteracaoConfiguracao } from '../src/app/core/services/preparar-alteracao-configuracao.js';
 import { gerarCsvTransacoes } from '../src/app/features/transacoes/utils/exportacao-csv.util.js';
 import type { Transacao } from '../src/app/shared/models/transacao.model.js';
@@ -58,7 +58,7 @@ test('obterDataLocalISO_QuandoViradaDeAno_DevePreservarDia', () => {
   assert.equal(obterDataLocalISO(new Date(2026, 0, 1)), '2026-01-01');
 });
 test('montarGraficoBarras_QuandoSemTransacoes_DeveRetornarVazio', () => {
-  assert.deepEqual(new ServicoDeAnalytics().montarGraficoBarras([], false, '2024-02'), []);
+  assert.deepEqual(new AnaliseFinanceiraService().montarGraficoBarras([], false, '2024-02'), []);
 });
 test('montarGraficoBarras_QuandoFevereiroBissexto_DeveAgruparDespesas', () => {
   const dados = [
@@ -66,7 +66,7 @@ test('montarGraficoBarras_QuandoFevereiroBissexto_DeveAgruparDespesas', () => {
     transacao('2', 15, '2024-02-03'),
     transacao('3', 100, '2024-02-03', 'Casa', 'receita'),
   ];
-  const resultado = new ServicoDeAnalytics().montarGraficoBarras(dados, false, '2024-02');
+  const resultado = new AnaliseFinanceiraService().montarGraficoBarras(dados, false, '2024-02');
   assert.equal(resultado.length, 29);
   assert.deepEqual(resultado[2], { label: '03/02', valor: 25, altura: 100 });
   assert.equal(resultado[0]?.valor, 0);
@@ -74,7 +74,7 @@ test('montarGraficoBarras_QuandoFevereiroBissexto_DeveAgruparDespesas', () => {
 test('montarGraficoBarras_QuandoTodoPeriodo_DeveOrdenarMeses', () => {
   const dados = [transacao('1', 20, '2024-03-01'), transacao('2', 10, '2024-01-01')];
   assert.deepEqual(
-    new ServicoDeAnalytics().montarGraficoBarras(dados, true, '').map((x) => x.valor),
+    new AnaliseFinanceiraService().montarGraficoBarras(dados, true, '').map((x) => x.valor),
     [10, 20],
   );
 });
@@ -84,12 +84,12 @@ test('gastosPorCategoria_QuandoCategoriasRepetidas_DeveSomarOrdenarELimitar', ()
     transacao('2', 15, '2024-01-02'),
     transacao('3', 20, '2024-01-02', 'Lazer'),
   ];
-  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria(dados, 1), [
+  assert.deepEqual(new AnaliseFinanceiraService().gastosPorCategoria(dados, 1), [
     { label: 'Casa', valor: 25 },
   ]);
 });
 test('gastosPorCategoria_QuandoVazio_DeveRetornarVazio', () => {
-  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria([]), []);
+  assert.deepEqual(new AnaliseFinanceiraService().gastosPorCategoria([]), []);
 });
 
 test('paraCentavos_QuandoMeioCentavo_DeveArredondarDecimalmente', () => {
@@ -117,7 +117,7 @@ test('saldoAcumuladoMensal_QuandoVariosDias_DeveAcumularPorDataCompleta', () => 
     transacao('2', 0.2, '2024-02-03'),
     transacao('3', 0.5, '2024-02-04', 'Casa', 'receita'),
   ];
-  assert.deepEqual(new ServicoDeAnalytics().saldoAcumuladoMensal(dados), [
+  assert.deepEqual(new AnaliseFinanceiraService().saldoAcumuladoMensal(dados), [
     { label: '03/01', valor: -0.1 },
     { label: '03/02', valor: -0.3 },
     { label: '04/02', valor: 0.2 },
@@ -129,7 +129,7 @@ test('gastosPorCategoria_QuandoReceita_DeveConsiderarSomenteDespesas', () => {
     transacao('2', 0.2, '2024-01-02'),
     transacao('3', 50, '2024-01-02', 'Casa', 'receita'),
   ];
-  assert.deepEqual(new ServicoDeAnalytics().gastosPorCategoria(dados), [
+  assert.deepEqual(new AnaliseFinanceiraService().gastosPorCategoria(dados), [
     { label: 'Casa', valor: 0.3 },
   ]);
 });
@@ -190,7 +190,7 @@ test('prepararAlteracaoConfiguracao_QuandoEventosRepetidos_DeveReduzirGravacoes'
 
 test('montarGraficoBarras_QuandoValoresInferioresAUmReal_DevePreservarEscalaMinima', () => {
   const dados = [transacao('1', 0.25, '2024-02-01'), transacao('2', 0.5, '2024-02-02')];
-  const analytics = new ServicoDeAnalytics();
+  const analytics = new AnaliseFinanceiraService();
   const diario = analytics.montarGraficoBarras(dados, false, '2024-02');
   assert.equal(diario[0]?.altura, 25);
   assert.equal(diario[1]?.altura, 50);

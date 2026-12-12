@@ -1,6 +1,15 @@
-<app-seletor-opcoes [id]="campo?.idInput || id" [descricao]="campo?.descricaoControle ?? null" rotulo="Forma de pagamento" [valor]="valor" [opcoes]="opcoesSeletor"
-  [desabilitado]="desabilitado" [obrigatorio]="obrigatorio" [invalido]="obrigatorio && tocado && !valor"
-  (alterado)="alterarValor($event)" (tocado)="marcarTocado()" />
+<app-seletor-opcoes
+  [id]="campo?.idInput || id"
+  [descricao]="campo?.descricaoControle ?? null"
+  rotulo="Forma de pagamento"
+  [valor]="valor"
+  [opcoes]="opcoesSeletor"
+  [desabilitado]="desabilitado"
+  [obrigatorio]="obrigatorio"
+  [invalido]="obrigatorio && tocado && !valor"
+  (alterado)="alterarValor($event)"
+  (tocado)="marcarTocado()"
+/>
 @if (!campo && obrigatorio && tocado && !valor) {
   <p class="mt-1 text-xs text-[var(--cor-erro)]">Campo obrigatório</p>
 }

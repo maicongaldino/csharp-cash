@@ -9,10 +9,15 @@ import {
 } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { HeaderComponent } from '../header/header.component';
-import { DATA_BUILD_APLICACAO, METADADOS_BUILD, VERSAO_APLICACAO } from '../../versao-aplicacao';
-import { ServicoDeAvisos } from '../../services/servico-de-avisos.service';
+import {
+  DATA_BUILD_APLICACAO,
+  EXIBIR_METADADOS_TECNICOS,
+  METADADOS_BUILD,
+  VERSAO_APLICACAO,
+} from '../../versao-aplicacao';
+import { AvisosService } from '../../services/avisos.service';
 
-import { ServicoDeNotificacoes } from '../../services/servico-de-notificacoes.service';
+import { NotificacoesService } from '../../services/notificacoes.service';
 import type { InsightFinanceiro } from '../../services/insights-financeiros';
 import { BackupService } from '../../services/backup.service';
 import { PrivacidadeService } from '../../services/privacidade.service';
@@ -29,6 +34,7 @@ export class ShellComponent {
   readonly privacidade = inject(PrivacidadeService);
   readonly versao = VERSAO_APLICACAO;
   readonly build = METADADOS_BUILD;
+  readonly exibirMetadadosTecnicos = EXIBIR_METADADOS_TECNICOS;
   readonly dataBuild = DATA_BUILD_APLICACAO;
   private readonly backup = inject(BackupService);
   readonly online = signal(navigator.onLine);
@@ -79,8 +85,8 @@ export class ShellComponent {
     this.online.set(navigator.onLine);
   }
 
-  readonly toast = inject(ServicoDeAvisos);
-  readonly central = inject(ServicoDeNotificacoes);
+  readonly toast = inject(AvisosService);
+  readonly central = inject(NotificacoesService);
   readonly insights = this.central.ativos;
   readonly lidos = this.central.lidos;
   readonly mostrarHistorico = signal(false);

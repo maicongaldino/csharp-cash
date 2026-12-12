@@ -5,7 +5,11 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'cash-botao-filtros' },
   template: `
-    <button type="button" class="cash-acao-secundaria" (click)="abrir.emit()">
+    <button
+      type="button"
+      class="cash-acao-secundaria"
+      (click)="abrir.emit()"
+    >
       <svg
         width="18"
         height="18"

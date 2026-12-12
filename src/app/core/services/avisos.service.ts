@@ -1,8 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
-export type TipoAviso = 'sucesso' | 'erro' | 'info' | 'atencao';
+type TipoAviso = 'sucesso' | 'erro' | 'info' | 'atencao';
 
-export interface MensagemAviso {
+interface MensagemAviso {
   id: string;
   tipo: TipoAviso;
   titulo: string;
@@ -17,7 +17,7 @@ const TITULOS: Record<TipoAviso, string> = {
 };
 
 @Injectable({ providedIn: 'root' })
-export class ServicoDeAvisos {
+export class AvisosService {
   private readonly _mensagens = signal<MensagemAviso[]>([]);
   readonly mensagens = this._mensagens.asReadonly();
   private readonly temporizadores = new Map<string, ReturnType<typeof setTimeout>>();

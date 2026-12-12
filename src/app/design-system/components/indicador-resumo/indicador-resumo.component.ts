@@ -7,7 +7,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   host: { class: 'cash-panel cash-indicador-resumo', role: 'article' },
   template: `
     <h2>{{ rotulo() }}</h2>
-    <p class="cash-indicador-valor tabular-nums" [attr.data-tom]="tom()">{{ valor() }}</p>
+    <p
+      class="cash-indicador-valor tabular-nums"
+      [attr.data-tom]="tom()"
+    >
+      {{ valor() }}
+    </p>
     @if (dica()) {
       <p class="cash-indicador-dica">{{ dica() }}</p>
     }

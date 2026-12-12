@@ -4,11 +4,11 @@
 
 **[Experimentar o C#ASH](https://csharp-cash.baseweb.workers.dev/)** · [Releases](https://github.com/maicongaldino/csharp-cash/releases) · [Homologação](https://csharp-cash-homologacao.baseweb.workers.dev/)
 
-O endereço principal fica disponível após a publicação da primeira versão estável. Use dados fictícios no ambiente público de homologação.
+A versão estável está disponível no endereço principal. Use dados fictícios no ambiente público de homologação. Os dados de cada origem permanecem separados.
 
 ## Capturas da versão estável
 
-A galeria usa dados fictícios e é atualizada quando uma versão estável é publicada. As imagens ficam disponíveis a partir da primeira release com galeria.
+A galeria usa dados fictícios e acompanha a última release estável publicada.
 
 ![Dashboard desktop em tema escuro, com despesas do período e transações recentes](https://github.com/maicongaldino/csharp-cash/releases/latest/download/dashboard-1440-escuro.png)
 

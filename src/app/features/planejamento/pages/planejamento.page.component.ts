@@ -10,15 +10,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { ConfigService } from '../../../core/services/config.service';
-import {
-  calcularPercentualMonetario,
-  somarValores,
-} from '../../../core/repositories/conversao-monetaria';
+import { calcularPercentualMonetario, somarValores } from '../../../shared/utils/monetario.util';
 import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 import type { ConfigUsuario } from '../../../shared/models/config-usuario.model';
 import { criarProtecaoSaida } from '../../../core/utils/protecao-saida.util';
@@ -44,7 +41,7 @@ export class PlanejamentoPageComponent implements OnDestroy {
   readonly privacidade = inject(PrivacidadeService);
   readonly config = inject(ConfigService);
   private readonly fb = inject(FormBuilder);
-  private readonly toast = inject(ServicoDeAvisos);
+  private readonly toast = inject(AvisosService);
   readonly planejamentoForm = criarFormularioPlanejamento(this.fb, this.config.config());
 
   readonly edicaoAberta = signal(false);

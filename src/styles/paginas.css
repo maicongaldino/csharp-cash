@@ -1,0 +1,249 @@
+/* A largura de leitura acompanha a tarefa, dentro da área útil ao lado da navegação. */
+.cash-dashboard {
+  max-inline-size: 90rem;
+}
+.cash-carteira {
+  max-inline-size: 64rem;
+}
+.cash-transacoes,
+.cash-fixos {
+  max-inline-size: 76rem;
+}
+.cash-configuracoes {
+  max-inline-size: 58rem;
+}
+.cash-planejamento {
+  max-inline-size: 55rem;
+}
+:is(
+  .cash-dashboard,
+  .cash-carteira,
+  .cash-transacoes,
+  .cash-fixos,
+  .cash-configuracoes,
+  .cash-planejamento
+) {
+  margin-inline: auto;
+}
+
+.cash-resumo-inicial {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+.cash-dashboard-lista,
+.cash-dashboard-analise {
+  min-width: 0;
+}
+.cash-dashboard-modos {
+  background: var(--superficie);
+}
+.cash-periodo-aplicado {
+  margin-block-start: 2px;
+  font-size: 0.8125rem;
+  color: var(--texto-secundario);
+}
+.cash-filtro-periodo {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.cash-filtro-periodo legend {
+  margin-block-end: 6px;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+@media (max-width: 639px) {
+  .cash-dashboard-acoes {
+    width: 100%;
+  }
+  .cash-dashboard-acoes > app-botao {
+    margin-inline-start: auto;
+  }
+}
+.cash-resumo-inicial .cash-resumo-principal {
+  grid-column: auto;
+  border: 1px solid var(--borda-superficie);
+  border-radius: var(--raio-painel);
+}
+@media (min-width: 1024px) {
+  /* O resumo precede a visualização também no desktop e ultrawide. */
+  .cash-resumo-inicial {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .cash-dashboard-modos {
+    width: 100%;
+  }
+}
+
+@media (max-width: 359px) {
+  .cash-data-campo-mes:has(.cash-data-atalho) .cash-data-gatilho svg {
+    display: none;
+  }
+  .cash-data-campo-mes:has(.cash-data-atalho) .cash-data-gatilho {
+    padding-inline: 2px;
+  }
+  .cash-data-campo-mes > .cash-data-atalho {
+    padding-inline: 8px;
+  }
+}
+
+.cash-resumo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 0.875rem;
+  color: var(--texto-secundario);
+}
+
+.cash-resumo-linha strong {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.cash-transacao-metadados {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.cash-transacao-valor {
+  overflow-wrap: anywhere;
+}
+.cash-historico-inicio {
+  margin-block: 12px 8px;
+  color: var(--texto-secundario);
+  font-size: 0.875rem;
+  font-weight: 600;
+  scroll-margin-block-start: 100px;
+}
+.cash-paginacao-historico {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 12px;
+}
+.cash-paginacao-historico button {
+  min-block-size: 44px;
+  padding-inline: 12px;
+  font-size: 0.8125rem;
+}
+.cash-paginacao-posicao {
+  color: var(--texto-secundario);
+  font-size: 0.8125rem;
+  text-align: center;
+  padding-inline: 4px;
+}
+@media (max-width: 639px) {
+  .cash-paginacao-posicao {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .cash-paginacao-historico button {
+    flex: 1 1 calc(50% - 8px);
+  }
+}
+
+.cash-planejamento-edicao:not([hidden]) {
+  display: grid;
+  gap: 12px;
+}
+.cash-planejamento-edicao .cash-gravacao {
+  margin: 0;
+}
+
+.cash-historico-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.cash-historico-modos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--borda-superficie);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  min-width: 0;
+}
+.cash-historico-modos button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  color: var(--texto-secundario);
+  font-size: 14px;
+  font-weight: 550;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+.cash-historico-modos button[aria-pressed='true'] {
+  color: var(--foco);
+  background: var(--fundo-selecao);
+  font-weight: 650;
+}
+.cash-historico-modos button:hover {
+  color: var(--texto);
+}
+.cash-historico-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 639px) {
+  .cash-historico-modos,
+  .cash-historico-acoes {
+    width: 100%;
+  }
+  .cash-historico-acoes {
+    justify-content: space-between;
+  }
+  .cash-historico-modos button {
+    padding-inline: 4px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 359px) {
+  .cash-historico-modos button {
+    padding-inline: 2px;
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .cash-transacao-linha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr);
+    align-items: start;
+    gap: 6px 12px;
+  }
+  .cash-transacao-linha .cash-lista-icone {
+    display: none;
+  }
+  .cash-transacao-detalhes {
+    display: contents;
+  }
+  .cash-transacao-acoes {
+    grid-column: 1 / -1;
+    margin-block-start: 0;
+  }
+  :is(.cash-dashboard, .cash-transacoes, .cash-cadastro, .cash-configuracoes)
+    > :not([hidden])
+    ~ :not([hidden]) {
+    margin-block-start: 12px;
+  }
+
+  .cash-carteira-selecao {
+    display: none;
+  }
+}

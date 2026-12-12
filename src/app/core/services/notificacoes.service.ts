@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { ServicoDeInsights } from './servico-de-insights.service';
+import { InsightsService } from './insights.service';
 import { AppStateService } from './app-state.service';
 import { reconciliarNotificacoes, type RegistroNotificacao } from './estado-notificacoes';
 
@@ -25,9 +25,9 @@ function salvar(chave: string, valor: unknown): void {
 }
 
 @Injectable({ providedIn: 'root' })
-export class ServicoDeNotificacoes {
+export class NotificacoesService {
   private readonly estado = inject(AppStateService);
-  private readonly fonte = inject(ServicoDeInsights);
+  private readonly fonte = inject(InsightsService);
   private readonly registros = signal<RegistroNotificacao[]>([]);
   private readonly chaves = signal<ReadonlyMap<string, string>>(new Map());
   private readonly desativadas = signal<string[]>([]);
@@ -102,7 +102,7 @@ export class ServicoDeNotificacoes {
     });
   }
 
-  private async sincronizar(ativos: ReturnType<ServicoDeInsights['insights']>, revisao: number) {
+  private async sincronizar(ativos: ReturnType<InsightsService['insights']>, revisao: number) {
     try {
       const pares = await Promise.all(
         ativos.map(async (i) => {

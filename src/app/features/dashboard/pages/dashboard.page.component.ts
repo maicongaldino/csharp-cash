@@ -1,3 +1,4 @@
+import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { MovimentoService } from '../../../core/services/movimento.service';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
@@ -22,18 +23,15 @@ import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ServicoDeInsights } from '../../../core/services/servico-de-insights.service';
-import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { InsightsService } from '../../../core/services/insights.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { PrivacidadeService } from '../../../core/services/privacidade.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { HostListener } from '@angular/core';
-import {
-  calcularPercentualMonetario,
-  somarValores,
-} from '../../../core/repositories/conversao-monetaria';
+import { calcularPercentualMonetario, somarValores } from '../../../shared/utils/monetario.util';
 import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -94,11 +92,11 @@ export class DashboardPageComponent {
   readonly privacidade = inject(PrivacidadeService);
   private readonly movimento = inject(MovimentoService);
   readonly config = inject(ConfigService);
-  readonly insights = inject(ServicoDeInsights).insights;
+  readonly insights = inject(InsightsService).insights;
   private readonly fixos = inject(FixosService);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
-  private readonly toast = inject(ServicoDeAvisos);
+  private readonly toast = inject(AvisosService);
 
   readonly valoresOcultos = this.privacidade.valoresOcultos;
   private readonly parametrosDaRota = toSignal(inject(ActivatedRoute).queryParamMap);
@@ -107,14 +105,22 @@ export class DashboardPageComponent {
   );
   readonly visualizacao = signal<'lista' | 'analise'>('lista');
   readonly filtrosAbertos = signal(false);
-  readonly recorte = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
-  readonly rascunho = signal({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+  private readonly filtrosVazios = {
+    categoria: '',
+    pagamento: '',
+    busca: '',
+    tipo: '',
+    origem: '',
+  };
+  readonly recorte = signal({ ...this.filtrosVazios });
+  private readonly estadoRascunho = criarRascunhoFiltros(this.filtrosVazios);
+  readonly rascunho = this.estadoRascunho.valor;
   readonly temRecorte = computed(() => Object.values(this.recorte()).some(Boolean));
   readonly pagamentosFiltro = computed(() =>
     [...new Set(this.transacoes.transacoes().map((t) => t.metodoPagamento))].sort(),
   );
   abrirFiltros(): void {
-    this.rascunho.set({ ...this.recorte() });
+    this.estadoRascunho.carregar(this.recorte());
     this.historicoRascunho.set(this.filtroTodoPeriodo());
     this.mesRascunho.setValue(this.filtroMes());
     this.filtrosAbertos.set(true);
@@ -133,7 +139,7 @@ export class DashboardPageComponent {
     chave: 'categoria' | 'pagamento' | 'busca' | 'tipo' | 'origem',
     valor: string,
   ): void {
-    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+    this.estadoRascunho.alterar(chave, valor);
   }
   aplicarFiltros(): void {
     this.recorte.set({ ...this.rascunho() });
@@ -142,7 +148,7 @@ export class DashboardPageComponent {
     this.filtrosAbertos.set(false);
   }
   limparRascunho(): void {
-    this.rascunho.set({ categoria: '', pagamento: '', busca: '', tipo: '', origem: '' });
+    this.estadoRascunho.limpar();
     this.historicoRascunho.set(false);
     this.mesRascunho.setValue(obterAnoMesLocal());
   }

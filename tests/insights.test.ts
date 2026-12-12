@@ -38,10 +38,26 @@ test('Insights_QuandoObjetivoAtingido_DeveApresentarConquista', () => {
 
 test('Insights_QuandoPagamentoRegistrado_DeveOmitirConta', () => {
   const entrada = dados();
-  entrada.fixos.push({ id: 'f', descricao: 'Internet', valor: 100, diaVencimento: 2, categoria: 'Casa', metodoPagamento: 'PIX' });
+  entrada.fixos.push({
+    id: 'f',
+    descricao: 'Internet',
+    valor: 100,
+    diaVencimento: 2,
+    categoria: 'Casa',
+    metodoPagamento: 'PIX',
+  });
   const hoje = new Date(2026, 11, 2);
   assert.equal(calcularInsights(entrada, hoje)[0]?.rota, 'fixos');
-  entrada.transacoes.push({ id: 't', descricao: 'Internet', valor: 100, data: '2026-12-02', tipo: 'despesa', categoria: 'Casa', metodoPagamento: 'PIX', origemFixoId: 'f' });
+  entrada.transacoes.push({
+    id: 't',
+    descricao: 'Internet',
+    valor: 100,
+    data: '2026-12-02',
+    tipo: 'despesa',
+    categoria: 'Casa',
+    metodoPagamento: 'PIX',
+    origemFixoId: 'f',
+  });
   assert.deepEqual(calcularInsights(entrada, hoje), []);
 });
 
@@ -92,8 +108,26 @@ test('Notificacoes_QuandoCondicaoRetorna_DeveVoltarComoNaoLida', () => {
 
 test('Insights_QuandoPagamentoAntecipado_DeveQuitarSomenteCompetenciaCorrespondente', () => {
   const entrada = dados();
-  entrada.fixos.push({ id: 'f', descricao: 'Internet', valor: 100, diaVencimento: 2, categoria: 'Casa', metodoPagamento: 'PIX', vigenteDesde: '2026-12' });
-  entrada.transacoes.push({ id: 't', descricao: 'Internet', valor: 100, data: '2026-11-30', tipo: 'despesa', categoria: 'Casa', metodoPagamento: 'PIX', origemFixoId: 'f', competenciaFixo: '2026-12' });
+  entrada.fixos.push({
+    id: 'f',
+    descricao: 'Internet',
+    valor: 100,
+    diaVencimento: 2,
+    categoria: 'Casa',
+    metodoPagamento: 'PIX',
+    vigenteDesde: '2026-12',
+  });
+  entrada.transacoes.push({
+    id: 't',
+    descricao: 'Internet',
+    valor: 100,
+    data: '2026-11-30',
+    tipo: 'despesa',
+    categoria: 'Casa',
+    metodoPagamento: 'PIX',
+    origemFixoId: 'f',
+    competenciaFixo: '2026-12',
+  });
   assert.deepEqual(calcularInsights(entrada, new Date(2026, 11, 2)), []);
   assert.deepEqual(calcularInsights({ ...entrada, transacoes: [] }, new Date(2026, 10, 2)), []);
   assert.equal(calcularInsights(entrada, new Date(2027, 0, 2))[0]?.rota, 'fixos');
@@ -102,10 +136,23 @@ test('Insights_QuandoPagamentoAntecipado_DeveQuitarSomenteCompetenciaCorresponde
 test('Insights_QuandoReajusteFuturo_DeveUsarVencimentoAnterior', () => {
   const entrada = dados();
   entrada.fixos.push({
-    id: 'f', descricao: 'Internet', valor: 130, diaVencimento: 20,
-    categoria: 'Casa', metodoPagamento: 'PIX', vigenteDesde: '2027-01',
-    historico: [{ descricao: 'Internet', valor: 100, diaVencimento: 3,
-      categoria: 'Casa', metodoPagamento: 'PIX', vigenteAte: '2026-12' }],
+    id: 'f',
+    descricao: 'Internet',
+    valor: 130,
+    diaVencimento: 20,
+    categoria: 'Casa',
+    metodoPagamento: 'PIX',
+    vigenteDesde: '2027-01',
+    historico: [
+      {
+        descricao: 'Internet',
+        valor: 100,
+        diaVencimento: 3,
+        categoria: 'Casa',
+        metodoPagamento: 'PIX',
+        vigenteAte: '2026-12',
+      },
+    ],
   });
   assert.equal(calcularInsights(entrada, new Date(2026, 11, 2))[0]?.rota, 'fixos');
   assert.deepEqual(calcularInsights(entrada, new Date(2027, 0, 2)), []);

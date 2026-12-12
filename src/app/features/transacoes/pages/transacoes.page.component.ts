@@ -1,3 +1,4 @@
+import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
@@ -19,7 +20,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { ActivatedRoute } from '@angular/router';
 import {
   agruparTransacoes,
@@ -31,7 +32,7 @@ import {
   ModoVisualizacao,
   paginarRegistros,
 } from '../../../shared/utils/analise-transacoes.util';
-import { somarValores } from '../../../core/repositories/conversao-monetaria';
+import { somarValores } from '../../../shared/utils/monetario.util';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -86,7 +87,7 @@ export class TransacoesPageComponent {
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
-  private readonly toast = inject(ServicoDeAvisos);
+  private readonly toast = inject(AvisosService);
   private readonly edicao = inject(RascunhoTransacaoService).obter(
     inject(AppStateService).geracaoDados(),
   );
@@ -202,9 +203,10 @@ export class TransacoesPageComponent {
     data: '',
     ordenacao: 'recentes',
   };
-  readonly rascunho = signal(this.filtrosVazios);
+  private readonly estadoRascunho = criarRascunhoFiltros(this.filtrosVazios);
+  readonly rascunho = this.estadoRascunho.valor;
   limparRascunho(): void {
-    this.rascunho.set(this.filtrosVazios);
+    this.estadoRascunho.limpar();
     this.historicoRascunho.set(false);
     this.mesRascunho.setValue(obterAnoMesLocal());
   }
@@ -224,7 +226,7 @@ export class TransacoesPageComponent {
   abrirFiltros(): void {
     this.historicoRascunho.set(this.filtroTodoPeriodo());
     this.mesRascunho.setValue(this.filtroMes());
-    this.rascunho.set({
+    this.estadoRascunho.carregar({
       busca: this.busca(),
       categoria: this.filtroCategoria() ?? '',
       pagamento: this.filtroPagamento() ?? '',
@@ -249,7 +251,7 @@ export class TransacoesPageComponent {
     chave: 'busca' | 'categoria' | 'pagamento' | 'tipo' | 'origem' | 'ordenacao',
     valor: string,
   ): void {
-    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+    this.estadoRascunho.alterar(chave, valor);
   }
   aplicarFiltros(): void {
     const filtro = this.rascunho();

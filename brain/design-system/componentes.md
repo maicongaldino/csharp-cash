@@ -18,6 +18,12 @@ Usar Angular standalone, OnPush, inputs e outputs tipados e projeção de conte�
 
 Exemplo vigente: `PainelComponent` centraliza a superfície, o título e a projeção de conteúdo de Tema, Animações e Restaurar. Estender componentes existentes com composição quando necessário, em vez de duplicar estilos e estrutura.
 
+## Estilos por componente
+
+Quando um componente precisar de uma folha própria, prefira `<nome>.component.scss` na mesma pasta do template e da classe. Referencie o arquivo com `styleUrl` e mantenha o encapsulamento padrão do Angular. Tokens, temas, utilitários compartilhados e regras que atravessam componentes pertencem às folhas globais.
+
+Ao mover uma regra existente, confira quem usa o seletor, incluindo conteúdo projetado, diálogos, popovers e gráficos. Valide a cascata e a interface renderizada nos dois temas e em tamanhos mobile e desktop antes de retirar a regra global. Faça a migração por componente quando houver uma razão concreta para isolar seus estilos.
+
 `MenuAcoesComponent` (`app-menu-acoes`) centraliza ações contextuais com gatilho de reticências, popover nativo posicionado no viewport, nome acessível e retorno ao gatilho antes de disparar `selecionado`. A feature fornece `id`, `rotulo`, `acoes` tipadas e estado desabilitado; mantém regras de edição, exclusão e confirmações no consumidor. Usar para novas listas que precisem do mesmo menu, sem copiar markup. Diálogos focados e tabelas de dados usam `DialogoAdaptativoComponent` existente.
 
 `FundoDialogoDirective` (`appFundoDialogo`, saída `cliqueFora`) centraliza a detecção de clique/toque no backdrop de diálogos nativos, incluindo o adaptativo, a central e os seletores. Não chama `close()` por conta própria: o consumidor mantém proteção de rascunhos, estado ocupado e ciclo de foco. Popovers nativos continuam usando o fechamento automático do navegador.

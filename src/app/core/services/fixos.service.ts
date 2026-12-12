@@ -1,3 +1,4 @@
+import { FilaOperacoes } from '../utils/fila-operacoes';
 import { obterAnoMesLocal } from '../../shared/utils/data.util';
 import { CarteiraService } from './carteira.service';
 import {
@@ -11,7 +12,7 @@ import { Transacao } from '../../shared/models/transacao.model';
 import { GastoFixoStatus } from '../models/gasto-fixo-status.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
-import { normalizarValor, somarValores } from '../repositories/conversao-monetaria';
+import { normalizarValor, somarValores } from '../../shared/utils/monetario.util';
 
 @Injectable({ providedIn: 'root' })
 export class FixosService {
@@ -20,13 +21,13 @@ export class FixosService {
     private readonly carteira: CarteiraService,
   ) {}
 
-  private fila = Promise.resolve();
+  private readonly fila = new FilaOperacoes();
   private readonly _fixos = signal<GastoFixo[]>([]);
 
   readonly fixos = this._fixos.asReadonly();
 
   adicionar(fixo: CondicoesGastoFixo): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       const registro: GastoFixo = {
         ...fixo,
         id: crypto.randomUUID(),
@@ -43,7 +44,7 @@ export class FixosService {
   }
 
   remover(id: string): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       if (this._fixos().find((registro) => registro.id === id)?.historico?.length) {
         throw new Error('Encerre a recorrência para preservar as versões anteriores.');
       }
@@ -80,7 +81,7 @@ export class FixosService {
   }
 
   atualizar(id: string, condicoes: CondicoesGastoFixo, competencia: string): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       const atual = this._fixos().find((registro) => registro.id === id);
       if (!atual) throw new Error('Registro não encontrado.');
       const { atualizado, anterior } = prepararVersaoFixo(atual, condicoes, competencia);
@@ -100,12 +101,6 @@ export class FixosService {
   }
 
   aguardarPendencias(): Promise<void> {
-    return this.fila;
-  }
-
-  private executar(operacao: () => Promise<void>): Promise<void> {
-    const resultado = this.fila.then(operacao);
-    this.fila = resultado.catch(() => undefined);
-    return resultado;
+    return this.fila.aguardarPendencias();
   }
 }

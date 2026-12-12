@@ -20,9 +20,7 @@
             "tsConfig": "tsconfig.app.json",
             "webWorkerTsConfig": "tsconfig.worker.json",
             "inlineStyleLanguage": "css",
-            "allowedCommonJsDependencies": [
-              "apexcharts"
-            ],
+            "allowedCommonJsDependencies": ["apexcharts"],
             "assets": [
               {
                 "glob": "**/*",
@@ -56,7 +54,15 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              "src/styles/layout.css",
+              "src/styles/financeiro.css",
+              "src/styles/controles.css",
+              "src/styles/tema-claro.css",
+              "src/styles/componentes.css",
+              "src/styles/paginas.css",
+              "src/styles/movimento.css",
+              "src/styles/acoes-e-backup.css"
             ],
             "scripts": [],
             "serviceWorker": "ngsw-config.json",
@@ -108,10 +114,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": [
-              "src/**/*.ts",
-              "src/**/*.html"
-            ]
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
           }
         }
       }
@@ -119,8 +122,6 @@
   },
   "cli": {
     "analytics": false,
-    "schematicCollections": [
-      "angular-eslint"
-    ]
+    "schematicCollections": ["angular-eslint"]
   }
 }

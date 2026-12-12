@@ -9,9 +9,9 @@ updates:
     groups:
       angular:
         patterns:
-          - "@angular/*"
-          - "@angular-devkit/*"
-          - "angular-eslint"
+          - '@angular/*'
+          - '@angular-devkit/*'
+          - 'angular-eslint'
         update-types:
           - minor
           - patch

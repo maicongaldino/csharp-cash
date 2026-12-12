@@ -6,7 +6,7 @@ import {
   TOOLTIP_APEX,
   type OpcoesGrafico,
 } from '../../../../core/utils/graficos.util';
-import { ServicoDeAnalytics } from '../../../../core/services/servico-de-analytics.service';
+import { AnaliseFinanceiraService } from '../../../../core/services/analise-financeira.service';
 import { Transacao } from '../../../../shared/models/transacao.model';
 import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
@@ -15,13 +15,19 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   imports: [GraficoApexComponent, PainelGraficoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-painel-grafico class="flex h-full min-h-[320px] flex-col gap-3" [titulo]="titulo">
-      <app-grafico-apex [opcoes]="opcoes" [titulo]="titulo" />
+    <app-painel-grafico
+      class="flex h-full min-h-[320px] flex-col gap-3"
+      [titulo]="titulo"
+    >
+      <app-grafico-apex
+        [opcoes]="opcoes"
+        [titulo]="titulo"
+      />
     </app-painel-grafico>
   `,
 })
 export class GraficoDonutApexComponent implements OnChanges {
-  private readonly analytics = inject(ServicoDeAnalytics);
+  private readonly analytics = inject(AnaliseFinanceiraService);
   @Input() transacoes: Transacao[] = [];
   @Input() topN = 8;
   @Input() titulo = 'Distribuição das despesas';

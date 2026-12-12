@@ -7,7 +7,7 @@ import {
   TOOLTIP_APEX,
   type OpcoesGrafico,
 } from '../../../../core/utils/graficos.util';
-import { ServicoDeAnalytics } from '../../../../core/services/servico-de-analytics.service';
+import { AnaliseFinanceiraService } from '../../../../core/services/analise-financeira.service';
 import { Transacao } from '../../../../shared/models/transacao.model';
 import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
@@ -21,12 +21,15 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
       [titulo]="titulo"
       [descricao]="descricaoReferencia"
     >
-      <app-grafico-apex [opcoes]="opcoes" [titulo]="titulo" />
+      <app-grafico-apex
+        [opcoes]="opcoes"
+        [titulo]="titulo"
+      />
     </app-painel-grafico>
   `,
 })
 export class GraficoSaldoAcumuladoApexComponent implements OnChanges {
-  private readonly analytics = inject(ServicoDeAnalytics);
+  private readonly analytics = inject(AnaliseFinanceiraService);
   @Input() transacoes: Transacao[] = [];
   @Input() valorReferencia?: number;
   @Input() titulo = 'Saldo Acumulado no Mês';

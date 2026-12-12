@@ -1,10 +1,18 @@
 @if (open) {
-  <app-dialogo-adaptativo titulo="Novo gasto" [ocupado]="salvando" (fechar)="fechar()">
-    <form [formGroup]="form" (ngSubmit)="salvar()">
+  <app-dialogo-adaptativo
+    titulo="Novo gasto"
+    [ocupado]="salvando"
+    (fechar)="fechar()"
+  >
+    <form
+      [formGroup]="form"
+      (ngSubmit)="salvar()"
+    >
       <p class="cash-formulario-intro">Registre uma despesa no seu histórico financeiro.</p>
       <div class="cash-formulario-grade">
         <h3 class="cash-formulario-grupo">Informações do gasto</h3>
-        <app-campo-formulario class="cash-campo-largo"
+        <app-campo-formulario
+          class="cash-campo-largo"
           rotulo="Descrição"
           [nomeControle]="'descricao'"
           [idInput]="idDescricao"
@@ -25,31 +33,39 @@
           [idInput]="idValor"
           [obrigatorio]="true"
         >
-          <app-input-moeda [id]="idValor" formControlName="valor"></app-input-moeda>
+          <app-input-moeda
+            [id]="idValor"
+            formControlName="valor"
+          ></app-input-moeda>
         </app-campo-formulario>
         <app-campo-formulario
-            rotulo="Data"
-            [nomeControle]="'data'"
-            [idInput]="idData + '-campo'"
-            [obrigatorio]="true"
-          >
-            <app-input-data [id]="idData" formControlName="data"></app-input-data>
-          </app-campo-formulario>
-          <h3 class="cash-formulario-grupo">Classificação e pagamento</h3>
-          <app-campo-formulario
-            rotulo="Categoria" [idInput]="idData + '-categoria'"
-            [nomeControle]="'categoria'"
-            [obrigatorio]="true"
-          >
-            <app-categoria-select
-              formControlName="categoria"
-              [categoriasDisponiveis]="categorias"
-              [obrigatorio]="true"
-              [tocado]="form.get('categoria')?.touched ?? false"
-            ></app-categoria-select>
-          </app-campo-formulario>
+          rotulo="Data"
+          [nomeControle]="'data'"
+          [idInput]="idData + '-campo'"
+          [obrigatorio]="true"
+        >
+          <app-input-data
+            [id]="idData"
+            formControlName="data"
+          ></app-input-data>
+        </app-campo-formulario>
+        <h3 class="cash-formulario-grupo">Classificação e pagamento</h3>
         <app-campo-formulario
-          rotulo="Forma de pagamento" [idInput]="idData + '-pagamento'"
+          rotulo="Categoria"
+          [idInput]="idData + '-categoria'"
+          [nomeControle]="'categoria'"
+          [obrigatorio]="true"
+        >
+          <app-categoria-select
+            formControlName="categoria"
+            [categoriasDisponiveis]="categorias"
+            [obrigatorio]="true"
+            [tocado]="form.get('categoria')?.touched ?? false"
+          ></app-categoria-select>
+        </app-campo-formulario>
+        <app-campo-formulario
+          rotulo="Forma de pagamento"
+          [idInput]="idData + '-pagamento'"
           [nomeControle]="'metodoPagamento'"
           [obrigatorio]="true"
         >

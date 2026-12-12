@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
-import { paraReais } from '../../../core/repositories/conversao-monetaria';
+import { paraReais } from '../../utils/monetario.util';
 import { SomenteNumerosDirective } from '../../directives/somente-numeros.directive';
 import { CampoFormularioComponent } from '../campo-formulario/campo-formulario.component';
 

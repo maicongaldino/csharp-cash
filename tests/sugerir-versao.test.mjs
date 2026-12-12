@@ -3,13 +3,26 @@ import assert from 'node:assert/strict';
 import { sugerirIncremento, incrementarVersao } from '../tools/publicacao/sugerir-versao.mjs';
 
 test('Versao_QuandoGitmojiEDiferentesTipos_DeveUsarMaiorIncremento', () => {
-  assert.equal(sugerirIncremento(['🐛 fix(ui): corrigir erro', '✨ feat(ui): criar tela']), 'minor');
+  assert.equal(
+    sugerirIncremento(['🐛 fix(ui): corrigir erro', '✨ feat(ui): criar tela']),
+    'minor',
+  );
   assert.equal(sugerirIncremento(['⚡ perf(sqlite): reduzir consultas']), 'patch');
-  assert.equal(sugerirIncremento(['♻️ refactor(ui): reorganizar código\n\nBREAKING CHANGE: API incompatível']), 'major');
+  assert.equal(
+    sugerirIncremento(['♻️ refactor(ui): reorganizar código\n\nBREAKING CHANGE: API incompatível']),
+    'major',
+  );
 });
 
 test('Versao_QuandoSomenteManutencao_DeveManterVersao', () => {
-  assert.equal(sugerirIncremento(['📝 docs(ci): atualizar guia', '👷 ci(build): ajustar pipeline', '♻️ refactor(ui): simplificar']), 'nenhum');
+  assert.equal(
+    sugerirIncremento([
+      '📝 docs(ci): atualizar guia',
+      '👷 ci(build): ajustar pipeline',
+      '♻️ refactor(ui): simplificar',
+    ]),
+    'nenhum',
+  );
   assert.equal(sugerirIncremento([]), 'nenhum');
 });
 
