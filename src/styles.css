@@ -3,6 +3,7 @@
 @source './app';
 @source './index.html';
 @source './main.ts';
+@source not inline('space-y-{1,2,3,4,6} divide-y divide-slate-700');
 
 @custom-variant dark (&:is(.dark *));
 
@@ -13,6 +14,10 @@
 }
 
 @theme {
+  /* Preservar a pilha tipográfica do Tailwind 3 utilizada na versão homologada. */
+  --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
+
   /* Preservar as cores sRGB das classes utilitárias do candidato homologado. */
   --color-amber-200: #fde68a;
   --color-emerald-300: #6ee7b7;
@@ -67,6 +72,37 @@
   dialog {
     margin: auto;
   }
+}
+
+/* Contrato de espaçamento da interface homologada: margens entre irmãos visíveis.
+ * O Tailwind 4 usa margem no elemento anterior, o que duplicava o espaçamento
+ * das páginas que já ajustam a margem superior em paginas.css. */
+.space-y-1 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+}
+.space-y-2 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.5rem;
+  margin-bottom: 0;
+}
+.space-y-3 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+}
+.space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 1rem;
+  margin-bottom: 0;
+}
+.space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 1.5rem;
+  margin-bottom: 0;
+}
+.divide-y > :not([hidden]) ~ :not([hidden]) {
+  border-top-width: 1px;
+  border-bottom-width: 0;
+}
+.divide-slate-700 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--color-slate-700);
 }
 
 /* Obsidian Violet — tokens semânticos, tema escuro padrão. */

@@ -127,3 +127,12 @@ test('Estilos_QuandoTailwind4_DeveLimitarFontesEPreservarCoresUtilitarias', () =
   assert.ok(css.includes('--color-amber-200: #fde68a;'));
   assert.ok(css.includes('--color-emerald-300: #6ee7b7;'));
 });
+
+test('Estilos_QuandoTailwind4_DevePreservarTipografiaEEspacamentoHomologados', () => {
+  assert.ok(css.includes('--font-sans: ui-sans-serif, system-ui, sans-serif'));
+  assert.ok(css.includes("@source not inline('space-y-{1,2,3,4,6} divide-y divide-slate-700');"));
+  for (const tamanho of [1, 2, 3, 4, 6]) {
+    assert.ok(css.includes('.space-y-' + tamanho + ' > :not([hidden]) ~ :not([hidden])'));
+  }
+  assert.ok(css.includes('.divide-y > :not([hidden]) ~ :not([hidden])'));
+});
