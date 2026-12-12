@@ -15,8 +15,7 @@
 
 @theme {
   /* Preservar a pilha tipográfica do Tailwind 3 utilizada na versão homologada. */
-  --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-    'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-sans: ui-sans-serif, system-ui, sans-serif, var(--fonte-emoji);
 
   /* Preservar as cores sRGB das classes utilitárias do candidato homologado. */
   --color-amber-200: #fde68a;
@@ -108,6 +107,7 @@
 /* Obsidian Violet — tokens semânticos, tema escuro padrão. */
 :root {
   color-scheme: dark;
+  --fonte-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --fundo-aplicacao: #121214;
   --fundo-navegacao: #19191c;
   --superficie: #202024;
