@@ -18,7 +18,7 @@ import {
   ChangeDetectionStrategy,
   viewChild,
 } from '@angular/core';
-import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { RouterModule } from '@angular/router';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import {
@@ -69,7 +69,7 @@ export class CarteiraPageComponent {
   private readonly carteira = inject(CarteiraService);
   private readonly transacoes = inject(TransacoesService);
   private readonly fb = inject(FormBuilder);
-  private readonly toast = inject(ServicoDeAvisos);
+  private readonly toast = inject(AvisosService);
   readonly salvando = signal(false);
   readonly removendo = signal(false);
 

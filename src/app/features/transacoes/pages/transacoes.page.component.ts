@@ -19,7 +19,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { ActivatedRoute } from '@angular/router';
 import {
   agruparTransacoes,
@@ -86,7 +86,7 @@ export class TransacoesPageComponent {
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
-  private readonly toast = inject(ServicoDeAvisos);
+  private readonly toast = inject(AvisosService);
   private readonly edicao = inject(RascunhoTransacaoService).obter(
     inject(AppStateService).geracaoDados(),
   );

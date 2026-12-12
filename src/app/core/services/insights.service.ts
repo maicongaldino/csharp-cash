@@ -3,7 +3,7 @@ import { AppStateService } from './app-state.service';
 import { calcularInsights } from './insights-financeiros';
 
 @Injectable({ providedIn: 'root' })
-export class ServicoDeInsights implements OnDestroy {
+export class InsightsService implements OnDestroy {
   private readonly zona = inject(NgZone);
   private readonly estado = inject(AppStateService);
   private readonly hoje = signal(new Date());

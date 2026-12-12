@@ -1,4 +1,4 @@
-import { ServicoDeNotificacoes } from '../../../core/services/servico-de-notificacoes.service';
+import { NotificacoesService } from '../../../core/services/notificacoes.service';
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { TemaService } from '../../../core/services/tema.service';
 import { MovimentoService } from '../../../core/services/movimento.service';
@@ -62,7 +62,7 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   private readonly estado = inject(AppStateService);
   readonly tema = inject(TemaService);
   readonly movimento = inject(MovimentoService);
-  readonly notificacoes = inject(ServicoDeNotificacoes);
+  readonly notificacoes = inject(NotificacoesService);
   readonly categoriasNotificacao = [
     { id: 'fixos', nome: 'Contas recorrentes', descricao: 'Vencimentos e pagamentos.' },
     { id: 'planejamento', nome: 'Objetivos', descricao: 'Progresso e conquistas das metas.' },

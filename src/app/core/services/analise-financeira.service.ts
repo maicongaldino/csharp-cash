@@ -3,7 +3,7 @@ import { Transacao } from '../../shared/models/transacao.model';
 import { paraCentavos, reaisComSinal, somarCentavos } from '../../shared/utils/monetario.util';
 
 @Injectable({ providedIn: 'root' })
-export class ServicoDeAnalytics {
+export class AnaliseFinanceiraService {
   montarGraficoBarras(
     transacoes: Transacao[],
     filtroTodoPeriodo: boolean,

@@ -22,8 +22,8 @@ import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ServicoDeInsights } from '../../../core/services/servico-de-insights.service';
-import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { InsightsService } from '../../../core/services/insights.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { PrivacidadeService } from '../../../core/services/privacidade.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
@@ -94,11 +94,11 @@ export class DashboardPageComponent {
   readonly privacidade = inject(PrivacidadeService);
   private readonly movimento = inject(MovimentoService);
   readonly config = inject(ConfigService);
-  readonly insights = inject(ServicoDeInsights).insights;
+  readonly insights = inject(InsightsService).insights;
   private readonly fixos = inject(FixosService);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
-  private readonly toast = inject(ServicoDeAvisos);
+  private readonly toast = inject(AvisosService);
 
   readonly valoresOcultos = this.privacidade.valoresOcultos;
   private readonly parametrosDaRota = toSignal(inject(ActivatedRoute).queryParamMap);

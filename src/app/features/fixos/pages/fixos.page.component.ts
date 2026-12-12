@@ -20,7 +20,7 @@ import {
 } from '@angular/core';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
-import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
 import { FixosService } from '../../../core/services/fixos.service';
@@ -82,7 +82,7 @@ export class FixosPageComponent {
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
   private readonly fb = inject(FormBuilder);
-  private readonly toast = inject(ServicoDeAvisos);
+  private readonly toast = inject(AvisosService);
   readonly salvando = signal(false);
   readonly removendo = signal(false);
   readonly lancando = signal(false);

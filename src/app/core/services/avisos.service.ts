@@ -17,7 +17,7 @@ const TITULOS: Record<TipoAviso, string> = {
 };
 
 @Injectable({ providedIn: 'root' })
-export class ServicoDeAvisos {
+export class AvisosService {
   private readonly _mensagens = signal<MensagemAviso[]>([]);
   readonly mensagens = this._mensagens.asReadonly();
   private readonly temporizadores = new Map<string, ReturnType<typeof setTimeout>>();

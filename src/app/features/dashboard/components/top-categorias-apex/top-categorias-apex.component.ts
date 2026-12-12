@@ -8,7 +8,7 @@ import {
   rotuloSeguroGrafico,
   type OpcoesGrafico,
 } from '../../../../core/utils/graficos.util';
-import { ServicoDeAnalytics } from '../../../../core/services/servico-de-analytics.service';
+import { AnaliseFinanceiraService } from '../../../../core/services/analise-financeira.service';
 import { Transacao } from '../../../../shared/models/transacao.model';
 import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
@@ -23,7 +23,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   `,
 })
 export class TopCategoriasApexComponent implements OnChanges {
-  private readonly analytics = inject(ServicoDeAnalytics);
+  private readonly analytics = inject(AnaliseFinanceiraService);
   @Input() transacoes: Transacao[] = [];
   @Input() topN = 5;
   readonly titulo = 'Maiores despesas por categoria';
