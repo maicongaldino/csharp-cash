@@ -31,7 +31,7 @@ concurrency:
 jobs:
   conferir:
     name: Conferir candidato e publicar somente se autorizado
-    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.ref_name == github.event.repository.default_branch
+    if: github.ref == 'refs/heads/master' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -203,7 +203,7 @@ jobs:
   registrar-release:
     name: Registrar GitHub Release
     needs: conferir
-    if: inputs.publicar_producao && vars.CASH_DEPLOY_PRODUCAO == 'true' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.ref_name == github.event.repository.default_branch
+    if: inputs.publicar_producao && vars.CASH_DEPLOY_PRODUCAO == 'true' && github.ref == 'refs/heads/master' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

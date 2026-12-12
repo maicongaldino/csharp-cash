@@ -7,7 +7,7 @@ const visual = /^(?:public\/|src\/assets\/|src\/.*\.(?:html|css|scss|sass|less|s
 const publicacao = /^(?:\.github\/workflows\/|tools\/publicacao\/)/;
 
 export function decidirValidacoes({ evento, destino, arquivos, solicitarCapturas = false }) {
-  const release = evento === 'pull_request' && ['master', 'main'].includes(destino);
+  const release = evento === 'pull_request' && destino === 'master';
   return {
     capturas: evento === 'workflow_dispatch'
       ? solicitarCapturas

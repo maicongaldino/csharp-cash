@@ -2,7 +2,7 @@ name: CI — Qualidade e Build
 
 on:
   pull_request:
-    branches: [develop, master, main]
+    branches: [develop, master]
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_call:
     inputs:
@@ -56,7 +56,7 @@ jobs:
       - name: Validar versão da aplicação
         run: npm run version:check
       - name: Exigir incremento na release de produção
-        if: github.event_name == 'pull_request' && (github.base_ref == 'master' || github.base_ref == 'main')
+        if: github.event_name == 'pull_request' && github.base_ref == 'master'
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
