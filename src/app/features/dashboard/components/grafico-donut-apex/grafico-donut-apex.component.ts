@@ -1,5 +1,5 @@
 import { PainelGraficoComponent } from '../../../../design-system/components/painel-grafico/painel-grafico.component';
-import { ChangeDetectionStrategy, Component, Input, OnChanges, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, NgZone, OnChanges, inject, output } from '@angular/core';
 import {
   CORES_APEX,
   rotuloSeguroGrafico,
@@ -44,6 +44,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   `,
 })
 export class GraficoDonutApexComponent implements OnChanges {
+  private readonly zona = inject(NgZone);
   @Input() transacoes: Transacao[] = [];
   @Input() topN = 8;
   @Input() titulo = 'Distribuição das despesas';
@@ -60,7 +61,7 @@ export class GraficoDonutApexComponent implements OnChanges {
         events: {
           dataPointSelection: (_evento, _grafico, selecao) => {
             const categoria = this.dados[selecao.dataPointIndex]?.categoria;
-            if (categoria != null) this.selecionarCategoria.emit(categoria);
+            if (categoria != null) this.zona.run(() => this.selecionarCategoria.emit(categoria));
           },
         },
       },
