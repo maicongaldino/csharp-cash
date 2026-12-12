@@ -252,6 +252,8 @@
       <button
         type="button"
         class="cash-botao cash-botao-primario"
+        [disabled]="desabilitado()"
+        [attr.aria-busy]="desabilitado()"
         (click)="cancelar()"
       >
         Concluir
