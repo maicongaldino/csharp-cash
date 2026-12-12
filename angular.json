@@ -56,7 +56,15 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              "src/styles/layout.css",
+              "src/styles/financeiro.css",
+              "src/styles/controles.css",
+              "src/styles/tema-claro.css",
+              "src/styles/componentes.css",
+              "src/styles/paginas.css",
+              "src/styles/movimento.css",
+              "src/styles/acoes-e-backup.css"
             ],
             "scripts": [],
             "serviceWorker": "ngsw-config.json",

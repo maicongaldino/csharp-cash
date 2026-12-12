@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+const configuracao = JSON.parse(readFileSync(new URL('../angular.json', import.meta.url), 'utf8'));
+const estilos = configuracao.projects['csharp-cash'].architect.build.options.styles;
+const css = estilos.map((arquivo) => readFileSync(new URL('../' + arquivo, import.meta.url), 'utf8')).join('\n');
 const cssEscuro = css.match(/:root\s*\{([\s\S]*?)\}/)?.[1] ?? '';
 const cssClaro = css.match(/:root\[data-tema="claro"\]\s*\{([\s\S]*?)\}/)?.[1] ?? '';
 const tokens = new Map([...cssEscuro.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(([, nome, cor]) => [nome, cor.toLowerCase()]));
