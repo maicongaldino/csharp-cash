@@ -1,12 +1,19 @@
-# Lote inteligência financeira
+# Lote — Inteligência financeira
 
-Autorizado em 2026-12-12; base develop 4bd6f17. Interface viva, cálculos locais confiáveis, objetivos nomeados e informações acionáveis. Uma branch e uma PR, sem publicar produção.
+Autorizado pelo proprietário em 2026-12-12. Base develop `4bd6f17`, PR #65 integrada e [CD de homologação aprovado](https://github.com/maicongaldino/csharp-cash/actions/runs/48977930149). Produção v1.0.0 intacta. Branch `feature/CASH-0086-inteligencia-financeira`; uma PR para develop e CI integral ao final.
 
-- [CASH-0086 — Objetivo nomeado e simulador financeiro](../tarefas/CASH-0086.md)
-- [CASH-0087 — Evolução dos gráficos existentes](../tarefas/CASH-0087.md)
-- [CASH-0088 — Novos indicadores financeiros](../tarefas/CASH-0088.md)
-- [CASH-0089 — Insights financeiros inteligentes](../tarefas/CASH-0089.md)
-- [CASH-0090 — Animações e experiência visual](../tarefas/CASH-0090.md)
-- [CASH-0091 — Auditoria, performance e qualidade](../tarefas/CASH-0091.md)
+## Direção de produto
 
-[Design](../../docs/superpowers/specs/2026-12-12-inteligencia-financeira-design.md) · [Plano](../../docs/superpowers/plans/2026-12-12-inteligencia-financeira.md)
+Cada gráfico responde a uma pergunta e conduz à informação útil. Interface viva que conversa com a pessoa; movimento e comunicação são critérios transversais, não etapa cosmética. Preservar Obsidian Violet, temas, privacidade, Signals/OnPush, SQLite WASM/OPFS em Worker, centavos inteiros, backup CASHBKP1 e funcionamento offline. Sem backend, serviços externos, telemetria ou nova biblioteca de gráficos. Manter um objetivo ativo nomeado; não inventar faturas futuras ou histórico de economia sem dados. Protótipos do proprietário são referências de conceito, não evidência de implementação.
+
+## Plano
+- [ ] [CASH-0086 — Objetivo nomeado e simulador financeiro](../tarefas/CASH-0086.md): cálculo puro compartilhado, migration 0006, persistência, simulação isolada, projeção animada, integração no Dashboard e privacidade.
+- [ ] [CASH-0087 — Evolução dos gráficos existentes](../tarefas/CASH-0087.md): evolução financeira, categorias, comparação equivalente, mapa de intensidade e filtros com alternativas acessíveis.
+- [ ] [CASH-0088 — Novos indicadores financeiros](../tarefas/CASH-0088.md): comprometimento, fixos/avulsos, economia planejada versus saldo registrado, projeção de fechamento com premissas explícitas.
+- [ ] [CASH-0089 — Insights financeiros inteligentes](../tarefas/CASH-0089.md): motor local, mensagens verificáveis, priorização, ações e não repetição.
+- [ ] [CASH-0090 — Animações e experiência visual](../tarefas/CASH-0090.md): movimento responsivo, feedback, transformação da projeção e celebração real; capturas e revisão por feature.
+- [ ] [CASH-0091 — Auditoria, performance e qualidade](../tarefas/CASH-0091.md): testes, benchmark, acessibilidade, compatibilidade, backup/rollback, CI e homologação.
+
+## Continuidade
+
+As tarefas são a fonte única dos requisitos, decisões, critérios e evidências. Superpowers e Impeccable orientam a execução, sem impor uma estrutura paralela ao Brain. A especificação e o plano iniciais foram consolidados aqui e nas tarefas; versões originais preservadas no [snapshot da branch](https://github.com/maicongaldino/csharp-cash/tree/a16a679952ab13f0b95b50049ff6680f5f79f86a/docs/superpowers). TDD por incremento; atualizar a tarefa com resultados e limitações. Não parar para aprovações individuais, nem publicar em produção.
