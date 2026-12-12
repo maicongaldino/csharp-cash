@@ -33,6 +33,7 @@ import {
   paginarRegistros,
 } from '../../../shared/utils/analise-transacoes.util';
 import { somarValores } from '../../../shared/utils/monetario.util';
+import { compararJanelasDespesas, intensidadeDiaria } from '../../../shared/utils/inteligencia-financeira.util';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -332,6 +333,28 @@ export class TransacoesPageComponent {
     { chave: 'pagamento', titulo: 'Por forma de pagamento' },
     { chave: 'data', titulo: 'Evolução das movimentações' },
   ];
+
+  readonly comparativo = computed(() => {
+    if (this.filtroTodoPeriodo() || this.filtroTipo() === 'receita') return null;
+    const registros = filtrarTransacoes(this.transacoes.transacoes(), {
+      ...this.filtroAtual(), mes: null, categoria: null, data: null,
+    });
+    return compararJanelasDespesas(registros, this.filtroMes(), new Date());
+  });
+  readonly mapaGastos = computed(() => {
+    if (this.filtroTodoPeriodo() || this.filtroTipo() === 'receita') return null;
+    const registros = filtrarTransacoes(this.transacoes.transacoes(), {
+      ...this.filtroAtual(), data: null, tipo: 'despesa',
+    });
+    return intensidadeDiaria(registros, this.filtroMes());
+  });
+  readonly diasSemana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+
+  selecionarDia(data: string): void {
+    const selecionado = this.agrupamento() === 'dia' && this.filtroData() === data;
+    this.agrupamento.set('dia');
+    this.filtroData.set(selecionado ? null : data);
+  }
 
   readonly graficos = computed(() =>
     this.dimensoes.map((dimensao) => {

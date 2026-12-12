@@ -158,3 +158,15 @@ test('Insights_QuandoReajusteFuturo_DeveUsarVencimentoAnterior', () => {
   assert.equal(calcularInsights(entrada, new Date(2026, 11, 2))[0]?.rota, 'fixos');
   assert.deepEqual(calcularInsights(entrada, new Date(2027, 0, 2)), []);
 });
+
+test('Insights_QuandoDespesasDiminuemEmPeriodoEquivalente_DeveExplicarReducao', () => {
+  const entrada = dados();
+  entrada.transacoes.push(
+    { id: 'a', descricao: 'Mercado', valor: 1000, data: '2026-11-01', tipo: 'despesa', categoria: 'Alimentação', metodoPagamento: 'PIX' },
+    { id: 'b', descricao: 'Mercado', valor: 800, data: '2026-12-01', tipo: 'despesa', categoria: 'Alimentação', metodoPagamento: 'PIX' },
+    { id: 'c', descricao: 'Mercado', valor: 1000, data: '2026-12-30', tipo: 'despesa', categoria: 'Alimentação', metodoPagamento: 'PIX' },
+  );
+  const insight = calcularInsights(entrada, new Date(2026, 11, 2))[0];
+  assert.equal(insight?.tipo, 'sucesso');
+  assert.match(insight?.descricao ?? '', /20% a menos/);
+});

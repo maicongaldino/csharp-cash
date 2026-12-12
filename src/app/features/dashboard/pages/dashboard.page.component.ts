@@ -33,13 +33,14 @@ import { InputDataComponent } from '../../../shared/components/input-data/input-
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { somarValores } from '../../../shared/utils/monetario.util';
 import { calcularProjecaoObjetivo } from '../../../shared/utils/objetivo-financeiro.util';
+import { calcularCompromissosMensais, compararJanelasDespesas, evolucaoMensal } from '../../../shared/utils/inteligencia-financeira.util';
+import { GraficoEvolucaoFinanceiraComponent } from '../components/grafico-evolucao-financeira/grafico-evolucao-financeira.component';
 import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import { CarteiraService } from '../../../core/services/carteira.service';
 import { getIconeCategoria } from '../../../shared/utils/formatacao.util';
 import {
-  compararDespesasMensais,
   filtrarTransacoes,
   agruparTransacoes,
   obterTransacoesRecentes,
@@ -82,6 +83,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
     GraficoFluxoDiarioApexComponent,
     GraficoSaldoAcumuladoApexComponent,
     GraficoDonutApexComponent,
+    GraficoEvolucaoFinanceiraComponent,
     ObjetivoEconomiaCardComponent,
     TopCategoriasApexComponent,
   ],
@@ -308,7 +310,21 @@ export class DashboardPageComponent {
   readonly comparacaoDespesas = computed(() =>
     this.filtroTodoPeriodo() || this.temRecorte()
       ? null
-      : compararDespesasMensais(this.transacoes.transacoes(), this.filtroMes()),
+      : compararJanelasDespesas(this.transacoes.transacoes(), this.filtroMes(), new Date()),
+  );
+  readonly compromissos = computed(() =>
+    calcularCompromissosMensais(
+      this.transacoes.transacoes(),
+      this.fixos.fixos(),
+      this.config.config().rendaMensal,
+      new Date(),
+    ),
+  );
+  readonly evolucao = computed(() =>
+    evolucaoMensal(
+      filtrarTransacoes(this.transacoes.transacoes(), { ...this.filtroAnalise(), mes: null }),
+      this.filtroTodoPeriodo() ? obterAnoMesLocal() : this.filtroMes(),
+    ),
   );
 
   readonly diferencaRenda = computed(() =>

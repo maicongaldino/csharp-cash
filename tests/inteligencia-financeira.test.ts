@@ -1,0 +1,48 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Transacao } from '../src/app/shared/models/transacao.model';
+import { calcularCompromissosMensais, compararJanelasDespesas, evolucaoMensal, intensidadeDiaria } from '../src/app/shared/utils/inteligencia-financeira.util';
+
+const gasto = (data: string, valor: number, categoria = 'Casa'): Transacao => ({
+  id: data + categoria, descricao: categoria, data, valor, categoria, metodoPagamento: 'PIX', tipo: 'despesa',
+});
+
+test('Evolucao_QuandoMesSemRegistros_DeveMostrarLacuna', () => {
+  const meses = evolucaoMensal([gasto('2026-12-01', 0.1), gasto('2026-12-02', 0.2)], '2026-12');
+  assert.equal(meses.length, 6);
+  assert.equal(meses[4].despesas, null);
+  assert.equal(meses[5].despesas, 0.3);
+});
+
+test('Comparacao_QuandoMesEmCurso_DeveCompararDiasEquivalentes', () => {
+  const resultado = compararJanelasDespesas([
+    gasto('2026-11-01', 100), gasto('2026-11-30', 900),
+    gasto('2026-12-01', 80), gasto('2026-12-30', 900),
+    gasto('2026-12-01', 10, 'Nova'),
+  ], '2026-12', new Date(2026, 11, 2));
+  assert.equal(resultado?.totalAnterior, 100);
+  assert.equal(resultado?.totalAtual, 90);
+  assert.equal(resultado?.percentual, -10);
+  assert.equal(resultado?.categorias.find((c) => c.categoria === 'Nova')?.percentual, null);
+  assert.equal(compararJanelasDespesas([gasto('2026-11-01', 100)], '2026-12', new Date(2026, 11, 2)), null);
+});
+
+test('Intensidade_QuandoFevereiroBissexto_DevePreservarDiasCivis', () => {
+  const mapa = intensidadeDiaria([gasto('2024-02-29', 100)], '2024-02');
+  assert.equal(mapa.dias.length, 29);
+  assert.equal(mapa.deslocamento, 3);
+  assert.equal(mapa.dias[0].total, null);
+  assert.equal(mapa.dias[28].intensidade, 4);
+});
+
+test('Compromissos_QuandoPagamentoRegistrado_DeveEvitarDuplicidade', () => {
+  const fixos = [{ id: 'f', descricao: 'Internet', valor: 100, diaVencimento: 5, categoria: 'Casa', metodoPagamento: 'PIX' }];
+  const registrado = { ...gasto('2026-12-01', 100), origemFixoId: 'f' };
+  const resultado = calcularCompromissosMensais([registrado, gasto('2026-12-20', 50)], fixos, 1000, new Date(2026, 11, 2));
+  assert.equal(resultado.despesas, 100);
+  assert.equal(resultado.futuras, 50);
+  assert.equal(resultado.pendentes, 0);
+  assert.equal(resultado.percentual, 15);
+  assert.equal(resultado.restantePrevisto, 850);
+  assert.equal(calcularCompromissosMensais([], fixos, 0, new Date(2026, 11, 2)).percentual, null);
+});
