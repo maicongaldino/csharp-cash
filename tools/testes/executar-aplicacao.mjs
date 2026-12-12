@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { resolverNavegador } from './navegador.mjs';
+import { preencherRascunho, rascunhoPreservado } from './rascunho-navegador.mjs';
 import { criarAuditoriaAcessibilidade } from './auditar-acessibilidade.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { createDecipheriv, pbkdf2Sync } from 'node:crypto';
@@ -202,7 +203,7 @@ async function esperar(comando, expressao, descricao) {
   let ultimoErro;
   while (Date.now() < limite) {
     try {
-      if (await avaliar(comando, expressao)) return;
+      if (await (typeof expressao === 'function' ? expressao() : avaliar(comando, expressao))) return;
     } catch (erro) {
       ultimoErro = erro;
     }
@@ -1063,7 +1064,6 @@ try {
     ]) {
       await navegar(rota);
       const seletor = JSON.stringify(modal);
-      const seletorCampo = JSON.stringify(campo);
       const abrir = `[...document.querySelectorAll('main button')].find(b => b.textContent.trim() === ${JSON.stringify(acao)})`;
       await esperar(primeiro, '!!(' + abrir + ')', 'Ação de cadastro indisponível: ' + rota);
       await avaliar(primeiro, '(' + abrir + ').click()');
@@ -1075,19 +1075,19 @@ try {
       await esperar(primeiro, '!document.querySelector(' + seletor + ')', 'Clique fora não fechou formulário sem alterações: ' + rota);
       await avaliar(primeiro, '(' + abrir + ').click()');
       await esperar(primeiro, '!!document.querySelector(' + seletor + ')', 'Formulário não reabriu: ' + rota);
-      const entrada = `document.querySelector(${seletor}).querySelector(${seletorCampo})`;
-      await avaliar(primeiro, `(() => { const campo = ${entrada}; campo.value = 'Rascunho fictício'; campo.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+      const valorRascunho = 'Rascunho fictício';
+      await preencherRascunho(primeiro, modal, campo, valorRascunho);
       assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Rascunho sem proteção: ' + rota);
       const confirmacao = 'app-dialogo-confirmacao dialog[open]';
       await navegar('Configurações');
       await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Navegação sem confirmação: ' + rota);
       await avaliar(primeiro, "document.querySelector('" + confirmacao + "').dispatchEvent(new Event('cancel', { cancelable: true }))");
-      await esperar(primeiro, entrada + "?.value === 'Rascunho fictício' && !document.querySelector(" + JSON.stringify(confirmacao) + ")", 'Navegação cancelada perdeu o rascunho: ' + rota);
+      await esperar(primeiro, () => rascunhoPreservado(primeiro, modal, campo, valorRascunho, confirmacao), 'Navegação cancelada perdeu o rascunho: ' + rota);
       const fechar = `document.querySelector(${seletor}).closest('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))`;
       await clicarFundoDialogo(primeiro, dialogoCadastro);
       await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Clique fora descartaria rascunho sem confirmação: ' + rota);
       await clicarFundoDialogo(primeiro, `document.querySelector('${confirmacao}')`);
-      await esperar(primeiro, entrada + "?.value === 'Rascunho fictício' && !document.querySelector(" + JSON.stringify(confirmacao) + ")", 'Rascunho perdido ao cancelar: ' + rota);
+      await esperar(primeiro, () => rascunhoPreservado(primeiro, modal, campo, valorRascunho, confirmacao), 'Rascunho perdido ao cancelar: ' + rota);
       assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), false, 'Cancelar descarte liberou proteção: ' + rota);
       await avaliar(primeiro, fechar);
       await esperar(primeiro, '!!document.querySelector(' + JSON.stringify(confirmacao) + ')', 'Confirmação não reabriu: ' + rota);

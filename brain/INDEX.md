@@ -126,3 +126,5 @@ CASH-0030: proprietário autorizou preparar a v1.0.0 com o ensaio de rollback re
 
 
 CASH-0084: PR #55, CI 48828960759 e CD 48823215628 tentativa 2 aprovados; token de homologação individual Editor validado. Merge bloqueado por dois apontamentos CodeQL em ferramentas. Corrigir em lote único na develop, validar regressões e CodeQL, re-homologar a mesma versão 1.0.0 e retomar a PR #55; master intacta e produção ainda não publicada.
+
+CASH-0084: PR #56 integrada em 3d2112e (250 testes aprovados). CD 48833088392, CI 48833105235 e auditoria aprovados. CodeQL da PR #55 reporta alerta médio #1 remanescente, detalhado pelo proprietário. Corrigir construção de código do teste de rascunhos com argumentos CDP estruturados; revalidar antes de promover. Versão 1.0.0 preservada.
