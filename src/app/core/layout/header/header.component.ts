@@ -62,7 +62,7 @@ export class HeaderComponent {
     const destruir = inject(DestroyRef);
     afterNextRender(() => {
       const nav = this.navegacao().nativeElement;
-      const observador = new ResizeObserver(() => this.posicionarIndicador());
+      const observador = new ResizeObserver(() => this.posicionarIndicador(true));
       observador.observe(nav);
       nav.querySelectorAll('a').forEach((link) => observador.observe(link));
       destruir.onDestroy(() => {
@@ -72,9 +72,9 @@ export class HeaderComponent {
     });
   }
 
-  posicionarIndicador(): void {
+  posicionarIndicador(redimensionando = false): void {
     cancelAnimationFrame(this.quadroIndicador);
-    this.quadroIndicador = requestAnimationFrame(() => {
+    const atualizar = () => {
       const ativo =
         this.navegacao().nativeElement.querySelector<HTMLElement>('a[aria-current="page"]');
       const indicador = this.indicador().nativeElement;
@@ -82,10 +82,20 @@ export class HeaderComponent {
         indicador.style.opacity = '0';
         return;
       }
-      indicador.style.transform = `translateX(${ativo.offsetLeft}px)`;
-      indicador.style.width = `${ativo.offsetWidth}px`;
+      const esquerda = ativo.offsetLeft;
+      const largura = ativo.offsetWidth;
+      if (redimensionando) indicador.style.transition = 'none';
+      indicador.style.transform = `translateX(${esquerda}px)`;
+      indicador.style.width = `${largura}px`;
       indicador.style.opacity = '1';
-    });
+      if (redimensionando) {
+        // Aplicar a nova geometria antes de restaurar a animação de troca de rota.
+        indicador.getBoundingClientRect();
+        indicador.style.removeProperty('transition');
+      }
+    };
+    if (redimensionando) atualizar();
+    else this.quadroIndicador = requestAnimationFrame(atualizar);
   }
 
   @HostListener('document:keydown', ['$event'])

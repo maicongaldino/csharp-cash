@@ -20,8 +20,8 @@
     <div class="cash-panel cash-planejamento-progresso">
       <h2 class="text-lg font-semibold text-white">Progresso do objetivo</h2>
       @if (config.config().objetivoFinanceiro > 0) {
-        <p class="mt-3 break-words tabular-nums">
-          <strong class="text-2xl text-[var(--foco)]">{{
+        <p class="mt-3 wrap-break-word tabular-nums">
+          <strong class="text-2xl text-(--foco)">{{
             config.config().dinheiroGuardadoAtual | currency: 'BRL'
           }}</strong>
           <span class="text-sm text-slate-400">
@@ -38,7 +38,7 @@
           aria-label="Progresso do objetivo financeiro"
         ></progress>
         @if (valorRestante() === 0) {
-          <p class="mt-3 text-sm text-[var(--cor-sucesso)]">
+          <p class="mt-3 text-sm text-(--cor-sucesso)">
             Objetivo alcançado! O valor registrado atingiu a meta.
           </p>
         } @else {
@@ -113,7 +113,7 @@
         <div>
           <label
             for="rendaMensal"
-            class="block text-sm font-medium mb-2 text-[var(--texto)]"
+            class="block text-sm font-medium mb-2 text-(--texto)"
             >Renda mensal</label
           >
           <div class="relative group">
@@ -126,11 +126,11 @@
         <div>
           <label
             for="metaEconomiaPorcentagem"
-            class="block text-sm font-medium mb-2 text-[var(--texto)]"
+            class="block text-sm font-medium mb-2 text-(--texto)"
             >Percentual da renda para guardar</label
           >
           <div
-            class="flex items-center gap-3 bg-[var(--fundo-aplicacao)] border border-[var(--borda-controle)] rounded-lg p-3"
+            class="flex items-center gap-3 bg-(--fundo-aplicacao) border border-(--borda-controle) rounded-lg p-3"
           >
             <input
               id="metaEconomiaPorcentagem"
@@ -140,8 +140,7 @@
               max="100"
               class="h-11 min-w-0 flex-1 cursor-pointer accent-purple-500"
             />
-            <span
-              class="w-14 shrink-0 text-right font-semibold text-[var(--foco)] text-lg tabular-nums"
+            <span class="w-14 shrink-0 text-right font-semibold text-(--foco) text-lg tabular-nums"
               >{{ planejamentoForm.controls.metaEconomiaPorcentagem.value }}%</span
             >
           </div>
@@ -150,7 +149,7 @@
         <div>
           <label
             for="dinheiroGuardadoAtual"
-            class="block text-sm font-medium mb-2 text-[var(--texto)]"
+            class="block text-sm font-medium mb-2 text-(--texto)"
             >Total já guardado</label
           >
           <div class="relative group">
@@ -163,7 +162,7 @@
         <div>
           <label
             for="objetivoFinanceiro"
-            class="block text-sm font-medium mb-2 text-[var(--texto)]"
+            class="block text-sm font-medium mb-2 text-(--texto)"
             >Objetivo financeiro</label
           >
           <div class="relative group">

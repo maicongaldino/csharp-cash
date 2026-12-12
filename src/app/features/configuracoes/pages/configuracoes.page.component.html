@@ -22,10 +22,10 @@
       id="backup-dados"
       titulo="Backup dos seus dados"
     >
-      <p class="text-sm text-[var(--texto-secundario)]">
+      <p class="text-sm text-(--texto-secundario)">
         Crie uma cópia criptografada para guardar fora do navegador.
       </p>
-      <p class="text-sm text-[var(--texto-secundario)]">
+      <p class="text-sm text-(--texto-secundario)">
         A cópia é protegida com AES-256. Você escolhe onde guardar o arquivo e a senha.
       </p>
       <app-botao
@@ -76,14 +76,14 @@
         }
         <p
           role="status"
-          class="break-words text-sm text-[var(--texto-secundario)]"
+          class="wrap-break-word text-sm text-(--texto-secundario)"
         >
           {{ mensagem() }}
         </p>
         @if (erro()) {
           <p
             role="alert"
-            class="text-sm text-[var(--cor-erro)]"
+            class="text-sm text-(--cor-erro)"
           >
             {{ erro() }}
           </p>
@@ -165,7 +165,7 @@
       </app-botao>
       <p
         role="status"
-        class="break-words text-sm text-slate-200"
+        class="wrap-break-word text-sm text-slate-200"
       >
         {{ mensagemRestauracao() }}
       </p>
@@ -191,7 +191,7 @@
   >
     <app-painel titulo="Tema da aplicação">
       <p
-        class="text-sm text-[var(--texto-secundario)]"
+        class="text-sm text-(--texto-secundario)"
         id="tema-dica"
       >
         Escolha a aparência que prefere usar neste dispositivo.
@@ -225,7 +225,7 @@
     </app-painel>
     <app-painel titulo="Animações da interface">
       <p
-        class="text-sm text-[var(--texto-secundario)]"
+        class="text-sm text-(--texto-secundario)"
         id="movimento-dica"
       >
         Escolha como o C#ASH apresenta movimentos e transições neste dispositivo.
@@ -297,7 +297,7 @@
     <app-painel titulo="Preferências de notificações">
       <p
         id="notificacoes-dica"
-        class="text-sm text-[var(--texto-secundario)]"
+        class="text-sm text-(--texto-secundario)"
       >
         Escolha os avisos que deseja receber na central. Seus dados financeiros e os indicadores do
         Dashboard não são alterados.
@@ -323,7 +323,7 @@
       </fieldset>
     </app-painel>
     <app-painel titulo="Lembretes de backup">
-      <p class="text-sm text-[var(--texto-secundario)]">
+      <p class="text-sm text-(--texto-secundario)">
         Gerencie os lembretes de proteção de dados nas opções de backup.
       </p>
       <a
@@ -343,7 +343,7 @@
   >
     <div class="cash-panel space-y-2">
       <h2 class="text-lg font-semibold">Sobre o C#ASH</h2>
-      <p class="text-sm text-[var(--texto-secundario)]">
+      <p class="text-sm text-(--texto-secundario)">
         Versão <strong data-versao>v{{ versao }}</strong>
       </p>
       @if (exibirMetadadosTecnicos && build.commit; as commit) {
@@ -368,12 +368,12 @@
           </div>
         </dl>
       } @else if (exibirMetadadosTecnicos) {
-        <p class="text-sm text-[var(--texto-secundario)]">Build local</p>
+        <p class="text-sm text-(--texto-secundario)">Build local</p>
       }
-      <p class="text-sm text-[var(--texto-secundario)]">
+      <p class="text-sm text-(--texto-secundario)">
         Seus dados financeiros ficam neste dispositivo. Guarde um backup fora do navegador.
       </p>
-      <p class="text-sm text-[var(--texto-secundario)]">Licença a definir.</p>
+      <p class="text-sm text-(--texto-secundario)">Licença a definir.</p>
     </div>
     <section
       class="cash-panel space-y-3"

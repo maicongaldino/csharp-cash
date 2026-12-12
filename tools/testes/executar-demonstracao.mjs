@@ -449,6 +449,18 @@ export async function executarDemonstracao({
         if (auditoria && [390, 1440].includes(largura)) {
           await auditoria.auditar(primeiro, rota + '/' + largura + '/' + tema);
         }
+        if (rota === 'transacoes') {
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const barra = document.querySelector('.cash-filtros-barra');
+                return barra && (!barra.matches(':empty') || getComputedStyle(barra).display === 'none');
+              })()`,
+            ),
+            'Barra vazia de filtros ocupa espaço em ' + largura + '/' + tema,
+          );
+        }
         await salvarCaptura(rota + '-' + largura + '-' + tema + '.png');
         if (rota === 'planejamento' && largura === 390) {
           await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
@@ -456,6 +468,14 @@ export async function executarDemonstracao({
             primeiro,
             "document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'true'",
             'Edição de metas não foi exibida',
+          );
+          assert.equal(
+            await avaliar(
+              primeiro,
+              "getComputedStyle(document.querySelector('app-planejamento-page input[type=range]')).accentColor",
+            ),
+            'rgb(168, 85, 247)',
+            'Cor do controle de percentual divergente em ' + tema,
           );
           await auditoria?.auditar(primeiro, 'planejamento/edicao/390/' + tema);
           await salvarCaptura('planejamento-edicao-390-' + tema + '.png');

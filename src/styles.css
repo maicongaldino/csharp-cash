@@ -1,10 +1,116 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss' source(none);
+
+@source './app';
+@source './index.html';
+@source './main.ts';
+@source not inline('space-y-{1,2,3,4,6} divide-y divide-slate-700');
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-preto: var(--fundo-aplicacao);
+  --color-roxo: var(--acao-primaria);
+  --color-rosa: var(--cor-rosa);
+}
+
+@theme {
+  /* Preservar a pilha tipográfica do Tailwind 3 utilizada na versão homologada. */
+  --font-sans: ui-sans-serif, system-ui, sans-serif, var(--fonte-emoji);
+
+  /* Preservar as cores sRGB das classes utilitárias do candidato homologado. */
+  --color-amber-200: #fde68a;
+  --color-emerald-300: #6ee7b7;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-400: #9ca3af;
+  --color-green-400: #4ade80;
+  --color-green-500: #22c55e;
+  --color-pink-500: #ec4899;
+  --color-pink-700: #be185d;
+  --color-purple-200: #e9d5ff;
+  --color-purple-300: #d8b4fe;
+  --color-purple-500: #a855f7;
+  --color-purple-700: #7e22ce;
+  --color-purple-900: #581c87;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-950: #020617;
+  --color-yellow-500: #eab308;
+
+  --shadow-suave: 0 10px 25px -10px rgba(0, 0, 0, 0.5);
+
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+
+  --ease-elegante: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Compatibilidade visual com o Preflight anterior durante a migração. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  dialog {
+    margin: auto;
+  }
+  :where(input, textarea) {
+    accent-color: var(--acao-primaria);
+  }
+}
+
+/* Contrato de espaçamento da interface homologada: margens entre irmãos visíveis.
+ * O Tailwind 4 usa margem no elemento anterior, o que duplicava o espaçamento
+ * das páginas que já ajustam a margem superior em paginas.css. */
+.space-y-1 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+}
+.space-y-2 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.5rem;
+  margin-bottom: 0;
+}
+.space-y-3 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+}
+.space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 1rem;
+  margin-bottom: 0;
+}
+.space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 1.5rem;
+  margin-bottom: 0;
+}
+.divide-y > :not([hidden]) ~ :not([hidden]) {
+  border-top-width: 1px;
+  border-bottom-width: 0;
+}
+.divide-slate-700 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--color-slate-700);
+}
 
 /* Obsidian Violet — tokens semânticos, tema escuro padrão. */
 :root {
   color-scheme: dark;
+  --fonte-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --fundo-aplicacao: #121214;
   --fundo-navegacao: #19191c;
   --superficie: #202024;
@@ -37,7 +143,6 @@
 }
 :where(input, textarea) {
   caret-color: var(--acao-primaria);
-  accent-color: var(--acao-primaria);
 }
 :where(input[type='number'], input[inputmode='decimal'], table) {
   font-variant-numeric: tabular-nums;
@@ -45,6 +150,11 @@
 :where(input, textarea)::placeholder {
   color: var(--texto-secundario);
   opacity: 1;
+}
+/* Manter a cor efetiva dos placeholders do Preflight homologado. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-gray-400);
 }
 body {
   margin: 0;

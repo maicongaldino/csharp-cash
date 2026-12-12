@@ -20,7 +20,7 @@ Exemplo vigente: `PainelComponent` centraliza a superfície, o título e a proje
 
 ## Estilos por componente
 
-Quando um componente precisar de uma folha própria, prefira `<nome>.component.scss` na mesma pasta do template e da classe. Referencie o arquivo com `styleUrl` e mantenha o encapsulamento padrão do Angular. Tokens, temas, utilitários compartilhados e regras que atravessam componentes pertencem às folhas globais.
+As folhas próprias do projeto usam CSS moderno. Quando um componente precisar de estilos próprios, use `<nome>.component.css` na mesma pasta do template e da classe; não mantenha CSS inline estático. A configuração de geração Angular usa CSS por padrão. Referencie o arquivo com `styleUrl` e mantenha o encapsulamento padrão do Angular. Tokens, temas, utilitários compartilhados e regras que atravessam componentes pertencem às folhas globais CSS, com a ordem de cascata declarada em `angular.json`. Manter variáveis CSS para tokens dinâmicos e não substituir estilos de bibliotecas ou CSS compilado.
 
 Ao mover uma regra existente, confira quem usa o seletor, incluindo conteúdo projetado, diálogos, popovers e gráficos. Valide a cascata e a interface renderizada nos dois temas e em tamanhos mobile e desktop antes de retirar a regra global. Faça a migração por componente quando houver uma razão concreta para isolar seus estilos.
 

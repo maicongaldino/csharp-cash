@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const configuracao = JSON.parse(readFileSync(new URL('../angular.json', import.meta.url), 'utf8'));
 const estilos = configuracao.projects['csharp-cash'].architect.build.options.styles;
@@ -106,4 +106,33 @@ test('Tema_QuandoClaro_DevePreservarPaletaEContrasteAA', () => {
   }
   verificar('texto-acao-primaria', 'acao-primaria', 4.5);
   verificar('foco', 'fundo-selecao', 4.5);
+});
+
+test('Estilos_QuandoProjetoAngular_DeveUsarCssNasFolhasProprias', () => {
+  const projeto = configuracao.projects['csharp-cash'];
+  assert.equal(projeto.architect.build.options.inlineStyleLanguage, 'css');
+  assert.equal(projeto.schematics['@schematics/angular:component'].style, 'css');
+  assert.ok(estilos.length > 0);
+  assert.ok(estilos.every((arquivo) => arquivo.endsWith('.css')));
+  const arquivos = readdirSync(new URL('../src', import.meta.url), { recursive: true });
+  const folhasNaoPermitidas = arquivos.filter((arquivo) => /\.(?:scss|sass|less)$/.test(arquivo));
+  assert.deepEqual(folhasNaoPermitidas, []);
+});
+
+test('Estilos_QuandoTailwind4_DeveLimitarFontesEPreservarCoresUtilitarias', () => {
+  assert.ok(css.includes("@import 'tailwindcss' source(none);"));
+  for (const fonte of ['./app', './index.html', './main.ts']) {
+    assert.ok(css.includes("@source '" + fonte + "';"));
+  }
+  assert.ok(css.includes('--color-amber-200: #fde68a;'));
+  assert.ok(css.includes('--color-emerald-300: #6ee7b7;'));
+});
+
+test('Estilos_QuandoTailwind4_DevePreservarTipografiaEEspacamentoHomologados', () => {
+  assert.ok(css.includes('--font-sans: ui-sans-serif, system-ui, sans-serif'));
+  assert.ok(css.includes("@source not inline('space-y-{1,2,3,4,6} divide-y divide-slate-700');"));
+  for (const tamanho of [1, 2, 3, 4, 6]) {
+    assert.ok(css.includes('.space-y-' + tamanho + ' > :not([hidden]) ~ :not([hidden])'));
+  }
+  assert.ok(css.includes('.divide-y > :not([hidden]) ~ :not([hidden])'));
 });

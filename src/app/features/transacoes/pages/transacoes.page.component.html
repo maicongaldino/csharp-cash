@@ -48,7 +48,7 @@
                   type="text"
                   formControlName="descricao"
                   placeholder="Ex.: compras no mercado"
-                  class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none transition shadow-inner"
+                  class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-hidden transition shadow-inner"
                 />
               </app-campo-formulario>
               <app-campo-formulario
@@ -365,14 +365,12 @@
                       </button>
                     }
                   </div>
-                  <p class="text-xs text-[var(--texto-secundario)]">
+                  <p class="text-xs text-(--texto-secundario)">
                     Somente registros do período selecionado; semanas começam na segunda-feira.
                   </p>
                 }
                 @if (!grafico.grupos.length) {
-                  <p class="text-sm text-[var(--texto-secundario)]">
-                    Nenhum registro neste recorte.
-                  </p>
+                  <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
                 }
                 <div class="max-h-80 space-y-1 overflow-y-auto">
                   @for (grupo of grafico.grupos; track grupo.chave) {
@@ -383,7 +381,7 @@
                       (click)="selecionarGrupo(grafico.chave, grupo.chave)"
                     >
                       <span class="flex flex-wrap justify-between gap-x-2 text-sm">
-                        <span class="min-w-0 break-words">{{
+                        <span class="min-w-0 wrap-break-word">{{
                           grafico.chave === 'pagamento'
                             ? getNomeMetodo(grupo.chave)
                             : grafico.chave === 'data'
@@ -393,11 +391,11 @@
                         <span class="tabular-nums">{{ grupo.total | currency: 'BRL' }}</span>
                       </span>
                       <span
-                        class="mt-2 block h-2 overflow-hidden rounded bg-slate-800"
+                        class="mt-2 block h-2 overflow-hidden rounded-sm bg-slate-800"
                         aria-hidden="true"
                       >
                         <span
-                          class="block h-full rounded bg-[var(--foco)] transition-[width] duration-200"
+                          class="block h-full rounded-sm bg-(--foco) transition-[width] duration-200"
                           [style.width.%]="(grupo.total / grafico.maximo) * 100"
                         ></span>
                       </span>
@@ -461,9 +459,9 @@
                     </svg>
                   </div>
                   <div>
-                    <p class="break-words font-medium text-white">{{ t.descricao }}</p>
+                    <p class="wrap-break-word font-medium text-white">{{ t.descricao }}</p>
                     <p
-                      class="cash-transacao-metadados text-[var(--texto-secundario)] flex flex-wrap items-center gap-x-2 gap-y-1"
+                      class="cash-transacao-metadados text-(--texto-secundario) flex flex-wrap items-center gap-x-2 gap-y-1"
                     >
                       <span>{{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}</span>
                       <span
@@ -484,7 +482,7 @@
                 </div>
                 <div class="cash-transacao-detalhes text-right w-full sm:w-auto">
                   <p
-                    class="cash-transacao-valor break-words font-bold tabular-nums"
+                    class="cash-transacao-valor wrap-break-word font-bold tabular-nums"
                     [class.text-red-400]="t.tipo === 'despesa'"
                     [class.text-green-400]="t.tipo !== 'despesa'"
                   >

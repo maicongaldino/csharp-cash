@@ -183,7 +183,7 @@
         >
           <article class="cash-resumo-item">
             <h2 class="text-sm font-medium text-slate-400">Renda mensal cadastrada</h2>
-            <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
+            <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
               {{ config.config().rendaMensal | currency: 'BRL' }}
             </p>
             <a
@@ -194,7 +194,7 @@
           </article>
           <article class="cash-resumo-item">
             <h2 class="text-sm font-medium text-slate-400">Gastos fixos previstos</h2>
-            <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
+            <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
               @for (valor of [totalFixos()]; track valor) {
                 <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
               }
@@ -205,7 +205,7 @@
           </article>
           <article class="cash-resumo-item">
             <h2 class="text-sm font-medium text-slate-400">Meta mensal de economia</h2>
-            <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
+            <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
               {{ valorParaGuardar() | currency: 'BRL' }}
             </p>
             <p class="mt-2 text-xs text-slate-400">
@@ -220,11 +220,11 @@
           >
             <div>
               <h2 class="font-semibold">Renda cadastrada menos despesas</h2>
-              <p class="mt-1 text-sm text-[var(--texto-secundario)]">
+              <p class="mt-1 text-sm text-(--texto-secundario)">
                 Compara a renda cadastrada hoje com as despesas registradas no mês selecionado.
               </p>
             </div>
-            <p class="break-words text-xl font-semibold tabular-nums">
+            <p class="wrap-break-word text-xl font-semibold tabular-nums">
               @for (valor of [diferencaRenda()]; track valor) {
                 <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
               }
@@ -244,14 +244,14 @@
               >
                 Seu momento financeiro
               </h2>
-              <p class="text-sm text-[var(--texto-secundario)]">
+              <p class="text-sm text-(--texto-secundario)">
                 O que merece sua atenção hoje, independentemente do período selecionado.
               </p>
             </div>
             @for (insight of insights(); track insight.id) {
               <article>
                 <h3 class="font-semibold">{{ insight.titulo }}</h3>
-                <p class="mt-1 text-sm text-[var(--texto-secundario)]">{{ insight.descricao }}</p>
+                <p class="mt-1 text-sm text-(--texto-secundario)">{{ insight.descricao }}</p>
                 <a [routerLink]="['/', insight.rota]"
                   >{{ insight.acao }} <span aria-hidden="true"> →</span></a
                 >
@@ -281,7 +281,7 @@
             {{ filtroTodoPeriodo() ? 'Todo o histórico' : mesFormatado() }}
           </p>
           <p
-            class="mt-2 break-words text-2xl font-semibold tabular-nums text-white"
+            class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white"
             data-indicador="despesas"
           >
             @for (valor of [totalGastosDisplay()]; track valor) {
@@ -360,12 +360,12 @@
                   @for (t of recentes().slice(0, 3); track t.id) {
                     <li class="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div class="min-w-0">
-                        <p class="break-words font-medium">{{ t.descricao }}</p>
-                        <p class="text-xs text-[var(--texto-secundario)]">
+                        <p class="wrap-break-word font-medium">{{ t.descricao }}</p>
+                        <p class="text-xs text-(--texto-secundario)">
                           {{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}
                         </p>
                       </div>
-                      <p class="break-words font-semibold tabular-nums">
+                      <p class="wrap-break-word font-semibold tabular-nums">
                         {{ t.tipo === 'despesa' ? '-' : '+' }} {{ t.valor | currency: 'BRL' }}
                       </p>
                     </li>
@@ -522,9 +522,7 @@
                   descricao="Selecione um grupo para filtrar a análise."
                 >
                   @if (!gruposPagamento().length) {
-                    <p class="text-sm text-[var(--texto-secundario)]">
-                      Nenhum registro neste recorte.
-                    </p>
+                    <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
                   }
                   @for (grupo of gruposPagamento(); track grupo.chave) {
                     <button
@@ -544,9 +542,7 @@
                   descricao="Selecione um grupo para filtrar a análise."
                 >
                   @if (!gruposCategoria().length) {
-                    <p class="text-sm text-[var(--texto-secundario)]">
-                      Nenhum registro neste recorte.
-                    </p>
+                    <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
                   }
                   @for (grupo of gruposCategoria(); track grupo.chave) {
                     <button
@@ -566,9 +562,7 @@
                   descricao="Selecione um grupo para filtrar a análise."
                 >
                   @if (!gruposOrigem().length) {
-                    <p class="text-sm text-[var(--texto-secundario)]">
-                      Nenhum registro neste recorte.
-                    </p>
+                    <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
                   }
                   @for (grupo of gruposOrigem(); track grupo.chave) {
                     <button
@@ -584,7 +578,7 @@
                 </app-painel-grafico>
               </div>
             } @else {
-              <p class="text-sm text-[var(--texto-secundario)]">
+              <p class="text-sm text-(--texto-secundario)">
                 Nenhum dado para exibir neste período.
               </p>
               <a

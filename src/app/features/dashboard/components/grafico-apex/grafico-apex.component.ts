@@ -32,7 +32,7 @@ import {
   template: `
     <div
       #grafico
-      class="w-full min-w-0 [contain:inline-size]"
+      class="w-full min-w-0 contain-[inline-size]"
       [attr.aria-label]="titulo"
       role="img"
     ></div>

@@ -156,13 +156,13 @@
                       <path d="M1 8h10l5 5-5 5H1m33-10H24l-5 5 5 5h10M16 1v5m3 13v5" />
                     </svg>
                   </div>
-                  <h3 class="break-words text-xl font-semibold">{{ item.nome }}</h3>
+                  <h3 class="wrap-break-word text-xl font-semibold">{{ item.nome }}</h3>
                   @if (item.arquivado) {
                     <p class="text-sm font-semibold">Arquivado · somente histórico</p>
                   }
                   <div>
                     <p class="text-xs text-white/90">Limite cadastrado</p>
-                    <p class="mt-1 break-words text-2xl font-semibold tabular-nums">
+                    <p class="mt-1 wrap-break-word text-2xl font-semibold tabular-nums">
                       {{
                         item.limite === undefined || item.limite === null
                           ? 'Não informado'
@@ -195,7 +195,7 @@
               </button>
             }
             <p
-              class="cash-carteira-posicao text-sm text-[var(--texto-secundario)]"
+              class="cash-carteira-posicao text-sm text-(--texto-secundario)"
               aria-live="polite"
             >
               Cartão {{ posicaoCartao() + 1 }} de {{ cartoes().length }}
@@ -221,7 +221,7 @@
                       [style.backgroundColor]="corVisual(item.cor)"
                       aria-hidden="true"
                     ></span>
-                    <span class="break-words"
+                    <span class="wrap-break-word"
                       >{{ item.nome }}{{ item.arquivado ? ' (arquivado)' : '' }}</span
                     >
                   </span>
@@ -256,7 +256,7 @@
               >
                 Atividade do cartão
               </h2>
-              <p class="break-words text-sm text-[var(--texto-secundario)]">
+              <p class="wrap-break-word text-sm text-(--texto-secundario)">
                 {{ cartao.nome }} · {{ transacoesVinculadas().length }}
                 {{ transacoesVinculadas().length === 1 ? 'registro' : 'registros' }}
               </p>
@@ -266,7 +266,7 @@
               (abrir)="abrirFiltros()"
             />
           </div>
-          <p class="text-sm text-[var(--texto-secundario)]">
+          <p class="text-sm text-(--texto-secundario)">
             Movimentações registradas no C#ASH. Não é uma fatura bancária.
           </p>
           @if (filtrosAbertos()) {
@@ -332,12 +332,12 @@
               @for (t of recentes(); track t.id) {
                 <li class="flex flex-wrap items-center justify-between gap-2 py-3">
                   <div class="min-w-0">
-                    <p class="break-words font-medium">{{ t.descricao }}</p>
-                    <p class="text-xs text-[var(--texto-secundario)]">
+                    <p class="wrap-break-word font-medium">{{ t.descricao }}</p>
+                    <p class="text-xs text-(--texto-secundario)">
                       {{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}
                     </p>
                   </div>
-                  <p class="break-words font-semibold tabular-nums">
+                  <p class="wrap-break-word font-semibold tabular-nums">
                     {{ t.tipo === 'despesa' ? '-' : '+' }} {{ t.valor | currency: 'BRL' }}
                   </p>
                 </li>
@@ -346,7 +346,7 @@
             <a
               routerLink="/transacoes"
               [queryParams]="parametrosHistorico()"
-              class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foco)]"
+              class="inline-flex min-h-11 items-center text-sm font-medium text-(--foco)"
               >Ver todas as transações</a
             >
           } @else {
@@ -362,7 +362,7 @@
             >
               <a
                 routerLink="/transacoes"
-                class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foco)]"
+                class="inline-flex min-h-11 items-center text-sm font-medium text-(--foco)"
                 >Ir para transações</a
               >
             </app-estado-vazio>
