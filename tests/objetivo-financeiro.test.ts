@@ -4,6 +4,7 @@ import {
   calcularProjecaoObjetivo,
   calcularAporteParaPrazo,
   calcularProjecaoComAporte,
+  marcosCruzados,
 } from '../src/app/shared/utils/objetivo-financeiro.util.js';
 
 test('Objetivo_QuandoSimulaPercentuais_DeveArredondarPrazoParaCima', () => {
@@ -68,4 +69,14 @@ test('Objetivo_QuandoAporteDefinidoPeloPrazo_DeveProjetarSemPerderCentavos', () 
   assert.equal(projecao.meses, 12);
   assert.equal(projecao.aporteMensal, 833.34);
   assert.equal(calcularProjecaoComAporte(0.01, 0, 0.01).meses, 1);
+});
+
+test('Objetivo_QuandoAumentaSaldoReal_DeveIdentificarSomenteMarcosCruzados', () => {
+  const anterior = { nomeObjetivoFinanceiro: 'R3', objetivoFinanceiro: 1000, dinheiroGuardadoAtual: 249.99 };
+  const atual = { ...anterior, dinheiroGuardadoAtual: 750 };
+  assert.deepEqual(marcosCruzados(anterior, atual), [25, 50, 75]);
+  assert.deepEqual(marcosCruzados(atual, { ...atual, dinheiroGuardadoAtual: 1000 }), [100]);
+  assert.deepEqual(marcosCruzados(anterior, { ...atual, objetivoFinanceiro: 500 }), []);
+  assert.deepEqual(marcosCruzados(anterior, { ...atual, nomeObjetivoFinanceiro: 'Casa' }), []);
+  assert.deepEqual(marcosCruzados(atual, anterior), []);
 });

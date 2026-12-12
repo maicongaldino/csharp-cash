@@ -5,12 +5,21 @@
       Experimente outros ritmos de economia sem alterar os dados do seu planejamento.
     </p>
   </header>
-  @if (plano().estado === 'sem-objetivo') {
-    <p class="text-sm text-(--texto-secundario)">Defina o valor do seu objetivo para começar a simular.</p>
-  } @else if (plano().estado === 'alcancado') {
-    <p class="text-sm text-(--cor-sucesso)">O valor guardado registrado já atingiu sua meta!</p>
-  } @else {
-    <div class="simulador-controles">
+  <div class="simulador-controles">
+    <div class="simulador-valores">
+      <div>
+        <label for="renda-simulada">Renda mensal simulada</label>
+        <app-input-moeda id="renda-simulada" [formControl]="rendaSimulada" />
+      </div>
+      <div>
+        <label for="alvo-simulado">Valor do objetivo simulado</label>
+        <app-input-moeda id="alvo-simulado" [formControl]="alvoSimulado" />
+      </div>
+      <div>
+        <label for="saldo-simulado">Valor já guardado (simulação)</label>
+        <app-input-moeda id="saldo-simulado" [formControl]="saldoSimulado" />
+      </div>
+    </div>
       <fieldset class="simulador-modos">
         <legend class="sr-only">Modo de simulação</legend>
         <label>
@@ -69,7 +78,7 @@
           </strong>
         </div>
       </div>
-      @if (resultado.aporteMensal > configuracao().rendaMensal) {
+      @if (resultado.aporteMensal > (base()?.rendaMensal ?? 0)) {
         <p class="text-sm text-(--texto)">O aporte necessário ultrapassa a renda mensal informada.</p>
       }
       @if (resultado.estado === 'projetavel') {
@@ -88,8 +97,8 @@
             <text x="300" y="149" text-anchor="end">{{ horizonte() | number }} meses</text>
           </svg>
           <figcaption class="text-sm text-(--texto-secundario)">
-            Linha tracejada: projeção de {{ configuracao().dinheiroGuardadoAtual | currency: 'BRL' }}
-            até {{ configuracao().objetivoFinanceiro | currency: 'BRL' }}. Aportes mensais constantes,
+            Linha tracejada: projeção de {{ base()?.dinheiroGuardadoAtual | currency: 'BRL' }}
+            até {{ base()?.objetivoFinanceiro | currency: 'BRL' }}. Aportes mensais constantes,
             sem rendimentos ou retiradas.
           </figcaption>
         </figure>
@@ -102,9 +111,18 @@
             }
           </p>
         }
+      } @else if (resultado.estado === 'alcancado') {
+        <p class="text-sm text-(--texto-secundario)">Neste cenário, o valor guardado já alcança o objetivo. Nenhuma conquista real foi registrada.</p>
+      } @else if (resultado.estado === 'sem-objetivo') {
+        <p class="text-sm text-(--texto-secundario)">Informe o valor do objetivo para estimar o prazo.</p>
       } @else {
         <p class="text-sm text-(--texto-secundario)">Informe um aporte maior que zero para estimar a conquista.</p>
       }
+    } @else {
+      <p class="text-sm text-(--texto-secundario)">Confira os valores e o prazo da simulação.</p>
+    }
+    @if (!comparavel()) {
+      <p class="text-sm text-(--texto-secundario)">Os valores simulados são diferentes do plano salvo. Restaure a simulação para comparar ou aplicar um percentual.</p>
     }
     <footer class="flex flex-wrap items-center gap-3">
       <button type="button" class="cash-acao-secundaria" (click)="restaurar()">Restaurar simulação</button>
@@ -112,12 +130,11 @@
         <button
           type="button"
           class="cash-acao-principal"
-          [disabled]="!podeAplicar() || percentual() === configuracao().metaEconomiaPorcentagem"
+          [disabled]="!podeAplicar() || !comparavel() || percentual() === configuracao().metaEconomiaPorcentagem"
           (click)="aplicarPercentual.emit(percentual())"
         >
           Aplicar percentual ao plano
         </button>
       }
     </footer>
-  }
 </section>

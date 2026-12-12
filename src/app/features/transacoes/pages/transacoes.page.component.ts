@@ -353,6 +353,7 @@ export class TransacoesPageComponent {
   selecionarDia(data: string): void {
     const selecionado = this.agrupamento() === 'dia' && this.filtroData() === data;
     this.agrupamento.set('dia');
+    if (!selecionado) this.filtroTipo.set('despesa');
     this.filtroData.set(selecionado ? null : data);
   }
 

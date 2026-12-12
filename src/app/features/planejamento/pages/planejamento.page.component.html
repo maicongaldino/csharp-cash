@@ -61,6 +61,19 @@
           Defina quanto deseja guardar por mês para estimar o prazo do objetivo.
         </p>
       }
+      @if (marco(); as conquista) {
+        <div class="cash-conquista mt-4 flex flex-wrap items-center justify-between gap-3" [class.cash-conquista-completa]="conquista === 100">
+          <p role="status" class="min-w-0 wrap-break-word">
+            @if (conquista === 100) {
+              <strong>Parabéns! Você alcançou seu objetivo.</strong>
+            } @else {
+              <strong>Você alcançou {{ conquista }}% do seu objetivo!</strong>
+            }
+            <span class="block text-sm text-(--texto-secundario)">Seu valor guardado foi atualizado com sucesso.</span>
+          </p>
+          <button type="button" class="cash-acao-secundaria" (click)="marco.set(null)">Dispensar</button>
+        </div>
+      }
       <p class="cash-resumo-linha mt-3">
         Meta mensal:
         <strong
@@ -150,6 +163,7 @@
               formControlName="metaEconomiaPorcentagem"
               min="0"
               max="100"
+              step="0.1"
               class="h-11 min-w-0 flex-1 cursor-pointer accent-purple-500"
             />
             <span class="w-14 shrink-0 text-right font-semibold text-(--foco) text-lg tabular-nums"
@@ -217,6 +231,9 @@
     />
     @if (!edicaoAberta() && estadoGravacao() === 'salvando') {
       <p role="status" class="text-sm text-(--texto-secundario)">Salvando alterações...</p>
+    }
+    @if (!edicaoAberta() && estadoGravacao() === 'salvo') {
+      <p role="status" class="text-sm text-(--cor-sucesso)">Seu planejamento foi atualizado.</p>
     }
     @if (!edicaoAberta() && estadoGravacao() === 'erro') {
       <button type="button" class="cash-acao-secundaria" (click)="tentarNovamente()">

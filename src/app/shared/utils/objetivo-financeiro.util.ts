@@ -61,3 +61,24 @@ export function calcularAporteParaPrazo(objetivo: number, guardado: number, mese
   const restante = Math.max(0, paraCentavos(objetivo) - paraCentavos(guardado));
   return paraReais(dividirArredondandoParaCima(restante, meses));
 }
+
+/** Marcos realmente cruzados por um aumento do valor guardado, sem alteração do objetivo. */
+export function marcosCruzados(
+  anterior: { nomeObjetivoFinanceiro: string; objetivoFinanceiro: number; dinheiroGuardadoAtual: number },
+  atual: { nomeObjetivoFinanceiro: string; objetivoFinanceiro: number; dinheiroGuardadoAtual: number },
+): number[] {
+  if (
+    anterior.nomeObjetivoFinanceiro !== atual.nomeObjetivoFinanceiro ||
+    anterior.objetivoFinanceiro !== atual.objetivoFinanceiro ||
+    atual.objetivoFinanceiro <= 0 ||
+    atual.dinheiroGuardadoAtual <= anterior.dinheiroGuardadoAtual
+  ) return [];
+
+  const alvo = BigInt(paraCentavos(atual.objetivoFinanceiro));
+  const antes = BigInt(paraCentavos(anterior.dinheiroGuardadoAtual)) * 100n;
+  const depois = BigInt(paraCentavos(atual.dinheiroGuardadoAtual)) * 100n;
+  return [25, 50, 75, 100].filter((marco) => {
+    const limite = alvo * BigInt(marco);
+    return antes < limite && depois >= limite;
+  });
+}

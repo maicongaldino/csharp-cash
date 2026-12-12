@@ -15,7 +15,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { ConfigService } from '../../../core/services/config.service';
-import { calcularProjecaoObjetivo } from '../../../shared/utils/objetivo-financeiro.util';
+import { calcularProjecaoObjetivo, marcosCruzados } from '../../../shared/utils/objetivo-financeiro.util';
 import { SimuladorObjetivoComponent } from '../components/simulador-objetivo/simulador-objetivo.component';
 import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 import type { ConfigUsuario } from '../../../shared/models/config-usuario.model';
@@ -37,6 +37,7 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planejamento.page.component.html',
+  styleUrl: './planejamento.page.component.css',
 })
 export class PlanejamentoPageComponent implements OnDestroy {
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
@@ -45,6 +46,9 @@ export class PlanejamentoPageComponent implements OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(AvisosService);
   readonly planejamentoForm = criarFormularioPlanejamento(this.fb, this.config.config());
+  private ultimoConfirmado = this.config.config();
+  private readonly celebrados = new Set<number>();
+  readonly marco = signal<number | null>(null);
 
   readonly edicaoAberta = signal(false);
   readonly estadoGravacao = signal<
@@ -72,6 +76,7 @@ export class PlanejamentoPageComponent implements OnDestroy {
   readonly progresso = computed(() => this.projecao().progresso);
   readonly podeAplicarSimulacao = computed(
     () =>
+      this.estado.geracaoDados() === this.geracao &&
       !this.edicaoAberta() &&
       (this.estadoGravacao() === 'pronto' || this.estadoGravacao() === 'salvo'),
   );
@@ -135,6 +140,22 @@ export class PlanejamentoPageComponent implements OnDestroy {
     this.protecao.destruir();
   }
 
+  private reconhecerMarcoConfirmado(): void {
+    const anterior = this.ultimoConfirmado;
+    const atual = this.config.config();
+    this.ultimoConfirmado = atual;
+    if (anterior.nomeObjetivoFinanceiro !== atual.nomeObjetivoFinanceiro || anterior.objetivoFinanceiro !== atual.objetivoFinanceiro) {
+      this.celebrados.clear();
+      this.marco.set(null);
+      return;
+    }
+    if (atual.dinheiroGuardadoAtual < anterior.dinheiroGuardadoAtual) this.marco.set(null);
+    const novos = marcosCruzados(anterior, atual).filter((marco) => !this.celebrados.has(marco));
+    for (const marco of novos) this.celebrados.add(marco);
+    const maior = novos.at(-1);
+    if (maior !== undefined && !this.privacidade.valoresOcultos()) this.marco.set(maior);
+  }
+
   private cancelarTemporizador(): void {
     if (this.temporizador !== undefined) clearTimeout(this.temporizador);
     this.temporizador = undefined;
@@ -166,7 +187,10 @@ export class PlanejamentoPageComponent implements OnDestroy {
     const gravacao = this.config
       .atualizar(valor)
       .then(() => {
-        if (revisao === this.revisao) this.alterarEstado('salvo');
+        if (!this.destruido && this.estado.geracaoDados() === this.geracao) {
+          this.reconhecerMarcoConfirmado();
+          if (revisao === this.revisao) this.alterarEstado('salvo');
+        }
         return true;
       })
       .catch(() => {
