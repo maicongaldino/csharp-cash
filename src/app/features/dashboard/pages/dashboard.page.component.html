@@ -239,29 +239,61 @@
         >
           @let compromisso = compromissos();
           <div class="grid gap-3 sm:grid-cols-2">
-            <p>Despesas registradas até hoje: <strong>{{ compromisso.despesas | currency: 'BRL' }}</strong></p>
-            <p>Registros com data futura: <strong>{{ compromisso.futuras | currency: 'BRL' }}</strong></p>
-            <p>Fixos sem registro de pagamento: <strong>{{ compromisso.pendentes | currency: 'BRL' }}</strong></p>
-            <p>Receitas registradas: <strong>{{ compromisso.receitas | currency: 'BRL' }}</strong></p>
+            <p>
+              Despesas registradas até hoje:
+              <strong>{{ compromisso.despesas | currency: 'BRL' }}</strong>
+            </p>
+            <p>
+              Despesas com data futura neste mês:
+              <strong>{{ compromisso.futuras | currency: 'BRL' }}</strong>
+            </p>
+            <p>
+              Fixos sem registro de pagamento:
+              <strong>{{ compromisso.pendentes | currency: 'BRL' }}</strong>
+            </p>
+            <p>
+              Receitas registradas: <strong>{{ compromisso.receitas | currency: 'BRL' }}</strong>
+            </p>
           </div>
+          @if (compromisso.comprometido !== null) {
+            <p>
+              Total de compromissos conhecidos:
+              <strong>{{ compromisso.comprometido | currency: 'BRL' }}</strong>
+            </p>
+          }
           @if (compromisso.percentual !== null) {
-            <p class="text-lg font-semibold tabular-nums">{{ compromisso.percentual | number: '1.0-1' }}% da renda cadastrada</p>
+            <p class="text-lg font-semibold tabular-nums">
+              {{ compromisso.percentual | number: '1.0-1' }}% da renda cadastrada
+            </p>
             @if (compromisso.restantePrevisto !== null) {
-              <p>Renda menos compromissos conhecidos: <strong>{{ compromisso.restantePrevisto | currency: 'BRL' }}</strong></p>
+              <p>
+                Renda menos compromissos conhecidos:
+                <strong>{{ compromisso.restantePrevisto | currency: 'BRL' }}</strong>
+              </p>
             }
           } @else {
-            <p class="text-sm text-(--texto-secundario)">Cadastre sua renda para calcular o comprometimento.</p>
+            <p class="text-sm text-(--texto-secundario)">
+              Cadastre sua renda para calcular o comprometimento.
+            </p>
           }
           <p class="text-sm text-(--texto-secundario)">
-            Saldo das movimentações registradas: {{ compromisso.saldoRegistrado | currency: 'BRL' }}.
-            Não significa dinheiro efetivamente guardado.
+            Saldo das movimentações registradas:
+            <strong>{{ compromisso.saldoRegistrado | currency: 'BRL' }}</strong
+            >. Aporte mensal planejado: <strong>{{ valorParaGuardar() | currency: 'BRL' }}</strong
+            >. O valor guardado é acompanhado em Planejamento.
           </p>
           @if (compromisso.saldoProjetado !== null) {
-            <p>Fechamento considerando somente receitas já registradas e compromissos conhecidos: <strong>{{ compromisso.saldoProjetado | currency: 'BRL' }}</strong></p>
-            <p class="text-xs text-(--texto-secundario)">Não prevê entradas futuras nem despesas ainda desconhecidas.</p>
+            <p>
+              Fechamento considerando somente receitas já registradas e compromissos conhecidos:
+              <strong>{{ compromisso.saldoProjetado | currency: 'BRL' }}</strong>
+            </p>
+            <p class="text-xs text-(--texto-secundario)">
+              Não prevê entradas futuras nem despesas ainda desconhecidas.
+            </p>
           }
           <p class="text-sm text-(--texto-secundario)">
-            Despesas com origem fixa: {{ compromisso.fixas | currency: 'BRL' }} · Avulsas: {{ compromisso.avulsas | currency: 'BRL' }}.
+            Despesas com origem fixa: {{ compromisso.fixas | currency: 'BRL' }} · Avulsas:
+            {{ compromisso.avulsas | currency: 'BRL' }}.
           </p>
         </app-painel-grafico>
         @if (insights().length) {
@@ -284,7 +316,9 @@
               <article>
                 <h3 class="font-semibold">{{ insight.titulo }}</h3>
                 <p class="mt-1 text-sm text-(--texto-secundario)">{{ insight.descricao }}</p>
-                <a [routerLink]="['/', insight.rota]" [queryParams]="insight.parametros ?? {}"
+                <a
+                  [routerLink]="['/', insight.rota]"
+                  [queryParams]="insight.parametros ?? {}"
                   >{{ insight.acao }} <span aria-hidden="true"> →</span></a
                 >
               </article>

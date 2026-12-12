@@ -1,7 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { formatarCompetencia } from '../../../../shared/utils/data.util';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  NgZone,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import type { evolucaoMensal } from '../../../../shared/utils/inteligencia-financeira.util';
-import { CORES_APEX, GRID_APEX, TOOLTIP_APEX, type OpcoesGrafico } from '../../../../core/utils/graficos.util';
+import {
+  CORES_APEX,
+  GRID_APEX,
+  TOOLTIP_APEX,
+  type OpcoesGrafico,
+} from '../../../../core/utils/graficos.util';
 import { PainelGraficoComponent } from '../../../../design-system/components/painel-grafico/painel-grafico.component';
 import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
@@ -13,17 +25,24 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
     <app-painel-grafico
       class="flex h-full flex-col gap-3"
       titulo="Evolução financeira"
-      descricao="Receitas e despesas registradas nos últimos seis meses. Lacunas indicam ausência de registros."
+      descricao="Receitas e despesas registradas nos últimos seis meses, em reais. Lacunas indicam ausência de registros."
     >
-      <app-grafico-apex [opcoes]="opcoes()" titulo="Evolução financeira" />
-      <div class="flex flex-wrap gap-2" aria-label="Consultar movimentações de um mês">
+      <app-grafico-apex
+        [opcoes]="opcoes()"
+        titulo="Evolução financeira"
+      />
+      <div
+        class="flex flex-wrap gap-2"
+        role="group"
+        aria-label="Consultar movimentações de um mês"
+      >
         @for (mes of dados(); track mes.competencia) {
           <button
             type="button"
             class="cash-acao-secundaria min-h-11 text-xs"
-            [attr.aria-label]="'Consultar ' + formatarCompetencia(mes.competencia)"
             (click)="selecionarMes.emit(mes.competencia)"
           >
+            <span class="sr-only">Consultar </span>
             {{ mes.competencia.slice(5) }}/{{ mes.competencia.slice(0, 4) }}
           </button>
         }
@@ -32,18 +51,31 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   `,
 })
 export class GraficoEvolucaoFinanceiraComponent {
+  private readonly zona = inject(NgZone);
   readonly dados = input.required<ReturnType<typeof evolucaoMensal>>();
   readonly selecionarMes = output<string>();
-  readonly formatarCompetencia = formatarCompetencia;
   readonly opcoes = computed<OpcoesGrafico>(() => ({
-    chart: { type: 'line', height: 250, toolbar: { show: false } },
+    chart: {
+      type: 'bar',
+      height: 250,
+      toolbar: { show: false },
+      events: {
+        dataPointSelection: (_evento, _grafico, selecao) => {
+          const mes = this.dados()[selecao.dataPointIndex];
+          if (mes) this.zona.run(() => this.selecionarMes.emit(mes.competencia));
+        },
+      },
+    },
     series: [
       { name: 'Receitas', data: this.dados().map((mes) => mes.receitas) },
       { name: 'Despesas', data: this.dados().map((mes) => mes.despesas) },
     ],
-    xaxis: { categories: this.dados().map((mes) => mes.competencia.slice(5) + '/' + mes.competencia.slice(0, 4)) },
-    stroke: { curve: 'straight', width: 2.5 },
-    markers: { size: 4 },
+    xaxis: {
+      categories: this.dados().map(
+        (mes) => mes.competencia.slice(5) + '/' + mes.competencia.slice(0, 4),
+      ),
+    },
+    plotOptions: { bar: { borderRadius: 3, columnWidth: '66%' } },
     colors: [CORES_APEX[4], CORES_APEX[0]],
     tooltip: TOOLTIP_APEX,
     grid: GRID_APEX,

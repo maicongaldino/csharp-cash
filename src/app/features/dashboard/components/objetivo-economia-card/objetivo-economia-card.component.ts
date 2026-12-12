@@ -39,7 +39,7 @@ import { somarValores } from '../../../../shared/utils/monetario.util';
           @if (valorRestante() > 0) {
             Falta {{ valorRestante() | currency: 'BRL' }} para atingir o objetivo.
             @if (meses !== null) {
-              Previsão: {{ meses }} meses com o aporte planejado.
+              Previsão: {{ meses }} {{ meses === 1 ? 'mês' : 'meses' }} com o aporte planejado.
             }
           } @else {
             Objetivo alcançado!
@@ -50,7 +50,11 @@ import { somarValores } from '../../../../shared/utils/monetario.util';
           Defina um objetivo financeiro no planejamento para acompanhar seu progresso.
         </p>
       }
-      <a routerLink="/planejamento" class="cash-resumo-link">Acompanhar no planejamento</a>
+      <a
+        routerLink="/planejamento"
+        class="cash-resumo-link"
+        >Acompanhar no planejamento</a
+      >
     </section>
   `,
 })

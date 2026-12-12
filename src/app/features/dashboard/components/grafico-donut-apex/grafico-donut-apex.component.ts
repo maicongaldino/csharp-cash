@@ -1,5 +1,13 @@
 import { PainelGraficoComponent } from '../../../../design-system/components/painel-grafico/painel-grafico.component';
-import { ChangeDetectionStrategy, Component, Input, NgZone, OnChanges, inject, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Input,
+  NgZone,
+  OnChanges,
+  inject,
+  output,
+} from '@angular/core';
 import {
   CORES_APEX,
   rotuloSeguroGrafico,
@@ -24,7 +32,9 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
         [opcoes]="opcoes"
         [titulo]="titulo"
       />
-      <p class="text-xs text-(--texto-secundario)">Percentual de todas as despesas do período e dos demais filtros.</p>
+      <p class="text-xs text-(--texto-secundario)">
+        Percentual de todas as despesas do período e dos demais filtros.
+      </p>
       @for (item of dados; track item.categoria) {
         @if (item.categoria !== null) {
           <button
@@ -34,10 +44,15 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
             (click)="selecionarCategoria.emit(item.categoria)"
           >
             <span class="min-w-0 wrap-break-word">{{ item.categoria }}</span>
-            <span class="text-right tabular-nums">{{ item.valor | currency: 'BRL' }} · {{ item.percentual | number: '1.0-1' }}%</span>
+            <span class="text-right tabular-nums"
+              >{{ item.valor | currency: 'BRL' }} · {{ item.percentual | number: '1.0-1' }}%</span
+            >
           </button>
         } @else {
-          <p class="text-sm text-(--texto-secundario)">Demais categorias: {{ item.valor | currency: 'BRL' }} · {{ item.percentual | number: '1.0-1' }}%</p>
+          <p class="text-sm text-(--texto-secundario)">
+            Demais categorias: {{ item.valor | currency: 'BRL' }} ·
+            {{ item.percentual | number: '1.0-1' }}%
+          </p>
         }
       }
     </app-painel-grafico>
@@ -57,7 +72,10 @@ export class GraficoDonutApexComponent implements OnChanges {
     this.dados = distribuicaoDespesas(this.transacoes, this.topN);
     this.opcoes = {
       chart: {
-        type: 'donut', height: 260, toolbar: { show: false }, redrawOnParentResize: true,
+        type: 'donut',
+        height: 260,
+        toolbar: { show: false },
+        redrawOnParentResize: true,
         events: {
           dataPointSelection: (_evento, _grafico, selecao) => {
             const categoria = this.dados[selecao.dataPointIndex]?.categoria;

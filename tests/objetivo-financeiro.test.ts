@@ -25,6 +25,7 @@ test('Objetivo_QuandoExisteSaldo_DeveUsarSomenteValorRegistradoNoProgresso', () 
     estado: 'projetavel',
     restante: 7500,
     aporteMensal: 500,
+    aporteFinal: 500,
     progresso: 25,
     meses: 15,
   });
@@ -40,6 +41,7 @@ test('Objetivo_QuandoSaldoExcedeMeta_DeveConcluirSemRestante', () => {
     estado: 'alcancado',
     restante: 0,
     aporteMensal: 0,
+    aporteFinal: null,
     progresso: 100,
     meses: 0,
   });
@@ -69,11 +71,16 @@ test('Objetivo_QuandoAporteDefinidoPeloPrazo_DeveProjetarSemPerderCentavos', () 
   const projecao = calcularProjecaoComAporte(10000, 0, aporte);
   assert.equal(projecao.meses, 12);
   assert.equal(projecao.aporteMensal, 833.34);
+  assert.equal(projecao.aporteFinal, 833.26);
   assert.equal(calcularProjecaoComAporte(0.01, 0, 0.01).meses, 1);
 });
 
 test('Objetivo_QuandoAumentaSaldoReal_DeveIdentificarSomenteMarcosCruzados', () => {
-  const anterior = { nomeObjetivoFinanceiro: 'R3', objetivoFinanceiro: 1000, dinheiroGuardadoAtual: 249.99 };
+  const anterior = {
+    nomeObjetivoFinanceiro: 'R3',
+    objetivoFinanceiro: 1000,
+    dinheiroGuardadoAtual: 249.99,
+  };
   const atual = { ...anterior, dinheiroGuardadoAtual: 750 };
   assert.deepEqual(marcosCruzados(anterior, atual), [25, 50, 75]);
   assert.deepEqual(marcosCruzados(atual, { ...atual, dinheiroGuardadoAtual: 1000 }), [100]);
@@ -81,7 +88,6 @@ test('Objetivo_QuandoAumentaSaldoReal_DeveIdentificarSomenteMarcosCruzados', () 
   assert.deepEqual(marcosCruzados(anterior, { ...atual, nomeObjetivoFinanceiro: 'Casa' }), []);
   assert.deepEqual(marcosCruzados(atual, anterior), []);
 });
-
 
 test('Objetivo_QuandoAplicaPrazo_DeveEncontrarMenorPercentualSuficiente', () => {
   assert.equal(calcularPercentualParaAporte(5000, 833.34), 16.7);

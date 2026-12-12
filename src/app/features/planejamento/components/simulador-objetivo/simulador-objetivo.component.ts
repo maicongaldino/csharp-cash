@@ -1,5 +1,13 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output, signal, type OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+  signal,
+  type OnInit,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PainelComponent } from '../../../../design-system/components/painel/painel.component';
@@ -11,7 +19,16 @@ import {
   calcularPercentualParaAporte,
   calcularProjecaoComAporte,
   calcularProjecaoObjetivo,
+  type ProjecaoObjetivo,
 } from '../../../../shared/utils/objetivo-financeiro.util';
+
+function desenharProjecao(projecao: ProjecaoObjetivo | null, largura: number): string {
+  if (!projecao?.meses || projecao.aporteFinal === null) return '';
+  const origem = 130 - projecao.progresso;
+  const anteriorX = 20 + largura * ((projecao.meses - 1) / projecao.meses);
+  const anteriorY = 30 + (origem - 30) * (projecao.aporteFinal / projecao.restante);
+  return `M20 ${origem}L${anteriorX} ${anteriorY}L${20 + largura} 30`;
+}
 
 @Component({
   selector: 'app-simulador-objetivo',
@@ -37,13 +54,23 @@ export class SimuladorObjetivoComponent implements OnInit {
     const rendaMensal = this.renda();
     const objetivoFinanceiro = this.alvo();
     const dinheiroGuardadoAtual = this.saldo();
-    if (!valorMonetarioValido(rendaMensal) || !valorMonetarioValido(objetivoFinanceiro) || !valorMonetarioValido(dinheiroGuardadoAtual)) return null;
+    if (
+      !valorMonetarioValido(rendaMensal) ||
+      !valorMonetarioValido(objetivoFinanceiro) ||
+      !valorMonetarioValido(dinheiroGuardadoAtual)
+    )
+      return null;
     return { rendaMensal, objetivoFinanceiro, dinheiroGuardadoAtual };
   });
   readonly comparavel = computed(() => {
     const base = this.base();
     const salvo = this.configuracao();
-    return !!base && base.rendaMensal === salvo.rendaMensal && base.objetivoFinanceiro === salvo.objetivoFinanceiro && base.dinheiroGuardadoAtual === salvo.dinheiroGuardadoAtual;
+    return (
+      !!base &&
+      base.rendaMensal === salvo.rendaMensal &&
+      base.objetivoFinanceiro === salvo.objetivoFinanceiro &&
+      base.dinheiroGuardadoAtual === salvo.dinheiroGuardadoAtual
+    );
   });
   readonly percentual = computed(
     () => this.percentualSimulado() ?? this.configuracao().metaEconomiaPorcentagem,
@@ -76,8 +103,12 @@ export class SimuladorObjetivoComponent implements OnInit {
       calcularAporteParaPrazo(c.objetivoFinanceiro, c.dinheiroGuardadoAtual, prazo),
     );
   });
-  readonly horizonte = computed(() => Math.max(12, this.plano().meses ?? 0, this.cenario()?.meses ?? 0));
+  readonly horizonte = computed(() =>
+    Math.max(12, this.plano().meses ?? 0, this.cenario()?.meses ?? 0),
+  );
   readonly escalaPlano = computed(() => (this.plano().meses ?? 0) / this.horizonte());
+  readonly linhaPlano = computed(() => desenharProjecao(this.plano(), 280 * this.escalaPlano()));
+  readonly linhaCenario = computed(() => desenharProjecao(this.cenario(), 280));
   readonly percentualAplicavel = computed(() => {
     if (!this.comparavel()) return null;
     if (this.modo() === 'percentual') return this.percentual();
@@ -96,7 +127,11 @@ export class SimuladorObjetivoComponent implements OnInit {
 
   aplicarAoPlano(): void {
     const percentual = this.percentualAplicavel();
-    if (percentual !== null && this.podeAplicar() && percentual !== this.configuracao().metaEconomiaPorcentagem) {
+    if (
+      percentual !== null &&
+      this.podeAplicar() &&
+      percentual !== this.configuracao().metaEconomiaPorcentagem
+    ) {
       this.aplicarPercentual.emit(percentual);
     }
   }

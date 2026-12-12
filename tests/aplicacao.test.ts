@@ -367,7 +367,10 @@ test('prepararAlteracaoConfiguracao_QuandoNomeAlterado_DeveNormalizarEPreservarV
     prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: ' Minha R3 ' }),
     { ...configuracaoBase, nomeObjetivoFinanceiro: 'Minha R3' },
   );
-  assert.equal(prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: ' ' }), null);
+  assert.equal(
+    prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: ' ' }),
+    null,
+  );
   assert.throws(() =>
     prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: 'a'.repeat(81) }),
   );

@@ -85,7 +85,10 @@ async function testarRepositories(cliente: SqliteClient): Promise<void> {
     nomeObjetivoFinanceiro: 'Minha R3',
   });
   exigir((await configuracao.obter()).objetivoFinanceiro === 99.99, 'Configuração divergente.');
-  exigir((await configuracao.obter()).nomeObjetivoFinanceiro === 'Minha R3', 'Nome do objetivo divergente.');
+  exigir(
+    (await configuracao.obter()).nomeObjetivoFinanceiro === 'Minha R3',
+    'Nome do objetivo divergente.',
+  );
 }
 
 function exigir(condicao: boolean, mensagem: string): void {

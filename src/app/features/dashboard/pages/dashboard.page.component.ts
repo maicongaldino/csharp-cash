@@ -33,7 +33,11 @@ import { InputDataComponent } from '../../../shared/components/input-data/input-
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { somarValores } from '../../../shared/utils/monetario.util';
 import { calcularProjecaoObjetivo } from '../../../shared/utils/objetivo-financeiro.util';
-import { calcularCompromissosMensais, compararJanelasDespesas, evolucaoMensal } from '../../../shared/utils/inteligencia-financeira.util';
+import {
+  calcularCompromissosMensais,
+  compararJanelasDespesas,
+  evolucaoMensal,
+} from '../../../shared/utils/inteligencia-financeira.util';
 import { GraficoEvolucaoFinanceiraComponent } from '../components/grafico-evolucao-financeira/grafico-evolucao-financeira.component';
 import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';
@@ -300,7 +304,11 @@ export class DashboardPageComponent {
   readonly transacoesDistribuicao = computed(() => {
     const filtro = this.filtroAnalise();
     if (filtro.tipo === 'receita') return [];
-    return filtrarTransacoes(this.transacoes.transacoes(), { ...filtro, categoria: null, tipo: 'despesa' });
+    return filtrarTransacoes(this.transacoes.transacoes(), {
+      ...filtro,
+      categoria: null,
+      tipo: 'despesa',
+    });
   });
 
   readonly totalGastosDisplay = computed(() => {

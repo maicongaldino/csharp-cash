@@ -77,24 +77,33 @@ export function compararJanelasDespesas(
     categorias.set(t.categoria, grupo);
   }
   if (!registrosAnterior || !registrosAtual) return null;
-  const percentual = (base: number, atual: number) => base > 0 ? ((atual - base) / base) * 100 : null;
+  const percentual = (base: number, atual: number) =>
+    base > 0 ? ((atual - base) / base) * 100 : null;
   return {
     competencia,
     anterior,
     dias,
     totalAnterior: paraReais(totalAnterior),
     totalAtual: paraReais(totalAtual),
-    maiorCategoria: paraReais([...categorias.values()].reduce(
-      (maximo, grupo) => Math.max(maximo, grupo.anterior, grupo.atual), 1,
-    )),
+    maiorCategoria: paraReais(
+      [...categorias.values()].reduce(
+        (maximo, grupo) => Math.max(maximo, grupo.anterior, grupo.atual),
+        1,
+      ),
+    ),
     percentual: percentual(totalAnterior, totalAtual),
-    categorias: [...categorias].map(([categoria, grupo]) => ({
-      categoria,
-      anterior: paraReais(grupo.anterior),
-      atual: paraReais(grupo.atual),
-      diferenca: reaisComSinal(grupo.atual - grupo.anterior),
-      percentual: percentual(grupo.anterior, grupo.atual),
-    })).sort((a, b) => Math.abs(b.diferenca) - Math.abs(a.diferenca) || a.categoria.localeCompare(b.categoria)),
+    categorias: [...categorias]
+      .map(([categoria, grupo]) => ({
+        categoria,
+        anterior: paraReais(grupo.anterior),
+        atual: paraReais(grupo.atual),
+        diferenca: reaisComSinal(grupo.atual - grupo.anterior),
+        percentual: percentual(grupo.anterior, grupo.atual),
+      }))
+      .sort(
+        (a, b) =>
+          Math.abs(b.diferenca) - Math.abs(a.diferenca) || a.categoria.localeCompare(b.categoria),
+      ),
   };
 }
 
@@ -112,7 +121,12 @@ export function intensidadeDiaria(transacoes: readonly Transacao[], competencia:
   const dias = Array.from({ length: quantidade }, (_, i) => {
     const data = competencia + '-' + String(i + 1).padStart(2, '0');
     const total = grupos.get(data);
-    return { data, dia: i + 1, total: total === undefined ? null : paraReais(total), intensidade: total === undefined ? 0 : Math.max(1, Math.ceil(total * 4 / maximo)) };
+    return {
+      data,
+      dia: i + 1,
+      total: total === undefined ? null : paraReais(total),
+      intensidade: total === undefined ? 0 : Math.max(1, Math.ceil((total * 4) / maximo)),
+    };
   });
   return { deslocamento: (new Date(ano, mes - 1, 1).getDay() + 6) % 7, dias };
 }
@@ -174,9 +188,11 @@ export function calcularCompromissosMensais(
     futuras: paraReais(futuras),
     pendentes: paraReais(pendentes),
     comprometido: comprometido <= limite ? paraReais(Number(comprometido)) : null,
-    percentual: renda > 0 ? Number(comprometido) / renda * 100 : null,
-    saldoProjetado: saldoProjetado >= -limite && saldoProjetado <= limite
-      ? reaisComSinal(Number(saldoProjetado)) : null,
+    percentual: renda > 0 ? (Number(comprometido) / renda) * 100 : null,
+    saldoProjetado:
+      saldoProjetado >= -limite && saldoProjetado <= limite
+        ? reaisComSinal(Number(saldoProjetado))
+        : null,
     restantePrevisto: renda > 0 && restante >= -limite ? reaisComSinal(Number(restante)) : null,
   };
 }
@@ -188,15 +204,20 @@ export function distribuicaoDespesas(transacoes: readonly Transacao[], topN: num
     if (t.tipo !== 'despesa') continue;
     grupos.set(t.categoria, (grupos.get(t.categoria) ?? 0) + paraCentavos(t.valor));
   }
-  const ordenados = [...grupos].filter(([, valor]) => valor > 0).sort(
-    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
-  );
+  const ordenados = [...grupos]
+    .filter(([, valor]) => valor > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const total = ordenados.reduce((soma, [, valor]) => soma + valor, 0);
   const limite = Number.isSafeInteger(topN) ? Math.max(1, topN) : 8;
   const dados: { categoria: string | null; valor: number; percentual: number }[] = ordenados
     .slice(0, limite)
-    .map(([categoria, valor]) => ({ categoria, valor: paraReais(valor), percentual: valor / total * 100 }));
+    .map(([categoria, valor]) => ({
+      categoria,
+      valor: paraReais(valor),
+      percentual: (valor / total) * 100,
+    }));
   const outros = ordenados.slice(limite).reduce((soma, [, valor]) => soma + valor, 0);
-  if (outros) dados.push({ categoria: null, valor: paraReais(outros), percentual: outros / total * 100 });
+  if (outros)
+    dados.push({ categoria: null, valor: paraReais(outros), percentual: (outros / total) * 100 });
   return dados;
 }

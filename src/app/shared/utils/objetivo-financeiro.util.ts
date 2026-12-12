@@ -4,6 +4,7 @@ export interface ProjecaoObjetivo {
   estado: 'sem-objetivo' | 'sem-aporte' | 'alcancado' | 'projetavel';
   restante: number;
   aporteMensal: number;
+  aporteFinal: number | null;
   progresso: number;
   meses: number | null;
 }
@@ -42,16 +43,18 @@ export function calcularProjecaoComAporte(
   const restante = paraReais(faltante);
   const progresso = alvo > 0 ? Math.min(100, (saldo / alvo) * 100) : 0;
 
-  if (alvo === 0) return { estado: 'sem-objetivo', restante, aporteMensal, progresso, meses: null };
-  if (faltante === 0) return { estado: 'alcancado', restante, aporteMensal, progresso, meses: 0 };
-  if (aporte === 0) return { estado: 'sem-aporte', restante, aporteMensal, progresso, meses: null };
+  const base = { restante, aporteMensal, progresso, aporteFinal: null };
+  if (alvo === 0) return { ...base, estado: 'sem-objetivo', meses: null };
+  if (faltante === 0) return { ...base, estado: 'alcancado', meses: 0 };
+  if (aporte === 0) return { ...base, estado: 'sem-aporte', meses: null };
+
+  const meses = dividirArredondandoParaCima(faltante, aporte);
 
   return {
+    ...base,
     estado: 'projetavel',
-    restante,
-    aporteMensal,
-    progresso,
-    meses: dividirArredondandoParaCima(faltante, aporte),
+    meses,
+    aporteFinal: paraReais(faltante - (meses - 1) * aporte),
   };
 }
 
@@ -64,15 +67,24 @@ export function calcularAporteParaPrazo(objetivo: number, guardado: number, mese
 
 /** Marcos realmente cruzados por um aumento do valor guardado, sem alteração do objetivo. */
 export function marcosCruzados(
-  anterior: { nomeObjetivoFinanceiro: string; objetivoFinanceiro: number; dinheiroGuardadoAtual: number },
-  atual: { nomeObjetivoFinanceiro: string; objetivoFinanceiro: number; dinheiroGuardadoAtual: number },
+  anterior: {
+    nomeObjetivoFinanceiro: string;
+    objetivoFinanceiro: number;
+    dinheiroGuardadoAtual: number;
+  },
+  atual: {
+    nomeObjetivoFinanceiro: string;
+    objetivoFinanceiro: number;
+    dinheiroGuardadoAtual: number;
+  },
 ): number[] {
   if (
     anterior.nomeObjetivoFinanceiro !== atual.nomeObjetivoFinanceiro ||
     anterior.objetivoFinanceiro !== atual.objetivoFinanceiro ||
     atual.objetivoFinanceiro <= 0 ||
     atual.dinheiroGuardadoAtual <= anterior.dinheiroGuardadoAtual
-  ) return [];
+  )
+    return [];
 
   const alvo = BigInt(paraCentavos(atual.objetivoFinanceiro));
   const antes = BigInt(paraCentavos(anterior.dinheiroGuardadoAtual)) * 100n;
@@ -84,7 +96,10 @@ export function marcosCruzados(
 }
 
 /** Menor percentual em décimos que cobre o aporte, respeitando o arredondamento monetário. */
-export function calcularPercentualParaAporte(rendaMensal: number, aporteMensal: number): number | null {
+export function calcularPercentualParaAporte(
+  rendaMensal: number,
+  aporteMensal: number,
+): number | null {
   const renda = paraCentavos(rendaMensal);
   const aporte = paraCentavos(aporteMensal);
   if (aporte === 0) return 0;

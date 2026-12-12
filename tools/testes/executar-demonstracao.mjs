@@ -253,7 +253,7 @@ export async function executarDemonstracao({
           'document.querySelector("main")?.innerText.includes(' + JSON.stringify(evidencia) + ')',
           'Dados fictícios ausentes: ' + rota,
         );
-      for (const largura of [320, 390, 768, 1440, 3440]) {
+      for (const largura of [320, 375, 390, 768, 1280, 1440, 1920, 3440]) {
         await primeiro('Emulation.setDeviceMetricsOverride', {
           width: largura,
           height: 900,
@@ -449,6 +449,66 @@ export async function executarDemonstracao({
         if (auditoria && [390, 1440].includes(largura)) {
           await auditoria.auditar(primeiro, rota + '/' + largura + '/' + tema);
         }
+        if (rota === 'transacoes' && [390, 1440].includes(largura)) {
+          const botaoModo = (modo) =>
+            `[...document.querySelectorAll('app-transacoes-page button')].find(botao => botao.textContent.trim() === ${JSON.stringify(modo)})`;
+          const dia = `document.querySelector('.cash-transacoes-graficos button[aria-label*=": R$"]')`;
+          await avaliar(primeiro, `${botaoModo('Combinado')}.click()`);
+          await esperar(primeiro, `!!${dia}`, 'O calendário não mostrou o dia com despesas');
+          const ponto = await avaliar(
+            primeiro,
+            `(() => {
+              const dia = ${dia};
+              dia.scrollIntoView({ block: 'center', behavior: 'instant' });
+              dia.focus({ preventScroll: true });
+              const caixa = dia.getBoundingClientRect();
+              return { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 };
+            })()`,
+          );
+          const pressionarEnter = async () => {
+            await primeiro('Input.dispatchKeyEvent', {
+              type: 'keyDown',
+              key: 'Enter',
+              code: 'Enter',
+              text: '\r',
+              windowsVirtualKeyCode: 13,
+              nativeVirtualKeyCode: 13,
+            });
+            await primeiro('Input.dispatchKeyEvent', {
+              type: 'keyUp',
+              key: 'Enter',
+              code: 'Enter',
+              windowsVirtualKeyCode: 13,
+            });
+          };
+          if (largura === 390) {
+            await primeiro('Input.dispatchTouchEvent', {
+              type: 'touchStart',
+              touchPoints: [ponto],
+            });
+            await primeiro('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          } else {
+            await pressionarEnter();
+          }
+          await esperar(
+            primeiro,
+            `${dia}?.getAttribute('aria-pressed') === 'true'`,
+            'O calendário não aplicou o dia selecionado',
+          );
+          await auditoria?.auditar(primeiro, 'transacoes/calendario/' + largura + '/' + tema);
+          await salvarCaptura('transacoes-calendario-' + largura + '-' + tema + '.png');
+          await avaliar(primeiro, `${dia}.focus({ preventScroll: true })`);
+          await pressionarEnter();
+          await esperar(
+            primeiro,
+            `${dia}?.getAttribute('aria-pressed') === 'false' && document.activeElement === ${dia}`,
+            'O calendário não removeu a seleção com foco preservado',
+          );
+          await avaliar(
+            primeiro,
+            `${botaoModo('Limpar filtros')}?.click(); ${botaoModo('Lista')}.click(); scrollTo(0, 0)`,
+          );
+        }
         if (rota === 'transacoes') {
           assert.ok(
             await avaliar(
@@ -462,6 +522,71 @@ export async function executarDemonstracao({
           );
         }
         await salvarCaptura(rota + '-' + largura + '-' + tema + '.png');
+        if (rota === 'planejamento' && [390, 1440].includes(largura)) {
+          const faixa = "document.querySelector('#percentual-simulado')";
+          const curva = "document.querySelector('.simulador-projecao')";
+          const ajustar = (valor) =>
+            `${faixa}.value = ${valor}; ${faixa}.dispatchEvent(new Event('input', { bubbles: true }))`;
+          const capturarMovimento = (etapa) =>
+            salvarCaptura(`simulador-${etapa}-${largura}-${tema}.png`);
+          const movimento = (value) =>
+            primeiro('Emulation.setEmulatedMedia', {
+              features: [{ name: 'prefers-reduced-motion', value }],
+            });
+          await movimento('no-preference');
+          await esperar(
+            primeiro,
+            "document.documentElement.dataset.movimento === 'completo'",
+            'Movimento completo indisponível',
+          );
+          await avaliar(
+            primeiro,
+            `${faixa}.focus({ preventScroll: true }); ${curva}.scrollIntoView({ block: 'center', behavior: 'instant' })`,
+          );
+          await capturarMovimento('antes');
+          await avaliar(primeiro, ajustar(30));
+          await esperar(
+            primeiro,
+            `${curva}.getAnimations().length > 0`,
+            'A curva não animou ao mudar o aporte',
+          );
+          await avaliar(
+            primeiro,
+            `for (const transicao of ${curva}.parentElement.getAnimations({ subtree: true })) { transicao.pause(); transicao.currentTime = 80; }`,
+          );
+          await capturarMovimento('durante');
+          await avaliar(primeiro, `${ajustar(40)}; ${ajustar(50)}`);
+          await esperar(
+            primeiro,
+            "document.querySelector('[data-simulador-prazo]').innerText.includes('4 meses')",
+            'A curva não respondeu aos ajustes consecutivos',
+          );
+          await esperar(
+            primeiro,
+            `${curva}.getAnimations().length === 0 && document.activeElement === ${faixa}`,
+            'O movimento não terminou com foco preservado',
+          );
+          await capturarMovimento('depois');
+          await movimento('reduce');
+          await esperar(
+            primeiro,
+            "document.documentElement.dataset.movimento === 'reduzido'",
+            'Movimento reduzido indisponível',
+          );
+          await avaliar(primeiro, ajustar(70));
+          await esperar(
+            primeiro,
+            "document.querySelector('[data-simulador-prazo]').innerText.includes('3 meses')",
+            'Resultado indisponível com movimento reduzido',
+          );
+          assert.equal(await avaliar(primeiro, `${curva}.getAnimations().length`), 0);
+          await capturarMovimento('reduzido');
+          await avaliar(
+            primeiro,
+            "[...document.querySelectorAll('app-simulador-objetivo button')].find(botao => botao.textContent.includes('Restaurar simulação')).click(); scrollTo(0, 0)",
+          );
+          await movimento('no-preference');
+        }
         if (rota === 'planejamento' && largura === 390) {
           await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
           await esperar(
@@ -699,10 +824,15 @@ export async function executarDemonstracao({
             'Gráfico comprimido no trilho em ' + largura,
           );
           await auditoria?.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
+          await esperar(
+            primeiro,
+            "[...document.querySelectorAll('app-grafico-evolucao-financeira .apexcharts-bar-area')].some(barra => barra.getBBox().height > 0)",
+            'As movimentações de um mês isolado devem aparecer no gráfico de evolução',
+          );
           const seletorDados =
-            "document.querySelector('app-grafico-apex .cash-grafico-dados app-botao button')";
+            "document.querySelector('app-grafico-evolucao-financeira .cash-grafico-dados app-botao button')";
           const dialogoDados =
-            "document.querySelector('app-grafico-apex app-dialogo-adaptativo dialog[open]')";
+            "document.querySelector('app-grafico-evolucao-financeira app-dialogo-adaptativo dialog[open]')";
           await esperar(primeiro, '!!' + seletorDados, 'Alternativa textual ausente');
           await avaliar(primeiro, seletorDados + '.focus(); ' + seletorDados + '.click()');
           await esperar(
@@ -722,8 +852,13 @@ export async function executarDemonstracao({
               const dialogo = ${dialogoDados};
               const tabela = dialogo.querySelector('table');
               const caixa = dialogo.getBoundingClientRect();
+              const linhas = [...tabela.querySelectorAll('tbody tr')];
+              const valores = linhas.map(linha => linha.querySelector('td')?.textContent.trim());
               return !!tabela.querySelector('caption') && tabela.querySelectorAll('thead th[scope=col]').length === 2 &&
-                [...tabela.querySelectorAll('tbody tr')].every(linha => linha.querySelector('th[scope=row]')?.textContent.trim() && linha.querySelector('td')?.textContent.includes('R$')) &&
+                linhas.length === 12 && linhas.every((linha, indice) =>
+                  linha.querySelector('th[scope=row]')?.textContent.trim().startsWith(indice < 6 ? 'Receitas — ' : 'Despesas — ')) &&
+                valores.every(valor => valor === 'Sem registros' || valor?.includes('R$')) &&
+                valores.some(valor => valor?.includes('R$')) && valores.includes('Sem registros') &&
                 caixa.left >= -1 && caixa.right <= innerWidth + 1 && caixa.top >= -1 && caixa.bottom <= innerHeight + 1;
             })()`,
             ),
@@ -970,7 +1105,7 @@ export async function executarDemonstracao({
       }
     }
   }
-  assert.equal(combinacoesDemonstracao, 60, 'Matriz de demonstração incompleta.');
+  assert.equal(combinacoesDemonstracao, 96, 'Matriz de demonstração incompleta.');
   console.log('Matriz com dados fictícios: ' + combinacoesDemonstracao + ' combinações aprovadas.');
   // Interações premium no banco fictício, depois das capturas canônicas.
   await primeiro('Emulation.setDeviceMetricsOverride', {

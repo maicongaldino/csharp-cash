@@ -33,7 +33,10 @@ import {
   paginarRegistros,
 } from '../../../shared/utils/analise-transacoes.util';
 import { somarValores } from '../../../shared/utils/monetario.util';
-import { compararJanelasDespesas, intensidadeDiaria } from '../../../shared/utils/inteligencia-financeira.util';
+import {
+  compararJanelasDespesas,
+  intensidadeDiaria,
+} from '../../../shared/utils/inteligencia-financeira.util';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -337,14 +340,19 @@ export class TransacoesPageComponent {
   readonly comparativo = computed(() => {
     if (this.filtroTodoPeriodo() || this.filtroTipo() === 'receita') return null;
     const registros = filtrarTransacoes(this.transacoes.transacoes(), {
-      ...this.filtroAtual(), mes: null, categoria: null, data: null,
+      ...this.filtroAtual(),
+      mes: null,
+      categoria: null,
+      data: null,
     });
     return compararJanelasDespesas(registros, this.filtroMes(), new Date());
   });
   readonly mapaGastos = computed(() => {
     if (this.filtroTodoPeriodo() || this.filtroTipo() === 'receita') return null;
     const registros = filtrarTransacoes(this.transacoes.transacoes(), {
-      ...this.filtroAtual(), data: null, tipo: 'despesa',
+      ...this.filtroAtual(),
+      data: null,
+      tipo: 'despesa',
     });
     return intensidadeDiaria(registros, this.filtroMes());
   });

@@ -349,7 +349,9 @@
                 descricao="Compare despesas registradas no mês selecionado e no anterior."
               >
                 @if (comparacao.dias !== null) {
-                  <p class="text-xs text-(--texto-secundario)">Primeiros {{ comparacao.dias }} dias de cada mês.</p>
+                  <p class="text-xs text-(--texto-secundario)">
+                    Primeiros {{ comparacao.dias }} dias de cada mês.
+                  </p>
                 }
                 @for (categoria of comparacao.categorias; track categoria.categoria) {
                   <button
@@ -360,20 +362,32 @@
                   >
                     <span class="min-w-0 wrap-break-word">{{ categoria.categoria }}</span>
                     <span class="text-right tabular-nums">
-                      {{ categoria.anterior | currency: 'BRL' }} → {{ categoria.atual | currency: 'BRL' }}
+                      {{ categoria.anterior | currency: 'BRL' }} →
+                      {{ categoria.atual | currency: 'BRL' }}
                       @if (categoria.percentual !== null) {
                         <strong class="block">{{ categoria.percentual | number: '1.0-1' }}%</strong>
                       } @else {
                         <small class="block">Sem base anterior</small>
                       }
                     </span>
-                    <span class="grid gap-1" aria-hidden="true">
-                      <span class="block h-2 rounded-sm bg-(--texto-secundario)" [style.width.%]="categoria.anterior / comparacao.maiorCategoria * 100"></span>
-                      <span class="block h-2 rounded-sm bg-(--foco)" [style.width.%]="categoria.atual / comparacao.maiorCategoria * 100"></span>
+                    <span
+                      class="grid gap-1"
+                      aria-hidden="true"
+                    >
+                      <span
+                        class="block h-2 rounded-sm bg-(--texto-secundario)"
+                        [style.width.%]="(categoria.anterior / comparacao.maiorCategoria) * 100"
+                      ></span>
+                      <span
+                        class="block h-2 rounded-sm bg-(--foco)"
+                        [style.width.%]="(categoria.atual / comparacao.maiorCategoria) * 100"
+                      ></span>
                     </span>
                   </button>
                 }
-                <p class="text-xs text-(--texto-secundario)">Barras: anterior (neutra) e atual (destaque), na mesma escala.</p>
+                <p class="text-xs text-(--texto-secundario)">
+                  Barras: anterior (neutra) e atual (destaque), na mesma escala.
+                </p>
               </app-painel-grafico>
             }
             @if (mapaGastos(); as mapa) {
@@ -392,10 +406,22 @@
                   @for (dia of mapa.dias; track dia.data) {
                     <button
                       type="button"
-                      class="min-h-11 min-w-0 rounded-lg border border-(--borda-controle) p-1 text-xs"
+                      class="min-h-11 min-w-0 rounded-lg border border-(--borda-controle) p-1 text-xs aria-pressed:border-(--foco) aria-pressed:font-bold aria-pressed:underline"
                       [attr.aria-pressed]="agrupamento() === 'dia' && filtroData() === dia.data"
-                      [attr.aria-label]="dia.data + ': ' + (dia.total === null ? 'sem despesas registradas' : (dia.total | currency: 'BRL'))"
-                      [title]="dia.total === null ? 'Sem despesas registradas' : (dia.total | currency: 'BRL')"
+                      [attr.aria-label]="
+                        dia.dia +
+                        ' de ' +
+                        periodoFormatado() +
+                        ': ' +
+                        (dia.total === null
+                          ? 'sem despesas registradas'
+                          : (dia.total | currency: 'BRL'))
+                      "
+                      [title]="
+                        dia.total === null
+                          ? 'Sem despesas registradas'
+                          : (dia.total | currency: 'BRL')
+                      "
                       (click)="selecionarDia(dia.data)"
                     >
                       <span>{{ dia.dia }}</span>
@@ -407,7 +433,9 @@
                     </button>
                   }
                 </div>
-                <p class="text-xs text-(--texto-secundario)">A intensidade é relativa ao maior gasto diário registrado neste recorte.</p>
+                <p class="text-xs text-(--texto-secundario)">
+                  A intensidade é relativa ao maior gasto diário registrado neste recorte.
+                </p>
               </app-painel-grafico>
             }
             @for (grafico of graficos(); track grafico.chave) {

@@ -162,9 +162,33 @@ test('Insights_QuandoReajusteFuturo_DeveUsarVencimentoAnterior', () => {
 test('Insights_QuandoDespesasDiminuemEmPeriodoEquivalente_DeveExplicarReducao', () => {
   const entrada = dados();
   entrada.transacoes.push(
-    { id: 'a', descricao: 'Mercado', valor: 1000, data: '2026-11-01', tipo: 'despesa', categoria: 'Alimentação', metodoPagamento: 'PIX' },
-    { id: 'b', descricao: 'Mercado', valor: 800, data: '2026-12-01', tipo: 'despesa', categoria: 'Alimentação', metodoPagamento: 'PIX' },
-    { id: 'c', descricao: 'Mercado', valor: 1000, data: '2026-12-30', tipo: 'despesa', categoria: 'Alimentação', metodoPagamento: 'PIX' },
+    {
+      id: 'a',
+      descricao: 'Mercado',
+      valor: 1000,
+      data: '2026-11-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+    {
+      id: 'b',
+      descricao: 'Mercado',
+      valor: 800,
+      data: '2026-12-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+    {
+      id: 'c',
+      descricao: 'Mercado',
+      valor: 1000,
+      data: '2026-12-30',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
   );
   const insight = calcularInsights(entrada, new Date(2026, 11, 2))[0];
   assert.equal(insight?.tipo, 'sucesso');
@@ -174,8 +198,24 @@ test('Insights_QuandoDespesasDiminuemEmPeriodoEquivalente_DeveExplicarReducao', 
 test('Insights_QuandoVariacaoImaterial_DeveOmitirAviso', () => {
   const entrada = dados();
   entrada.transacoes.push(
-    { id: 'a', descricao: 'Mercado', valor: 1, data: '2026-11-01', tipo: 'despesa', categoria: 'Alimentação', metodoPagamento: 'PIX' },
-    { id: 'b', descricao: 'Mercado', valor: 2, data: '2026-12-01', tipo: 'despesa', categoria: 'Alimentação', metodoPagamento: 'PIX' },
+    {
+      id: 'a',
+      descricao: 'Mercado',
+      valor: 1,
+      data: '2026-11-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+    {
+      id: 'b',
+      descricao: 'Mercado',
+      valor: 2,
+      data: '2026-12-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
   );
   assert.deepEqual(calcularInsights(entrada, new Date(2026, 11, 2)), []);
 });
@@ -183,8 +223,24 @@ test('Insights_QuandoVariacaoImaterial_DeveOmitirAviso', () => {
 test('Insights_QuandoDirecaoMuda_DeveDistinguirAvisos', () => {
   const entrada = dados();
   entrada.transacoes.push(
-    { id: 'a', descricao: 'Mercado', valor: 1000, data: '2026-11-01', tipo: 'despesa', categoria: 'Alimentação', metodoPagamento: 'PIX' },
-    { id: 'b', descricao: 'Mercado', valor: 800, data: '2026-12-01', tipo: 'despesa', categoria: 'Alimentação', metodoPagamento: 'PIX' },
+    {
+      id: 'a',
+      descricao: 'Mercado',
+      valor: 1000,
+      data: '2026-11-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+    {
+      id: 'b',
+      descricao: 'Mercado',
+      valor: 800,
+      data: '2026-12-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
   );
   const hoje = new Date(2026, 11, 2);
   const reducao = calcularInsights(entrada, hoje)[0];
@@ -197,8 +253,11 @@ test('Insights_QuandoDirecaoMuda_DeveDistinguirAvisos', () => {
 test('Insights_QuandoObjetivoProximo_DeveExplicarPrevisaoSemInventarAporteReal', () => {
   const entrada = dados();
   entrada.config = {
-    nomeObjetivoFinanceiro: 'R3', objetivoFinanceiro: 10000, dinheiroGuardadoAtual: 7500,
-    rendaMensal: 5000, metaEconomiaPorcentagem: 10,
+    nomeObjetivoFinanceiro: 'R3',
+    objetivoFinanceiro: 10000,
+    dinheiroGuardadoAtual: 7500,
+    rendaMensal: 5000,
+    metaEconomiaPorcentagem: 10,
   };
   const insight = calcularInsights(entrada, new Date(2026, 11, 2))[0];
   assert.match(insight?.titulo ?? '', /R3/);

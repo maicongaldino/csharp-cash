@@ -15,7 +15,10 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { ConfigService } from '../../../core/services/config.service';
-import { calcularProjecaoObjetivo, marcosCruzados } from '../../../shared/utils/objetivo-financeiro.util';
+import {
+  calcularProjecaoObjetivo,
+  marcosCruzados,
+} from '../../../shared/utils/objetivo-financeiro.util';
 import { SimuladorObjetivoComponent } from '../components/simulador-objetivo/simulador-objetivo.component';
 import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 import type { ConfigUsuario } from '../../../shared/models/config-usuario.model';
@@ -144,7 +147,10 @@ export class PlanejamentoPageComponent implements OnDestroy {
     const anterior = this.ultimoConfirmado;
     const atual = this.config.config();
     this.ultimoConfirmado = atual;
-    if (anterior.nomeObjetivoFinanceiro !== atual.nomeObjetivoFinanceiro || anterior.objetivoFinanceiro !== atual.objetivoFinanceiro) {
+    if (
+      anterior.nomeObjetivoFinanceiro !== atual.nomeObjetivoFinanceiro ||
+      anterior.objetivoFinanceiro !== atual.objetivoFinanceiro
+    ) {
       this.celebrados.clear();
       this.marco.set(null);
       return;
@@ -196,7 +202,9 @@ export class PlanejamentoPageComponent implements OnDestroy {
       .catch(() => {
         if (!this.destruido && revisao === this.revisao) {
           this.alterarEstado('erro');
-          this.toast.erro('Não foi possível salvar o planejamento.');
+          this.toast.erro(
+            'Não foi possível salvar o planejamento. Suas alterações continuam aqui.',
+          );
         }
         return false;
       });

@@ -102,7 +102,7 @@ test('CI_QuandoValidarCandidato_DeveConferirManifestoAntesDoDryRunETestarTodosOs
       ci.indexOf('Validar interface com dados fictícios'),
   );
   assert.ok(demonstracao.includes('await aguardarLayoutEstavel(primeiro, rota'));
-  assert.ok(demonstracao.includes('assert.equal(combinacoesDemonstracao, 60'));
+  assert.ok(demonstracao.includes('assert.equal(combinacoesDemonstracao, 96'));
   const jornadas = readFileSync(
     new URL('../tools/testes/executar-jornadas.mjs', import.meta.url),
     'utf8',

@@ -1,10 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Transacao } from '../src/app/shared/models/transacao.model';
-import { calcularCompromissosMensais, compararJanelasDespesas, evolucaoMensal, intensidadeDiaria, distribuicaoDespesas } from '../src/app/shared/utils/inteligencia-financeira.util';
+import {
+  calcularCompromissosMensais,
+  compararJanelasDespesas,
+  evolucaoMensal,
+  intensidadeDiaria,
+  distribuicaoDespesas,
+} from '../src/app/shared/utils/inteligencia-financeira.util';
 
 const gasto = (data: string, valor: number, categoria = 'Casa'): Transacao => ({
-  id: data + categoria, descricao: categoria, data, valor, categoria, metodoPagamento: 'PIX', tipo: 'despesa',
+  id: data + categoria,
+  descricao: categoria,
+  data,
+  valor,
+  categoria,
+  metodoPagamento: 'PIX',
+  tipo: 'despesa',
 });
 
 test('Evolucao_QuandoMesSemRegistros_DeveMostrarLacuna', () => {
@@ -15,16 +27,25 @@ test('Evolucao_QuandoMesSemRegistros_DeveMostrarLacuna', () => {
 });
 
 test('Comparacao_QuandoMesEmCurso_DeveCompararDiasEquivalentes', () => {
-  const resultado = compararJanelasDespesas([
-    gasto('2026-11-01', 100), gasto('2026-11-30', 900),
-    gasto('2026-12-01', 80), gasto('2026-12-30', 900),
-    gasto('2026-12-01', 10, 'Nova'),
-  ], '2026-12', new Date(2026, 11, 2));
+  const resultado = compararJanelasDespesas(
+    [
+      gasto('2026-11-01', 100),
+      gasto('2026-11-30', 900),
+      gasto('2026-12-01', 80),
+      gasto('2026-12-30', 900),
+      gasto('2026-12-01', 10, 'Nova'),
+    ],
+    '2026-12',
+    new Date(2026, 11, 2),
+  );
   assert.equal(resultado?.totalAnterior, 100);
   assert.equal(resultado?.totalAtual, 90);
   assert.equal(resultado?.percentual, -10);
   assert.equal(resultado?.categorias.find((c) => c.categoria === 'Nova')?.percentual, null);
-  assert.equal(compararJanelasDespesas([gasto('2026-11-01', 100)], '2026-12', new Date(2026, 11, 2)), null);
+  assert.equal(
+    compararJanelasDespesas([gasto('2026-11-01', 100)], '2026-12', new Date(2026, 11, 2)),
+    null,
+  );
 });
 
 test('Intensidade_QuandoFevereiroBissexto_DevePreservarDiasCivis', () => {
@@ -36,9 +57,23 @@ test('Intensidade_QuandoFevereiroBissexto_DevePreservarDiasCivis', () => {
 });
 
 test('Compromissos_QuandoPagamentoRegistrado_DeveEvitarDuplicidade', () => {
-  const fixos = [{ id: 'f', descricao: 'Internet', valor: 100, diaVencimento: 5, categoria: 'Casa', metodoPagamento: 'PIX' }];
+  const fixos = [
+    {
+      id: 'f',
+      descricao: 'Internet',
+      valor: 100,
+      diaVencimento: 5,
+      categoria: 'Casa',
+      metodoPagamento: 'PIX',
+    },
+  ];
   const registrado = { ...gasto('2026-12-01', 100), origemFixoId: 'f' };
-  const resultado = calcularCompromissosMensais([registrado, gasto('2026-12-20', 50)], fixos, 1000, new Date(2026, 11, 2));
+  const resultado = calcularCompromissosMensais(
+    [registrado, gasto('2026-12-20', 50)],
+    fixos,
+    1000,
+    new Date(2026, 11, 2),
+  );
   assert.equal(resultado.despesas, 100);
   assert.equal(resultado.futuras, 50);
   assert.equal(resultado.pendentes, 0);
@@ -49,16 +84,27 @@ test('Compromissos_QuandoPagamentoRegistrado_DeveEvitarDuplicidade', () => {
 });
 
 test('Distribuicao_QuandoLimitaCategorias_DevePreservarTotal', () => {
-  const dados = distribuicaoDespesas([
-    gasto('2026-12-01', 60, 'A'), gasto('2026-12-02', 30, 'B'), gasto('2026-12-03', 10, 'C'),
-  ], 1);
-  assert.deepEqual(dados, [{ categoria: 'A', valor: 60, percentual: 60 }, { categoria: null, valor: 40, percentual: 40 }]);
+  const dados = distribuicaoDespesas(
+    [gasto('2026-12-01', 60, 'A'), gasto('2026-12-02', 30, 'B'), gasto('2026-12-03', 10, 'C')],
+    1,
+  );
+  assert.deepEqual(dados, [
+    { categoria: 'A', valor: 60, percentual: 60 },
+    { categoria: null, valor: 40, percentual: 40 },
+  ]);
   assert.deepEqual(distribuicaoDespesas([], 8), []);
 });
 
 test('Compromissos_QuandoPagamentoPrevistoEmOutroMes_DeveManterObrigacaoAtual', () => {
   const fixos = [
-    { id: 'f', descricao: 'Internet', valor: 100, diaVencimento: 5, categoria: 'Casa', metodoPagamento: 'PIX' },
+    {
+      id: 'f',
+      descricao: 'Internet',
+      valor: 100,
+      diaVencimento: 5,
+      categoria: 'Casa',
+      metodoPagamento: 'PIX',
+    },
   ];
   const pagamento = { ...gasto('2027-01-02', 100), origemFixoId: 'f', competenciaFixo: '2026-12' };
   const resultado = calcularCompromissosMensais([pagamento], fixos, 1000, new Date(2026, 11, 2));

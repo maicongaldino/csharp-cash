@@ -246,14 +246,32 @@ export async function executarJornadas({
     "document.querySelector('[data-simulador-prazo]')?.innerText.includes('10 meses')",
     'Simulação de 20% não calculou dez meses',
   );
-  assert.equal(await avaliar(primeiro, lerPlano), planoAntes, 'Simulação alterou o formulário real');
+  assert.equal(
+    await avaliar(primeiro, lerPlano),
+    planoAntes,
+    'Simulação alterou o formulário real',
+  );
   assert.equal(await avaliar(primeiro, confirmada), true);
   assert.equal(await avaliar(primeiro, "document.querySelector('.cash-conquista') === null"), true);
-  assert.equal(await avaliar(primeiro, "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))"), true);
+  assert.equal(
+    await avaliar(
+      primeiro,
+      "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))",
+    ),
+    true,
+  );
   await recarregar(primeiro);
   await esperar(primeiro, confirmada, 'Simulação alterou a meta persistida após recarga');
-  await esperar(primeiro, "!!document.querySelector('input#renda-simulada')", 'Simulador não reabriu');
-  assert.equal(await avaliar(primeiro, lerPlano), planoAntes, 'Simulação persistiu dados hipotéticos');
+  await esperar(
+    primeiro,
+    "!!document.querySelector('input#renda-simulada')",
+    'Simulador não reabriu',
+  );
+  assert.equal(
+    await avaliar(primeiro, lerPlano),
+    planoAntes,
+    'Simulação persistiu dados hipotéticos',
+  );
   console.log('Simulador isolado da gravação, do progresso real e da recarga.');
 
   const nova = await primeiro('Target.createTarget', { url });
@@ -1405,6 +1423,7 @@ export async function executarJornadas({
     'Análise não substituiu a lista',
   );
   const graficos = [
+    'app-grafico-evolucao-financeira',
     'app-grafico-fluxo-diario-apex',
     'app-top-categorias-apex',
     'app-grafico-donut-apex',
@@ -1430,7 +1449,7 @@ export async function executarJornadas({
       segundo,
       "document.querySelectorAll('app-dashboard-page .apexcharts-svg').length",
     ),
-    4,
+    graficos.length,
   );
   assert.equal(
     await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"),
@@ -1449,7 +1468,7 @@ export async function executarJornadas({
     "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')",
     'Movimentações não substituíram a análise',
   );
-  console.log('Quatro gráficos reais renderizados offline.');
+  console.log(`${graficos.length} gráficos reais renderizados offline.`);
   // Busca global: teclado, sinônimos, foco e navegação offline.
   await segundo('Page.bringToFront');
   await avaliar(segundo, "document.querySelector('.cash-marca-link').focus()");

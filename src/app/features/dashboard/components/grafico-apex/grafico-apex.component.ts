@@ -121,7 +121,10 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
           if (valor !== null && (typeof valor !== 'number' || !Number.isFinite(valor))) continue;
           const rotulo = String(rotulos[j] ?? j + 1);
           const serie = series.length > 1 && item.name ? item.name + ' — ' : '';
-          dados.push({ rotulo: serie + rotulo, valor: valor === null ? 'Sem registros' : moeda.format(valor) });
+          dados.push({
+            rotulo: serie + rotulo,
+            valor: valor === null ? 'Sem registros' : moeda.format(valor),
+          });
         }
       }
     }

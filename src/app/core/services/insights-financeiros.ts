@@ -62,10 +62,18 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
       acao: 'Consultar gastos fixos',
     });
   }
-  const { objetivoFinanceiro, dinheiroGuardadoAtual, nomeObjetivoFinanceiro,
-    rendaMensal, metaEconomiaPorcentagem } = dados.config;
+  const {
+    objetivoFinanceiro,
+    dinheiroGuardadoAtual,
+    nomeObjetivoFinanceiro,
+    rendaMensal,
+    metaEconomiaPorcentagem,
+  } = dados.config;
   const projecao = calcularProjecaoObjetivo(
-    rendaMensal, objetivoFinanceiro, dinheiroGuardadoAtual, metaEconomiaPorcentagem,
+    rendaMensal,
+    objetivoFinanceiro,
+    dinheiroGuardadoAtual,
+    metaEconomiaPorcentagem,
   );
   const nome = nomeObjetivoFinanceiro || 'seu objetivo';
   if (objetivoFinanceiro > 0) {
@@ -87,9 +95,12 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
         tipo: 'info',
         titulo: nomeObjetivoFinanceiro ? nome + ' está mais perto' : 'Seu objetivo está mais perto',
         descricao:
-          'Faltam ' + moeda.format(projecao.restante) + ' para alcançar o valor planejado.' +
-          (projecao.meses !== null ? ' Com o aporte planejado, a previsão é de ' +
-            projecao.meses + ' meses.' : ''),
+          'Faltam ' +
+          moeda.format(projecao.restante) +
+          ' para alcançar o valor planejado.' +
+          (projecao.meses !== null
+            ? ` Com o aporte planejado, a previsão é de ${projecao.meses} ${projecao.meses === 1 ? 'mês' : 'meses'}.`
+            : ''),
         rota: 'planejamento',
         acao: 'Acompanhar objetivo',
       });
@@ -109,8 +120,12 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
       tipo: reduziu ? 'sucesso' : 'info',
       titulo: reduziu ? 'Seus gastos registrados diminuíram' : 'Seus gastos registrados aumentaram',
       descricao:
-        Math.round(Math.abs(comparacao.percentual)) + '% ' + (reduziu ? 'a menos' : 'a mais') +
-        ' nos primeiros ' + comparacao.dias + ' dias, em relação ao mês anterior.',
+        Math.round(Math.abs(comparacao.percentual)) +
+        '% ' +
+        (reduziu ? 'a menos' : 'a mais') +
+        ' nos primeiros ' +
+        comparacao.dias +
+        ' dias, em relação ao mês anterior.',
       rota: 'transacoes',
       acao: 'Consultar transações',
       parametros: { periodo: mes, tipo: 'despesa' },
@@ -127,9 +142,14 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
       id: 'categoria:' + mes + ':' + categoria.categoria,
       tipo: 'info',
       titulo: categoria.categoria + ' merece atenção',
-      descricao: 'Seus gastos registrados nessa categoria passaram de ' +
-        moeda.format(categoria.anterior) + ' para ' + moeda.format(categoria.atual) +
-        ' na comparação dos primeiros ' + comparacao?.dias + ' dias de cada mês.',
+      descricao:
+        'Seus gastos registrados nessa categoria passaram de ' +
+        moeda.format(categoria.anterior) +
+        ' para ' +
+        moeda.format(categoria.atual) +
+        ' na comparação dos primeiros ' +
+        comparacao?.dias +
+        ' dias de cada mês.',
       rota: 'transacoes',
       acao: 'Consultar categoria',
       parametros: { periodo: mes, tipo: 'despesa', categoria: categoria.categoria },

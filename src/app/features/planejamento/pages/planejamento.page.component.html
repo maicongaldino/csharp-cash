@@ -53,8 +53,10 @@
       }
       @if (projecao().estado === 'projetavel') {
         <p class="mt-3 text-sm text-(--texto-secundario)">
-          Previsão: <strong class="text-(--foco)">{{ projecao().meses }} meses</strong>, mantendo o
-          aporte mensal planejado, sem rendimentos ou retiradas.
+          Previsão:
+          <strong class="text-(--foco)"
+            >{{ projecao().meses }} {{ projecao().meses === 1 ? 'mês' : 'meses' }}</strong
+          >, mantendo o aporte mensal planejado, sem rendimentos ou retiradas.
         </p>
       } @else if (projecao().estado === 'sem-aporte') {
         <p class="mt-3 text-sm text-(--texto-secundario)">
@@ -62,16 +64,30 @@
         </p>
       }
       @if (marco(); as conquista) {
-        <div class="cash-conquista mt-4 flex flex-wrap items-center justify-between gap-3" [class.cash-conquista-completa]="conquista === 100">
-          <p role="status" class="min-w-0 wrap-break-word">
+        <div
+          class="cash-conquista mt-4 flex flex-wrap items-center justify-between gap-3"
+          [class.cash-conquista-completa]="conquista === 100"
+        >
+          <p
+            role="status"
+            class="min-w-0 wrap-break-word"
+          >
             @if (conquista === 100) {
               <strong>Parabéns! Você alcançou seu objetivo.</strong>
             } @else {
               <strong>Você alcançou {{ conquista }}% do seu objetivo!</strong>
             }
-            <span class="block text-sm text-(--texto-secundario)">Seu valor guardado foi atualizado com sucesso.</span>
+            <span class="block text-sm text-(--texto-secundario)"
+              >Seu valor guardado foi atualizado com sucesso.</span
+            >
           </p>
-          <button type="button" class="cash-acao-secundaria" (click)="marco.set(null)">Dispensar</button>
+          <button
+            type="button"
+            class="cash-acao-secundaria"
+            (click)="marco.set(null)"
+          >
+            Dispensar
+          </button>
         </div>
       }
       <p class="cash-resumo-linha mt-3">
@@ -188,7 +204,10 @@
             [attr.aria-invalid]="planejamentoForm.controls.nomeObjetivoFinanceiro.invalid"
             aria-describedby="orientacao-nome-objetivo"
           />
-          <p id="orientacao-nome-objetivo" class="mt-2 text-sm text-(--texto-secundario)">
+          <p
+            id="orientacao-nome-objetivo"
+            class="mt-2 text-sm text-(--texto-secundario)"
+          >
             @if (planejamentoForm.controls.nomeObjetivoFinanceiro.invalid) {
               Informe um nome de até 80 caracteres, sem caracteres de controle.
             } @else {
@@ -230,13 +249,27 @@
       (aplicarPercentual)="aplicarSimulacao($event)"
     />
     @if (!edicaoAberta() && estadoGravacao() === 'salvando') {
-      <p role="status" class="text-sm text-(--texto-secundario)">Salvando alterações...</p>
+      <p
+        role="status"
+        class="text-sm text-(--texto-secundario)"
+      >
+        Salvando alterações...
+      </p>
     }
     @if (!edicaoAberta() && estadoGravacao() === 'salvo') {
-      <p role="status" class="text-sm text-(--cor-sucesso)">Seu planejamento foi atualizado.</p>
+      <p
+        role="status"
+        class="text-sm text-(--cor-sucesso)"
+      >
+        Seu planejamento foi atualizado.
+      </p>
     }
     @if (!edicaoAberta() && estadoGravacao() === 'erro') {
-      <button type="button" class="cash-acao-secundaria" (click)="tentarNovamente()">
+      <button
+        type="button"
+        class="cash-acao-secundaria"
+        (click)="tentarNovamente()"
+      >
         Tentar salvar novamente
       </button>
     }
