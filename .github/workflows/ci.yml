@@ -93,7 +93,7 @@ jobs:
         run: npm run test:publicacao
       - name: Inventariar candidatos à limpeza quando solicitado
         id: inventario
-        if: ${{ success() && github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'inventario-codigo') }}
+        if: ${{ success() && github.event_name == 'pull_request' && (steps.politica.outputs.capturas == 'true' || contains(github.event.pull_request.labels.*.name, 'inventario-codigo')) }}
         run: npm run audit:codigo
       - name: Arquivar inventário de código
         if: ${{ !cancelled() && steps.inventario.outcome != 'skipped' }}

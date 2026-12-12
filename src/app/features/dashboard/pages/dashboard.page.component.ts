@@ -16,6 +16,7 @@ import {
   signal,
   inject,
   ChangeDetectionStrategy,
+  HostListener,
   viewChild,
 } from '@angular/core';
 
@@ -30,7 +31,6 @@ import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gas
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
-import { HostListener } from '@angular/core';
 import { calcularPercentualMonetario, somarValores } from '../../../shared/utils/monetario.util';
 import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
 @Component({
   selector: 'app-filtro-chip',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './filtro-chip.component.css',
   host: { class: 'cash-filtro-chip-host' },
   template: `
     <button

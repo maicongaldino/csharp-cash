@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'app-indicador-resumo',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './indicador-resumo.component.css',
   host: { class: 'cash-panel cash-indicador-resumo', role: 'article' },
   template: `
     <h2>{{ rotulo() }}</h2>

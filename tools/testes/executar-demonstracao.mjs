@@ -1870,6 +1870,49 @@ export async function executarDemonstracao({
     );
     await aguardarLayoutEstavel(primeiro, rota + '/formulario');
     await auditoria?.auditar(primeiro, rota + '/formulario');
+    if (rota === 'Fixos') {
+      // Conferir o alvo inconclusivo do Axe com o texto efetivamente visível.
+      await avaliar(
+        primeiro,
+        "document.querySelector('#fixos-pagamento-formulario > span').scrollIntoView({ block: 'center', behavior: 'instant' })",
+      );
+      await aguardarLayoutEstavel(primeiro, 'Fixos/contraste do pagamento');
+      const estilo = await avaliar(
+        primeiro,
+        `(() => {
+          const texto = document.querySelector('#fixos-pagamento-formulario > span');
+          const botao = texto.parentElement;
+          const caixa = texto.getBoundingClientRect();
+          const alvo = document.elementFromPoint(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+          let opaco = true;
+          for (let no = texto; no; no = no.parentElement) {
+            opaco &&= Number(getComputedStyle(no).opacity) === 1;
+          }
+          return {
+            tema: document.documentElement.dataset.tema,
+            texto: getComputedStyle(texto).color,
+            fundo: getComputedStyle(botao).backgroundColor,
+            imagem: getComputedStyle(botao).backgroundImage,
+            opaco,
+            visivel: caixa.width > 0 && caixa.height > 0 && botao.contains(alvo),
+          };
+        })()`,
+      );
+      assert.ok(estilo.visivel && estilo.opaco, 'Pagamento de Fixos encoberto ou translúcido');
+      assert.equal(estilo.imagem, 'none', 'Fundo de pagamento não uniforme');
+      const luminancia = (cor) => {
+        assert.match(cor, /^rgb\(\d+, \d+, \d+\)$/);
+        const canais = cor.match(/\d+/g).map((canal) => {
+          const v = Number(canal) / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * canais[0] + 0.7152 * canais[1] + 0.0722 * canais[2];
+      };
+      const valores = [luminancia(estilo.texto), luminancia(estilo.fundo)].sort((a, b) => b - a);
+      const contraste = (valores[0] + 0.05) / (valores[1] + 0.05);
+      assert.ok(contraste >= 4.5, 'Contraste do pagamento de Fixos: ' + contraste);
+      console.log('Contraste do pagamento de Fixos (' + estilo.tema + '): ' + contraste.toFixed(2));
+    }
     const dialogoCadastro = `document.querySelector(${seletor}).closest('dialog')`;
     await clicarFundoDialogo(primeiro, dialogoCadastro);
     await esperar(

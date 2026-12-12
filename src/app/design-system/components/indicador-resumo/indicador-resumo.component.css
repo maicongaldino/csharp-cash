@@ -1,0 +1,37 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+:host h2 {
+  font-size: 0.875rem;
+  color: var(--texto-secundario);
+  line-height: 1.35;
+}
+.cash-indicador-valor {
+  font-size: clamp(1.125rem, 1.7vw, 1.5rem);
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  color: var(--texto);
+}
+.cash-indicador-valor[data-tom='sucesso'] {
+  color: var(--cor-sucesso);
+}
+.cash-indicador-valor[data-tom='atencao'] {
+  color: var(--cor-atencao);
+}
+.cash-indicador-valor[data-tom='erro'] {
+  color: var(--cor-erro);
+}
+.cash-indicador-dica {
+  color: var(--texto-secundario);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 639px) {
+  :host {
+    gap: 5px;
+  }
+}

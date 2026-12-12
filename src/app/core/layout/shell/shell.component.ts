@@ -28,6 +28,7 @@ import { AvisoRecolhivelComponent } from '../../../design-system/components/avis
   selector: 'app-shell',
   imports: [RouterModule, HeaderComponent, AvisoRecolhivelComponent, FundoDialogoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './shell.component.css',
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {

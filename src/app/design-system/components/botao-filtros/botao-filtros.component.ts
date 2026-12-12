@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 @Component({
   selector: 'app-botao-filtros',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './botao-filtros.component.css',
   host: { class: 'cash-botao-filtros' },
   template: `
     <button
