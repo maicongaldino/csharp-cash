@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const configuracao = JSON.parse(readFileSync(new URL('../angular.json', import.meta.url), 'utf8'));
 const estilos = configuracao.projects['csharp-cash'].architect.build.options.styles;
@@ -106,4 +106,14 @@ test('Tema_QuandoClaro_DevePreservarPaletaEContrasteAA', () => {
   }
   verificar('texto-acao-primaria', 'acao-primaria', 4.5);
   verificar('foco', 'fundo-selecao', 4.5);
+});
+
+test('Estilos_QuandoProjetoAngular_DeveUsarScssNasFolhasProprias', () => {
+  const projeto = configuracao.projects['csharp-cash'];
+  assert.equal(projeto.architect.build.options.inlineStyleLanguage, 'scss');
+  assert.equal(projeto.schematics['@schematics/angular:component'].style, 'scss');
+  assert.ok(estilos.length > 0);
+  assert.ok(estilos.every((arquivo) => arquivo.endsWith('.scss')));
+  const arquivos = readdirSync(new URL('../src', import.meta.url), { recursive: true });
+  assert.deepEqual(arquivos.filter((arquivo) => arquivo.endsWith('.css')), []);
 });

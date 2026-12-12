@@ -37,3 +37,7 @@ Decisão aprovada em 2026-12-07: [ADR-0004](brain/decisoes/ADR-0004.md) substitu
 
 ## Formatação vigente
 Use `.prettierrc.json` como fonte única: dois espaços, LF, aspas simples em TS, atributos HTML em linhas separadas e parser Angular nos templates. `npm run format` formata código e configurações ativos; `npm run format:check` verifica sem escrever. Não formatar lockfiles, evidências históricas ou artefatos gerados. O baseline deve ser produzido com o Prettier fixado, não por regex, antes da PR consolidada. Preserve contratos de formatação ao extrair componentes.
+
+## Estilos vigentes
+
+Folhas próprias em SCSS, globais ou junto ao componente (`styleUrl`), conforme [padrão de componentes](brain/design-system/componentes.md#estilos-por-componente). Preservar ordem global, tokens CSS dinâmicos, especificidade, temas, movimento reduzido e responsividade. Migração integral autorizada em [CASH-0080](brain/tarefas/CASH-0080.md): comparar com develop homologada `e14e341`, sem redesign, sem relaxar testes e sem publicar produção.

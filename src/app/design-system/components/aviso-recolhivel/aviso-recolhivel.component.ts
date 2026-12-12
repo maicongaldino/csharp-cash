@@ -27,28 +27,7 @@ import { MovimentoService } from '../../../core/services/movimento.service';
       <ng-content />
     </div>
   `,
-  styles: `
-    :host {
-      position: fixed;
-      z-index: 45;
-      pointer-events: none;
-      inset-inline-end: clamp(12px, 2vw, 28px);
-      inset-block-end: calc(52px + env(safe-area-inset-bottom, 0px));
-      inline-size: min(22rem, calc(100% - 24px));
-    }
-    .aviso {
-      pointer-events: auto;
-      inline-size: 100%;
-      transform-origin: center;
-    }
-    @media (max-width: 767px) {
-      :host {
-        inset-inline: 0;
-        margin-inline: auto;
-        inset-block-end: calc(84px + env(safe-area-inset-bottom, 0px));
-      }
-    }
-  `,
+  styleUrl: './aviso-recolhivel.component.scss',
   host: { '(document:visibilitychange)': 'sincronizar()' },
 })
 export class AvisoRecolhivelComponent {

@@ -47,26 +47,7 @@ interface Confirmacao {
       </app-dialogo-adaptativo>
     }
   `,
-  styles: `
-    p {
-      margin: 0;
-      color: var(--texto-secundario);
-    }
-
-    .cash-confirmacao-acoes {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 0.75rem;
-      margin-block-start: 1.25rem;
-    }
-
-    @media (max-width: 379px) {
-      .cash-confirmacao-acoes > * {
-        flex: 1 0 100%;
-      }
-    }
-  `,
+  styleUrl: './dialogo-confirmacao.component.scss',
 })
 export class DialogoConfirmacaoComponent {
   protected readonly confirmacao = signal<Confirmacao | null>(null);

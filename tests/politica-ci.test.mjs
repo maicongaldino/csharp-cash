@@ -18,6 +18,8 @@ test('CI_QuandoInterfaceMuda_DeveGerarCapturas', () => {
     'src/app/a.page.ts',
     'src/app/a.html',
     'src/styles.css',
+    'src/styles.scss',
+    'src/app/a.component.scss',
     'public/logo.svg',
     'package-lock.json',
   ]) {
