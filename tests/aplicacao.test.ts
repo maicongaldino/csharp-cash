@@ -375,3 +375,13 @@ test('prepararAlteracaoConfiguracao_QuandoNomeAlterado_DeveNormalizarEPreservarV
     prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: 'a\tb' }),
   );
 });
+
+test('paraCentavos_QuandoValorNormalizado_DevePreservarCadaCentavo', () => {
+  for (let centavos = 0; centavos <= 100000; centavos++) {
+    assert.equal(paraCentavos(centavos / 100), centavos);
+  }
+  assert.equal(paraCentavos(-0), 0);
+  assert.equal(paraCentavos(1_000_000_000), 100_000_000_000);
+  assert.equal(paraCentavos(1_000_000_000.01), 100_000_000_001);
+  assert.equal(paraCentavos(1_000_000_000.005), 100_000_000_001);
+});
