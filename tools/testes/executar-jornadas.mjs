@@ -1885,6 +1885,19 @@ export async function executarJornadas({
         medida.documento <= medida.viewport + 1,
         'Overflow em ' + rotulo + ' / ' + largura + 'px: ' + JSON.stringify(medida),
       );
+      assert.ok(
+        await avaliar(
+          segundo,
+          `(() => {
+            const nav = document.querySelector('.cash-nav').getBoundingClientRect();
+            const indicador = document.querySelector('.cash-nav-indicador');
+            if (!indicador.checkVisibility()) return true;
+            const caixa = indicador.getBoundingClientRect();
+            return caixa.left >= nav.left - 1 && caixa.right <= nav.right + 1;
+          })()`,
+        ),
+        'Indicador fora da navegação: ' + rotulo + ' / ' + largura,
+      );
       console.log('UI_RESPONSIVA_OK: ' + rotulo + ' / ' + largura + 'px');
     }
   }

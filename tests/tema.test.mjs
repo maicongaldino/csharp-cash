@@ -118,3 +118,12 @@ test('Estilos_QuandoProjetoAngular_DeveUsarCssNasFolhasProprias', () => {
   const folhasScss = arquivos.filter((arquivo) => /\.(?:scss|sass)$/.test(arquivo));
   assert.deepEqual(folhasScss, []);
 });
+
+test('Estilos_QuandoTailwind4_DeveLimitarFontesEPreservarCoresUtilitarias', () => {
+  assert.ok(css.includes("@import 'tailwindcss' source(none);"));
+  for (const fonte of ['./app', './index.html', './main.ts']) {
+    assert.ok(css.includes("@source '" + fonte + "';"));
+  }
+  assert.ok(css.includes('--color-amber-200: #fde68a;'));
+  assert.ok(css.includes('--color-emerald-300: #6ee7b7;'));
+});
