@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+import {
+  calcularProjecaoObjetivo,
+  calcularAporteParaPrazo,
+} from '../src/app/shared/utils/objetivo-financeiro.util.js';
+
+test('Objetivo_QuandoSimulaPercentuais_DeveArredondarPrazoParaCima', () => {
+  for (const [percentual, meses] of [
+    [5, 40],
+    [10, 20],
+    [15, 14],
+    [20, 10],
+    [25, 8],
+  ]) {
+    assert.equal(calcularProjecaoObjetivo(5000, 10000, 0, percentual).meses, meses);
+  }
+});
+
+test('Objetivo_QuandoExisteSaldo_DeveUsarSomenteValorRegistradoNoProgresso', () => {
+  assert.deepEqual(calcularProjecaoObjetivo(5000, 10000, 2500, 10), {
+    estado: 'projetavel',
+    restante: 7500,
+    aporteMensal: 500,
+    progresso: 25,
+    meses: 15,
+  });
+});
+
+test('Objetivo_QuandoSemMeta_DeveDistinguirAusenciaDeConquista', () => {
+  assert.equal(calcularProjecaoObjetivo(5000, 0, 100, 10).estado, 'sem-objetivo');
+  assert.equal(calcularProjecaoObjetivo(5000, 0, 100, 10).meses, null);
+});
+
+test('Objetivo_QuandoSaldoExcedeMeta_DeveConcluirSemRestante', () => {
+  assert.deepEqual(calcularProjecaoObjetivo(0, 100, 150, 0), {
+    estado: 'alcancado',
+    restante: 0,
+    aporteMensal: 0,
+    progresso: 100,
+    meses: 0,
+  });
+});
+
+test('Objetivo_QuandoAporteArredondaParaZero_DeveOmitirPrevisao', () => {
+  assert.equal(calcularProjecaoObjetivo(0.01, 1, 0, 1).estado, 'sem-aporte');
+  assert.equal(calcularProjecaoObjetivo(0.01, 1, 0, 1).meses, null);
+});
+
+test('Objetivo_QuandoPrazoDesejado_DeveArredondarAporteEmCentavosParaCima', () => {
+  assert.equal(calcularAporteParaPrazo(10000, 0, 12), 833.34);
+  assert.equal(calcularAporteParaPrazo(0.01, 0, 3), 0.01);
+  assert.equal(calcularAporteParaPrazo(100, 150, 12), 0);
+});
+
+test('Objetivo_QuandoDadosInvalidos_DeveRejeitar', () => {
+  for (const prazo of [0, -1, 1.5, Infinity, NaN]) {
+    assert.throws(() => calcularAporteParaPrazo(100, 0, prazo));
+  }
+  assert.throws(() => calcularProjecaoObjetivo(100, -1, 0, 10));
+  assert.throws(() => calcularProjecaoObjetivo(100, 1, 0, 101));
+});
