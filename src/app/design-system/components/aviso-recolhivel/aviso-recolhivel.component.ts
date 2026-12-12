@@ -27,7 +27,7 @@ import { MovimentoService } from '../../../core/services/movimento.service';
       <ng-content />
     </div>
   `,
-  styleUrl: './aviso-recolhivel.component.scss',
+  styleUrl: './aviso-recolhivel.component.css',
   host: { '(document:visibilitychange)': 'sincronizar()' },
 })
 export class AvisoRecolhivelComponent {

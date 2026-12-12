@@ -40,4 +40,4 @@ Use `.prettierrc.json` como fonte única: dois espaços, LF, aspas simples em TS
 
 ## Estilos vigentes
 
-Folhas próprias em SCSS, globais ou junto ao componente (`styleUrl`), conforme [padrão de componentes](brain/design-system/componentes.md#estilos-por-componente). Preservar ordem global, tokens CSS dinâmicos, especificidade, temas, movimento reduzido e responsividade. Migração integral autorizada em [CASH-0080](brain/tarefas/CASH-0080.md): comparar com develop homologada `e14e341`, sem redesign, sem relaxar testes e sem publicar produção.
+Folhas próprias em CSS moderno, globais ou junto ao componente (`styleUrl`), conforme [padrão de componentes](brain/design-system/componentes.md#estilos-por-componente). Preservar ordem global, tokens CSS dinâmicos, especificidade, temas, movimento reduzido e responsividade. Migração para CSS moderno e Tailwind 4 autorizada em [CASH-0080](brain/tarefas/CASH-0080.md): comparar com develop homologada `e14e341`, sem redesign, sem relaxar testes e sem publicar produção.

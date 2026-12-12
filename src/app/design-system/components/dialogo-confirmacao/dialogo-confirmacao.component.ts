@@ -47,7 +47,7 @@ interface Confirmacao {
       </app-dialogo-adaptativo>
     }
   `,
-  styleUrl: './dialogo-confirmacao.component.scss',
+  styleUrl: './dialogo-confirmacao.component.css',
 })
 export class DialogoConfirmacaoComponent {
   protected readonly confirmacao = signal<Confirmacao | null>(null);

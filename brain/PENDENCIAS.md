@@ -6,7 +6,7 @@ A v1.0.0 está publicada. Não reabrir migração Dexie, Pages ou itens de prepa
 
 - [x] Concluir lote estrutural [CASH-0074](tarefas/CASH-0074.md). [PR #62](https://github.com/maicongaldino/csharp-cash/pull/62) integrada em `a0621ab` e homologada.
 - [x] Validar o piloto de SCSS: [PR #63](https://github.com/maicongaldino/csharp-cash/pull/63) integrada em `e14e341` e homologada.
-- [ ] Concluir a migração integral para SCSS e comparação visual antes/depois conforme [CASH-0080](tarefas/CASH-0080.md).
+- [ ] Concluir a migração para CSS moderno e Tailwind 4 e comparação visual antes/depois conforme [CASH-0080](tarefas/CASH-0080.md).
 - [ ] Verificações complementares adiadas pelo proprietário: Safari macOS/iOS, Firefox/Edge, PWA instalada e reabertura offline no iPhone, leitor de tela/contraste e desempenho/memória em aparelho físico. Registrar evidências reais; não declarar aceite universal.
 - [ ] Pasta física de backup: seleção/recusa/revogação de acesso e retenção de cinco cópias verificadas. Testes simulados não substituem hardware real.
 - [x] Reconciliar PRs Dependabot #44 e #45 na master e revisar #58–#61 em develop. [Registro e decisões](tarefas/CASH-0084.md#reconciliação-do-dependabot--2026-12-11).

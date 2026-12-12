@@ -10,7 +10,7 @@
       "prefix": "app",
       "schematics": {
         "@schematics/angular:component": {
-          "style": "scss"
+          "style": "css"
         }
       },
       "architect": {
@@ -24,7 +24,7 @@
             "index": "src/index.html",
             "tsConfig": "tsconfig.app.json",
             "webWorkerTsConfig": "tsconfig.worker.json",
-            "inlineStyleLanguage": "scss",
+            "inlineStyleLanguage": "css",
             "allowedCommonJsDependencies": ["apexcharts"],
             "assets": [
               {
@@ -59,15 +59,15 @@
               }
             ],
             "styles": [
-              "src/styles.scss",
-              "src/styles/layout.scss",
-              "src/styles/financeiro.scss",
-              "src/styles/controles.scss",
-              "src/styles/tema-claro.scss",
-              "src/styles/componentes.scss",
-              "src/styles/paginas.scss",
-              "src/styles/movimento.scss",
-              "src/styles/acoes-e-backup.scss"
+              "src/styles.css",
+              "src/styles/layout.css",
+              "src/styles/financeiro.css",
+              "src/styles/controles.css",
+              "src/styles/tema-claro.css",
+              "src/styles/componentes.css",
+              "src/styles/paginas.css",
+              "src/styles/movimento.css",
+              "src/styles/acoes-e-backup.css"
             ],
             "scripts": [],
             "serviceWorker": "ngsw-config.json",

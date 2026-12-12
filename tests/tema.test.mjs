@@ -108,13 +108,13 @@ test('Tema_QuandoClaro_DevePreservarPaletaEContrasteAA', () => {
   verificar('foco', 'fundo-selecao', 4.5);
 });
 
-test('Estilos_QuandoProjetoAngular_DeveUsarScssNasFolhasProprias', () => {
+test('Estilos_QuandoProjetoAngular_DeveUsarCssNasFolhasProprias', () => {
   const projeto = configuracao.projects['csharp-cash'];
-  assert.equal(projeto.architect.build.options.inlineStyleLanguage, 'scss');
-  assert.equal(projeto.schematics['@schematics/angular:component'].style, 'scss');
+  assert.equal(projeto.architect.build.options.inlineStyleLanguage, 'css');
+  assert.equal(projeto.schematics['@schematics/angular:component'].style, 'css');
   assert.ok(estilos.length > 0);
-  assert.ok(estilos.every((arquivo) => arquivo.endsWith('.scss')));
+  assert.ok(estilos.every((arquivo) => arquivo.endsWith('.css')));
   const arquivos = readdirSync(new URL('../src', import.meta.url), { recursive: true });
-  const folhasCss = arquivos.filter((arquivo) => arquivo.endsWith('.css'));
-  assert.deepEqual(folhasCss, []);
+  const folhasScss = arquivos.filter((arquivo) => /\.(?:scss|sass)$/.test(arquivo));
+  assert.deepEqual(folhasScss, []);
 });
