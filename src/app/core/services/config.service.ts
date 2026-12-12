@@ -1,3 +1,4 @@
+import { FilaOperacoes } from '../utils/fila-operacoes';
 import { Injectable, signal } from '@angular/core';
 import { ConfigUsuario } from '../../shared/models/config-usuario.model';
 
@@ -8,7 +9,7 @@ import { prepararAlteracaoConfiguracao } from './preparar-alteracao-configuracao
 export class ConfigService {
   constructor(private readonly sqlite: SqliteService) {}
 
-  private fila = Promise.resolve();
+  private readonly fila = new FilaOperacoes();
   private readonly _config = signal<ConfigUsuario>({
     rendaMensal: 0,
     metaEconomiaPorcentagem: 10,
@@ -19,18 +20,16 @@ export class ConfigService {
   readonly config = this._config.asReadonly();
 
   atualizar(valor: Partial<ConfigUsuario>): Promise<void> {
-    const resultado = this.fila.then(async () => {
+    return this.fila.executar(async () => {
       const atualizado = prepararAlteracaoConfiguracao(this._config(), valor);
       if (!atualizado) return;
       await this.sqlite.obterRepositories().configuracao.salvar(atualizado);
       this._config.set(atualizado);
     });
-    this.fila = resultado.catch(() => undefined);
-    return resultado;
   }
 
   aguardarPendencias(): Promise<void> {
-    return this.fila;
+    return this.fila.aguardarPendencias();
   }
 
   set(valor: ConfigUsuario) {

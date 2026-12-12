@@ -1,3 +1,4 @@
+import { FilaOperacoes } from '../utils/fila-operacoes';
 import { obterAnoMesLocal } from '../../shared/utils/data.util';
 import { CarteiraService } from './carteira.service';
 import {
@@ -20,13 +21,13 @@ export class FixosService {
     private readonly carteira: CarteiraService,
   ) {}
 
-  private fila = Promise.resolve();
+  private readonly fila = new FilaOperacoes();
   private readonly _fixos = signal<GastoFixo[]>([]);
 
   readonly fixos = this._fixos.asReadonly();
 
   adicionar(fixo: CondicoesGastoFixo): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       const registro: GastoFixo = {
         ...fixo,
         id: crypto.randomUUID(),
@@ -43,7 +44,7 @@ export class FixosService {
   }
 
   remover(id: string): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       if (this._fixos().find((registro) => registro.id === id)?.historico?.length) {
         throw new Error('Encerre a recorrência para preservar as versões anteriores.');
       }
@@ -80,7 +81,7 @@ export class FixosService {
   }
 
   atualizar(id: string, condicoes: CondicoesGastoFixo, competencia: string): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       const atual = this._fixos().find((registro) => registro.id === id);
       if (!atual) throw new Error('Registro não encontrado.');
       const { atualizado, anterior } = prepararVersaoFixo(atual, condicoes, competencia);
@@ -100,12 +101,7 @@ export class FixosService {
   }
 
   aguardarPendencias(): Promise<void> {
-    return this.fila;
+    return this.fila.aguardarPendencias();
   }
 
-  private executar(operacao: () => Promise<void>): Promise<void> {
-    const resultado = this.fila.then(operacao);
-    this.fila = resultado.catch(() => undefined);
-    return resultado;
-  }
 }

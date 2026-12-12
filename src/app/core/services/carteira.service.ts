@@ -1,3 +1,4 @@
+import { FilaOperacoes } from '../utils/fila-operacoes';
 import { Injectable, computed, signal } from '@angular/core';
 import { Cartao } from '../../shared/models/cartao.model';
 
@@ -8,7 +9,7 @@ import { normalizarValor } from '../../shared/utils/monetario.util';
 export class CarteiraService {
   constructor(private readonly sqlite: SqliteService) {}
 
-  private fila = Promise.resolve();
+  private readonly fila = new FilaOperacoes();
   private readonly _cartoes = signal<Cartao[]>([]);
 
   readonly cartoes = this._cartoes.asReadonly();
@@ -18,7 +19,7 @@ export class CarteiraService {
   );
 
   adicionar(cartao: Omit<Cartao, 'id'>): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       const registro: Cartao = {
         ...cartao,
         id: crypto.randomUUID(),
@@ -31,7 +32,7 @@ export class CarteiraService {
   }
 
   definirArquivamento(id: string, arquivado: boolean): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       if (!this._cartoes().some((registro) => registro.id === id)) {
         throw new Error('Cartão não encontrado.');
       }
@@ -62,7 +63,7 @@ export class CarteiraService {
   }
 
   atualizar(id: string, parcial: Partial<Omit<Cartao, 'id'>>): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       const atual = this._cartoes().find((registro) => registro.id === id);
       if (!atual) throw new Error('Registro não encontrado.');
       const atualizado = { ...atual, ...parcial, id };
@@ -75,12 +76,7 @@ export class CarteiraService {
   }
 
   aguardarPendencias(): Promise<void> {
-    return this.fila;
+    return this.fila.aguardarPendencias();
   }
 
-  private executar(operacao: () => Promise<void>): Promise<void> {
-    const resultado = this.fila.then(operacao);
-    this.fila = resultado.catch(() => undefined);
-    return resultado;
-  }
 }

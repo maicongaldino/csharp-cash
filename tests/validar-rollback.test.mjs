@@ -72,6 +72,12 @@ test('Rollback_QuandoAlterarRepositoryOuReverterMudanca_DeveBloquearHistorico', 
     gravar(repo, '// inicial\n');
     const revertido = commit('reversao');
     assert.throws(() => triarRollbackGit(revertido, visual, pasta), /análise específica/);
+    gravar('src/app/shared/utils/monetario.util.ts', '// alteração monetária\n');
+    const monetario = commit('aritmetica monetaria');
+    assert.throws(() => triarRollbackGit(monetario, revertido, pasta), /análise específica/);
+    gravar('src/app/core/utils/fila-operacoes.ts', '// alteração na fila\n');
+    const fila = commit('fila de operacoes');
+    assert.throws(() => triarRollbackGit(fila, monetario, pasta), /análise específica/);
     gravar(
       'package-lock.json',
       JSON.stringify({
@@ -81,7 +87,7 @@ test('Rollback_QuandoAlterarRepositoryOuReverterMudanca_DeveBloquearHistorico', 
       }),
     );
     assert.throws(
-      () => triarRollbackGit(commit('integridade diferente'), revertido, pasta),
+      () => triarRollbackGit(commit('integridade diferente'), fila, pasta),
       /análise específica/,
     );
     assert.throws(() => triarRollbackGit(anterior, anterior, pasta), /distintos/);
