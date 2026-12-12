@@ -1,6 +1,7 @@
 import type { AppData } from '../../shared/models/app-data.model';
 import { competenciaDoPagamento, fixoNaCompetencia } from '../../shared/utils/vigencia-fixo.util';
 import { obterAnoMesLocal } from '../../shared/utils/data.util';
+import { calcularProjecaoObjetivo } from '../../shared/utils/objetivo-financeiro.util';
 import { paraCentavos } from '../../shared/utils/monetario.util';
 import { compararJanelasDespesas } from '../../shared/utils/inteligencia-financeira.util';
 
@@ -13,6 +14,9 @@ export interface InsightFinanceiro {
   acao: string;
   parametros?: { periodo: string; tipo: 'despesa'; categoria?: string };
 }
+
+const LIMIAR_VARIACAO_PERCENTUAL = 15;
+const LIMIAR_VARIACAO_CENTAVOS = 5000;
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -58,7 +62,11 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
       acao: 'Consultar gastos fixos',
     });
   }
-  const { objetivoFinanceiro, dinheiroGuardadoAtual, nomeObjetivoFinanceiro } = dados.config;
+  const { objetivoFinanceiro, dinheiroGuardadoAtual, nomeObjetivoFinanceiro,
+    rendaMensal, metaEconomiaPorcentagem } = dados.config;
+  const projecao = calcularProjecaoObjetivo(
+    rendaMensal, objetivoFinanceiro, dinheiroGuardadoAtual, metaEconomiaPorcentagem,
+  );
   const nome = nomeObjetivoFinanceiro || 'seu objetivo';
   if (objetivoFinanceiro > 0) {
     const alvo = paraCentavos(objetivoFinanceiro);
@@ -79,17 +87,25 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
         tipo: 'info',
         titulo: nomeObjetivoFinanceiro ? nome + ' está mais perto' : 'Seu objetivo está mais perto',
         descricao:
-          'Faltam ' + moeda.format((alvo - guardado) / 100) + ' para alcançar o valor planejado.',
+          'Faltam ' + moeda.format(projecao.restante) + ' para alcançar o valor planejado.' +
+          (projecao.meses !== null ? ' Com o aporte planejado, a previsão é de ' +
+            projecao.meses + ' meses.' : ''),
         rota: 'planejamento',
         acao: 'Acompanhar objetivo',
       });
     }
   }
   const comparacao = compararJanelasDespesas(dados.transacoes, mes, hoje);
-  if (comparacao && comparacao.percentual !== null && Math.abs(comparacao.percentual) >= 15) {
+  if (
+    comparacao &&
+    comparacao.percentual !== null &&
+    Math.abs(comparacao.percentual) >= LIMIAR_VARIACAO_PERCENTUAL &&
+    Math.abs(paraCentavos(comparacao.totalAtual) - paraCentavos(comparacao.totalAnterior)) >=
+      LIMIAR_VARIACAO_CENTAVOS
+  ) {
     const reduziu = comparacao.percentual < 0;
     resultado.push({
-      id: 'despesas:' + mes,
+      id: 'despesas:' + mes + ':' + (reduziu ? 'reducao' : 'aumento'),
       tipo: reduziu ? 'sucesso' : 'info',
       titulo: reduziu ? 'Seus gastos registrados diminuíram' : 'Seus gastos registrados aumentaram',
       descricao:
@@ -101,7 +117,10 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
     });
   }
   const categoria = comparacao?.categorias.find(
-    (c) => c.diferenca >= 50 && c.percentual !== null && c.percentual >= 15,
+    (c) =>
+      c.diferenca >= LIMIAR_VARIACAO_CENTAVOS / 100 &&
+      c.percentual !== null &&
+      c.percentual >= LIMIAR_VARIACAO_PERCENTUAL,
   );
   if (categoria) {
     resultado.push({

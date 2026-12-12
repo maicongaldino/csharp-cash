@@ -134,7 +134,11 @@ export class ShellComponent {
 
   async abrirInsight(insight: InsightFinanceiro, dialogo: HTMLDialogElement): Promise<void> {
     dialogo.close();
-    if (await this.router.navigate(['/', insight.rota])) this.marcarLido(insight.id);
+    if (
+      await this.router.navigate(['/', insight.rota], { queryParams: insight.parametros ?? {} })
+    ) {
+      this.marcarLido(insight.id);
+    }
   }
 
   private readonly router = inject(Router);

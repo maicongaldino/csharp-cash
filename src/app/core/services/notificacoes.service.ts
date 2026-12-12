@@ -77,7 +77,7 @@ export class NotificacoesService {
       );
     }
     let geracao = this.estado.geracaoDados();
-    let objetivoAnterior: number | undefined;
+    let objetivoAnterior: { valor: number; nome: string } | undefined;
     effect(() => {
       const atual = this.estado.geracaoDados();
       const ativos = this.fonte.insights();
@@ -90,8 +90,12 @@ export class NotificacoesService {
         salvar(CHAVE, []);
       }
       if (pronto) {
-        const objetivo = this.estado.dados().config.objetivoFinanceiro;
-        if (objetivoAnterior !== undefined && objetivo !== objetivoAnterior) {
+        const config = this.estado.dados().config;
+        const objetivo = { valor: config.objetivoFinanceiro, nome: config.nomeObjetivoFinanceiro };
+        if (
+          objetivoAnterior !== undefined &&
+          (objetivo.valor !== objetivoAnterior.valor || objetivo.nome !== objetivoAnterior.nome)
+        ) {
           this.registros.update((registros) =>
             registros.filter((r) => r.categoria !== 'planejamento'),
           );
