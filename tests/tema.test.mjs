@@ -115,5 +115,6 @@ test('Estilos_QuandoProjetoAngular_DeveUsarScssNasFolhasProprias', () => {
   assert.ok(estilos.length > 0);
   assert.ok(estilos.every((arquivo) => arquivo.endsWith('.scss')));
   const arquivos = readdirSync(new URL('../src', import.meta.url), { recursive: true });
-  assert.deepEqual(arquivos.filter((arquivo) => arquivo.endsWith('.css')), []);
+  const folhasCss = arquivos.filter((arquivo) => arquivo.endsWith('.css'));
+  assert.deepEqual(folhasCss, []);
 });
