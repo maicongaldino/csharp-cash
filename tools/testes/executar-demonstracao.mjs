@@ -469,6 +469,14 @@ export async function executarDemonstracao({
             "document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'true'",
             'Edição de metas não foi exibida',
           );
+          assert.equal(
+            await avaliar(
+              primeiro,
+              "getComputedStyle(document.querySelector('app-planejamento-page input[type=range]')).accentColor",
+            ),
+            'rgb(168, 85, 247)',
+            'Cor do controle de percentual divergente em ' + tema,
+          );
           await auditoria?.auditar(primeiro, 'planejamento/edicao/390/' + tema);
           await salvarCaptura('planejamento-edicao-390-' + tema + '.png');
           await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");

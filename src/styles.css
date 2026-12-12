@@ -71,6 +71,9 @@
   dialog {
     margin: auto;
   }
+  :where(input, textarea) {
+    accent-color: var(--acao-primaria);
+  }
 }
 
 /* Contrato de espaçamento da interface homologada: margens entre irmãos visíveis.
@@ -140,7 +143,6 @@
 }
 :where(input, textarea) {
   caret-color: var(--acao-primaria);
-  accent-color: var(--acao-primaria);
 }
 :where(input[type='number'], input[inputmode='decimal'], table) {
   font-variant-numeric: tabular-nums;
