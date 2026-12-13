@@ -31,7 +31,7 @@ export class CentralAnalisesComponent {
   readonly indice = computed(() => this.paginas().findIndex((pagina) => pagina.id === this.pagina()));
   readonly atual = computed(() => this.paginas()[this.indice()]);
   private readonly conteudo = viewChild<ElementRef<HTMLElement>>('conteudo');
-  private readonly seletorPagina = viewChild<ElementRef<HTMLElement>>('seletorPagina');
+  private readonly focoNavegacao = viewChild<ElementRef<HTMLElement>>('focoNavegacao');
   private inicio: { id: number; x: number; y: number } | null = null;
 
   selecionar(id: string): void {
@@ -39,7 +39,7 @@ export class CentralAnalisesComponent {
       return;
     }
     if (this.conteudo()?.nativeElement.contains(document.activeElement)) {
-      this.seletorPagina()?.nativeElement.focus();
+      this.focoNavegacao()?.nativeElement.focus();
     }
     const ordem = this.grupos().flatMap((grupo) => grupo.paginas.map((pagina) => pagina.id));
     this.direcao.set(ordem.indexOf(id) < ordem.indexOf(this.pagina()) ? 'anterior' : 'proxima');

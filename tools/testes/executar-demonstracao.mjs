@@ -874,6 +874,7 @@ export async function executarDemonstracao({
             "!!document.querySelector('.cash-dashboard-analise .apexcharts-svg') && !document.querySelector('.cash-recentes')",
             'Análise não apareceu no lugar das movimentações',
           );
+          await aguardarLayoutEstavel(primeiro, 'dashboard/analise/' + largura + '/' + tema);
           assert.ok(
             await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'),
             'Análise excedeu a largura em ' + largura,
@@ -955,6 +956,58 @@ export async function executarDemonstracao({
             'Diálogo de dados não restaurou foco',
           );
           await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
+          const proxima = "document.querySelector('[aria-label=\"Próxima análise\"]')";
+          await avaliar(primeiro, proxima + '.focus()');
+          await primeiro('Input.dispatchKeyEvent', {
+            type: 'keyDown',
+            key: 'ArrowRight',
+            code: 'ArrowRight',
+            windowsVirtualKeyCode: 39,
+          });
+          await primeiro('Input.dispatchKeyEvent', {
+            type: 'keyUp',
+            key: 'ArrowRight',
+            code: 'ArrowRight',
+            windowsVirtualKeyCode: 39,
+          });
+          await esperar(
+            primeiro,
+            "!!document.querySelector('[data-analise-ativa=saldo]') && document.activeElement === " +
+              proxima,
+            'Seta do teclado não trocou a análise com foco preservado',
+          );
+          await esperar(
+            primeiro,
+            "!!document.querySelector('app-grafico-saldo-acumulado-apex .apexcharts-svg')",
+            'Saldo não renderizou após navegação',
+          );
+          await selecionarAnalise(primeiro, 'geral', 'evolucao');
+          if (largura === 390) {
+            await aguardarLayoutEstavel(primeiro, 'gesto de análise/' + tema);
+            const ponto = await avaliar(
+              primeiro,
+              `(() => {
+                const resumo = document.querySelector('.cash-evolucao-resumo');
+                resumo.scrollIntoView({ block: 'center', behavior: 'instant' });
+                const caixa = resumo.getBoundingClientRect();
+                return { x: caixa.left + caixa.width * 0.75, y: caixa.top + 20 };
+              })()`,
+            );
+            await primeiro('Input.dispatchTouchEvent', {
+              type: 'touchStart',
+              touchPoints: [ponto],
+            });
+            await primeiro('Input.dispatchTouchEvent', {
+              type: 'touchMove',
+              touchPoints: [{ x: ponto.x - 90, y: ponto.y }],
+            });
+            await primeiro('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            await esperar(
+              primeiro,
+              "!!document.querySelector('[data-analise-ativa=saldo]')",
+              'Deslize horizontal não mudou a análise',
+            );
+          }
           await selecionarAnalise(primeiro, 'gastos', 'categorias');
           const ranking = "document.querySelector('[data-analise-ranking]')";
           await esperar(primeiro, ranking + '?.checkVisibility()', 'Ranking indisponível');
@@ -1033,6 +1086,44 @@ export async function executarDemonstracao({
             primeiro,
             "!document.querySelector('app-top-categorias-apex') && document.activeElement === " + ranking,
             'Ranking não devolveu o foco',
+          );
+          const filtroAnalise = "document.querySelector('app-dashboard-page app-botao-filtros button')";
+          const dialogoAnalise = "document.querySelector('app-dashboard-page .cash-dialogo-lateral[open]')";
+          await avaliar(primeiro, filtroAnalise + '.click()');
+          await esperar(primeiro, '!!' + dialogoAnalise, 'Filtros da análise indisponíveis');
+          await avaliar(
+            primeiro,
+            `(() => {
+              const busca = ${dialogoAnalise}.querySelector('input[type=search]');
+              busca.value = 'Mercado exemplo';
+              busca.dispatchEvent(new Event('input', { bubbles: true }));
+              [...${dialogoAnalise}.querySelectorAll('app-acoes-filtros button')].find(b => b.textContent.trim() === 'Aplicar filtros').click();
+            })()`,
+          );
+          await esperar(
+            primeiro,
+            "!!document.querySelector('app-grafico-donut-apex .cash-donut-unica') && !document.querySelector('app-grafico-donut-apex .apexcharts-svg') && !document.querySelector('[data-analise-ranking]')",
+            'Uma categoria não apresentou a distribuição compacta',
+          );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              "document.querySelector('.cash-donut-unica').innerText.includes('Alimentação') && document.querySelector('.cash-donut-unica').innerText.includes('285,70')",
+            ),
+            'Resumo compacto não preservou o valor da categoria',
+          );
+          await auditoria?.auditar(primeiro, 'dashboard/categoria-unica/' + largura + '/' + tema);
+          await salvarCaptura('dashboard-categoria-unica-' + largura + '-' + tema + '.png');
+          await avaliar(primeiro, filtroAnalise + '.click()');
+          await esperar(primeiro, '!!' + dialogoAnalise, 'Filtros não reabriram');
+          await avaliar(
+            primeiro,
+            `[...${dialogoAnalise}.querySelectorAll('app-acoes-filtros button')].find(b => b.textContent.trim() === 'Limpar').click(); [...${dialogoAnalise}.querySelectorAll('app-acoes-filtros button')].find(b => b.textContent.trim() === 'Aplicar filtros').click()`,
+          );
+          await esperar(
+            primeiro,
+            "!!document.querySelector('app-grafico-donut-apex .apexcharts-svg') && !document.querySelector('.cash-donut-unica')",
+            'Distribuição completa não retornou ao limpar filtros',
           );
           await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=lista]').click()");
           await esperar(

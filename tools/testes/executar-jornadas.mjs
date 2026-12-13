@@ -1536,7 +1536,10 @@ export async function executarJornadas({
       "!!document.querySelector('app-top-categorias-apex .apexcharts-svg')",
       'Ranking de categorias não renderizou offline',
     );
-    await avaliar(segundo, "document.querySelector('app-top-categorias-apex').closest('dialog').querySelector('.cash-dialogo-fechar').click()");
+    await avaliar(
+      segundo,
+      "document.querySelector('app-top-categorias-apex').closest('dialog').querySelector('.cash-dialogo-fechar').click()",
+    );
     await esperar(
       segundo,
       "!document.querySelector('app-top-categorias-apex') && document.activeElement === " + ranking,

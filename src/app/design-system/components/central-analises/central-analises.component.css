@@ -31,6 +31,8 @@
 .central-analises-conteudo {
   min-width: 0;
   touch-action: pan-y pinch-zoom;
+  overflow-x: clip;
+  overflow-clip-margin: 4px;
 }
 
 .central-analises-navegacao {
@@ -90,21 +92,6 @@
   background: var(--foco);
 }
 
-.central-analises-seletor {
-  min-width: 0;
-}
-
-.central-analises-seletor select {
-  max-width: 100%;
-  min-height: 44px;
-  color: var(--texto);
-  background: var(--superficie);
-  border: 1px solid var(--borda-controle);
-  border-radius: 8px;
-  padding: 0.25rem;
-  font-size: 0.875rem;
-}
-
 .central-analises-contagem {
   color: var(--texto-secundario);
   font-size: 0.8125rem;
@@ -124,8 +111,7 @@
     flex-direction: column;
   }
 
-  .central-analises-pontos button,
-  .central-analises-seletor select {
+  .central-analises-pontos button {
     min-height: 48px;
   }
 }

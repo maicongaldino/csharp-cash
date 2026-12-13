@@ -131,8 +131,8 @@ export class GraficoEvolucaoFinanceiraComponent {
       },
     },
     series: [
-      { name: 'Receitas', data: this.dados().map((mes) => mes.receitas) },
-      { name: 'Despesas', data: this.dados().map((mes) => mes.despesas) },
+      { name: 'Receitas', type: 'line', data: this.dados().map((mes) => mes.receitas) },
+      { name: 'Despesas', type: 'area', data: this.dados().map((mes) => mes.despesas) },
     ],
     xaxis: {
       categories: this.dados().map(
@@ -147,6 +147,7 @@ export class GraficoEvolucaoFinanceiraComponent {
     },
     yaxis: { min: 0, labels: { formatter: (valor) => moedaEixo.format(valor) } },
     stroke: { curve: 'straight', width: 2.5 },
+    fill: { type: 'solid', opacity: [1, 0.08] },
     markers: { size: 5, strokeWidth: 2, hover: { sizeOffset: 2 } },
     colors: [CORES_APEX[4], CORES_APEX[0]],
     tooltip: { ...TOOLTIP_APEX, shared: false, intersect: true },

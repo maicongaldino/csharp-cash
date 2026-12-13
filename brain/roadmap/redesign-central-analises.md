@@ -17,3 +17,5 @@ Modo Operate: título, período e filtros estáveis, três grupos (Visão geral,
 ## Evidência e limitações
 
 Base `92fdad4`, CI 49135736042 aprovado. Checkout por DNS indisponível; implementação via API GitHub, sem alegar execução local do Angular/Prettier. Diretrizes Impeccable comp-led, craft-floor e Superpowers consultadas; launcher não disponível no checkout. O contrato visual é a referência aprovada, não basta passar Axe. Revisão em dispositivos físicos segue pendente.
+
+Decisão final de composição: os pontos são botões com rótulos e substituem o seletor redundante no rodapé; as setas e a posição continuam disponíveis, com teclado esquerdo/direito e gesto por toque. Período aparece no botão de filtros da análise e a ação Novo gasto permanece nas movimentações. Verificação prevista com toque emulado, teclado, categoria única conhecida e retorno da distribuição ao limpar filtros. Não são evidências executadas do candidato.

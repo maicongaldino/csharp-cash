@@ -9,6 +9,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     <button
       type="button"
       class="cash-acao-secundaria"
+      [attr.aria-label]="rotulo() === 'Filtros' ? null : rotulo() + ', filtros financeiros'"
       (click)="abrir.emit()"
     >
       <svg
@@ -23,7 +24,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       >
         <path d="M4 7h16M7 12h10m-7 5h4" />
       </svg>
-      Filtros
+      {{ rotulo() }}
       @if (quantidade() > 0) {
         <span class="cash-filtros-contagem">{{ quantidade() }}</span>
       }
@@ -32,5 +33,6 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 })
 export class BotaoFiltrosComponent {
   readonly quantidade = input(0);
+  readonly rotulo = input('Filtros');
   readonly abrir = output<void>();
 }

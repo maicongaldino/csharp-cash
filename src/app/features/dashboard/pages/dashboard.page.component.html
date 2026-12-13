@@ -7,6 +7,11 @@
           ? 'Análises financeiras'
           : 'Resumo financeiro'
     "
+    [descricao]="
+      visualizacao() === 'analise' && !mostrandoIndicadores()
+        ? 'Entenda para onde vai seu dinheiro.'
+        : undefined
+    "
   >
     <div class="cash-dashboard-acoes flex flex-wrap items-center gap-2">
       <button
@@ -40,14 +45,23 @@
       @if (!mostrandoIndicadores() && !valoresOcultos()) {
         <app-botao-filtros
           [quantidade]="quantidadeFiltros()"
+          [rotulo]="
+            visualizacao() === 'analise'
+              ? filtroTodoPeriodo()
+                ? 'Todo o histórico'
+                : mesFormatado()
+              : 'Filtros'
+          "
           (abrir)="abrirFiltros()"
         />
-        <app-botao
-          [tipo]="TipoBotaoEnum.Primario"
-          (aoClicar)="abrirNovoGasto()"
-        >
-          Novo gasto
-        </app-botao>
+        @if (visualizacao() === 'lista') {
+          <app-botao
+            [tipo]="TipoBotaoEnum.Primario"
+            (aoClicar)="abrirNovoGasto()"
+          >
+            Novo gasto
+          </app-botao>
+        }
       }
     </div>
   </app-cabecalho-pagina>

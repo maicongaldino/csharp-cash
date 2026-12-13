@@ -32,6 +32,7 @@
   aria-label="Navegação entre análises"
 >
   <button
+    #focoNavegacao
     type="button"
     class="central-analises-seta"
     aria-label="Análise anterior"
@@ -72,34 +73,12 @@
         </button>
       }
     </div>
-    <label
-      class="central-analises-seletor"
-      for="central-analises-pagina"
-    >
-      <span class="sr-only">Análise atual</span>
-      <select
-        #seletorPagina
-        id="central-analises-pagina"
-        [value]="pagina()"
-        (change)="selecionar(seletorPagina.value)"
-      >
-        @for (item of paginas(); track item.id) {
-          <option
-            [value]="item.id"
-            [selected]="pagina() === item.id"
-          >
-            {{ item.rotulo }}
-          </option>
-        }
-      </select>
-    </label>
     <p
       class="central-analises-contagem"
       role="status"
       aria-live="polite"
     >
-      <span class="sr-only">{{ atual()?.rotulo }}: </span>
-      {{ indice() + 1 }} de {{ paginas().length }}
+      {{ atual()?.rotulo }} · {{ indice() + 1 }} de {{ paginas().length }}
     </p>
   </div>
   <button
