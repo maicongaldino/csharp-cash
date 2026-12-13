@@ -1844,22 +1844,28 @@ export async function executarJornadas({
   await avaliar(segundo, "document.querySelector('[data-dashboard-modo=analise]').click()");
   await esperar(
     segundo,
-    "!!document.querySelector('.cash-dashboard-analise a[href*=indicadores]')",
+    "!!document.querySelector('[data-dashboard-modo=indicadores]')",
     'Atalho de indicadores indisponível',
   );
   await avaliar(
     segundo,
-    "document.querySelector('.cash-dashboard-analise a[href*=indicadores]').click()",
+    "document.querySelector('[data-dashboard-modo=indicadores]').focus(); document.querySelector('[data-dashboard-modo=indicadores]').click()",
   );
   await esperar(
     segundo,
-    "new URLSearchParams(location.search).get('visao') === 'indicadores' && !document.querySelector('.cash-dashboard-modos')",
+    "new URLSearchParams(location.search).get('visao') === 'indicadores' && document.querySelector('[data-dashboard-modo=indicadores]').getAttribute('aria-current') === 'page' && !document.querySelector('.cash-dashboard-analise')",
     'Indicadores não abriram em vista separada',
   );
   await esperar(
     segundo,
     "document.querySelector('app-objetivo-economia-card')?.innerText.includes('Defina um objetivo financeiro')",
     'Estado sem objetivo incorreto',
+  );
+  await avaliar(segundo, "document.querySelector('[data-dashboard-modo=lista]').click()");
+  await esperar(
+    segundo,
+    "!new URLSearchParams(location.search).has('visao') && document.querySelector('[data-dashboard-modo=lista]').getAttribute('aria-pressed') === 'true' && !!document.querySelector('.cash-dashboard-lista')",
+    'Indicadores não retornaram para as movimentações',
   );
 
   // Simula somente o evento do navegador; não instala aplicativo no sistema.

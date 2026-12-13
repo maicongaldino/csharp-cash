@@ -861,12 +861,17 @@ export async function executarDemonstracao({
             await avaliar(
               primeiro,
               `(() => {
-              const trilho = document.querySelector('.cash-trilho-graficos');
-              const larguraEsperada = innerWidth < 1200 ? trilho.clientWidth : (trilho.clientWidth - 16) / 2;
-              return Math.abs(trilho.firstElementChild.getBoundingClientRect().width - larguraEsperada) <= 2;
+              const grade = document.querySelector('.cash-dashboard-graficos');
+              const caixas = [...grade.children].map(item => item.getBoundingClientRect());
+              const [primeira, segunda] = caixas;
+              const semOverflow = grade.scrollWidth <= grade.clientWidth + 1;
+              const colunas = innerWidth < 1200
+                ? segunda.top >= primeira.bottom && Math.abs(primeira.width - grade.clientWidth) <= 2
+                : segunda.left >= primeira.right && Math.abs(segunda.top - primeira.top) <= 2;
+              return semOverflow && colunas && caixas.every(caixa => caixa.width > 0);
             })()`,
             ),
-            'Gráfico comprimido no trilho em ' + largura,
+            'Composição dos gráficos fora do fluxo em ' + largura,
           );
           await auditoria?.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
           await esperar(
@@ -929,7 +934,7 @@ export async function executarDemonstracao({
             'Diálogo de dados não restaurou foco',
           );
           await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
-          // O gráfico de categorias usa @defer (on viewport) dentro do trilho horizontal.
+          // O gráfico de categorias usa @defer (on viewport) na grade vertical.
           // Trazer o placeholder à área visível, como no smoke dos gráficos offline.
           const categoria = 'app-top-categorias-apex';
           await esperar(
@@ -1235,7 +1240,7 @@ export async function executarDemonstracao({
   await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=analise]').click()");
   await esperar(
     primeiro,
-    "!!document.querySelector('.cash-dashboard-analise .cash-trilho-graficos')",
+    "!!document.querySelector('.cash-dashboard-analise .cash-dashboard-graficos')",
     'Gráficos indisponíveis antes do teste de privacidade',
   );
   await avaliar(

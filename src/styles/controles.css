@@ -249,29 +249,15 @@ body:has(.cash-dialogo[open]) {
   color: var(--texto);
   padding: 8px 12px;
 }
-.cash-dashboard .cash-trilho-graficos {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-columns: none;
-  grid-auto-columns: 100%;
-  grid-template-rows: 1fr;
-  gap: 16px;
-  inline-size: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  padding-bottom: 10px;
+/* Gráficos em fluxo natural: uma coluna no celular e duas em telas amplas. */
+.cash-dashboard .cash-dashboard-graficos {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
 }
-.cash-dashboard .cash-trilho-graficos > * {
-  min-width: 0;
-  scroll-snap-align: start;
-  grid-column: auto;
-  grid-row: auto;
-}
+
 @media (min-width: 1200px) {
-  .cash-dashboard .cash-trilho-graficos {
-    grid-auto-columns: calc((100% - 16px) / 2);
+  .cash-dashboard .cash-dashboard-graficos {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   }
 }
 

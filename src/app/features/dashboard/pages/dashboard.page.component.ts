@@ -1,5 +1,4 @@
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
-import { MovimentoService } from '../../../core/services/movimento.service';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
@@ -22,7 +21,7 @@ import {
 
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { InsightsService } from '../../../core/services/insights.service';
 import { AvisosService } from '../../../core/services/avisos.service';
@@ -97,7 +96,6 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 export class DashboardPageComponent {
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   readonly privacidade = inject(PrivacidadeService);
-  private readonly movimento = inject(MovimentoService);
   readonly config = inject(ConfigService);
   readonly insights = inject(InsightsService).insights;
   private readonly fixos = inject(FixosService);
@@ -106,7 +104,9 @@ export class DashboardPageComponent {
   private readonly toast = inject(AvisosService);
 
   readonly valoresOcultos = this.privacidade.valoresOcultos;
-  private readonly parametrosDaRota = toSignal(inject(ActivatedRoute).queryParamMap);
+  private readonly rota = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly parametrosDaRota = toSignal(this.rota.queryParamMap);
   readonly mostrandoIndicadores = computed(
     () => this.parametrosDaRota()?.get('visao') === 'indicadores',
   );
@@ -212,13 +212,15 @@ export class DashboardPageComponent {
   nomePagamento(id: string): string {
     return this.carteira.getNomeMetodo(id);
   }
-  navegarGraficos(trilho: HTMLElement, direcao: number): void {
-    const primeiro = trilho.firstElementChild;
-    const largura = primeiro?.getBoundingClientRect().width ?? trilho.clientWidth;
-    trilho.scrollBy({
-      left: direcao * (largura + 16),
-      behavior: this.movimento.reduzido() ? 'instant' : 'smooth',
-    });
+  alterarVisualizacao(modo: 'lista' | 'analise'): void {
+    this.visualizacao.set(modo);
+    if (this.mostrandoIndicadores()) {
+      void this.router.navigate([], {
+        relativeTo: this.rota,
+        queryParams: { visao: null },
+        queryParamsHandling: 'merge',
+      });
+    }
   }
   readonly parametrosHistorico = computed(() => ({
     periodo: this.periodoTransacoes(),

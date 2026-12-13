@@ -35,8 +35,34 @@
 .cash-dashboard-analise {
   min-width: 0;
 }
-.cash-dashboard-modos {
+.cash-modo-periodo.cash-dashboard-modos {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr);
   background: var(--superficie);
+}
+
+.cash-dashboard-modos > :is(button, a) {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  min-width: 0;
+  padding-inline: 4px;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  color: var(--texto-secundario);
+  border-radius: 9px;
+}
+
+.cash-dashboard-modos a[aria-current='page'] {
+  background: var(--fundo-selecao);
+  color: var(--foco);
+  font-weight: 650;
+}
+
+@media (min-width: 768px) {
+  .cash-dashboard-modos > :is(button, a) {
+    font-size: 0.875rem;
+  }
 }
 .cash-periodo-aplicado {
   margin-block-start: 2px;
