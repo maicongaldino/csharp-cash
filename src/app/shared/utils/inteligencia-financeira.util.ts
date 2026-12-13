@@ -131,6 +131,38 @@ export function intensidadeDiaria(transacoes: readonly Transacao[], competencia:
   return { deslocamento: (new Date(ano, mes - 1, 1).getDay() + 6) % 7, dias };
 }
 
+/** Quatro meses civis, com uma única escala de intensidade para comparar os dias. */
+export function intensidadeHistorica(transacoes: readonly Transacao[], referencia: string) {
+  if (!competenciaValida(referencia)) return [];
+  const [ano, mes] = referencia.split('-').map(Number);
+  const grupos = new Map<string, Transacao[]>();
+  for (let i = 3; i >= 0; i--) {
+    const competencia = obterAnoMesLocal(new Date(ano, mes - 1 - i, 1));
+    if (competenciaValida(competencia)) grupos.set(competencia, []);
+  }
+  for (const transacao of transacoes) {
+    if (transacao.tipo === 'despesa') {
+      grupos.get(transacao.data.slice(0, 7))?.push(transacao);
+    }
+  }
+  const mapas = [...grupos].map(([competencia, registros]) => ({
+    competencia,
+    ...intensidadeDiaria(registros, competencia),
+  }));
+  const maximo = Math.max(
+    1,
+    ...mapas.flatMap((mapa) => mapa.dias.map((dia) => paraCentavos(dia.total ?? 0))),
+  );
+  return mapas.map((mapa) => ({
+    ...mapa,
+    dias: mapa.dias.map((dia) => ({
+      ...dia,
+      intensidade:
+        dia.total === null ? 0 : Math.max(1, Math.ceil((paraCentavos(dia.total) * 4) / maximo)),
+    })),
+  }));
+}
+
 /** Compromissos conhecidos do mês atual; não estima saldo bancário nem faturas. */
 export function calcularCompromissosMensais(
   transacoes: readonly Transacao[],

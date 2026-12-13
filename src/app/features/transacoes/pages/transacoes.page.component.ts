@@ -36,6 +36,7 @@ import { somarValores } from '../../../shared/utils/monetario.util';
 import {
   compararJanelasDespesas,
   intensidadeDiaria,
+  intensidadeHistorica,
 } from '../../../shared/utils/inteligencia-financeira.util';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
@@ -162,6 +163,7 @@ export class TransacoesPageComponent {
       );
       this.filtroTodoPeriodo.set(filtro.mes === null);
       this.filtroMes.set(filtro.mes ?? obterAnoMesLocal());
+      this.referenciaMapa.set(null);
       this.filtroTipo.set(filtro.tipo);
       this.filtroCategoria.set(parametros.get('categoria')?.trim() || null);
       const origem = parametros.get('origem');
@@ -268,6 +270,7 @@ export class TransacoesPageComponent {
       (!this.historicoRascunho() && this.filtroMes() !== this.mesRascunho.value);
     this.filtroTodoPeriodo.set(this.historicoRascunho());
     this.filtroMes.set(this.mesRascunho.value);
+    if (periodoMudou) this.referenciaMapa.set(null);
     this.filtroData.set(periodoMudou ? null : filtro.data || null);
     this.filtroCategoria.set(filtro.categoria || null);
     this.filtroPagamento.set(filtro.pagamento || null);
@@ -347,6 +350,24 @@ export class TransacoesPageComponent {
     });
     return compararJanelasDespesas(registros, this.filtroMes(), new Date());
   });
+  readonly visaoMapa = signal<'mensal' | 'historico'>('mensal');
+  private readonly referenciaMapa = signal<string | null>(null);
+  readonly mapaHistorico = computed(() => {
+    const registros = filtrarTransacoes(this.transacoes.transacoes(), {
+      ...this.filtroAtual(),
+      mes: null,
+      data: null,
+      tipo: 'despesa',
+    });
+    return intensidadeHistorica(registros, this.referenciaMapa() ?? this.filtroMes());
+  });
+
+  alterarVisaoMapa(visao: 'mensal' | 'historico'): void {
+    if (visao === this.visaoMapa()) return;
+    if (visao === 'historico') this.referenciaMapa.set(this.filtroMes());
+    this.visaoMapa.set(visao);
+  }
+
   readonly mapaGastos = computed(() => {
     if (this.filtroTodoPeriodo() || this.filtroTipo() === 'receita') return null;
     const registros = filtrarTransacoes(this.transacoes.transacoes(), {
@@ -368,6 +389,7 @@ export class TransacoesPageComponent {
     const selecionado = this.agrupamento() === 'dia' && this.filtroData() === data;
     this.agrupamento.set('dia');
     if (!selecionado) this.filtroTipo.set('despesa');
+    if (!selecionado) this.filtroMes.set(data.slice(0, 7));
     this.filtroData.set(selecionado ? null : data);
   }
 
@@ -402,6 +424,8 @@ export class TransacoesPageComponent {
   }
 
   limparFiltros(): void {
+    this.referenciaMapa.set(null);
+    this.visaoMapa.set('mensal');
     this.filtroOrigem.set(null);
     this.filtroTipo.set(null);
     this.filtroCategoria.set(null);

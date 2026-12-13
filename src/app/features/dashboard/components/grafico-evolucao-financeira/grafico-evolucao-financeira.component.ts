@@ -56,7 +56,7 @@ export class GraficoEvolucaoFinanceiraComponent {
   readonly selecionarMes = output<string>();
   readonly opcoes = computed<OpcoesGrafico>(() => ({
     chart: {
-      type: 'bar',
+      type: 'line',
       height: 250,
       toolbar: { show: false },
       events: {
@@ -75,9 +75,10 @@ export class GraficoEvolucaoFinanceiraComponent {
         (mes) => mes.competencia.slice(5) + '/' + mes.competencia.slice(0, 4),
       ),
     },
-    plotOptions: { bar: { borderRadius: 3, columnWidth: '66%' } },
+    stroke: { curve: 'straight', width: 2.5 },
+    markers: { size: 4, hover: { sizeOffset: 2 } },
     colors: [CORES_APEX[4], CORES_APEX[0]],
-    tooltip: TOOLTIP_APEX,
+    tooltip: { ...TOOLTIP_APEX, shared: false, intersect: true },
     grid: GRID_APEX,
     dataLabels: { enabled: false },
     legend: { position: 'bottom' },

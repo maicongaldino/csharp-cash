@@ -6,6 +6,7 @@ import {
   compararJanelasDespesas,
   evolucaoMensal,
   intensidadeDiaria,
+  intensidadeHistorica,
   distribuicaoDespesas,
 } from '../src/app/shared/utils/inteligencia-financeira.util';
 
@@ -111,4 +112,25 @@ test('Compromissos_QuandoPagamentoPrevistoEmOutroMes_DeveManterObrigacaoAtual', 
   assert.equal(resultado.pendentes, 100);
   assert.equal(resultado.futuras, 0);
   assert.equal(resultado.comprometido, 100);
+});
+
+test('IntensidadeHistorica_QuandoCruzaAno_DeveUsarEscalaComumEPreservarLacunas', () => {
+  const mapas = intensidadeHistorica(
+    [
+      gasto('2025-12-31', 100),
+      gasto('2026-01-01', 25),
+      gasto('2026-01-02', 0),
+      gasto('2025-09-01', 1000),
+    ],
+    '2026-01',
+  );
+  assert.deepEqual(
+    mapas.map((mapa) => mapa.competencia),
+    ['2025-10', '2025-11', '2025-12', '2026-01'],
+  );
+  assert.equal(mapas[2].dias[30].intensidade, 4);
+  assert.equal(mapas[3].dias[0].intensidade, 1);
+  assert.equal(mapas[3].dias[1].total, 0);
+  assert.equal(mapas[3].dias[2].total, null);
+  assert.deepEqual(intensidadeHistorica([], 'invalido'), []);
 });

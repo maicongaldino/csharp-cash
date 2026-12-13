@@ -238,6 +238,41 @@
           descricao="Mês atual; despesas registradas e compromissos conhecidos. Não representa saldo bancário."
         >
           @let compromisso = compromissos();
+          @if (compromisso.percentual !== null) {
+            <div class="cash-compromisso-destaque">
+              <p class="text-sm text-(--texto-secundario)">Da renda mensal cadastrada</p>
+              <strong class="cash-compromisso-percentual tabular-nums">
+                {{ compromisso.percentual | number: '1.0-1' }}%
+              </strong>
+              <div
+                class="cash-compromisso-barra"
+                aria-hidden="true"
+              >
+                <span
+                  class="cash-compromisso-registrado"
+                  [style.flex-grow]="compromisso.despesas"
+                ></span>
+                <span
+                  class="cash-compromisso-pendente"
+                  [style.flex-grow]="compromisso.futuras + compromisso.pendentes"
+                ></span>
+                <span
+                  class="cash-compromisso-livre"
+                  [style.flex-grow]="
+                    (compromisso.restantePrevisto ?? 0) > 0 ? compromisso.restantePrevisto : 0
+                  "
+                ></span>
+              </div>
+              @if (compromisso.percentual > 100) {
+                <p class="text-sm text-(--cor-erro)">Os compromissos conhecidos superam a renda.</p>
+              }
+              <div class="cash-compromisso-legenda text-sm">
+                <span class="cash-compromisso-registrado">Despesas até hoje</span>
+                <span class="cash-compromisso-pendente">Futuras e pendentes</span>
+                <span class="cash-compromisso-livre">Renda não comprometida</span>
+              </div>
+            </div>
+          }
           <div class="grid gap-3 sm:grid-cols-2">
             <p>
               Despesas registradas até hoje:
@@ -262,9 +297,6 @@
             </p>
           }
           @if (compromisso.percentual !== null) {
-            <p class="text-lg font-semibold tabular-nums">
-              {{ compromisso.percentual | number: '1.0-1' }}% da renda cadastrada
-            </p>
             @if (compromisso.restantePrevisto !== null) {
               <p>
                 Renda menos compromissos conhecidos:
@@ -296,36 +328,6 @@
             {{ compromisso.avulsas | currency: 'BRL' }}.
           </p>
         </app-painel-grafico>
-        @if (insights().length) {
-          <section
-            class="cash-panel cash-momento"
-            aria-labelledby="cash-momento-titulo"
-          >
-            <div>
-              <h2
-                id="cash-momento-titulo"
-                class="text-lg font-semibold"
-              >
-                Seu momento financeiro
-              </h2>
-              <p class="text-sm text-(--texto-secundario)">
-                O que merece sua atenção hoje, independentemente do período selecionado.
-              </p>
-            </div>
-            @for (insight of insights(); track insight.id) {
-              <article>
-                <h3 class="font-semibold">{{ insight.titulo }}</h3>
-                <p class="mt-1 text-sm text-(--texto-secundario)">{{ insight.descricao }}</p>
-                <a
-                  [routerLink]="['/', insight.rota]"
-                  [queryParams]="insight.parametros ?? {}"
-                  >{{ insight.acao }} <span aria-hidden="true"> →</span></a
-                >
-              </article>
-            }
-          </section>
-        }
-
         <div class="cash-dashboard-detalhes">
           <app-objetivo-economia-card
             class="block min-w-0"
@@ -374,6 +376,12 @@
                 <path d="M5 12h14m-6-6 6 6-6 6" /></svg
             ></a>
           }
+          <a
+            routerLink="/dashboard"
+            [queryParams]="{ visao: 'indicadores' }"
+            class="cash-resumo-link"
+            >Ver indicadores financeiros</a
+          >
           @if (comparacaoDespesas(); as comparacao) {
             @if (comparacao.percentual !== null) {
               <p class="mt-2 text-xs text-(--texto-secundario)">
@@ -387,6 +395,35 @@
             }
           }
         </article>
+        @if (insights().length) {
+          <section
+            class="cash-panel cash-momento"
+            aria-labelledby="cash-momento-titulo"
+          >
+            <div>
+              <h2
+                id="cash-momento-titulo"
+                class="text-lg font-semibold"
+              >
+                Seus insights financeiros
+              </h2>
+              <p class="text-sm text-(--texto-secundario)">
+                O que merece sua atenção hoje.
+              </p>
+            </div>
+            @for (insight of insights(); track insight.id) {
+              <article [attr.data-tipo]="insight.tipo">
+                <h3 class="font-semibold">{{ insight.titulo }}</h3>
+                <p class="mt-1 text-sm text-(--texto-secundario)">{{ insight.descricao }}</p>
+                <a
+                  [routerLink]="['/', insight.rota]"
+                  [queryParams]="insight.parametros ?? {}"
+                  >{{ insight.acao }} <span aria-hidden="true"> →</span></a
+                >
+              </article>
+            }
+          </section>
+        }
         <div
           class="cash-modo-periodo cash-dashboard-modos"
           role="group"

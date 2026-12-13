@@ -365,7 +365,20 @@
                       {{ categoria.anterior | currency: 'BRL' }} →
                       {{ categoria.atual | currency: 'BRL' }}
                       @if (categoria.percentual !== null) {
-                        <strong class="block">{{ categoria.percentual | number: '1.0-1' }}%</strong>
+                        <strong
+                          class="block"
+                          [style.color]="
+                            categoria.percentual > 0
+                              ? 'var(--cor-erro)'
+                              : categoria.percentual < 0
+                                ? 'var(--cor-sucesso)'
+                                : 'var(--texto)'
+                          "
+                        >
+                          {{ categoria.percentual > 0 ? '+' : '' }}{{
+                            categoria.percentual | number: '1.0-1'
+                          }}%
+                        </strong>
                       } @else {
                         <small class="block">Sem base anterior</small>
                       }
@@ -396,45 +409,121 @@
                 titulo="Em quais dias registrei mais despesas?"
                 descricao="Selecione um dia para filtrar as transações; dias sem registros não indicam gasto zero."
               >
-                <div class="grid grid-cols-7 gap-1 text-center">
-                  @for (dia of diasSemana; track dia) {
-                    <span class="text-xs text-(--texto-secundario)">{{ dia }}</span>
+                <div
+                  class="cash-modo-periodo"
+                  role="group"
+                  aria-label="Período do mapa de despesas"
+                >
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="visaoMapa() === 'mensal'"
+                    (click)="alterarVisaoMapa('mensal')"
+                  >
+                    Mês
+                  </button>
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="visaoMapa() === 'historico'"
+                    (click)="alterarVisaoMapa('historico')"
+                  >
+                    Últimos 4 meses
+                  </button>
+                </div>
+                @if (visaoMapa() === 'mensal') {
+                  <div class="grid grid-cols-7 gap-1 text-center">
+                    @for (dia of diasSemana; track dia) {
+                      <span class="text-xs text-(--texto-secundario)">{{ dia }}</span>
+                    }
+                    @for (espaco of diasSemana.slice(0, mapa.deslocamento); track espaco) {
+                      <span aria-hidden="true"></span>
+                    }
+                    @for (dia of mapa.dias; track dia.data) {
+                      <button
+                        type="button"
+                        class="cash-mapa-dia min-h-11 min-w-0 rounded-lg border border-(--borda-controle) p-1 text-xs"
+                        [attr.data-intensidade]="dia.intensidade"
+                        [attr.aria-pressed]="agrupamento() === 'dia' && filtroData() === dia.data"
+                        [attr.aria-label]="
+                          dia.dia +
+                          ' de ' +
+                          periodoFormatado() +
+                          ': ' +
+                          (dia.total === null
+                            ? 'sem despesas registradas'
+                            : (dia.total | currency: 'BRL'))
+                        "
+                        [title]="
+                          dia.total === null
+                            ? 'Sem despesas registradas'
+                            : (dia.total | currency: 'BRL')
+                        "
+                        (click)="selecionarDia(dia.data)"
+                      >
+                        <span>{{ dia.dia }}</span>
+                      </button>
+                    }
+                  </div>
+                } @else {
+                  <div
+                    class="cash-mapa-historico"
+                    tabindex="0"
+                    role="region"
+                    aria-label="Histórico de despesas dos últimos quatro meses"
+                  >
+                    @for (mes of mapaHistorico(); track mes.competencia) {
+                      <div class="cash-mapa-mes">
+                        <p class="mb-2 text-sm font-medium">
+                          {{ mes.competencia.slice(5) }}/{{ mes.competencia.slice(0, 4) }}
+                        </p>
+                        <div class="cash-mapa-semanas">
+                          @for (espaco of diasSemana.slice(0, mes.deslocamento); track espaco) {
+                            <span aria-hidden="true"></span>
+                          }
+                          @for (dia of mes.dias; track dia.data) {
+                            <button
+                              type="button"
+                              class="cash-mapa-dia min-h-11 min-w-0 rounded-lg border border-(--borda-controle) p-1 text-xs"
+                              [attr.data-intensidade]="dia.intensidade"
+                              [attr.aria-pressed]="agrupamento() === 'dia' && filtroData() === dia.data"
+                              [attr.aria-label]="
+                                dia.data.slice(8) +
+                                '/' +
+                                dia.data.slice(5, 7) +
+                                '/' +
+                                dia.data.slice(0, 4) +
+                                ': ' +
+                                (dia.total === null
+                                  ? 'sem despesas registradas'
+                                  : (dia.total | currency: 'BRL'))
+                              "
+                              [title]="
+                                dia.total === null
+                                  ? 'Sem despesas registradas'
+                                  : (dia.total | currency: 'BRL')
+                              "
+                              (click)="selecionarDia(dia.data)"
+                            >
+                              {{ dia.dia }}
+                            </button>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+                <div class="cash-mapa-legenda text-xs text-(--texto-secundario)">
+                  <span>Sem registros</span>
+                  @for (nivel of [0, 1, 2, 3, 4]; track nivel) {
+                    <span
+                      class="cash-mapa-dia"
+                      [attr.data-intensidade]="nivel"
+                      aria-hidden="true"
+                    ></span>
                   }
-                  @for (espaco of diasSemana.slice(0, mapa.deslocamento); track espaco) {
-                    <span aria-hidden="true"></span>
-                  }
-                  @for (dia of mapa.dias; track dia.data) {
-                    <button
-                      type="button"
-                      class="min-h-11 min-w-0 rounded-lg border border-(--borda-controle) p-1 text-xs aria-pressed:border-(--foco) aria-pressed:font-bold aria-pressed:underline"
-                      [attr.aria-pressed]="agrupamento() === 'dia' && filtroData() === dia.data"
-                      [attr.aria-label]="
-                        dia.dia +
-                        ' de ' +
-                        periodoFormatado() +
-                        ': ' +
-                        (dia.total === null
-                          ? 'sem despesas registradas'
-                          : (dia.total | currency: 'BRL'))
-                      "
-                      [title]="
-                        dia.total === null
-                          ? 'Sem despesas registradas'
-                          : (dia.total | currency: 'BRL')
-                      "
-                      (click)="selecionarDia(dia.data)"
-                    >
-                      <span>{{ dia.dia }}</span>
-                      <span
-                        aria-hidden="true"
-                        class="mt-1 block h-2 rounded-sm bg-(--foco)"
-                        [style.opacity]="dia.intensidade / 4"
-                      ></span>
-                    </button>
-                  }
+                  <span>Maior gasto</span>
                 </div>
                 <p class="text-xs text-(--texto-secundario)">
-                  A intensidade é relativa ao maior gasto diário registrado neste recorte.
+                  A intensidade é relativa ao maior gasto diário registrado na visão escolhida.
                 </p>
               </app-painel-grafico>
             }
