@@ -429,6 +429,91 @@
   transition: flex-grow 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.cash-dashboard-indicadores {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 24px);
+  min-width: 0;
+}
+
+.cash-dashboard-indicadores > .cash-resumo {
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  background: transparent;
+}
+
+.cash-dashboard-indicadores > .cash-resumo > .cash-resumo-item {
+  border: 1px solid var(--borda-superficie);
+  border-radius: var(--raio-painel);
+  background: var(--superficie);
+}
+
+.cash-dashboard-indicadores > .cash-dashboard-detalhes {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cash-indicadores-compromissos {
+  display: grid;
+  gap: 16px;
+}
+
+.cash-indicadores-metricas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.cash-indicadores-metricas > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--superficie-elevada);
+}
+
+.cash-indicadores-metricas dt {
+  font-size: 0.8125rem;
+  color: var(--texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.cash-indicadores-metricas dd {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cash-indicadores-totais:empty {
+  display: none;
+}
+
+.cash-indicadores-totais > div {
+  border: 1px solid var(--borda-superficie);
+}
+
+.cash-indicadores-contexto {
+  display: grid;
+  gap: 12px;
+  border-block-start: 1px solid var(--borda-superficie);
+  padding-block-start: 16px;
+}
+
+.cash-indicadores-fechamento {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .cash-dashboard-indicadores > .cash-resumo {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 1200px) {
   .cash-dashboard-indicadores {
     display: grid;
@@ -438,14 +523,6 @@
 
   .cash-dashboard-indicadores > :is(.cash-resumo, .cash-referencia-financeira) {
     grid-column: 1 / -1;
-  }
-
-  .cash-dashboard-indicadores > .cash-resumo {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .cash-dashboard-indicadores > .cash-dashboard-detalhes {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .cash-momento {

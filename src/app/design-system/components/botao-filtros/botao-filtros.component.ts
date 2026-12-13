@@ -9,7 +9,11 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     <button
       type="button"
       class="cash-acao-secundaria"
-      [attr.aria-label]="rotulo() === 'Filtros' ? null : rotulo() + ', filtros financeiros'"
+      [attr.aria-label]="
+        rotulo() === 'Filtros'
+          ? null
+          : rotulo() + (quantidade() > 0 ? ' ' + quantidade() : '') + ', filtros financeiros'
+      "
       (click)="abrir.emit()"
     >
       <svg

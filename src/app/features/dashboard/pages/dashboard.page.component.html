@@ -325,7 +325,7 @@
           }
 
           <app-painel-grafico
-            class="block space-y-3"
+            class="block cash-indicadores-compromissos"
             titulo="Quanto da minha renda está comprometido?"
             descricao="Mês atual; despesas registradas e compromissos conhecidos. Não representa saldo bancário."
           >
@@ -367,60 +367,72 @@
                 </div>
               </div>
             }
-            <div class="grid gap-3 sm:grid-cols-2">
-              <p>
-                Despesas registradas até hoje:
-                <strong>{{ compromisso.despesas | currency: 'BRL' }}</strong>
-              </p>
-              <p>
-                Despesas com data futura neste mês:
-                <strong>{{ compromisso.futuras | currency: 'BRL' }}</strong>
-              </p>
-              <p>
-                Fixos sem registro de pagamento:
-                <strong>{{ compromisso.pendentes | currency: 'BRL' }}</strong>
-              </p>
-              <p>
-                Receitas registradas: <strong>{{ compromisso.receitas | currency: 'BRL' }}</strong>
-              </p>
-            </div>
-            @if (compromisso.comprometido !== null) {
-              <p>
-                Total de compromissos conhecidos:
-                <strong>{{ compromisso.comprometido | currency: 'BRL' }}</strong>
-              </p>
-            }
-            @if (compromisso.percentual !== null) {
-              @if (compromisso.restantePrevisto !== null) {
-                <p>
-                  Renda menos compromissos conhecidos:
-                  <strong>{{ compromisso.restantePrevisto | currency: 'BRL' }}</strong>
-                </p>
+            <dl class="cash-indicadores-metricas">
+              <div>
+                <dt>Despesas registradas até hoje</dt>
+                <dd>{{ compromisso.despesas | currency: 'BRL' }}</dd>
+              </div>
+              <div>
+                <dt>Despesas com data futura neste mês</dt>
+                <dd>{{ compromisso.futuras | currency: 'BRL' }}</dd>
+              </div>
+              <div>
+                <dt>Fixos sem registro de pagamento</dt>
+                <dd>{{ compromisso.pendentes | currency: 'BRL' }}</dd>
+              </div>
+              <div>
+                <dt>Receitas registradas</dt>
+                <dd>{{ compromisso.receitas | currency: 'BRL' }}</dd>
+              </div>
+            </dl>
+            <dl class="cash-indicadores-metricas cash-indicadores-totais">
+              @if (compromisso.comprometido !== null) {
+                <div>
+                  <dt>Total de compromissos conhecidos</dt>
+                  <dd>{{ compromisso.comprometido | currency: 'BRL' }}</dd>
+                </div>
               }
-            } @else {
+              @if (compromisso.percentual !== null && compromisso.restantePrevisto !== null) {
+                <div>
+                  <dt>Renda menos compromissos conhecidos</dt>
+                  <dd>{{ compromisso.restantePrevisto | currency: 'BRL' }}</dd>
+                </div>
+              }
+            </dl>
+            @if (compromisso.percentual === null) {
               <p class="text-sm text-(--texto-secundario)">
                 Cadastre sua renda para calcular o comprometimento.
               </p>
             }
-            <p class="text-sm text-(--texto-secundario)">
-              Saldo das movimentações registradas:
-              <strong>{{ compromisso.saldoRegistrado | currency: 'BRL' }}</strong
-              >. Aporte mensal planejado: <strong>{{ valorParaGuardar() | currency: 'BRL' }}</strong
-              >. O valor guardado é acompanhado em Planejamento.
-            </p>
-            @if (compromisso.saldoProjetado !== null) {
-              <p>
-                Fechamento considerando somente receitas já registradas e compromissos conhecidos:
-                <strong>{{ compromisso.saldoProjetado | currency: 'BRL' }}</strong>
-              </p>
+            <div class="cash-indicadores-contexto">
+              <h4 class="font-semibold">Saldo e previsão</h4>
+              <dl class="cash-indicadores-metricas">
+                <div>
+                  <dt>Saldo das movimentações registradas</dt>
+                  <dd>{{ compromisso.saldoRegistrado | currency: 'BRL' }}</dd>
+                </div>
+                <div>
+                  <dt>Aporte mensal planejado</dt>
+                  <dd>{{ valorParaGuardar() | currency: 'BRL' }}</dd>
+                </div>
+                @if (compromisso.saldoProjetado !== null) {
+                  <div class="cash-indicadores-fechamento">
+                    <dt>Fechamento com receitas registradas e compromissos conhecidos</dt>
+                    <dd>{{ compromisso.saldoProjetado | currency: 'BRL' }}</dd>
+                  </div>
+                }
+              </dl>
               <p class="text-xs text-(--texto-secundario)">
-                Não prevê entradas futuras nem despesas ainda desconhecidas.
+                O valor guardado é acompanhado em Planejamento.
+                @if (compromisso.saldoProjetado !== null) {
+                  A previsão não considera entradas futuras nem despesas ainda desconhecidas.
+                }
               </p>
-            }
-            <p class="text-sm text-(--texto-secundario)">
-              Despesas com origem fixa: {{ compromisso.fixas | currency: 'BRL' }} · Avulsas:
-              {{ compromisso.avulsas | currency: 'BRL' }}.
-            </p>
+              <p class="text-sm text-(--texto-secundario)">
+                Despesas com origem fixa: {{ compromisso.fixas | currency: 'BRL' }} · Avulsas:
+                {{ compromisso.avulsas | currency: 'BRL' }}.
+              </p>
+            </div>
           </app-painel-grafico>
           <div class="cash-dashboard-detalhes">
             <app-objetivo-economia-card

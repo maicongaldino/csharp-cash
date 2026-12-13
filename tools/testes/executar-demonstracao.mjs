@@ -1208,6 +1208,18 @@ export async function executarDemonstracao({
             ),
             'Resumo compacto não preservou o valor da categoria',
           );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const botao = document.querySelector('app-botao-filtros button');
+                const nome = botao?.getAttribute('aria-label') ?? botao?.innerText;
+                const texto = botao?.innerText.replace(/\\s+/g, ' ').trim();
+                return !!texto && nome?.replace(/\\s+/g, ' ').includes(texto);
+              })()`,
+            ),
+            'Nome acessível dos filtros não contém o rótulo e a contagem visíveis',
+          );
           await auditoria?.auditar(primeiro, 'dashboard/categoria-unica/' + largura + '/' + tema);
           await salvarCaptura('dashboard-categoria-unica-' + largura + '-' + tema + '.png');
           await avaliar(primeiro, filtroAnalise + '.click()');
@@ -2839,7 +2851,12 @@ export async function executarDemonstracao({
             const objetivo = detalhes?.querySelector('app-objetivo-economia-card');
             const grupo = document.querySelector('.cash-dashboard-indicadores > .cash-resumo');
             if (!detalhes || !objetivo || !grupo) return false;
-            return Math.abs(objetivo.getBoundingClientRect().width - detalhes.clientWidth) <= 1 &&
+            const painel = grupo.parentElement;
+            const cartoes = [...grupo.children].map(item => item.getBoundingClientRect());
+            const gap = parseFloat(getComputedStyle(painel).rowGap);
+            const gapCartoes = parseFloat(getComputedStyle(grupo).rowGap);
+            return gap >= 16 && gapCartoes >= 12 && cartoes.length === 3 &&
+              Math.abs(objetivo.getBoundingClientRect().width - detalhes.clientWidth) <= 1 &&
               grupo.getAttribute('role') === 'group' &&
               grupo.getAttribute('aria-label') === 'Outros indicadores financeiros';
           })()`,
