@@ -173,7 +173,7 @@
             {{ config.config().nomeObjetivoFinanceiro || 'Meu próximo objetivo' }}
           </h2>
           @if (config.config().objetivoFinanceiro > 0) {
-            <p class="mt-6 wrap-break-word tabular-nums">
+            <p class="cash-objetivo-acumulado wrap-break-word tabular-nums">
               <strong class="cash-objetivo-valor text-(--foco)">{{
                 config.config().dinheiroGuardadoAtual | currency: 'BRL'
               }}</strong>
@@ -181,11 +181,11 @@
                 de {{ config.config().objetivoFinanceiro | currency: 'BRL' }}</span
               >
             </p>
-            <p class="mt-4 text-sm text-(--texto-secundario)">
+            <p class="mt-2 text-sm text-(--texto-secundario)">
               {{ progresso() | number: '1.0-1' }}% do objetivo alcançado
             </p>
             <progress
-              class="mt-3 h-4 w-full accent-purple-500"
+              class="mt-2 h-3 w-full accent-purple-500"
               [value]="progresso()"
               max="100"
               aria-label="Progresso do objetivo financeiro"
@@ -205,16 +205,29 @@
               Defina uma meta para acompanhar seu progresso.
             </p>
           }
-          @if (projecao().estado === 'projetavel') {
-            <div class="cash-objetivo-previsao">
-              <p class="text-sm text-(--texto-secundario)">Previsão do plano atual</p>
-              <p class="cash-objetivo-prazo">
-                {{ projecao().meses }} {{ projecao().meses === 1 ? 'mês' : 'meses' }}
+          <div class="cash-objetivo-indicadores">
+            <div>
+              <p class="text-sm text-(--texto-secundario)">Meta mensal</p>
+              <p class="cash-objetivo-indicador wrap-break-word tabular-nums">
+                {{ metaMensal() | currency: 'BRL' }}
               </p>
               <p class="text-sm text-(--texto-secundario)">
-                Mantendo o aporte mensal planejado, sem rendimentos ou retiradas.
+                {{ config.config().metaEconomiaPorcentagem }}% da renda
               </p>
             </div>
+            @if (projecao().estado === 'projetavel') {
+              <div>
+                <p class="text-sm text-(--texto-secundario)">Previsão do plano atual</p>
+                <p class="cash-objetivo-indicador tabular-nums">
+                  {{ projecao().meses }} {{ projecao().meses === 1 ? 'mês' : 'meses' }}
+                </p>
+              </div>
+            }
+          </div>
+          @if (projecao().estado === 'projetavel') {
+            <p class="mt-2 text-sm text-(--texto-secundario)">
+              Aportes constantes, sem rendimentos ou retiradas.
+            </p>
           } @else if (projecao().estado === 'sem-aporte') {
             <p class="mt-3 text-sm text-(--texto-secundario)">
               Defina quanto deseja guardar por mês para estimar o prazo do objetivo.
@@ -247,19 +260,7 @@
               </button>
             </div>
           }
-          <p class="cash-resumo-linha mt-3">
-            Meta mensal:
-            <strong
-              >{{ metaMensal() | currency: 'BRL' }} ({{
-                config.config().metaEconomiaPorcentagem
-              }}%)</strong
-            >
-          </p>
         </div>
-        <p class="mt-4 text-sm text-(--texto-secundario)">
-          O objetivo mostra seus valores salvos. Explore outros cenários no simulador sem alterar
-          seu planejamento.
-        </p>
       </section>
       <div
         id="painel-simulador"

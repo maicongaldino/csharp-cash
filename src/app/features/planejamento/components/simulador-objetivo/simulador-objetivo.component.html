@@ -2,30 +2,47 @@
   <p class="text-sm text-(--texto-secundario)">
     Descubra quando você pode chegar lá. Estes valores são apenas uma simulação.
   </p>
+  @if (personalizacaoAberta()) {
+    <app-dialogo-adaptativo
+      titulo="Personalizar cenário"
+      (fechar)="personalizacaoAberta.set(false)"
+    >
+      <p class="mb-4 text-sm text-(--texto-secundario)">
+        Estes valores alteram somente a simulação. Seu objetivo salvo permanece intacto.
+      </p>
+      <div class="simulador-valores">
+        <div>
+          <label for="renda-simulada">Renda mensal</label>
+          <app-input-moeda
+            [id]="'renda-simulada'"
+            [formControl]="rendaSimulada"
+          />
+        </div>
+        <div>
+          <label for="alvo-simulado">Valor do objetivo</label>
+          <app-input-moeda
+            [id]="'alvo-simulado'"
+            [formControl]="alvoSimulado"
+          />
+        </div>
+        <div>
+          <label for="saldo-simulado">Já guardado</label>
+          <app-input-moeda
+            [id]="'saldo-simulado'"
+            [formControl]="saldoSimulado"
+          />
+        </div>
+      </div>
+      <button
+        type="button"
+        class="cash-acao-principal mt-4 w-full"
+        (click)="personalizacaoAberta.set(false)"
+      >
+        Concluir personalização
+      </button>
+    </app-dialogo-adaptativo>
+  }
   <div class="simulador-controles mt-4">
-    <div class="simulador-valores">
-      <div>
-        <label for="renda-simulada">Renda mensal</label>
-        <app-input-moeda
-          [id]="'renda-simulada'"
-          [formControl]="rendaSimulada"
-        />
-      </div>
-      <div>
-        <label for="alvo-simulado">Valor do objetivo</label>
-        <app-input-moeda
-          [id]="'alvo-simulado'"
-          [formControl]="alvoSimulado"
-        />
-      </div>
-      <div>
-        <label for="saldo-simulado">Já guardado</label>
-        <app-input-moeda
-          [id]="'saldo-simulado'"
-          [formControl]="saldoSimulado"
-        />
-      </div>
-    </div>
     <fieldset class="simulador-modos">
       <legend class="sr-only">Modo de simulação</legend>
       <label>
@@ -64,8 +81,36 @@
         step="0.1"
         class="min-h-11 w-full accent-purple-500"
         [value]="percentual()"
+        [attr.aria-valuetext]="percentual() + '% da renda'"
         (input)="alterarPercentual(campoPercentual.valueAsNumber)"
       />
+      <div class="simulador-percentual-exato">
+        <label for="percentual-exato">Percentual exato (%)</label>
+        <input
+          #campoPercentualExato
+          id="percentual-exato"
+          type="number"
+          inputmode="decimal"
+          min="0"
+          max="100"
+          step="0.1"
+          required
+          class="cash-filtro-controle"
+          [value]="percentual()"
+          [attr.aria-invalid]="percentualInvalido()"
+          [attr.aria-describedby]="percentualInvalido() ? 'percentual-invalido' : null"
+          (input)="alterarPercentualPreciso(campoPercentualExato)"
+        />
+      </div>
+      @if (percentualInvalido()) {
+        <p
+          id="percentual-invalido"
+          class="text-sm text-(--cor-erro)"
+          role="status"
+        >
+          Informe um percentual de 0 a 100, com até uma casa decimal.
+        </p>
+      }
     } @else {
       <label for="prazo-simulado">Em quantos meses deseja alcançar seu objetivo?</label>
       <input
@@ -88,6 +133,20 @@
         Informe de 1 a 1.200 meses.
       </p>
     }
+  </div>
+  <div class="simulador-base">
+    <p class="text-sm text-(--texto-secundario)">
+      {{ comparavel() ? 'Usando os valores do plano salvo' : 'Cenário personalizado' }}
+    </p>
+    <button
+      id="personalizar-cenario"
+      type="button"
+      class="cash-acao-secundaria"
+      [attr.aria-expanded]="personalizacaoAberta()"
+      (click)="personalizacaoAberta.set(true)"
+    >
+      Personalizar cenário
+    </button>
   </div>
   @if (cenario(); as resultado) {
     <div class="simulador-resultados">

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { PainelComponent } from '../../../../design-system/components/painel/painel.component';
 import { InputMoedaComponent } from '../../../../shared/components/input-moeda/input-moeda.component';
 import { valorMonetarioValido } from '../../../../shared/utils/validacao-financeira.util';
@@ -32,7 +33,14 @@ function desenharProjecao(projecao: ProjecaoObjetivo | null, largura: number): s
 
 @Component({
   selector: 'app-simulador-objetivo',
-  imports: [CurrencyPipe, DecimalPipe, ReactiveFormsModule, InputMoedaComponent, PainelComponent],
+  imports: [
+    CurrencyPipe,
+    DecimalPipe,
+    ReactiveFormsModule,
+    InputMoedaComponent,
+    PainelComponent,
+    DialogoAdaptativoComponent,
+  ],
   templateUrl: './simulador-objetivo.component.html',
   styleUrl: './simulador-objetivo.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +52,8 @@ export class SimuladorObjetivoComponent implements OnInit {
   readonly modo = signal<'percentual' | 'prazo'>('percentual');
   private readonly percentualSimulado = signal<number | null>(null);
   readonly prazo = signal<number | null>(12);
+  readonly personalizacaoAberta = signal(false);
+  readonly percentualInvalido = signal(false);
   readonly rendaSimulada = new FormControl<number | null>(null);
   readonly alvoSimulado = new FormControl<number | null>(null);
   readonly saldoSimulado = new FormControl<number | null>(null);
@@ -88,6 +98,7 @@ export class SimuladorObjetivoComponent implements OnInit {
     const c = this.base();
     if (!c) return null;
     if (this.modo() === 'percentual') {
+      if (this.percentualInvalido()) return null;
       return calcularProjecaoObjetivo(
         c.rendaMensal,
         c.objetivoFinanceiro,
@@ -111,7 +122,9 @@ export class SimuladorObjetivoComponent implements OnInit {
   readonly linhaCenario = computed(() => desenharProjecao(this.cenario(), 280));
   readonly percentualAplicavel = computed(() => {
     if (!this.comparavel()) return null;
-    if (this.modo() === 'percentual') return this.percentual();
+    if (this.modo() === 'percentual') {
+      return this.percentualInvalido() ? null : this.percentual();
+    }
     const resultado = this.cenario();
     if (resultado?.estado !== 'projetavel') return null;
     return calcularPercentualParaAporte(this.configuracao().rendaMensal, resultado.aporteMensal);
@@ -137,7 +150,18 @@ export class SimuladorObjetivoComponent implements OnInit {
   }
 
   alterarPercentual(valor: number): void {
-    if (Number.isFinite(valor) && valor >= 0 && valor <= 100) this.percentualSimulado.set(valor);
+    if (Number.isFinite(valor) && valor >= 0 && valor <= 100) {
+      this.percentualSimulado.set(valor);
+      this.percentualInvalido.set(false);
+    }
+  }
+
+  alterarPercentualPreciso(campo: HTMLInputElement): void {
+    if (campo.validity.valid && Number.isFinite(campo.valueAsNumber)) {
+      this.alterarPercentual(campo.valueAsNumber);
+    } else {
+      this.percentualInvalido.set(true);
+    }
   }
 
   alterarPrazo(valor: number): void {
@@ -154,6 +178,7 @@ export class SimuladorObjetivoComponent implements OnInit {
     this.alvoSimulado.setValue(salvo.objetivoFinanceiro);
     this.saldoSimulado.setValue(salvo.dinheiroGuardadoAtual);
     this.percentualSimulado.set(null);
+    this.percentualInvalido.set(false);
     this.prazo.set(12);
     this.modo.set('percentual');
   }

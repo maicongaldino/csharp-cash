@@ -245,6 +245,15 @@ export async function executarJornadas({
     "['#painel-objetivo', '#painel-simulador'].every(seletor => document.querySelector(seletor)?.getClientRects().length > 0)",
     'Objetivo e simulador precisam estar visíveis na mesma página',
   );
+  await avaliar(
+    primeiro,
+    "document.querySelector('#personalizar-cenario').focus(); document.querySelector('#personalizar-cenario').click()",
+  );
+  await esperar(
+    primeiro,
+    "!!document.querySelector('app-simulador-objetivo dialog[open] #renda-simulada')",
+    'Personalização do cenário não abriu',
+  );
   await avaliar(primeiro, "document.querySelector('#renda-simulada').focus()");
   await esperar(
     primeiro,
@@ -254,7 +263,7 @@ export async function executarJornadas({
   await avaliar(
     primeiro,
     `(() => {
-      for (const [id, valor] of [['renda-simulada', '500000'], ['alvo-simulado', '1000000'], ['saldo-simulado', '0'], ['percentual-simulado', '20']]) {
+      for (const [id, valor] of [['renda-simulada', '500000'], ['alvo-simulado', '1000000'], ['saldo-simulado', '0']]) {
         const campo = document.querySelector('input#' + id);
         if (!campo) throw new Error('Campo de simulação ausente: ' + id);
         campo.value = valor;
@@ -262,9 +271,22 @@ export async function executarJornadas({
       }
     })()`,
   );
+  await avaliar(
+    primeiro,
+    "[...document.querySelectorAll('app-simulador-objetivo dialog button')].find(b => b.textContent.trim() === 'Concluir personalização').click()",
+  );
   await esperar(
     primeiro,
-    "document.querySelector('[data-simulador-prazo]')?.innerText.includes('10 meses')",
+    "!document.querySelector('app-simulador-objetivo dialog[open]') && document.activeElement.id === 'personalizar-cenario'",
+    'Personalização não restaurou o foco',
+  );
+  await avaliar(
+    primeiro,
+    "document.querySelector('#percentual-exato').value = '20'; document.querySelector('#percentual-exato').dispatchEvent(new Event('input', { bubbles: true }))",
+  );
+  await esperar(
+    primeiro,
+    "document.querySelector('[data-simulador-prazo]')?.innerText.includes('10 meses') && Number(document.querySelector('#percentual-simulado').value) === 20",
     'Simulação de 20% não calculou dez meses',
   );
   await avaliar(primeiro, abrirMetas);
@@ -292,7 +314,7 @@ export async function executarJornadas({
   await esperar(primeiro, confirmada, 'Simulação alterou a meta persistida após recarga');
   await esperar(
     primeiro,
-    "!!document.querySelector('input#renda-simulada')",
+    "!!document.querySelector('#percentual-exato') && !document.querySelector('app-simulador-objetivo dialog[open]')",
     'Simulador não reabriu',
   );
   await avaliar(primeiro, abrirMetas);
