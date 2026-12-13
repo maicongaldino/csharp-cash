@@ -2607,23 +2607,29 @@ export async function executarDemonstracao({
       }
       await salvarCaptura('historico-indicadores-' + largura + '-' + tema + '.png');
       await navegar('Transações');
+      const combinado = "document.querySelector('[data-modo-transacoes=combinado]')";
+      const mapaHistorico = "document.querySelector('[data-modo-mapa=historico]')";
       await esperar(
         primeiro,
-        "!!document.querySelector('.cash-historico-modos')",
-        'Transações históricas indisponíveis',
+        combinado + '?.checkVisibility() && !' + combinado + '.disabled',
+        'Modo combinado indisponível nas transações históricas',
       );
-      await avaliar(
+      await avaliar(primeiro, combinado + '.click()');
+      await esperar(
         primeiro,
-        "[...document.querySelectorAll('.cash-historico-modos button')].find(b => b.textContent.trim() === 'Combinado').click()",
+        combinado + "?.getAttribute('aria-pressed') === 'true'",
+        'Modo combinado não foi ativado',
       );
       await esperar(
         primeiro,
-        "!!document.querySelector('.cash-mapa-visual')",
+        mapaHistorico + '?.checkVisibility() && !' + mapaHistorico + '.disabled',
         'Mapa de despesas indisponível',
       );
-      await avaliar(
+      await avaliar(primeiro, mapaHistorico + '.click()');
+      await esperar(
         primeiro,
-        "[...document.querySelectorAll('app-transacoes-page button')].find(b => b.textContent.trim() === 'Últimos 4 meses').click()",
+        mapaHistorico + "?.getAttribute('aria-pressed') === 'true'",
+        'Modo histórico do mapa não foi ativado',
       );
       await esperar(
         primeiro,

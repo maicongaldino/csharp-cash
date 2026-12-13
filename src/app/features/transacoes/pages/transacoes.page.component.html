@@ -150,6 +150,7 @@
               </button>
               <button
                 type="button"
+                data-modo-transacoes="combinado"
                 [attr.aria-pressed]="modoVisualizacao() === 'combinado'"
                 (click)="alterarModo('combinado')"
               >
@@ -422,6 +423,7 @@
                   </button>
                   <button
                     type="button"
+                    data-modo-mapa="historico"
                     [attr.aria-pressed]="visaoMapa() === 'historico'"
                     (click)="alterarVisaoMapa('historico')"
                   >
