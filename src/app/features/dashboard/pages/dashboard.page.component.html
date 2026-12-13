@@ -395,33 +395,6 @@
             }
           }
         </article>
-        @if (insights().length) {
-          <section
-            class="cash-panel cash-momento"
-            aria-labelledby="cash-momento-titulo"
-          >
-            <div>
-              <h2
-                id="cash-momento-titulo"
-                class="text-lg font-semibold"
-              >
-                Seus insights financeiros
-              </h2>
-              <p class="text-sm text-(--texto-secundario)">O que merece sua atenção hoje.</p>
-            </div>
-            @for (insight of insights(); track insight.id) {
-              <article [attr.data-tipo]="insight.tipo">
-                <h3 class="font-semibold">{{ insight.titulo }}</h3>
-                <p class="mt-1 text-sm text-(--texto-secundario)">{{ insight.descricao }}</p>
-                <a
-                  [routerLink]="['/', insight.rota]"
-                  [queryParams]="insight.parametros ?? {}"
-                  >{{ insight.acao }} <span aria-hidden="true"> →</span></a
-                >
-              </article>
-            }
-          </section>
-        }
         <div
           class="cash-modo-periodo cash-dashboard-modos"
           role="group"
@@ -703,6 +676,33 @@
                 class="cash-resumo-link"
                 >Ver indicadores</a
               >
+            }
+          </section>
+        }
+        @if (insights().length) {
+          <section
+            class="cash-panel cash-momento"
+            aria-labelledby="cash-momento-titulo"
+          >
+            <div>
+              <h2
+                id="cash-momento-titulo"
+                class="text-lg font-semibold"
+              >
+                Seus insights financeiros
+              </h2>
+              <p class="text-sm text-(--texto-secundario)">O que merece sua atenção hoje.</p>
+            </div>
+            @for (insight of insights(); track insight.id) {
+              <article [attr.data-tipo]="insight.tipo">
+                <h3 class="font-semibold">{{ insight.titulo }}</h3>
+                <p class="mt-1 text-sm text-(--texto-secundario)">{{ insight.descricao }}</p>
+                <a
+                  [routerLink]="['/', insight.rota]"
+                  [queryParams]="insight.parametros ?? {}"
+                  >{{ insight.acao }} <span aria-hidden="true"> →</span></a
+                >
+              </article>
             }
           </section>
         }
