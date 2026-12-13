@@ -282,6 +282,15 @@ export async function executarJornadas({
   );
   await avaliar(
     primeiro,
+    "document.querySelector('#percentual-exato').value = '101'; document.querySelector('#percentual-exato').dispatchEvent(new Event('input', { bubbles: true }))",
+  );
+  await esperar(
+    primeiro,
+    "document.querySelector('#percentual-exato').getAttribute('aria-invalid') === 'true' && !document.querySelector('[data-simulador-prazo]')",
+    'Percentual inválido não bloqueou a projeção',
+  );
+  await avaliar(
+    primeiro,
     "document.querySelector('#percentual-exato').value = '20'; document.querySelector('#percentual-exato').dispatchEvent(new Event('input', { bubbles: true }))",
   );
   await esperar(

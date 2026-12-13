@@ -476,9 +476,6 @@
                       type="button"
                       class="cash-grupo-grafico w-full"
                       [attr.aria-pressed]="diaMapaSelecionado()?.data === dia.data"
-                      [attr.aria-label]="
-                        (dia.data | date: 'dd/MM/yyyy') + ': ' + (dia.total | currency: 'BRL')
-                      "
                       (click)="selecionarDia(dia.data)"
                     >
                       <span>{{ dia.data | date: 'dd/MM/yyyy' }}</span>

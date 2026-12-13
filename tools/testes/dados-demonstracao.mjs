@@ -121,7 +121,9 @@ export async function criarBancoDemonstracao(perfil, totalBenchmark = null, comH
         const competencia =
           referencia.getFullYear() + '-' + String(referencia.getMonth() + 1).padStart(2, '0');
         const dataHistorica = (dia) =>
-          competencia + '-' + String(atraso === 0 ? Math.min(dia, agora.getDate()) : dia).padStart(2, '0');
+          competencia +
+          '-' +
+          String(atraso === 0 ? Math.min(dia, agora.getDate()) : dia).padStart(2, '0');
         transacao.run(
           'demo-historico-renda-' + atraso,
           'Receita mensal fictícia',

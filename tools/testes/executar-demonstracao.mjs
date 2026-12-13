@@ -453,7 +453,7 @@ export async function executarDemonstracao({
         if (rota === 'transacoes' && [390, 1440].includes(largura)) {
           const botaoModo = (modo) =>
             `[...document.querySelectorAll('app-transacoes-page button')].find(botao => botao.textContent.trim() === ${JSON.stringify(modo)})`;
-          const dia = `document.querySelector('.cash-mapa-consulta button[aria-label*=": R$"]')`;
+          const dia = `document.querySelector('.cash-mapa-consulta button')`;
           await avaliar(primeiro, `${botaoModo('Combinado')}.click()`);
           await esperar(primeiro, `!!${dia}`, 'O calendário não mostrou o dia com despesas');
           const ponto = await avaliar(
@@ -2579,6 +2579,7 @@ export async function executarDemonstracao({
         })()`,
         'Alternativa textual do histórico não contém os doze valores registrados',
       );
+      await aguardarLayoutEstavel(primeiro, 'historico/dados/' + largura + '/' + tema);
       await clicarFundoDialogo(primeiro, tabelaHistorica, largura === 390);
       await esperar(
         primeiro,

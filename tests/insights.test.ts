@@ -270,6 +270,8 @@ test('Notificacoes_QuandoRecebemCamposExtras_DevePersistirApenasMetadados', () =
   const anterior = { ...ativa, id: 'meta:valor-ficticio', descricao: 'Dado fictício' };
   const historico = reconciliarNotificacoes([anterior], [], 2000);
   const campos = ['ativa', 'categoria', 'chave', 'lida', 'ultimaOcorrencia'];
+  assert.ok(ativa);
+  assert.ok(historico[0]);
   assert.deepEqual(Object.keys(ativa).sort(), campos);
   assert.deepEqual(Object.keys(historico[0]).sort(), campos);
 });
