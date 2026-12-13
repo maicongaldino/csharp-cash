@@ -375,9 +375,8 @@
                                 : 'var(--texto)'
                           "
                         >
-                          {{ categoria.percentual > 0 ? '+' : '' }}{{
-                            categoria.percentual | number: '1.0-1'
-                          }}%
+                          {{ categoria.percentual > 0 ? '+' : ''
+                          }}{{ categoria.percentual | number: '1.0-1' }}%
                         </strong>
                       } @else {
                         <small class="block">Sem base anterior</small>
@@ -496,7 +495,9 @@
                               class="cash-mapa-dia min-h-11 min-w-0 rounded-lg border border-(--borda-controle) p-1 text-xs"
                               [attr.data-intensidade]="dia.intensidade"
                               [attr.data-data]="dia.data"
-                              [attr.aria-pressed]="agrupamento() === 'dia' && filtroData() === dia.data"
+                              [attr.aria-pressed]="
+                                agrupamento() === 'dia' && filtroData() === dia.data
+                              "
                               [attr.aria-label]="
                                 dia.data.slice(8) +
                                 '/' +

@@ -524,7 +524,10 @@ export async function executarDemonstracao({
             'Mapa histórico perdeu contexto ao selecionar outro mês',
           );
           await auditoria?.auditar(primeiro, 'transacoes/mapa-historico/' + largura + '/' + tema);
-          await avaliar(primeiro, `${diaHistorico}.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })`);
+          await avaliar(
+            primeiro,
+            `${diaHistorico}.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })`,
+          );
           await salvarCaptura('transacoes-mapa-historico-' + largura + '-' + tema + '.png');
           await pressionarEnter();
           await esperar(

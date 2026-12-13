@@ -407,9 +407,7 @@
               >
                 Seus insights financeiros
               </h2>
-              <p class="text-sm text-(--texto-secundario)">
-                O que merece sua atenção hoje.
-              </p>
+              <p class="text-sm text-(--texto-secundario)">O que merece sua atenção hoje.</p>
             </div>
             @for (insight of insights(); track insight.id) {
               <article [attr.data-tipo]="insight.tipo">

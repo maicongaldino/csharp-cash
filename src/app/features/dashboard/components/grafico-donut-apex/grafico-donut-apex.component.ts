@@ -77,8 +77,8 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
         </div>
         @if (categoriaAtiva; as categoria) {
           <p class="text-sm font-medium">
-            {{ categoria.categoria }} representa {{ categoria.percentual | number: '1.0-1' }}%
-            das despesas deste período e dos demais filtros.
+            {{ categoria.categoria }} representa {{ categoria.percentual | number: '1.0-1' }}% das
+            despesas deste período e dos demais filtros.
           </p>
         } @else {
           <p class="text-xs text-(--texto-secundario)">
