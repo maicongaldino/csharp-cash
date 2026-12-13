@@ -1,0 +1,131 @@
+:host {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.central-analises-grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+  gap: 0.5rem;
+}
+
+.central-analises-grupos button {
+  min-height: 48px;
+  min-width: 0;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 2px solid var(--borda-superficie);
+  color: var(--texto-secundario);
+  font-size: 0.875rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.central-analises-grupos button[aria-pressed='true'] {
+  border-color: var(--foco);
+  color: var(--foco);
+  font-weight: 650;
+}
+
+.central-analises-conteudo {
+  min-width: 0;
+  touch-action: pan-y pinch-zoom;
+}
+
+.central-analises-navegacao {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.central-analises-seta {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  border: 1px solid var(--borda-controle);
+  border-radius: 12px;
+  color: var(--texto);
+}
+
+.central-analises-seta[aria-disabled='true'] {
+  color: var(--texto-secundario);
+  opacity: 0.55;
+  cursor: default;
+}
+
+.central-analises-posicao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 0.375rem;
+  min-width: 0;
+}
+
+.central-analises-pontos {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.central-analises-pontos button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.central-analises-pontos span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--texto-secundario);
+}
+
+.central-analises-pontos button[aria-pressed='true'] span {
+  width: 22px;
+  background: var(--foco);
+}
+
+.central-analises-seletor {
+  min-width: 0;
+}
+
+.central-analises-seletor select {
+  max-width: 100%;
+  min-height: 44px;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borda-controle);
+  border-radius: 8px;
+  padding: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.central-analises-contagem {
+  color: var(--texto-secundario);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 639px) {
+  .central-analises-grupos button {
+    border: 0;
+    border-radius: 8px;
+  }
+
+  .central-analises-grupos button[aria-pressed='true'] {
+    background: var(--fundo-selecao);
+  }
+
+  .central-analises-posicao {
+    flex-direction: column;
+  }
+
+  .central-analises-pontos button,
+  .central-analises-seletor select {
+    min-height: 48px;
+  }
+}
