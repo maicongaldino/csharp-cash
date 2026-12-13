@@ -11,6 +11,7 @@ import {
   esperar,
   recarregar,
   verificarCache,
+  selecionarAnalise,
 } from './cdp.mjs';
 
 const verificarCabecalho = `(() => {
@@ -1493,38 +1494,60 @@ export async function executarJornadas({
     'Análise não substituiu a lista',
   );
   const graficos = [
-    'app-grafico-evolucao-financeira',
-    'app-grafico-fluxo-diario-apex',
-    'app-top-categorias-apex',
-    'app-grafico-donut-apex',
-    'app-grafico-saldo-acumulado-apex',
+    ['geral', 'evolucao', 'app-grafico-evolucao-financeira'],
+    ['geral', 'saldo', 'app-grafico-saldo-acumulado-apex'],
+    ['gastos', 'categorias', 'app-grafico-donut-apex'],
+    ['gastos', 'frequencia', 'app-grafico-fluxo-diario-apex'],
+    ['gastos', 'composicao', '.cash-analise-composicao'],
+    ['tendencias', 'comparacao', 'app-analise-comparativa'],
+    ['tendencias', 'intensidade', 'app-mapa-despesas'],
   ];
-  for (const seletor of graficos) {
+  for (const [grupo, pagina, seletor] of graficos) {
+    await selecionarAnalise(segundo, grupo, pagina);
     await esperar(
       segundo,
       `(() => {
-      const elemento = document.querySelector('${seletor}');
-      if (elemento) {
-        elemento.scrollIntoView({ block: 'center' });
-        return !!elemento.querySelector('.apexcharts-svg');
-      }
-      document.querySelector('[data-grafico-pendente="${seletor}"]')?.scrollIntoView({ block: 'center' });
-      return false;
-    })()`,
-      'Gráfico não renderizou: ' + seletor,
+        const elemento = document.querySelector(${JSON.stringify(seletor)});
+        if (!elemento) return false;
+        const svg = elemento.querySelector('.apexcharts-svg');
+        const resumo = elemento.querySelector('.cash-donut-unica');
+        if (['evolucao', 'saldo', 'frequencia'].includes(${JSON.stringify(pagina)})) return !!svg;
+        if (${JSON.stringify(pagina)} === 'categorias') return !!svg || !!resumo;
+        return elemento.checkVisibility();
+      })()`,
+      'Análise não renderizou offline: ' + pagina,
+    );
+    assert.equal(
+      await avaliar(segundo, "document.querySelectorAll('[data-analise-ativa]').length"),
+      1,
+      'Mais de uma página de análise foi montada',
+    );
+    assert.equal(
+      await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"),
+      0,
     );
   }
-  assert.equal(
-    await avaliar(
+  await selecionarAnalise(segundo, 'gastos', 'categorias');
+  const ranking = "document.querySelector('[data-analise-ranking]')";
+  if (await avaliar(segundo, '!!' + ranking)) {
+    await avaliar(segundo, ranking + '.focus(); ' + ranking + '.click()');
+    await esperar(
       segundo,
-      "document.querySelectorAll('app-dashboard-page .apexcharts-svg').length",
-    ),
-    graficos.length,
-  );
-  assert.equal(
-    await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"),
-    0,
-  );
+      "!!document.querySelector('app-top-categorias-apex .apexcharts-svg')",
+      'Ranking de categorias não renderizou offline',
+    );
+    await avaliar(segundo, "document.querySelector('app-top-categorias-apex').closest('dialog').querySelector('.cash-dialogo-fechar').click()");
+    await esperar(
+      segundo,
+      "!document.querySelector('app-top-categorias-apex') && document.activeElement === " + ranking,
+      'Ranking não restaurou o foco',
+    );
+  } else {
+    assert.ok(
+      await avaliar(segundo, "!!document.querySelector('app-grafico-donut-apex .cash-donut-unica')"),
+      'Distribuição de uma categoria não foi simplificada',
+    );
+  }
   assert.equal(
     await avaliar(
       segundo,
@@ -1538,7 +1561,7 @@ export async function executarJornadas({
     "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')",
     'Movimentações não substituíram a análise',
   );
-  console.log(`${graficos.length} gráficos reais renderizados offline.`);
+  console.log(`${graficos.length} páginas de análise verificadas offline, com uma ativa por vez.`);
   // Busca global: teclado, sinônimos, foco e navegação offline.
   await segundo('Page.bringToFront');
   await avaliar(segundo, "document.querySelector('.cash-marca-link').focus()");

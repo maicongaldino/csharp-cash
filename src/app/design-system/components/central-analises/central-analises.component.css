@@ -129,3 +129,7 @@
     min-height: 48px;
   }
 }
+
+:host-context(:root[data-movimento='completo']) .central-analises-pontos span {
+  transition: width 180ms ease;
+}

@@ -571,7 +571,7 @@
 
 @keyframes cash-analise-entrada {
   from {
-    transform: translateX(10px);
+    transform: translateX(var(--entrada-analise, 10px));
   }
   to {
     transform: none;
@@ -632,5 +632,23 @@
   .cash-evolucao-composicao {
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
     gap: 1.5rem;
+  }
+}
+
+.cash-dashboard:has(.cash-dashboard-analise) {
+  max-inline-size: 76rem;
+}
+
+@media (max-width: 639px) {
+  .cash-analises-resumo:not(.cash-analises-gastos) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cash-analises-saldo {
+    grid-column: 1 / -1;
+  }
+
+  .cash-analises-metrica strong {
+    font-size: 1.25rem;
   }
 }

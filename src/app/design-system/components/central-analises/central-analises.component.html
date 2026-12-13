@@ -37,6 +37,7 @@
     aria-label="Análise anterior"
     [attr.aria-disabled]="indice() <= 0"
     (click)="navegar(-1)"
+    (keydown)="navegarTeclado($event)"
   >
     <svg
       width="20"
@@ -65,6 +66,7 @@
           [attr.aria-label]="item.rotulo"
           [attr.aria-pressed]="pagina() === item.id"
           (click)="selecionar(item.id)"
+          (keydown)="navegarTeclado($event)"
         >
           <span aria-hidden="true"></span>
         </button>
@@ -106,6 +108,7 @@
     aria-label="Próxima análise"
     [attr.aria-disabled]="indice() >= paginas().length - 1"
     (click)="navegar(1)"
+    (keydown)="navegarTeclado($event)"
   >
     <svg
       width="20"

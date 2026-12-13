@@ -66,7 +66,7 @@ const moedaEixo = new Intl.NumberFormat('pt-BR', {
               [style.color]="
                 saldoFinal() === null
                   ? 'var(--texto)'
-                  : saldoFinal()! < 0
+                  : (saldoFinal() ?? 0) < 0
                     ? 'var(--cor-erro)'
                     : 'var(--cor-sucesso)'
               "
@@ -141,7 +141,7 @@ export class GraficoEvolucaoFinanceiraComponent {
       labels: {
         formatter: (valor) =>
           ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][
-            Number(valor.slice(0, 2)) - 1
+            Number(String(valor).slice(0, 2)) - 1
           ] ?? valor,
       },
     },

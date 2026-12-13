@@ -147,6 +147,21 @@ export async function esperar(comando, expressao, descricao) {
   throw new Error(descricao + ': ' + tela + (ultimoErro ? ' / ' + ultimoErro.message : ''));
 }
 
+/** Ativa uma análise pelos mesmos controles expostos ao usuário. */
+export async function selecionarAnalise(comando, grupo, pagina) {
+  const grupoSeletor = `document.querySelector('[data-analise-grupo="${grupo}"]')`;
+  const paginaSeletor = `document.querySelector('[data-analise-pagina="${pagina}"]')`;
+  await esperar(comando, grupoSeletor + '?.checkVisibility()', 'Grupo indisponível: ' + grupo);
+  await avaliar(comando, grupoSeletor + '.click()');
+  await esperar(comando, paginaSeletor + '?.checkVisibility()', 'Página indisponível: ' + pagina);
+  await avaliar(comando, paginaSeletor + '.click()');
+  await esperar(
+    comando,
+    `document.querySelector('[data-analise-ativa]')?.getAttribute('data-analise-ativa') === ${JSON.stringify(pagina)} && ${paginaSeletor}?.getAttribute('aria-pressed') === 'true'`,
+    'Análise não foi ativada: ' + pagina,
+  );
+}
+
 // Aguardar estabilidade de renderização, não o sucesso das asserções de layout.
 export async function aguardarLayoutEstavel(comando, descricao, espera = 5000) {
   await avaliar(

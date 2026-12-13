@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { setTimeout as aguardar } from 'node:timers/promises';
-import { avaliar, clicarFundoDialogo, esperar, aguardarLayoutEstavel, recarregar } from './cdp.mjs';
+import {
+  avaliar,
+  clicarFundoDialogo,
+  esperar,
+  aguardarLayoutEstavel,
+  recarregar,
+  selecionarAnalise,
+} from './cdp.mjs';
 import { preencherRascunho, rascunhoPreservado } from './rascunho-navegador.mjs';
 import {
   capturasRelease,
@@ -455,6 +462,7 @@ export async function executarDemonstracao({
             `[...document.querySelectorAll('app-transacoes-page button')].find(botao => botao.textContent.trim() === ${JSON.stringify(modo)})`;
           const dia = "document.querySelector('.cash-mapa-consulta button')";
           await avaliar(primeiro, `${botaoModo('Combinado')}.click()`);
+          await selecionarAnalise(primeiro, 'tendencias', 'intensidade');
           await esperar(primeiro, `!!${dia}`, 'O calendário não mostrou o dia com despesas');
           const ponto = await avaliar(
             primeiro,
@@ -874,17 +882,17 @@ export async function executarDemonstracao({
             await avaliar(
               primeiro,
               `(() => {
-              const grade = document.querySelector('.cash-dashboard-graficos');
-              const caixas = [...grade.children].map(item => item.getBoundingClientRect());
-              const [primeira, segunda] = caixas;
-              const semOverflow = grade.scrollWidth <= grade.clientWidth + 1;
-              const colunas = innerWidth < 1200
-                ? segunda.top >= primeira.bottom && Math.abs(primeira.width - grade.clientWidth) <= 2
-                : segunda.left >= primeira.right && Math.abs(segunda.top - primeira.top) <= 2;
-              return semOverflow && colunas && caixas.every(caixa => caixa.width > 0);
+              const central = document.querySelector('.cash-dashboard-graficos');
+              const painel = central.querySelector('[data-analise-ativa]');
+              const composicao = painel.querySelector('.cash-evolucao-composicao');
+              const [grafico, resumo] = [...composicao.children].map(item => item.getBoundingClientRect());
+              const semOverflow = central.scrollWidth <= central.clientWidth + 1;
+              const layout = innerWidth < 900 ? resumo.top >= grafico.bottom : resumo.left >= grafico.right;
+              return semOverflow && layout && central.querySelectorAll('[data-analise-ativa]').length === 1 &&
+                !central.querySelector('app-grafico-donut-apex, app-grafico-saldo-acumulado-apex');
             })()`,
             ),
-            'Composição dos gráficos fora do fluxo em ' + largura,
+            'Composição da análise ou isolamento da página incorretos em ' + largura,
           );
           await auditoria?.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
           await esperar(
@@ -947,19 +955,14 @@ export async function executarDemonstracao({
             'Diálogo de dados não restaurou foco',
           );
           await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
-          // O gráfico de categorias usa @defer (on viewport) na grade vertical.
-          // Trazer o placeholder à área visível, como no smoke dos gráficos offline.
-          const categoria = 'app-top-categorias-apex';
+          await selecionarAnalise(primeiro, 'gastos', 'categorias');
+          const ranking = "document.querySelector('[data-analise-ranking]')";
+          await esperar(primeiro, ranking + '?.checkVisibility()', 'Ranking indisponível');
+          await avaliar(primeiro, ranking + '.focus(); ' + ranking + '.click()');
           await esperar(
             primeiro,
-            `(() => {
-              const elemento = document.querySelector('${categoria}');
-              const alvo = elemento ?? document.querySelector('[data-grafico-pendente="${categoria}"]');
-              if (!alvo) return false;
-              alvo.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-              return !!elemento?.querySelector('.apexcharts-svg');
-            })()`,
-            'Gráfico de categorias deferido não renderizou em ' + largura + '/' + tema,
+            "!!document.querySelector('app-top-categorias-apex .apexcharts-svg')",
+            'Ranking de categorias não renderizou em ' + largura + '/' + tema,
           );
           await aguardarLayoutEstavel(
             primeiro,
@@ -1022,6 +1025,15 @@ export async function executarDemonstracao({
             assert.ok(rotulo.cobertura, 'Fundo não cobre o texto: ' + JSON.stringify(rotulo));
           }
           await salvarCaptura('dashboard-categorias-' + largura + '-' + tema + '.png');
+          await avaliar(
+            primeiro,
+            "document.querySelector('app-top-categorias-apex').closest('dialog').querySelector('.cash-dialogo-fechar').click()",
+          );
+          await esperar(
+            primeiro,
+            "!document.querySelector('app-top-categorias-apex') && document.activeElement === " + ranking,
+            'Ranking não devolveu o foco',
+          );
           await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=lista]').click()");
           await esperar(
             primeiro,
@@ -1350,6 +1362,7 @@ export async function executarDemonstracao({
     primeiro,
     "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Combinado').click()",
   );
+  await selecionarAnalise(primeiro, 'gastos', 'categoria');
   await esperar(
     primeiro,
     "!!Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed]')).find(b => b.textContent.includes('Alimentação'))",
@@ -1373,6 +1386,7 @@ export async function executarDemonstracao({
     "document.querySelectorAll('app-transacoes-page .cash-lista-item').length === 4",
     'Remoção da categoria não preservou filtro de despesas',
   );
+  await selecionarAnalise(primeiro, 'geral', 'data');
   await avaliar(
     primeiro,
     "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Semanal').click()",
@@ -2576,18 +2590,46 @@ export async function executarDemonstracao({
         '!' + tabelaHistorica + ' && document.activeElement === ' + dadosEvolucao,
         'Tabela histórica não devolveu o foco',
       );
+      await selecionarAnalise(primeiro, 'gastos', 'categorias');
       await esperar(
         primeiro,
-        `(() => {
-          const donut = document.querySelector('app-grafico-donut-apex');
-          const alvo = donut ?? document.querySelector('[data-grafico-pendente="app-grafico-donut-apex"]');
-          alvo?.scrollIntoView({ block: 'center', behavior: 'instant' });
-          return !!donut?.querySelector('.apexcharts-svg');
-        })()`,
+        "!!document.querySelector('app-grafico-donut-apex .apexcharts-svg')",
         'Distribuição histórica indisponível',
       );
       await aguardarLayoutEstavel(primeiro, 'historico/distribuicao/' + largura + '/' + tema);
       await salvarCaptura('historico-distribuicao-' + largura + '-' + tema + '.png');
+      for (const [grupo, pagina] of [
+        ['geral', 'saldo'],
+        ['gastos', 'frequencia'],
+        ['gastos', 'composicao'],
+        ['tendencias', 'comparacao'],
+        ['tendencias', 'intensidade'],
+      ]) {
+        await selecionarAnalise(primeiro, grupo, pagina);
+        await aguardarLayoutEstavel(primeiro, 'historico/' + pagina + '/' + largura + '/' + tema);
+        assert.ok(
+          await avaliar(
+            primeiro,
+            "document.querySelectorAll('[data-analise-ativa]').length === 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1",
+          ),
+          'Análise fora da largura ou mais de uma página montada: ' + pagina,
+        );
+        if (pagina === 'saldo' || pagina === 'frequencia') {
+          await esperar(
+            primeiro,
+            "!!document.querySelector('[data-analise-ativa] .apexcharts-svg')",
+            'Gráfico histórico não renderizou: ' + pagina,
+          );
+        }
+        if (largura !== 3440) {
+          await auditoria?.auditar(primeiro, 'historico/' + pagina + '/' + largura + '/' + tema);
+        }
+        await avaliar(
+          primeiro,
+          "document.querySelector('[data-analise-ativa]').scrollIntoView({ block: 'center', behavior: 'instant' })",
+        );
+        await salvarCaptura('historico-' + pagina + '-' + largura + '-' + tema + '.png');
+      }
       await avaliar(
         primeiro,
         "document.querySelector('[data-dashboard-modo=indicadores]').click()",
@@ -2635,6 +2677,7 @@ export async function executarDemonstracao({
         combinado + "?.getAttribute('aria-pressed') === 'true'",
         'Modo combinado não foi ativado',
       );
+      await selecionarAnalise(primeiro, 'tendencias', 'intensidade');
       await esperar(
         primeiro,
         mapaHistorico + '?.checkVisibility() && !' + mapaHistorico + '.disabled',

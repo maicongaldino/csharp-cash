@@ -5,6 +5,7 @@ import {
   ElementRef,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { direcaoDeslize, paginaAdjacente, type GrupoAnalises } from './navegacao-analises.util';
@@ -14,11 +15,15 @@ import { direcaoDeslize, paginaAdjacente, type GrupoAnalises } from './navegacao
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './central-analises.component.html',
   styleUrl: './central-analises.component.css',
+  host: {
+    '[style.--entrada-analise]': "direcao() === 'anterior' ? '-10px' : '10px'",
+  },
 })
 export class CentralAnalisesComponent {
   readonly grupos = input.required<readonly GrupoAnalises[]>();
   readonly pagina = input.required<string>();
   readonly paginaAlterada = output<string>();
+  readonly direcao = signal<'anterior' | 'proxima'>('proxima');
   readonly grupoAtivo = computed(() =>
     this.grupos().find((grupo) => grupo.paginas.some((pagina) => pagina.id === this.pagina())),
   );
@@ -36,11 +41,19 @@ export class CentralAnalisesComponent {
     if (this.conteudo()?.nativeElement.contains(document.activeElement)) {
       this.seletorPagina()?.nativeElement.focus();
     }
+    const ordem = this.grupos().flatMap((grupo) => grupo.paginas.map((pagina) => pagina.id));
+    this.direcao.set(ordem.indexOf(id) < ordem.indexOf(this.pagina()) ? 'anterior' : 'proxima');
     this.paginaAlterada.emit(id);
   }
 
   navegar(direcao: -1 | 1): void {
     this.selecionar(paginaAdjacente(this.paginas(), this.pagina(), direcao));
+  }
+
+  navegarTeclado(evento: KeyboardEvent): void {
+    if (evento.key !== 'ArrowLeft' && evento.key !== 'ArrowRight') return;
+    evento.preventDefault();
+    this.navegar(evento.key === 'ArrowLeft' ? -1 : 1);
   }
 
   iniciarGesto(evento: PointerEvent): void {
