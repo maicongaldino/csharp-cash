@@ -13,6 +13,7 @@
         class="cash-acao-principal"
         aria-haspopup="dialog"
         [attr.aria-expanded]="edicaoAberta()"
+        [disabled]="simulacaoAberta()"
         (click)="acionadorEdicao.focus(); edicaoAberta.set(true)"
       >
         {{ edicaoAberta() ? 'Fechar edição' : 'Editar metas' }}
@@ -236,6 +237,39 @@
               Defina quanto deseja guardar por mês para estimar o prazo do objetivo.
             </p>
           }
+          <div class="cash-objetivo-simulacao">
+            <div class="min-w-0">
+              <h3 class="font-semibold">Explore sua próxima conquista</h3>
+              <p class="text-sm text-(--texto-secundario)">
+                Descubra quanto guardar e em quanto tempo pode alcançar seu objetivo.
+              </p>
+            </div>
+            <button
+              #acionadorSimulacao
+              id="abrir-simulador"
+              type="button"
+              class="cash-acao-secundaria"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="simulacaoAberta()"
+              [disabled]="edicaoAberta() || estadoGravacao() === 'salvando'"
+              (click)="acionadorSimulacao.focus(); simulacaoAberta.set(true)"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 3v18h18M7 14l5-5 4 4 5-6m-5 0h5v5" />
+              </svg>
+              Simular conquista
+            </button>
+          </div>
           @if (marco(); as conquista) {
             <div
               class="cash-conquista mt-4 flex flex-wrap items-center justify-between gap-3"
@@ -265,17 +299,45 @@
           }
         </div>
       </section>
-      <div
+    </div>
+    @if (simulacaoAberta()) {
+      <app-dialogo-adaptativo
         id="painel-simulador"
-        class="min-w-0"
+        titulo="Simule sua próxima conquista"
+        [corpoFocavel]="true"
+        [ocupado]="estadoGravacao() === 'salvando'"
+        (fechar)="simulacaoAberta.set(false)"
       >
         <app-simulador-objetivo
           [configuracao]="config.config()"
           [podeAplicar]="podeAplicarSimulacao()"
           (aplicarPercentual)="aplicarSimulacao($event)"
         />
-      </div>
-    </div>
+        @if (estadoGravacao() === 'salvando') {
+          <p
+            class="mt-3 text-sm text-(--texto-secundario)"
+            role="status"
+          >
+            Salvando a meta de economia...
+          </p>
+        } @else if (estadoGravacao() === 'salvo') {
+          <p
+            class="mt-3 text-sm text-(--cor-sucesso)"
+            role="status"
+          >
+            Seu planejamento foi atualizado.
+          </p>
+        } @else if (estadoGravacao() === 'erro') {
+          <button
+            type="button"
+            class="cash-acao-secundaria mt-3"
+            (click)="tentarNovamente()"
+          >
+            Tentar salvar novamente
+          </button>
+        }
+      </app-dialogo-adaptativo>
+    }
     @if (!edicaoAberta() && estadoGravacao() === 'salvando') {
       <p
         role="status"

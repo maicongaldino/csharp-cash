@@ -11,7 +11,6 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
-import { PainelComponent } from '../../../../design-system/components/painel/painel.component';
 import { InputMoedaComponent } from '../../../../shared/components/input-moeda/input-moeda.component';
 import { valorMonetarioValido } from '../../../../shared/utils/validacao-financeira.util';
 import type { ConfigUsuario } from '../../../../shared/models/config-usuario.model';
@@ -38,7 +37,6 @@ function desenharProjecao(projecao: ProjecaoObjetivo | null, largura: number): s
     DecimalPipe,
     ReactiveFormsModule,
     InputMoedaComponent,
-    PainelComponent,
     DialogoAdaptativoComponent,
   ],
   templateUrl: './simulador-objetivo.component.html',

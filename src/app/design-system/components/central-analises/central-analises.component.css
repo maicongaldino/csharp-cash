@@ -7,8 +7,10 @@
 
 .central-analises-grupos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid transparent;
 }
 
 .central-analises-grupos button {
@@ -16,6 +18,8 @@
   min-width: 0;
   padding: 0.5rem 0.25rem;
   border-bottom: 2px solid var(--borda-superficie);
+  border-radius: 8px 8px 0 0;
+  background: transparent;
   color: var(--texto-secundario);
   font-size: 0.875rem;
   font-weight: 550;
@@ -24,6 +28,7 @@
 
 .central-analises-grupos button[aria-pressed='true'] {
   border-color: var(--foco);
+  background: transparent;
   color: var(--foco);
   font-weight: 650;
 }
@@ -31,8 +36,6 @@
 .central-analises-conteudo {
   min-width: 0;
   touch-action: pan-y pinch-zoom;
-  overflow-x: clip;
-  overflow-clip-margin: 4px;
 }
 
 .central-analises-navegacao {
@@ -76,8 +79,10 @@
 .central-analises-pontos button {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: transparent;
 }
 
 .central-analises-pontos span {
@@ -85,6 +90,10 @@
   height: 7px;
   border-radius: 999px;
   background: var(--texto-secundario);
+}
+
+.central-analises-pontos button[aria-pressed='true'] {
+  background: transparent;
 }
 
 .central-analises-pontos button[aria-pressed='true'] span {

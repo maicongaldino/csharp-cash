@@ -56,6 +56,7 @@ export class PlanejamentoPageComponent implements OnDestroy {
   readonly marco = signal<number | null>(null);
 
   readonly edicaoAberta = signal(false);
+  readonly simulacaoAberta = signal(false);
   readonly fechandoEdicao = signal(false);
   readonly estadoGravacao = signal<
     'pronto' | 'pendente' | 'salvo' | 'salvando' | 'invalido' | 'erro'

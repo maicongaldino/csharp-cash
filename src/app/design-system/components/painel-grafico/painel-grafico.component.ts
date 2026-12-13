@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'app-painel-grafico',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'cash-panel cash-painel-grafico min-w-0',
+    class: 'cash-panel cash-painel-grafico block min-w-0',
     role: 'group',
     '[attr.aria-label]': 'titulo()',
   },

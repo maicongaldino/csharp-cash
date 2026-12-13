@@ -101,8 +101,27 @@
   }
 }
 
-@media (min-width: 1024px) {
-  .cash-planejamento-composicao {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+.cash-objetivo-simulacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--borda-superficie);
+}
+
+.cash-objetivo-simulacao > div {
+  flex: 1 1 14rem;
+}
+
+.cash-objetivo-simulacao button {
+  min-height: 48px;
+}
+
+@media (max-width: 639px) {
+  .cash-objetivo-simulacao button {
+    width: 100%;
   }
 }

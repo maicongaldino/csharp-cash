@@ -13,7 +13,7 @@
   max-inline-size: 58rem;
 }
 .cash-planejamento {
-  max-inline-size: 88rem;
+  max-inline-size: 64rem;
 }
 :is(
   .cash-dashboard,
@@ -36,7 +36,7 @@
   min-width: 0;
 }
 .cash-modo-periodo.cash-dashboard-modos {
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   background: var(--superficie);
 }
 
@@ -46,6 +46,7 @@
   min-height: 48px;
   min-width: 0;
   padding-inline: 4px;
+  overflow-wrap: anywhere;
   text-align: center;
   font-size: 0.8125rem;
   font-weight: 550;
@@ -618,9 +619,9 @@
   color: var(--texto-secundario);
 }
 
-.cash-evolucao-rodape select {
+.cash-evolucao-rodape app-seletor-opcoes {
+  width: 12rem;
   max-width: 100%;
-  min-height: 48px;
 }
 
 .cash-evolucao-rodape a {
@@ -650,5 +651,17 @@
 
   .cash-analises-metrica strong {
     font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 768px) {
+  #painel-simulador > .cash-dialogo {
+    width: min(46rem, calc(100% - 32px));
+  }
+}
+
+@media (max-width: 639px) {
+  .cash-evolucao-rodape app-seletor-opcoes {
+    width: min(12rem, 100%);
   }
 }

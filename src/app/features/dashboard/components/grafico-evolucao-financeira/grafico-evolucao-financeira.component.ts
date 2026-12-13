@@ -18,6 +18,7 @@ import {
 } from '../../../../core/utils/graficos.util';
 import { PainelGraficoComponent } from '../../../../design-system/components/painel-grafico/painel-grafico.component';
 import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
+import { SeletorOpcoesComponent } from '../../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 
 const moedaEixo = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -28,7 +29,7 @@ const moedaEixo = new Intl.NumberFormat('pt-BR', {
 
 @Component({
   selector: 'app-grafico-evolucao-financeira',
-  imports: [CurrencyPipe, PainelGraficoComponent, GraficoApexComponent],
+  imports: [CurrencyPipe, PainelGraficoComponent, GraficoApexComponent, SeletorOpcoesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-painel-grafico
@@ -81,22 +82,13 @@ const moedaEixo = new Intl.NumberFormat('pt-BR', {
       </div>
       <div class="cash-evolucao-rodape">
         <label for="evolucao-mes">Consultar mês</label>
-        <select
-          #mes
+        <app-seletor-opcoes
           id="evolucao-mes"
-          class="cash-filtro-controle"
-          [value]="dados().at(-1)?.competencia ?? ''"
-          (change)="selecionarMes.emit(mes.value)"
-        >
-          @for (item of dados(); track item.competencia) {
-            <option
-              [value]="item.competencia"
-              [selected]="item.competencia === dados().at(-1)?.competencia"
-            >
-              {{ item.competencia.slice(5) }}/{{ item.competencia.slice(0, 4) }}
-            </option>
-          }
-        </select>
+          rotulo="Consultar mês"
+          [valor]="dados().at(-1)?.competencia ?? ''"
+          [opcoes]="opcoesMes()"
+          (alterado)="selecionarMes.emit($event)"
+        />
         <ng-content />
       </div>
     </app-painel-grafico>
@@ -106,6 +98,12 @@ export class GraficoEvolucaoFinanceiraComponent {
   private readonly zona = inject(NgZone);
   readonly dados = input.required<ReturnType<typeof evolucaoMensal>>();
   readonly selecionarMes = output<string>();
+  readonly opcoesMes = computed(() =>
+    this.dados().map((mes) => ({
+      valor: mes.competencia,
+      rotulo: mes.competencia.slice(5) + '/' + mes.competencia.slice(0, 4),
+    })),
+  );
   readonly mesesRegistrados = computed(() =>
     this.dados().filter((mes) => mes.despesas !== null).length,
   );
