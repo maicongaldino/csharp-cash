@@ -513,9 +513,7 @@
                           >
                             {{ dia.data | date: 'dd/MM/yyyy' }} —
                             {{
-                              dia.total === null
-                                ? 'Sem registros'
-                                : (dia.total | currency: 'BRL')
+                              dia.total === null ? 'Sem registros' : (dia.total | currency: 'BRL')
                             }}
                           </option>
                         }
@@ -530,7 +528,9 @@
                       <span [attr.data-dia-consultado]="dia.data">
                         {{ dia.data | date: 'dd/MM/yyyy' }}:
                         {{
-                          dia.total === null ? 'Sem despesas registradas' : (dia.total | currency: 'BRL')
+                          dia.total === null
+                            ? 'Sem despesas registradas'
+                            : (dia.total | currency: 'BRL')
                         }}
                       </span>
                     } @else {

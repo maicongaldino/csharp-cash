@@ -453,7 +453,7 @@ export async function executarDemonstracao({
         if (rota === 'transacoes' && [390, 1440].includes(largura)) {
           const botaoModo = (modo) =>
             `[...document.querySelectorAll('app-transacoes-page button')].find(botao => botao.textContent.trim() === ${JSON.stringify(modo)})`;
-          const dia = `document.querySelector('.cash-mapa-consulta button')`;
+          const dia = "document.querySelector('.cash-mapa-consulta button')";
           await avaliar(primeiro, `${botaoModo('Combinado')}.click()`);
           await esperar(primeiro, `!!${dia}`, 'O calendário não mostrou o dia com despesas');
           const ponto = await avaliar(
@@ -2565,17 +2565,7 @@ export async function executarDemonstracao({
         primeiro,
         `(() => {
           const linhas = [...(${tabelaHistorica}?.querySelectorAll('tbody tr') ?? [])];
-          return linhas.length === 12 && linhas.every(linha => linha.querySelector('td')?.textContent.includes('R validarCapturasRelease(capturas);
-  console.log(
-    'Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.',
-  );
-  console.log(
-    gerarCapturas
-      ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas
-      : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.',
-  );
-}
-));
+          return linhas.length === 12 && linhas.every(linha => linha.querySelector('td')?.textContent.includes('R$'));
         })()`,
         'Alternativa textual do histórico não contém os doze valores registrados',
       );
@@ -2598,10 +2588,7 @@ export async function executarDemonstracao({
       );
       await aguardarLayoutEstavel(primeiro, 'historico/distribuicao/' + largura + '/' + tema);
       await salvarCaptura('historico-distribuicao-' + largura + '-' + tema + '.png');
-      await avaliar(
-        primeiro,
-        "document.querySelector('[data-dashboard-modo=indicadores]').click()",
-      );
+      await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=indicadores]').click()");
       await esperar(
         primeiro,
         "!!document.querySelector('.cash-compromisso-barra') && document.querySelector('[data-dashboard-modo=indicadores]').getAttribute('aria-current') === 'page'",
@@ -2626,11 +2613,7 @@ export async function executarDemonstracao({
         primeiro,
         "[...document.querySelectorAll('.cash-historico-modos button')].find(b => b.textContent.trim() === 'Combinado').click()",
       );
-      await esperar(
-        primeiro,
-        "!!document.querySelector('.cash-mapa-visual')",
-        'Mapa de despesas indisponível',
-      );
+      await esperar(primeiro, "!!document.querySelector('.cash-mapa-visual')", 'Mapa de despesas indisponível');
       await avaliar(
         primeiro,
         "[...document.querySelectorAll('app-transacoes-page button')].find(b => b.textContent.trim() === 'Últimos 4 meses').click()",
@@ -2642,17 +2625,7 @@ export async function executarDemonstracao({
           const grupos = [...document.querySelectorAll('#dia-mapa optgroup')];
           return meses.length === 4 && grupos.length === 4 &&
             meses.every(mes => mes.querySelector('.cash-mapa-dia:not([data-intensidade="0"])')) &&
-            grupos.every(grupo => [...grupo.querySelectorAll('option')].some(opcao => opcao.textContent.includes('R validarCapturasRelease(capturas);
-  console.log(
-    'Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.',
-  );
-  console.log(
-    gerarCapturas
-      ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas
-      : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.',
-  );
-}
-)));
+            grupos.every(grupo => [...grupo.querySelectorAll('option')].some(opcao => opcao.textContent.includes('R$')));
         })()`,
         'O mapa não apresentou registros nos quatro meses',
       );
@@ -2690,7 +2663,9 @@ export async function executarDemonstracao({
       await salvarCaptura('historico-planejamento-' + largura + '-' + tema + '.png');
     }
   }
-  console.log('Histórico fictício: seis meses de evolução e quatro meses de intensidade preenchidos.');
+  console.log(
+    'Histórico fictício: seis meses de evolução e quatro meses de intensidade preenchidos.',
+  );
   auditoria?.finalizar();
   if (pastaCapturasRelease) validarCapturasRelease(capturas);
   console.log(
