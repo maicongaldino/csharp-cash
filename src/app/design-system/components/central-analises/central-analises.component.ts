@@ -28,7 +28,9 @@ export class CentralAnalisesComponent {
     this.grupos().find((grupo) => grupo.paginas.some((pagina) => pagina.id === this.pagina())),
   );
   readonly paginas = computed(() => this.grupoAtivo()?.paginas ?? []);
-  readonly indice = computed(() => this.paginas().findIndex((pagina) => pagina.id === this.pagina()));
+  readonly indice = computed(() =>
+    this.paginas().findIndex((pagina) => pagina.id === this.pagina()),
+  );
   readonly atual = computed(() => this.paginas()[this.indice()]);
   private readonly conteudo = viewChild<ElementRef<HTMLElement>>('conteudo');
   private readonly focoNavegacao = viewChild<ElementRef<HTMLElement>>('focoNavegacao');

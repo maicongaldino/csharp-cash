@@ -96,7 +96,11 @@ export class PlanejamentoPageComponent implements OnDestroy {
   }
 
   aplicarSimulacao(percentual: number): void {
-    if (!this.simulacaoAberta() || !this.podeAplicarSimulacao() || this.privacidade.valoresOcultos()) {
+    if (
+      !this.simulacaoAberta() ||
+      !this.podeAplicarSimulacao() ||
+      this.privacidade.valoresOcultos()
+    ) {
       return;
     }
     this.simulacaoSolicitada.set(true);

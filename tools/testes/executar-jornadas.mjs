@@ -252,7 +252,8 @@ export async function executarJornadas({
   await avaliar(primeiro, abrirSimulador + '.focus(); ' + abrirSimulador + '.click()');
   await esperar(
     primeiro,
-    dialogoSimulador + "?.querySelector('#percentual-exato') && document.querySelector('#abrir-simulador').getAttribute('aria-expanded') === 'true'",
+    dialogoSimulador +
+      "?.querySelector('#percentual-exato') && document.querySelector('#abrir-simulador').getAttribute('aria-expanded') === 'true'",
     'Simulador não abriu no diálogo',
   );
   await avaliar(
@@ -311,7 +312,10 @@ export async function executarJornadas({
   await avaliar(primeiro, fecharSimulador);
   await esperar(
     primeiro,
-    '!' + dialogoSimulador + ' && !document.querySelector("app-simulador-objetivo") && document.activeElement === ' + abrirSimulador,
+    '!' +
+      dialogoSimulador +
+      ' && !document.querySelector("app-simulador-objetivo") && document.activeElement === ' +
+      abrirSimulador,
     'Simulador não fechou restaurando o foco',
   );
   await avaliar(primeiro, abrirMetas);
@@ -345,7 +349,8 @@ export async function executarJornadas({
   await avaliar(primeiro, abrirSimulador + '.focus(); ' + abrirSimulador + '.click()');
   await esperar(
     primeiro,
-    dialogoSimulador + "?.querySelector('#percentual-exato') && !document.querySelector('app-simulador-objetivo dialog[open]')",
+    dialogoSimulador +
+      "?.querySelector('#percentual-exato') && !document.querySelector('app-simulador-objetivo dialog[open]')",
     'Simulador não reabriu a partir do plano salvo',
   );
   await avaliar(primeiro, fecharSimulador);

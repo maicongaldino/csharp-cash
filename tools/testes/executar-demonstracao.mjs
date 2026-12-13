@@ -667,7 +667,10 @@ export async function executarDemonstracao({
           await clicarFundoDialogo(primeiro, dialogoSimulador, largura === 390);
           await esperar(
             primeiro,
-            '!' + dialogoSimulador + ' && !document.querySelector("app-simulador-objetivo") && document.activeElement === ' + abrirSimulador,
+            '!' +
+              dialogoSimulador +
+              ' && !document.querySelector("app-simulador-objetivo") && document.activeElement === ' +
+              abrirSimulador,
             'Simulador não restaurou o foco ao fechar pelo fundo',
           );
           await avaliar(

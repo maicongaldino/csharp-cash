@@ -14,7 +14,10 @@ export function paginaAdjacente(
   atual: string,
   direcao: -1 | 1,
 ): string {
-  const indice = Math.max(0, paginas.findIndex((pagina) => pagina.id === atual));
+  const indice = Math.max(
+    0,
+    paginas.findIndex((pagina) => pagina.id === atual),
+  );
   return paginas[Math.max(0, Math.min(paginas.length - 1, indice + direcao))]?.id ?? atual;
 }
 

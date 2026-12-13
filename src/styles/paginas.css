@@ -557,16 +557,18 @@
   }
 }
 
-:root[data-movimento='completo'] .cash-analise-pagina > :is(
-  app-grafico-evolucao-financeira,
-  app-grafico-saldo-acumulado-apex,
-  app-grafico-donut-apex,
-  app-grafico-fluxo-diario-apex,
-  app-analise-comparativa,
-  app-mapa-despesas,
-  app-painel-grafico,
-  .cash-analise-composicao
-) {
+:root[data-movimento='completo']
+  .cash-analise-pagina
+  > :is(
+    app-grafico-evolucao-financeira,
+    app-grafico-saldo-acumulado-apex,
+    app-grafico-donut-apex,
+    app-grafico-fluxo-diario-apex,
+    app-analise-comparativa,
+    app-mapa-despesas,
+    app-painel-grafico,
+    .cash-analise-composicao
+  ) {
   animation: cash-analise-entrada 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
