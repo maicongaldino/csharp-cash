@@ -2602,6 +2602,21 @@ export async function executarDemonstracao({
         "document.querySelector('.cash-compromisso-destaque').scrollIntoView({ block: 'center', behavior: 'instant' })",
       );
       await aguardarLayoutEstavel(primeiro, 'historico/indicadores/' + largura + '/' + tema);
+      assert.ok(
+        await avaliar(
+          primeiro,
+          `(() => {
+            const detalhes = document.querySelector('.cash-dashboard-indicadores > .cash-dashboard-detalhes');
+            const objetivo = detalhes?.querySelector('app-objetivo-economia-card');
+            const grupo = document.querySelector('.cash-dashboard-indicadores > .cash-resumo');
+            if (!detalhes || !objetivo || !grupo) return false;
+            return Math.abs(objetivo.getBoundingClientRect().width - detalhes.clientWidth) <= 1 &&
+              grupo.getAttribute('role') === 'group' &&
+              grupo.getAttribute('aria-label') === 'Outros indicadores financeiros';
+          })()`,
+        ),
+        'Objetivo comprimido ou indicadores sem agrupamento acessível em ' + largura + '/' + tema,
+      );
       if (largura !== 3440) {
         await auditoria?.auditar(primeiro, 'historico/indicadores/' + largura + '/' + tema);
       }

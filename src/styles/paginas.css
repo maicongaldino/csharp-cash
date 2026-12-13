@@ -443,6 +443,10 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .cash-dashboard-indicadores > .cash-dashboard-detalhes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .cash-momento {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     align-items: start;
