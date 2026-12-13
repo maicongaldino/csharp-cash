@@ -111,8 +111,10 @@ export class PlanejamentoPageComponent implements OnDestroy {
 
   navegarAbas(evento: KeyboardEvent): void {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(evento.key)) return;
-    const grupo = evento.currentTarget;
-    if (!(grupo instanceof HTMLElement)) return;
+    const botao = evento.currentTarget;
+    if (!(botao instanceof HTMLButtonElement)) return;
+    const grupo = botao.closest('[role="tablist"]');
+    if (!grupo) return;
     evento.preventDefault();
     const destino =
       evento.key === 'Home' || (evento.key !== 'End' && this.aba() === 'simulador')

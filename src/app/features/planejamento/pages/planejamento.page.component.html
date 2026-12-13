@@ -163,7 +163,6 @@
       class="cash-modo-periodo"
       role="tablist"
       aria-label="Visões do planejamento"
-      (keydown)="navegarAbas($event)"
     >
       @for (
         item of [
@@ -180,6 +179,7 @@
           [attr.aria-selected]="aba() === item.id"
           [attr.tabindex]="aba() === item.id ? 0 : -1"
           (click)="aba.set(item.id === 'objetivo' ? 'objetivo' : 'simulador')"
+          (keydown)="navegarAbas($event)"
         >
           {{ item.rotulo }}
         </button>

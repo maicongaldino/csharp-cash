@@ -249,6 +249,22 @@ export async function executarJornadas({
     "document.activeElement.id === 'aba-simulador' && !document.querySelector('#painel-simulador').hidden",
     'Teclado não ativou a aba Simulador',
   );
+  for (const [tecla, destino] of [
+    ['Home', 'objetivo'],
+    ['End', 'simulador'],
+    ['ArrowLeft', 'objetivo'],
+    ['ArrowLeft', 'simulador'],
+  ]) {
+    await avaliar(
+      primeiro,
+      `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(tecla)}, bubbles: true, cancelable: true }))`,
+    );
+    await esperar(
+      primeiro,
+      `document.activeElement.id === 'aba-${destino}' && document.activeElement.tabIndex === 0 && document.activeElement.getAttribute('aria-selected') === 'true' && !document.querySelector('#painel-${destino}').hidden && document.querySelectorAll('[role=tab][tabindex="0"]').length === 1`,
+      'Navegação de abas não preservou seleção e foco: ' + tecla,
+    );
+  }
   await avaliar(
     primeiro,
     `(() => {
