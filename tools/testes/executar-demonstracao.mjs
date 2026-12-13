@@ -2205,6 +2205,8 @@ export async function executarDemonstracao({
       deviceScaleFactor: 1,
       mobile: false,
     });
+    await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport do aviso não aplicado');
+    // O aviso fixo usa a largura útil, que exclui a barra de rolagem vertical.
     const tamanho = await avaliar(
       primeiro,
       `(() => {
@@ -2213,7 +2215,7 @@ export async function executarDemonstracao({
         const host = aviso.closest('app-aviso-recolhivel');
         const sino = document.querySelector('.cash-notificacoes-abrir').getBoundingClientRect();
         const nav = document.querySelector('.cash-nav').getBoundingClientRect();
-        return { altura: caixa.height, largura: caixa.width, esquerda: caixa.left, direita: caixa.right, topo: caixa.top, fundo: caixa.bottom, fixo: getComputedStyle(host).position, sinoFundo: sino.bottom, navTopo: nav.top, controles: [...aviso.querySelectorAll('a, button')].map(item => item.getBoundingClientRect().height) };
+        return { larguraUtil: document.documentElement.clientWidth, altura: caixa.height, largura: caixa.width, esquerda: caixa.left, direita: caixa.right, topo: caixa.top, fundo: caixa.bottom, fixo: getComputedStyle(host).position, sinoFundo: sino.bottom, navTopo: nav.top, controles: [...aviso.querySelectorAll('a, button')].map(item => item.getBoundingClientRect().height) };
       })()`,
     );
     assert.equal(tamanho.fixo, 'fixed', 'Aviso não flutua sobre a página');
@@ -2225,20 +2227,22 @@ export async function executarDemonstracao({
       'Tamanho do aviso inadequado: ' + largura,
     );
     assert.ok(
-      tamanho.esquerda >= 8 && tamanho.direita <= largura - 8 && tamanho.topo > tamanho.sinoFundo,
+      tamanho.esquerda >= 8 &&
+        tamanho.direita <= tamanho.larguraUtil - 8 &&
+        tamanho.topo > tamanho.sinoFundo,
       'Aviso fora da área útil: ' + largura,
     );
     if (largura < 768) {
       assert.ok(tamanho.fundo <= tamanho.navTopo - 8, 'Aviso encobre navegação mobile');
       assert.ok(
-        Math.abs(tamanho.esquerda - (largura - tamanho.direita)) <= 1,
-        'Aviso descentralizado no mobile: ' + largura,
+        Math.abs(tamanho.esquerda - (tamanho.larguraUtil - tamanho.direita)) <= 1,
+        'Aviso descentralizado no mobile: ' + largura + ' ' + JSON.stringify(tamanho),
       );
     } else {
       const margemEsperada = Math.max(12, Math.min(largura * 0.02, 28));
       assert.ok(
-        Math.abs(largura - tamanho.direita - margemEsperada) <= 1,
-        'Aviso perdeu alinhamento à direita no desktop: ' + largura,
+        Math.abs(tamanho.larguraUtil - tamanho.direita - margemEsperada) <= 1,
+        'Aviso perdeu alinhamento à direita no desktop: ' + largura + ' ' + JSON.stringify(tamanho),
       );
     }
     assert.ok(
