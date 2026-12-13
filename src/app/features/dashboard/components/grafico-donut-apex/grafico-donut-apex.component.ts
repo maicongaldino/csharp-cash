@@ -30,10 +30,46 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   styleUrl: './grafico-donut-apex.component.css',
   template: `
     <app-painel-grafico
-      class="flex h-full min-h-[320px] flex-col gap-3"
+      class="flex flex-col gap-3"
       [titulo]="titulo"
     >
-      @if (dados.length) {
+      @if (dados.length === 1) {
+        @if (dados[0]; as item) {
+          <div class="cash-donut-unica">
+            <p class="font-medium">Uma categoria registrada</p>
+            <strong class="cash-analise-valor">{{ item.valor | currency: 'BRL' }}</strong>
+            @if (item.categoria !== null) {
+              <button
+                type="button"
+                class="cash-donut-categoria"
+                [attr.aria-pressed]="categoriaSelecionada === item.categoria"
+                (click)="selecionarCategoria.emit(item.categoria)"
+              >
+                <span>{{ item.categoria }} · {{ item.percentual | number: '1.0-1' }}%</span>
+                <span
+                  class="cash-donut-barra"
+                  aria-hidden="true"
+                >
+                  <span
+                    [style.width.%]="item.percentual"
+                    [style.background]="cores()[0]"
+                  ></span>
+                </span>
+              </button>
+            } @else {
+              <p>Demais categorias · {{ item.percentual | number: '1.0-1' }}%</p>
+            }
+            <p class="text-sm text-(--texto-secundario)">
+              A distribuição ganhará detalhes conforme você registrar outras categorias.
+            </p>
+          </div>
+          <app-grafico-apex
+            [opcoes]="opcoes"
+            [titulo]="titulo"
+            [somenteDados]="true"
+          />
+        }
+      } @else if (dados.length > 1) {
         <div class="cash-donut-composicao">
           <app-grafico-apex
             [opcoes]="opcoes"
@@ -59,6 +95,15 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
                   <span class="cash-donut-valores tabular-nums">
                     <strong>{{ item.percentual | number: '1.0-1' }}%</strong>
                     <small>{{ item.valor | currency: 'BRL' }}</small>
+                  </span>
+                  <span
+                    class="cash-donut-barra"
+                    aria-hidden="true"
+                  >
+                    <span
+                      [style.width.%]="item.percentual"
+                      [style.background]="cores()[i % cores().length]"
+                    ></span>
                   </span>
                 </button>
               } @else {
@@ -86,10 +131,6 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
           </p>
         }
       } @else {
-        <app-grafico-apex
-          [opcoes]="opcoes"
-          [titulo]="titulo"
-        />
         <p class="text-sm text-(--texto-secundario)">Nenhuma despesa neste recorte.</p>
       }
     </app-painel-grafico>

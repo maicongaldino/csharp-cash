@@ -577,3 +577,60 @@
     transform: none;
   }
 }
+
+/* O conteúdo de análise acompanha a composição aprovada e cresce com o texto. */
+.cash-evolucao-composicao {
+  display: grid;
+  gap: 1rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.cash-evolucao-resumo {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.cash-evolucao-resumo > div + div {
+  border-top: 1px solid var(--borda-superficie);
+  padding-top: 1rem;
+}
+
+.cash-analise-valor {
+  display: block;
+  margin-block: 0.375rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cash-evolucao-rodape {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borda-superficie);
+  font-size: 0.875rem;
+  color: var(--texto-secundario);
+}
+
+.cash-evolucao-rodape select {
+  max-width: 100%;
+  min-height: 48px;
+}
+
+.cash-evolucao-rodape a {
+  margin-inline-start: auto;
+  min-height: 48px;
+}
+
+@media (min-width: 900px) {
+  .cash-evolucao-composicao {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}

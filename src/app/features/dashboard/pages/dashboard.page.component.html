@@ -533,13 +533,18 @@
                         class="block min-w-0"
                         [dados]="evolucao()"
                         (selecionarMes)="filtroTodoPeriodo.set(false); filtroMes.set($event)"
-                      />
+                      >
+                        <a
+                          routerLink="/transacoes"
+                          [queryParams]="{ ...parametrosHistorico(), modo: 'lista' }"
+                          class="cash-resumo-link"
+                        >
+                          Ver movimentações
+                        </a>
+                      </app-grafico-evolucao-financeira>
                     }
                     @case ('saldo') {
                       <app-grafico-saldo-acumulado-apex
-                        [valorReferencia]="
-                          filtroTodoPeriodo() || temRecorte() ? 0 : config.config().rendaMensal
-                        "
                         [titulo]="
                           temRecorte()
                             ? 'Movimentação líquida do recorte'
@@ -559,16 +564,18 @@
                         [categoriaSelecionada]="recorte().categoria"
                         (selecionarCategoria)="selecionarCategoriaDespesa($event)"
                       />
-                      <div class="cash-analise-acoes">
-                        <button
-                          type="button"
-                          class="cash-acao-secundaria"
-                          data-analise-ranking
-                          (click)="rankingAberto.set(true)"
-                        >
-                          Ver maiores categorias
-                        </button>
-                      </div>
+                      @if (temVariasCategorias()) {
+                        <div class="cash-analise-acoes">
+                          <button
+                            type="button"
+                            class="cash-acao-secundaria"
+                            data-analise-ranking
+                            (click)="rankingAberto.set(true)"
+                          >
+                            Ver maiores categorias
+                          </button>
+                        </div>
+                      }
                       @if (rankingAberto()) {
                         <app-dialogo-adaptativo
                           titulo="Maiores categorias"
@@ -658,25 +665,27 @@
                       />
                     }
                   }
-                  <div class="cash-analise-acoes">
-                    <a
-                      routerLink="/transacoes"
-                      [queryParams]="
-                        paginaAnalise() === 'intensidade' && diaMapaValido()
-                          ? {
-                              ...parametrosHistorico(),
-                              periodo: diaMapaValido()?.slice(0, 7),
-                              tipo: 'despesa',
-                              data: diaMapaValido(),
-                              modo: 'lista',
-                            }
-                          : { ...parametrosHistorico(), modo: 'lista' }
-                      "
-                      class="cash-resumo-link"
-                    >
-                      Ver movimentações
-                    </a>
-                  </div>
+                  @if (paginaAnalise() !== 'evolucao') {
+                    <div class="cash-analise-acoes">
+                      <a
+                        routerLink="/transacoes"
+                        [queryParams]="
+                          paginaAnalise() === 'intensidade' && diaMapaValido()
+                            ? {
+                                ...parametrosHistorico(),
+                                periodo: diaMapaValido()?.slice(0, 7),
+                                tipo: 'despesa',
+                                data: diaMapaValido(),
+                                modo: 'lista',
+                              }
+                            : { ...parametrosHistorico(), modo: 'lista' }
+                        "
+                        class="cash-resumo-link"
+                      >
+                        Ver movimentações
+                      </a>
+                    </div>
+                  }
                 }
               </div>
             </app-central-analises>

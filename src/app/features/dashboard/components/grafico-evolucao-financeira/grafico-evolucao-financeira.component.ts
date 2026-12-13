@@ -7,7 +7,9 @@ import {
   input,
   output,
 } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
 import type { evolucaoMensal } from '../../../../shared/utils/inteligencia-financeira.util';
+import { somarValores } from '../../../../shared/utils/monetario.util';
 import {
   CORES_APEX,
   GRID_APEX,
@@ -26,33 +28,76 @@ const moedaEixo = new Intl.NumberFormat('pt-BR', {
 
 @Component({
   selector: 'app-grafico-evolucao-financeira',
-  imports: [PainelGraficoComponent, GraficoApexComponent],
+  imports: [CurrencyPipe, PainelGraficoComponent, GraficoApexComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-painel-grafico
       class="flex h-full flex-col gap-3"
       titulo="Evolução financeira"
-      descricao="Receitas e despesas registradas nos últimos seis meses, em reais. Lacunas indicam ausência de registros."
+      descricao="Receitas e despesas registradas nos últimos seis meses. Lacunas indicam ausência de registros."
     >
-      <app-grafico-apex
-        [opcoes]="opcoes()"
-        titulo="Evolução financeira"
-      />
-      <div
-        class="flex flex-wrap gap-2"
-        role="group"
-        aria-label="Consultar movimentações de um mês"
-      >
-        @for (mes of dados(); track mes.competencia) {
-          <button
-            type="button"
-            class="cash-acao-secundaria min-h-11 text-xs"
-            (click)="selecionarMes.emit(mes.competencia)"
-          >
-            <span class="sr-only">Consultar </span>
-            {{ mes.competencia.slice(5) }}/{{ mes.competencia.slice(0, 4) }}
-          </button>
-        }
+      <div class="cash-evolucao-composicao">
+        <div class="min-w-0">
+          @if (!mesesRegistrados()) {
+            <p class="text-sm text-(--texto-secundario)">
+              Nenhum registro nos seis meses selecionados.
+            </p>
+          }
+          <app-grafico-apex
+            [opcoes]="opcoes()"
+            [somenteDados]="mesesRegistrados() === 0"
+            titulo="Evolução financeira"
+          />
+        </div>
+        <div class="cash-evolucao-resumo">
+          <div>
+            <p class="text-sm text-(--texto-secundario)">Média mensal de despesas</p>
+            <strong class="cash-analise-valor text-(--foco)">
+              {{ mediaDespesas() === null ? 'Sem registros' : (mediaDespesas() | currency: 'BRL') }}
+            </strong>
+            <p class="text-xs text-(--texto-secundario)">
+              {{ mesesRegistrados() }} de 6 meses com registros
+            </p>
+          </div>
+          <div>
+            <p class="text-sm text-(--texto-secundario)">Resultado do último mês exibido</p>
+            <strong
+              class="cash-analise-valor"
+              [style.color]="
+                saldoFinal() === null
+                  ? 'var(--texto)'
+                  : saldoFinal()! < 0
+                    ? 'var(--cor-erro)'
+                    : 'var(--cor-sucesso)'
+              "
+            >
+              {{ saldoFinal() === null ? 'Sem registros' : (saldoFinal() | currency: 'BRL') }}
+            </strong>
+            <p class="text-sm text-(--texto-secundario)">
+              Receitas menos despesas registradas. Não representa saldo bancário.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="cash-evolucao-rodape">
+        <label for="evolucao-mes">Consultar mês</label>
+        <select
+          #mes
+          id="evolucao-mes"
+          class="cash-filtro-controle"
+          [value]="dados().at(-1)?.competencia ?? ''"
+          (change)="selecionarMes.emit(mes.value)"
+        >
+          @for (item of dados(); track item.competencia) {
+            <option
+              [value]="item.competencia"
+              [selected]="item.competencia === dados().at(-1)?.competencia"
+            >
+              {{ item.competencia.slice(5) }}/{{ item.competencia.slice(0, 4) }}
+            </option>
+          }
+        </select>
+        <ng-content />
       </div>
     </app-painel-grafico>
   `,
@@ -61,10 +106,22 @@ export class GraficoEvolucaoFinanceiraComponent {
   private readonly zona = inject(NgZone);
   readonly dados = input.required<ReturnType<typeof evolucaoMensal>>();
   readonly selecionarMes = output<string>();
+  readonly mesesRegistrados = computed(() =>
+    this.dados().filter((mes) => mes.despesas !== null).length,
+  );
+  readonly mediaDespesas = computed(() => {
+    const meses = this.dados().filter((mes) => mes.despesas !== null);
+    return meses.length ? somarValores(meses.map((mes) => mes.despesas ?? 0)) / meses.length : null;
+  });
+  readonly saldoFinal = computed(() => {
+    const ultimo = this.dados().at(-1);
+    if (!ultimo || ultimo.receitas === null || ultimo.despesas === null) return null;
+    return somarValores([ultimo.receitas, -ultimo.despesas]);
+  });
   readonly opcoes = computed<OpcoesGrafico>(() => ({
     chart: {
       type: 'line',
-      height: 250,
+      height: 300,
       toolbar: { show: false },
       events: {
         dataPointSelection: (_evento, _grafico, selecao) => {
@@ -81,14 +138,21 @@ export class GraficoEvolucaoFinanceiraComponent {
       categories: this.dados().map(
         (mes) => mes.competencia.slice(5) + '/' + mes.competencia.slice(0, 4),
       ),
+      labels: {
+        formatter: (valor) =>
+          ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][
+            Number(valor.slice(0, 2)) - 1
+          ] ?? valor,
+      },
     },
-    yaxis: { labels: { formatter: (valor) => moedaEixo.format(valor) } },
+    yaxis: { min: 0, labels: { formatter: (valor) => moedaEixo.format(valor) } },
     stroke: { curve: 'straight', width: 2.5 },
-    markers: { size: 4, hover: { sizeOffset: 2 } },
+    markers: { size: 5, strokeWidth: 2, hover: { sizeOffset: 2 } },
     colors: [CORES_APEX[4], CORES_APEX[0]],
     tooltip: { ...TOOLTIP_APEX, shared: false, intersect: true },
     grid: GRID_APEX,
     dataLabels: { enabled: false },
     legend: { position: 'bottom' },
+    responsive: [{ breakpoint: 640, options: { chart: { height: 220 } } }],
   }));
 }

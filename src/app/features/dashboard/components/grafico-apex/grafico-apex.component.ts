@@ -33,6 +33,7 @@ import {
     <div
       #grafico
       class="w-full min-w-0 contain-[inline-size]"
+      [class.hidden]="somenteDados"
       [attr.aria-label]="titulo"
       role="img"
     ></div>
@@ -97,6 +98,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   private readonly movimento = inject(MovimentoService);
   @Input({ required: true }) opcoes: OpcoesGrafico = {};
   @Input({ required: true }) titulo = '';
+  @Input() somenteDados = false;
   @ViewChild('grafico', { static: true }) private elemento?: ElementRef<HTMLDivElement>;
 
   readonly erro = signal(false);
@@ -177,7 +179,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   /** Serializa renderização e atualização, descartando configurações obsoletas. */
   private atualizar(): void {
     const largura = this.elemento?.nativeElement.clientWidth ?? 0;
-    if (this.destruido || largura <= 0) return;
+    if (this.destruido || this.somenteDados || largura <= 0) return;
     this.larguraGrafico = largura;
     const revisao = ++this.revisao;
     const reduzir = this.movimento.reduzido();

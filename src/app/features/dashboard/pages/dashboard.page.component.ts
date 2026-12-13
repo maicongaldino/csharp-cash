@@ -369,6 +369,10 @@ export class DashboardPageComponent {
     );
   });
 
+  readonly temVariasCategorias = computed(
+    () => new Set(this.transacoesDistribuicao().map((t) => t.categoria)).size > 1,
+  );
+
   readonly receitasRegistradas = computed(() =>
     somarValores(
       this.transacoesFiltradas()
