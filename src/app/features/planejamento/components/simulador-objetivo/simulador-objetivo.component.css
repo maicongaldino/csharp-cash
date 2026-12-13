@@ -102,3 +102,63 @@
   stroke-dasharray: 2 5;
   vector-effect: non-scaling-stroke;
 }
+
+.simulador-resultados {
+  margin-block: 1.25rem 0.75rem;
+  padding: 1rem;
+  border-radius: var(--raio-controle);
+  background: var(--fundo-aplicacao);
+  align-items: center;
+}
+
+.simulador-resultados > div {
+  min-width: 0;
+}
+
+.simulador-prazo {
+  display: block;
+  margin-block-start: 0.25rem;
+  font-size: clamp(1.5rem, 2.5vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--foco);
+}
+
+.simulador-meta {
+  fill: none;
+  stroke: var(--cor-sucesso);
+  stroke-dasharray: 4 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.simulador-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-block: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--texto-secundario);
+}
+
+.simulador-legenda span {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.simulador-legenda span::before {
+  content: '';
+  width: 1.25rem;
+  border-block-start: 2px dashed var(--texto-secundario);
+}
+
+.simulador-legenda .simulador-legenda-cenario::before {
+  border-color: var(--foco);
+}
+
+.simulador-insight {
+  margin-block: 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}

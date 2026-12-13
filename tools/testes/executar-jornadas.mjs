@@ -240,31 +240,17 @@ export async function executarJornadas({
     "!document.querySelector('#edicao-planejamento dialog[open]')",
     'Modal não fechou antes de simular',
   );
-  await avaliar(
-    primeiro,
-    "document.querySelector('#aba-objetivo').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))",
-  );
   await esperar(
     primeiro,
-    "document.activeElement.id === 'aba-simulador' && !document.querySelector('#painel-simulador').hidden",
-    'Teclado não ativou a aba Simulador',
+    "['#painel-objetivo', '#painel-simulador'].every(seletor => document.querySelector(seletor)?.getClientRects().length > 0)",
+    'Objetivo e simulador precisam estar visíveis na mesma página',
   );
-  for (const [tecla, destino] of [
-    ['Home', 'objetivo'],
-    ['End', 'simulador'],
-    ['ArrowLeft', 'objetivo'],
-    ['ArrowLeft', 'simulador'],
-  ]) {
-    await avaliar(
-      primeiro,
-      `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(tecla)}, bubbles: true, cancelable: true }))`,
-    );
-    await esperar(
-      primeiro,
-      `document.activeElement.id === 'aba-${destino}' && document.activeElement.tabIndex === 0 && document.activeElement.getAttribute('aria-selected') === 'true' && !document.querySelector('#painel-${destino}').hidden && document.querySelectorAll('[role=tab][tabindex="0"]').length === 1`,
-      'Navegação de abas não preservou seleção e foco: ' + tecla,
-    );
-  }
+  await avaliar(primeiro, "document.querySelector('#renda-simulada').focus()");
+  await esperar(
+    primeiro,
+    "document.activeElement.id === 'renda-simulada'",
+    'Simulador não está acessível pelo teclado',
+  );
   await avaliar(
     primeiro,
     `(() => {

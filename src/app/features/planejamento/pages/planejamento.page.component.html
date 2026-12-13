@@ -159,134 +159,116 @@
         </form>
       </app-dialogo-adaptativo>
     }
-    <div
-      class="cash-modo-periodo"
-      role="tablist"
-      aria-label="Visões do planejamento"
-    >
-      @for (
-        item of [
-          { id: 'objetivo', rotulo: 'Objetivo' },
-          { id: 'simulador', rotulo: 'Simulador' },
-        ];
-        track item.id
-      ) {
-        <button
-          type="button"
-          role="tab"
-          [id]="'aba-' + item.id"
-          [attr.aria-controls]="'painel-' + item.id"
-          [attr.aria-selected]="aba() === item.id"
-          [attr.tabindex]="aba() === item.id ? 0 : -1"
-          (click)="aba.set(item.id === 'objetivo' ? 'objetivo' : 'simulador')"
-          (keydown)="navegarAbas($event)"
-        >
-          {{ item.rotulo }}
-        </button>
-      }
-    </div>
-    <div
-      id="painel-objetivo"
-      role="tabpanel"
-      aria-labelledby="aba-objetivo"
-      tabindex="0"
-      [hidden]="aba() !== 'objetivo'"
-    >
-      <div class="cash-panel cash-planejamento-progresso">
-        <h2 class="text-lg font-semibold text-white wrap-break-word">
-          {{ config.config().nomeObjetivoFinanceiro || 'Meu próximo objetivo' }}
-        </h2>
-        @if (config.config().objetivoFinanceiro > 0) {
-          <p class="mt-3 wrap-break-word tabular-nums">
-            <strong class="text-2xl text-(--foco)">{{
-              config.config().dinheiroGuardadoAtual | currency: 'BRL'
-            }}</strong>
-            <span class="text-sm text-slate-400">
-              de {{ config.config().objetivoFinanceiro | currency: 'BRL' }}</span
-            >
-          </p>
-          <p class="mt-2 text-sm text-slate-400">
-            {{ progresso() | number: '1.0-1' }}% do objetivo alcançado
-          </p>
-          <progress
-            class="mt-3 h-3 w-full accent-purple-500"
-            [value]="progresso()"
-            max="100"
-            aria-label="Progresso do objetivo financeiro"
-          ></progress>
-          @if (valorRestante() === 0) {
-            <p class="mt-3 text-sm text-(--cor-sucesso)">
-              Objetivo alcançado! O valor registrado atingiu a meta.
-            </p>
-          } @else {
-            <p class="mt-3 text-sm text-slate-400">
-              Faltam {{ valorRestante() | currency: 'BRL' }} para alcançar o objetivo.
-            </p>
-          }
-        } @else {
-          <p class="mt-2 text-sm text-slate-400">Defina uma meta para acompanhar seu progresso.</p>
-        }
-        @if (projecao().estado === 'projetavel') {
-          <p class="mt-3 text-sm text-(--texto-secundario)">
-            Previsão:
-            <strong class="text-(--foco)"
-              >{{ projecao().meses }} {{ projecao().meses === 1 ? 'mês' : 'meses' }}</strong
-            >, mantendo o aporte mensal planejado, sem rendimentos ou retiradas.
-          </p>
-        } @else if (projecao().estado === 'sem-aporte') {
-          <p class="mt-3 text-sm text-(--texto-secundario)">
-            Defina quanto deseja guardar por mês para estimar o prazo do objetivo.
-          </p>
-        }
-        @if (marco(); as conquista) {
-          <div
-            class="cash-conquista mt-4 flex flex-wrap items-center justify-between gap-3"
-            [class.cash-conquista-completa]="conquista === 100"
+    <div class="cash-planejamento-composicao">
+      <section
+        id="painel-objetivo"
+        aria-labelledby="titulo-objetivo"
+        class="min-w-0"
+      >
+        <div class="cash-panel cash-planejamento-progresso">
+          <h2
+            id="titulo-objetivo"
+            class="cash-objetivo-titulo wrap-break-word"
           >
-            <p
-              role="status"
-              class="min-w-0 wrap-break-word"
-            >
-              @if (conquista === 100) {
-                <strong>Parabéns! Você alcançou seu objetivo.</strong>
-              } @else {
-                <strong>Você alcançou {{ conquista }}% do seu objetivo!</strong>
-              }
-              <span class="block text-sm text-(--texto-secundario)"
-                >Seu valor guardado foi atualizado com sucesso.</span
+            {{ config.config().nomeObjetivoFinanceiro || 'Meu próximo objetivo' }}
+          </h2>
+          @if (config.config().objetivoFinanceiro > 0) {
+            <p class="mt-6 wrap-break-word tabular-nums">
+              <strong class="cash-objetivo-valor text-(--foco)">{{
+                config.config().dinheiroGuardadoAtual | currency: 'BRL'
+              }}</strong>
+              <span class="block text-sm text-(--texto-secundario)">
+                de {{ config.config().objetivoFinanceiro | currency: 'BRL' }}</span
               >
             </p>
-            <button
-              type="button"
-              class="cash-acao-secundaria"
-              (click)="marco.set(null)"
+            <p class="mt-4 text-sm text-(--texto-secundario)">
+              {{ progresso() | number: '1.0-1' }}% do objetivo alcançado
+            </p>
+            <progress
+              class="mt-3 h-4 w-full accent-purple-500"
+              [value]="progresso()"
+              max="100"
+              aria-label="Progresso do objetivo financeiro"
+            ></progress>
+            @if (valorRestante() === 0) {
+              <p class="mt-3 text-sm text-(--cor-sucesso)">
+                Objetivo alcançado! O valor registrado atingiu a meta.
+              </p>
+            } @else {
+              <p class="cash-objetivo-restante">
+                <span>Falta para conquistar</span>
+                <strong>{{ valorRestante() | currency: 'BRL' }}</strong>
+              </p>
+            }
+          } @else {
+            <p class="mt-2 text-sm text-slate-400">Defina uma meta para acompanhar seu progresso.</p>
+          }
+          @if (projecao().estado === 'projetavel') {
+            <div class="cash-objetivo-previsao">
+              <p class="text-sm text-(--texto-secundario)">Previsão do plano atual</p>
+              <p class="cash-objetivo-prazo">
+                {{ projecao().meses }} {{ projecao().meses === 1 ? 'mês' : 'meses' }}
+              </p>
+              <p class="text-sm text-(--texto-secundario)">
+                Mantendo o aporte mensal planejado, sem rendimentos ou retiradas.
+              </p>
+            </div>
+          } @else if (projecao().estado === 'sem-aporte') {
+            <p class="mt-3 text-sm text-(--texto-secundario)">
+              Defina quanto deseja guardar por mês para estimar o prazo do objetivo.
+            </p>
+          }
+          @if (marco(); as conquista) {
+            <div
+              class="cash-conquista mt-4 flex flex-wrap items-center justify-between gap-3"
+              [class.cash-conquista-completa]="conquista === 100"
             >
-              Dispensar
-            </button>
-          </div>
-        }
-        <p class="cash-resumo-linha mt-3">
-          Meta mensal:
-          <strong
-            >{{ metaMensal() | currency: 'BRL' }} ({{
-              config.config().metaEconomiaPorcentagem
-            }}%)</strong
-          >
+              <p
+                role="status"
+                class="min-w-0 wrap-break-word"
+              >
+                @if (conquista === 100) {
+                  <strong>Parabéns! Você alcançou seu objetivo.</strong>
+                } @else {
+                  <strong>Você alcançou {{ conquista }}% do seu objetivo!</strong>
+                }
+                <span class="block text-sm text-(--texto-secundario)"
+                  >Seu valor guardado foi atualizado com sucesso.</span
+                >
+              </p>
+              <button
+                type="button"
+                class="cash-acao-secundaria"
+                (click)="marco.set(null)"
+              >
+                Dispensar
+              </button>
+            </div>
+          }
+          <p class="cash-resumo-linha mt-3">
+            Meta mensal:
+            <strong
+              >{{ metaMensal() | currency: 'BRL' }} ({{
+                config.config().metaEconomiaPorcentagem
+              }}%)</strong
+            >
+          </p>
+        </div>
+        <p class="mt-4 text-sm text-(--texto-secundario)">
+          O objetivo mostra seus valores salvos. Explore outros cenários no simulador sem alterar
+          seu planejamento.
         </p>
+      </section>
+      <div
+        id="painel-simulador"
+        class="min-w-0"
+      >
+        <app-simulador-objetivo
+          [configuracao]="config.config()"
+          [podeAplicar]="podeAplicarSimulacao()"
+          (aplicarPercentual)="aplicarSimulacao($event)"
+        />
       </div>
-    </div>
-    <div
-      id="painel-simulador"
-      role="tabpanel"
-      aria-labelledby="aba-simulador"
-      tabindex="0"
-      [hidden]="aba() !== 'simulador'"
-    >
-      <app-simulador-objetivo
-        [configuracao]="config.config()"
-        [podeAplicar]="podeAplicarSimulacao()"
-        (aplicarPercentual)="aplicarSimulacao($event)"
-      />
     </div>
     @if (!edicaoAberta() && estadoGravacao() === 'salvando') {
       <p

@@ -56,7 +56,6 @@ export class PlanejamentoPageComponent implements OnDestroy {
   readonly marco = signal<number | null>(null);
 
   readonly edicaoAberta = signal(false);
-  readonly aba = signal<'objetivo' | 'simulador'>('objetivo');
   readonly fechandoEdicao = signal(false);
   readonly estadoGravacao = signal<
     'pronto' | 'pendente' | 'salvo' | 'salvando' | 'invalido' | 'erro'
@@ -107,21 +106,6 @@ export class PlanejamentoPageComponent implements OnDestroy {
       this.alterarEstado('pendente');
       this.temporizador = setTimeout(() => void this.gravarPendente(), 350);
     });
-  }
-
-  navegarAbas(evento: KeyboardEvent): void {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(evento.key)) return;
-    const botao = evento.currentTarget;
-    if (!(botao instanceof HTMLButtonElement)) return;
-    const grupo = botao.closest('[role="tablist"]');
-    if (!grupo) return;
-    evento.preventDefault();
-    const destino =
-      evento.key === 'Home' || (evento.key !== 'End' && this.aba() === 'simulador')
-        ? 'objetivo'
-        : 'simulador';
-    this.aba.set(destino);
-    grupo.querySelector<HTMLButtonElement>('#aba-' + destino)?.focus();
   }
 
   async fecharEdicao(): Promise<void> {

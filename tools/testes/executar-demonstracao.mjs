@@ -523,7 +523,11 @@ export async function executarDemonstracao({
         }
         await salvarCaptura(rota + '-' + largura + '-' + tema + '.png');
         if (rota === 'planejamento' && [390, 1440].includes(largura)) {
-          await avaliar(primeiro, "document.querySelector('#aba-simulador').click()");
+          await esperar(
+            primeiro,
+            "document.querySelector('#painel-simulador')?.getClientRects().length > 0",
+            'Simulador não está visível com o objetivo',
+          );
           const faixa = "document.querySelector('#percentual-simulado')";
           const curva = "document.querySelector('.simulador-projecao')";
           const ajustar = (valor) =>
@@ -587,7 +591,10 @@ export async function executarDemonstracao({
             "[...document.querySelectorAll('app-simulador-objetivo button')].find(botao => botao.textContent.includes('Restaurar simulação')).click(); scrollTo(0, 0)",
           );
           await movimento('no-preference');
-          await avaliar(primeiro, "document.querySelector('#aba-objetivo').click()");
+          await avaliar(
+            primeiro,
+            "document.querySelector('#painel-objetivo').scrollIntoView({ block: 'start', behavior: 'instant' })",
+          );
         }
         if (rota === 'planejamento' && largura === 390) {
           await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");

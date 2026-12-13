@@ -1,25 +1,25 @@
 <app-painel titulo="Simule sua próxima conquista">
   <p class="text-sm text-(--texto-secundario)">
-    Experimente outros ritmos de economia sem alterar os dados do seu planejamento.
+    Descubra quando você pode chegar lá. Estes valores são apenas uma simulação.
   </p>
-  <div class="simulador-controles">
+  <div class="simulador-controles mt-4">
     <div class="simulador-valores">
       <div>
-        <label for="renda-simulada">Renda mensal simulada</label>
+        <label for="renda-simulada">Renda mensal</label>
         <app-input-moeda
           [id]="'renda-simulada'"
           [formControl]="rendaSimulada"
         />
       </div>
       <div>
-        <label for="alvo-simulado">Valor do objetivo simulado</label>
+        <label for="alvo-simulado">Valor do objetivo</label>
         <app-input-moeda
           [id]="'alvo-simulado'"
           [formControl]="alvoSimulado"
         />
       </div>
       <div>
-        <label for="saldo-simulado">Valor já guardado (simulação)</label>
+        <label for="saldo-simulado">Já guardado</label>
         <app-input-moeda
           [id]="'saldo-simulado'"
           [formControl]="saldoSimulado"
@@ -52,7 +52,7 @@
         for="percentual-simulado"
         class="flex flex-wrap justify-between gap-2"
       >
-        <span>Percentual da renda para guardar</span>
+        <span>Quanto da renda deseja guardar?</span>
         <strong class="text-(--foco) tabular-nums">{{ percentual() | number: '1.0-2' }}%</strong>
       </label>
       <input
@@ -92,15 +92,9 @@
   @if (cenario(); as resultado) {
     <div class="simulador-resultados">
       <div>
-        <p class="text-sm text-(--texto-secundario)">Economia mensal simulada</p>
-        <strong class="text-xl tabular-nums wrap-break-word">{{
-          resultado.aporteMensal | currency: 'BRL'
-        }}</strong>
-      </div>
-      <div>
-        <p class="text-sm text-(--texto-secundario)">Prazo estimado</p>
+        <p class="text-sm text-(--texto-secundario)">Você pode alcançar o objetivo em</p>
         <strong
-          class="text-xl text-(--foco) tabular-nums"
+          class="simulador-prazo tabular-nums wrap-break-word"
           data-simulador-prazo
         >
           @if (resultado.meses !== null) {
@@ -109,6 +103,12 @@
             Sem previsão
           }
         </strong>
+      </div>
+      <div>
+        <p class="text-sm text-(--texto-secundario)">Economia mensal simulada</p>
+        <strong class="text-xl tabular-nums wrap-break-word">{{
+          resultado.aporteMensal | currency: 'BRL'
+        }}</strong>
       </div>
     </div>
     @if (resultado.aporteMensal > (base()?.rendaMensal ?? 0)) {
@@ -121,9 +121,20 @@
           aria-hidden="true"
         >
           <path
-            d="M20 30H300 M20 80H300 M20 130H300"
+            d="M20 80H300 M20 130H300"
             class="simulador-grade"
           />
+          <path
+            d="M20 30H300"
+            class="simulador-meta"
+          />
+          <text
+            x="300"
+            y="19"
+            text-anchor="end"
+          >
+            Meta: {{ base()?.objetivoFinanceiro | currency: 'BRL' }}
+          </text>
           @if (comparavel() && plano().estado === 'projetavel') {
             <path
               class="simulador-plano"
@@ -174,12 +185,19 @@
             {{ horizonte() | number }} meses
           </text>
         </svg>
+        <div
+          class="simulador-legenda"
+          aria-hidden="true"
+        >
+          <span class="simulador-legenda-cenario">Simulação</span>
+          @if (comparavel() && plano().estado === 'projetavel') {
+            <span>Plano atual</span>
+          }
+        </div>
         <figcaption class="text-sm text-(--texto-secundario)">
-          Linha tracejada: projeção de {{ base()?.dinheiroGuardadoAtual | currency: 'BRL' }} até
-          {{ base()?.objetivoFinanceiro | currency: 'BRL' }}. Aportes mensais constantes, sem
-          rendimentos ou retiradas. No último mês, faltam
-          {{ resultado.aporteFinal | currency: 'BRL' }}
-          para alcançar o objetivo.
+          Projeção de {{ base()?.dinheiroGuardadoAtual | currency: 'BRL' }} até
+          {{ base()?.objetivoFinanceiro | currency: 'BRL' }}, com aportes constantes, sem
+          rendimentos ou retiradas. Último aporte: {{ resultado.aporteFinal | currency: 'BRL' }}.
           @if (comparavel() && plano().estado === 'projetavel') {
             Linha neutra: plano salvo de {{ plano().meses | number }}
             {{ plano().meses === 1 ? 'mês' : 'meses' }}.
