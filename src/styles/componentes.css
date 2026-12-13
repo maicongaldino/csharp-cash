@@ -125,7 +125,7 @@
     background-color 160ms ease,
     color 160ms ease;
 }
-.cash-modo-periodo button[aria-pressed='true'] {
+.cash-modo-periodo button:is([aria-pressed='true'], [aria-selected='true']) {
   background: var(--fundo-selecao);
   color: var(--foco);
   font-weight: 650;

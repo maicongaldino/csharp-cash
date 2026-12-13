@@ -47,22 +47,24 @@ export async function executarJornadas({
   versaoEsperada,
   buildEsperado,
 }) {
-  const pronto = "!!document.querySelector('app-planejamento-page input[type=range]')";
-  const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
+  const pronto = "!!document.querySelector('#editar-planejamento')";
+  const meta =
+    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('37%')";
   const confirmada =
     "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('37%')";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
   await verificarCsp(primeiro);
+  const fecharMetas = "document.querySelector('#edicao-planejamento .cash-dialogo-fechar').click()";
   const abrirMetas = "document.querySelector('#editar-planejamento[aria-expanded=false]')?.click()";
   await esperar(
     primeiro,
-    "!!document.querySelector('#editar-planejamento[aria-expanded=false][aria-controls=edicao-planejamento]') && !document.querySelector('#edicao-planejamento')?.checkVisibility()",
+    "!!document.querySelector('#editar-planejamento[aria-expanded=false][aria-haspopup=dialog]') && !document.querySelector('#edicao-planejamento dialog')?.open",
     'Edição de metas deveria iniciar recolhida',
   );
   await avaliar(primeiro, abrirMetas);
   await esperar(
     primeiro,
-    "!!document.querySelector('#editar-planejamento[aria-expanded=true]') && document.querySelector('#edicao-planejamento')?.checkVisibility()",
+    "!!document.querySelector('#editar-planejamento[aria-expanded=true]') && document.querySelector('#edicao-planejamento dialog')?.open",
     'Botão não abriu a edição de metas',
   );
   const arvorePlanejamento = await primeiro('Accessibility.getFullAXTree');
@@ -74,6 +76,7 @@ export async function executarJornadas({
       'Campo monetário sem nome acessível: ' + rotulo,
     );
   }
+  await avaliar(primeiro, fecharMetas);
   const manifestoPwa = await avaliar(
     primeiro,
     "(async () => { const link = document.querySelector('link[rel=manifest]'); const resposta = await fetch(link.href); if (!resposta.ok) throw new Error('Manifesto indisponível'); const manifesto = await resposta.json(); return { nome: manifesto.short_name, idioma: manifesto.lang, modo: manifesto.display, inicio: new URL(manifesto.start_url, link.href).pathname, escopo: new URL(manifesto.scope, link.href).pathname, icones: await Promise.all(manifesto.icons.map(async i => { const r = await fetch(new URL(i.src, link.href)); return { status: r.status, tipo: r.headers.get('content-type'), tamanho: (await r.arrayBuffer()).byteLength }; })) }; })()",
@@ -206,7 +209,7 @@ export async function executarJornadas({
   await avaliar(primeiro, abrirMetas);
   await avaliar(
     primeiro,
-    "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); for (const valor of ['35', '36', '37']) { campo.value = valor; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); } return true; })()",
+    "(() => { const campo = document.querySelector('#metaEconomiaPorcentagem'); for (const valor of ['35', '36', '37']) { campo.value = valor; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); } return true; })()",
   );
   await avaliar(primeiro, "document.querySelector('nav a[aria-label=Carteira]').click()");
   await esperar(
@@ -229,7 +232,23 @@ export async function executarJornadas({
 
   // O cenário hipotético não deve compartilhar o formulário persistido.
   const lerPlano = `JSON.stringify(['rendaMensal', 'objetivoFinanceiro', 'dinheiroGuardadoAtual', 'metaEconomiaPorcentagem', 'nomeObjetivoFinanceiro'].map(id => document.getElementById(id)?.value))`;
+  await avaliar(primeiro, abrirMetas);
   const planoAntes = await avaliar(primeiro, lerPlano);
+  await avaliar(primeiro, fecharMetas);
+  await esperar(
+    primeiro,
+    "!document.querySelector('#edicao-planejamento dialog[open]')",
+    'Modal não fechou antes de simular',
+  );
+  await avaliar(
+    primeiro,
+    "document.querySelector('#aba-objetivo').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))",
+  );
+  await esperar(
+    primeiro,
+    "document.activeElement.id === 'aba-simulador' && !document.querySelector('#painel-simulador').hidden",
+    'Teclado não ativou a aba Simulador',
+  );
   await avaliar(
     primeiro,
     `(() => {
@@ -246,10 +265,17 @@ export async function executarJornadas({
     "document.querySelector('[data-simulador-prazo]')?.innerText.includes('10 meses')",
     'Simulação de 20% não calculou dez meses',
   );
+  await avaliar(primeiro, abrirMetas);
   assert.equal(
     await avaliar(primeiro, lerPlano),
     planoAntes,
     'Simulação alterou o formulário real',
+  );
+  await avaliar(primeiro, fecharMetas);
+  await esperar(
+    primeiro,
+    "!document.querySelector('#edicao-planejamento dialog[open]')",
+    'Modal não fechou após conferência',
   );
   assert.equal(await avaliar(primeiro, confirmada), true);
   assert.equal(await avaliar(primeiro, "document.querySelector('.cash-conquista') === null"), true);
@@ -267,6 +293,7 @@ export async function executarJornadas({
     "!!document.querySelector('input#renda-simulada')",
     'Simulador não reabriu',
   );
+  await avaliar(primeiro, abrirMetas);
   assert.equal(
     await avaliar(primeiro, lerPlano),
     planoAntes,
@@ -344,7 +371,7 @@ export async function executarJornadas({
   await avaliar(segundo, abrirMetas);
   await avaliar(
     segundo,
-    "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()",
+    "(() => { const campo = document.querySelector('#metaEconomiaPorcentagem'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()",
   );
   await esperar(
     segundo,
@@ -369,7 +396,7 @@ export async function executarJornadas({
     }
     await esperar(
       segundo,
-      "document.querySelector('app-planejamento-page input[type=range]')?.value === '42' && document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
+      "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
       'Gravação offline perdida após reload ' + ciclo,
     );
     const locksOffline = await avaliar(segundo, consultarLocks);
@@ -1158,7 +1185,7 @@ export async function executarJornadas({
   await avaliar(segundo, abrirMetas);
   await avaliar(
     segundo,
-    "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '58'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()",
+    "(() => { const campo = document.querySelector('#metaEconomiaPorcentagem'); campo.value = '58'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()",
   );
   await esperar(
     segundo,
@@ -1185,6 +1212,7 @@ export async function executarJornadas({
     "document.querySelector('app-planejamento-page progress')?.value === 100",
     'Objetivo fictício não foi gravado integralmente',
   );
+  await avaliar(segundo, fecharMetas);
   const abrirCentral = async () => {
     await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').click()");
     await esperar(segundo, "document.querySelector('.cash-central').open", 'Central indisponível');
@@ -1302,7 +1330,7 @@ export async function executarJornadas({
   await navegar('Planejamento');
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '58'",
+    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('58%')",
     'Restauração inválida alterou dados',
   );
   await navegar('Configurações');
@@ -1382,13 +1410,13 @@ export async function executarJornadas({
   await navegar('Planejamento');
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'",
+    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
     'Signals não reidratados',
   );
   await recarregar(segundo);
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'",
+    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
     'Restauração não persistiu após reload',
   );
   assert.ok(
@@ -2170,7 +2198,7 @@ export async function executarJornadas({
   await navegar('Planejamento');
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'",
+    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
     'Atualização perdeu configuração persistida',
   );
   console.log(
@@ -2245,13 +2273,13 @@ export async function executarJornadas({
   );
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'",
+    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
     'Recuperação pelo formulário não restaurou os dados',
   );
   await recarregar(segundo);
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'",
+    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
     'Banco recuperado não persistiu após recarga',
   );
   console.log('RECUPERACAO_OK: restauração cifrada na tela de falha e reabertura confirmadas.');

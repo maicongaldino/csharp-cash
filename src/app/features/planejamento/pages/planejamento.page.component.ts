@@ -26,12 +26,14 @@ import { criarProtecaoSaida } from '../../../core/utils/protecao-saida.util';
 import { AppStateService } from '../../../core/services/app-state.service';
 
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
+import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { PrivacidadeService } from '../../../core/services/privacidade.service';
 
 @Component({
   selector: 'app-planejamento-page',
   imports: [
     DialogoConfirmacaoComponent,
+    DialogoAdaptativoComponent,
     CabecalhoPaginaComponent,
     CommonModule,
     ReactiveFormsModule,
@@ -54,6 +56,8 @@ export class PlanejamentoPageComponent implements OnDestroy {
   readonly marco = signal<number | null>(null);
 
   readonly edicaoAberta = signal(false);
+  readonly aba = signal<'objetivo' | 'simulador'>('objetivo');
+  readonly fechandoEdicao = signal(false);
   readonly estadoGravacao = signal<
     'pronto' | 'pendente' | 'salvo' | 'salvando' | 'invalido' | 'erro'
   >('pronto');
@@ -105,9 +109,32 @@ export class PlanejamentoPageComponent implements OnDestroy {
     });
   }
 
-  alternarEdicao(): void {
-    if (this.edicaoAberta()) void this.gravarPendente();
-    this.edicaoAberta.update((aberta) => !aberta);
+  navegarAbas(evento: KeyboardEvent): void {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(evento.key)) return;
+    const grupo = evento.currentTarget;
+    if (!(grupo instanceof HTMLElement)) return;
+    evento.preventDefault();
+    const destino =
+      evento.key === 'Home' || (evento.key !== 'End' && this.aba() === 'simulador')
+        ? 'objetivo'
+        : 'simulador';
+    this.aba.set(destino);
+    grupo.querySelector<HTMLButtonElement>('#aba-' + destino)?.focus();
+  }
+
+  async fecharEdicao(): Promise<void> {
+    if (this.fechandoEdicao() || this.estadoGravacao() === 'salvando') return;
+    this.fechandoEdicao.set(true);
+    try {
+      if (!(await this.podeSair()) || this.destruido) return;
+      this.planejamentoForm.reset(this.config.config(), { emitEvent: false });
+      if (this.estadoGravacao() === 'invalido' || this.estadoGravacao() === 'erro') {
+        this.alterarEstado('pronto');
+      }
+      this.edicaoAberta.set(false);
+    } finally {
+      this.fechandoEdicao.set(false);
+    }
   }
 
   tentarNovamente(): void {

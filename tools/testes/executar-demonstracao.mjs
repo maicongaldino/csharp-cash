@@ -523,6 +523,7 @@ export async function executarDemonstracao({
         }
         await salvarCaptura(rota + '-' + largura + '-' + tema + '.png');
         if (rota === 'planejamento' && [390, 1440].includes(largura)) {
+          await avaliar(primeiro, "document.querySelector('#aba-simulador').click()");
           const faixa = "document.querySelector('#percentual-simulado')";
           const curva = "document.querySelector('.simulador-projecao')";
           const ajustar = (valor) =>
@@ -586,29 +587,34 @@ export async function executarDemonstracao({
             "[...document.querySelectorAll('app-simulador-objetivo button')].find(botao => botao.textContent.includes('Restaurar simulação')).click(); scrollTo(0, 0)",
           );
           await movimento('no-preference');
+          await avaliar(primeiro, "document.querySelector('#aba-objetivo').click()");
         }
         if (rota === 'planejamento' && largura === 390) {
           await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
           await esperar(
             primeiro,
-            "document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'true'",
+            "document.querySelector('#edicao-planejamento dialog')?.open && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'true'",
             'Edição de metas não foi exibida',
           );
           assert.equal(
             await avaliar(
               primeiro,
-              "getComputedStyle(document.querySelector('app-planejamento-page input[type=range]')).accentColor",
+              "getComputedStyle(document.querySelector('#metaEconomiaPorcentagem')).accentColor",
             ),
             'rgb(168, 85, 247)',
             'Cor do controle de percentual divergente em ' + tema,
           );
           await auditoria?.auditar(primeiro, 'planejamento/edicao/390/' + tema);
           await salvarCaptura('planejamento-edicao-390-' + tema + '.png');
-          await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
+          await clicarFundoDialogo(
+            primeiro,
+            "document.querySelector('#edicao-planejamento dialog[open]')",
+            true,
+          );
           await esperar(
             primeiro,
-            "!document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'false'",
-            'Edição de metas não recolheu',
+            "!document.querySelector('#edicao-planejamento dialog')?.open && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'false'",
+            'Modal de metas não fechou pelo fundo',
           );
         }
         if (largura === 390 && ['transacoes', 'fixos'].includes(rota)) {

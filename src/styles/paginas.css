@@ -138,14 +138,6 @@
   }
 }
 
-.cash-planejamento-edicao:not([hidden]) {
-  display: grid;
-  gap: 12px;
-}
-.cash-planejamento-edicao .cash-gravacao {
-  margin: 0;
-}
-
 .cash-historico-barra {
   display: flex;
   flex-wrap: wrap;
