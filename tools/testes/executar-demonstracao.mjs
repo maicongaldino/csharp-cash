@@ -585,7 +585,7 @@ export async function executarDemonstracao({
           await avaliar(primeiro, abrirSimulador + '.focus(); ' + abrirSimulador + '.click()');
           await esperar(
             primeiro,
-            dialogoSimulador + "?.querySelector('#percentual-simulado')",
+            '!!' + dialogoSimulador + "?.querySelector('#percentual-simulado')",
             'Simulador não abriu no diálogo',
           );
           await aguardarLayoutEstavel(primeiro, 'planejamento/simulador/' + largura + '/' + tema);
