@@ -49,9 +49,9 @@ export async function executarJornadas({
 }) {
   const pronto = "!!document.querySelector('#editar-planejamento')";
   const meta =
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('37%')";
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '37% da renda'";
   const confirmada =
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('37%')";
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '37% da renda'";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
   await verificarCsp(primeiro);
   const fecharMetas = "document.querySelector('#edicao-planejamento .cash-dialogo-fechar').click()";
@@ -408,7 +408,7 @@ export async function executarJornadas({
   );
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%') && !!document.querySelector('app-planejamento-page .cash-gravacao[data-estado=salvo]')",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda' && !!document.querySelector('app-planejamento-page .cash-gravacao[data-estado=salvo]')",
     'Gravação offline não confirmada',
   );
   assert.equal(
@@ -429,7 +429,7 @@ export async function executarJornadas({
     }
     await esperar(
       segundo,
-      "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
+      "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
       'Gravação offline perdida após reload ' + ciclo,
     );
     const locksOffline = await avaliar(segundo, consultarLocks);
@@ -1372,7 +1372,7 @@ export async function executarJornadas({
   await navegar('Planejamento');
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('58%')",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '58% da renda'",
     'Restauração inválida alterou dados',
   );
   await navegar('Configurações');
@@ -1452,13 +1452,13 @@ export async function executarJornadas({
   await navegar('Planejamento');
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
     'Signals não reidratados',
   );
   await recarregar(segundo);
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
     'Restauração não persistiu após reload',
   );
   assert.ok(
@@ -2246,7 +2246,7 @@ export async function executarJornadas({
   await navegar('Planejamento');
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
     'Atualização perdeu configuração persistida',
   );
   console.log(
@@ -2321,13 +2321,13 @@ export async function executarJornadas({
   );
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
     'Recuperação pelo formulário não restaurou os dados',
   );
   await recarregar(segundo);
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
     'Banco recuperado não persistiu após recarga',
   );
   console.log('RECUPERACAO_OK: restauração cifrada na tela de falha e reabertura confirmadas.');

@@ -211,7 +211,10 @@
               <p class="cash-objetivo-indicador wrap-break-word tabular-nums">
                 {{ metaMensal() | currency: 'BRL' }}
               </p>
-              <p class="text-sm text-(--texto-secundario)">
+              <p
+                class="text-sm text-(--texto-secundario)"
+                data-meta-economia
+              >
                 {{ config.config().metaEconomiaPorcentagem }}% da renda
               </p>
             </div>
