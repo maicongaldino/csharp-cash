@@ -356,3 +356,16 @@
   border: 1px solid var(--borda-controle);
   border-radius: 0.25rem;
 }
+
+.cash-mapa-dias-semana {
+  position: sticky;
+  inset-inline-start: 0;
+  flex: none;
+  z-index: 1;
+  background: var(--superficie);
+  color: var(--texto-secundario);
+}
+
+:root[data-movimento='completo'] .cash-compromisso-barra span {
+  transition: flex-grow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}

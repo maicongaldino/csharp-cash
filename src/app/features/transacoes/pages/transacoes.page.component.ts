@@ -388,8 +388,13 @@ export class TransacoesPageComponent {
   selecionarDia(data: string): void {
     const selecionado = this.agrupamento() === 'dia' && this.filtroData() === data;
     this.agrupamento.set('dia');
-    if (!selecionado) this.filtroTipo.set('despesa');
-    if (!selecionado) this.filtroMes.set(data.slice(0, 7));
+    if (!selecionado) {
+      if (this.visaoMapa() === 'historico' && this.referenciaMapa() === null) {
+        this.referenciaMapa.set(this.filtroMes());
+      }
+      this.filtroTipo.set('despesa');
+      this.filtroMes.set(data.slice(0, 7));
+    }
     this.filtroData.set(selecionado ? null : data);
   }
 

@@ -27,49 +27,70 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   selector: 'app-grafico-donut-apex',
   imports: [GraficoApexComponent, PainelGraficoComponent, CurrencyPipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './grafico-donut-apex.component.css',
   template: `
     <app-painel-grafico
       class="flex h-full min-h-[320px] flex-col gap-3"
       [titulo]="titulo"
     >
-      <app-grafico-apex
-        [opcoes]="opcoes"
-        [titulo]="titulo"
-      />
-      <p class="text-xs text-(--texto-secundario)">
-        Percentual de todas as despesas do período e dos demais filtros.
-      </p>
-      @for (item of dados; track item.categoria; let i = $index) {
-        @if (item.categoria !== null) {
-          <button
-            type="button"
-            class="cash-grupo-grafico min-h-11 w-full text-left"
-            [attr.aria-pressed]="categoriaSelecionada === item.categoria"
-            (click)="selecionarCategoria.emit(item.categoria)"
-          >
-            <span class="flex min-w-0 items-center gap-2 wrap-break-word">
-              <span
-                class="h-2.5 w-2.5 shrink-0 rounded-full"
-                [style.background]="cores()[i % cores().length]"
-                aria-hidden="true"
-              ></span>
-              {{ item.categoria }}
-            </span>
-            <span class="text-right tabular-nums"
-              >{{ item.valor | currency: 'BRL' }} · {{ item.percentual | number: '1.0-1' }}%</span
-            >
-          </button>
+      @if (dados.length) {
+        <div class="cash-donut-composicao">
+          <app-grafico-apex
+            [opcoes]="opcoes"
+            [titulo]="titulo"
+          />
+          <div class="cash-donut-legenda">
+            @for (item of dados; track item.categoria; let i = $index) {
+              @if (item.categoria !== null) {
+                <button
+                  type="button"
+                  class="cash-grupo-grafico cash-donut-categoria"
+                  [attr.aria-pressed]="categoriaSelecionada === item.categoria"
+                  (click)="selecionarCategoria.emit(item.categoria)"
+                >
+                  <span class="flex min-w-0 items-center gap-2 wrap-break-word">
+                    <span
+                      class="h-2.5 w-2.5 shrink-0 rounded-full"
+                      [style.background]="cores()[i % cores().length]"
+                      aria-hidden="true"
+                    ></span>
+                    {{ item.categoria }}
+                  </span>
+                  <span class="cash-donut-valores tabular-nums">
+                    <strong>{{ item.percentual | number: '1.0-1' }}%</strong>
+                    <small>{{ item.valor | currency: 'BRL' }}</small>
+                  </span>
+                </button>
+              } @else {
+                <p class="flex items-center gap-2 text-sm text-(--texto-secundario)">
+                  <span
+                    class="h-2.5 w-2.5 shrink-0 rounded-full"
+                    [style.background]="cores()[i % cores().length]"
+                    aria-hidden="true"
+                  ></span>
+                  Demais categorias: {{ item.valor | currency: 'BRL' }} ·
+                  {{ item.percentual | number: '1.0-1' }}%
+                </p>
+              }
+            }
+          </div>
+        </div>
+        @if (categoriaAtiva; as categoria) {
+          <p class="text-sm font-medium">
+            {{ categoria.categoria }} representa {{ categoria.percentual | number: '1.0-1' }}%
+            das despesas deste período e dos demais filtros.
+          </p>
         } @else {
-          <p class="flex items-center gap-2 text-sm text-(--texto-secundario)">
-            <span
-              class="h-2.5 w-2.5 shrink-0 rounded-full"
-              [style.background]="cores()[i % cores().length]"
-              aria-hidden="true"
-            ></span>
-            Demais categorias: {{ item.valor | currency: 'BRL' }} ·
-            {{ item.percentual | number: '1.0-1' }}%
+          <p class="text-xs text-(--texto-secundario)">
+            Selecione uma categoria para filtrar as movimentações.
           </p>
         }
+      } @else {
+        <app-grafico-apex
+          [opcoes]="opcoes"
+          [titulo]="titulo"
+        />
+        <p class="text-sm text-(--texto-secundario)">Nenhuma despesa neste recorte.</p>
       }
     </app-painel-grafico>
   `,
@@ -85,6 +106,10 @@ export class GraficoDonutApexComponent implements OnChanges {
   readonly selecionarCategoria = output<string>();
   dados: ReturnType<typeof distribuicaoDespesas> = [];
   opcoes: OpcoesGrafico = {};
+
+  get categoriaAtiva() {
+    return this.dados.find((item) => item.categoria === this.categoriaSelecionada);
+  }
 
   ngOnChanges(): void {
     this.dados = distribuicaoDespesas(this.transacoes, this.topN);
@@ -111,9 +136,11 @@ export class GraficoDonutApexComponent implements OnChanges {
             size: '72%',
             labels: {
               show: true,
+              name: { fontSize: '12px' },
+              value: { fontSize: '15px' },
               total: {
                 show: true,
-                label: 'Total de despesas',
+                label: 'Total',
                 formatter: () =>
                   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
                     somarValores(this.dados.map((item) => item.valor)),
@@ -127,9 +154,7 @@ export class GraficoDonutApexComponent implements OnChanges {
       legend: { show: false },
       tooltip: TOOLTIP_APEX,
       colors: this.dados.map((_, i) => CORES_APEX[i % CORES_APEX.length]),
-      responsive: [
-        { breakpoint: 640, options: { chart: { height: 220 } } },
-      ],
+      responsive: [{ breakpoint: 640, options: { chart: { height: 220 } } }],
     };
   }
 }

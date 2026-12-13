@@ -504,6 +504,34 @@ export async function executarDemonstracao({
             `${dia}?.getAttribute('aria-pressed') === 'false' && document.activeElement === ${dia}`,
             'O calendário não removeu a seleção com foco preservado',
           );
+          await avaliar(primeiro, `${botaoModo('Últimos 4 meses')}.click()`);
+          await esperar(
+            primeiro,
+            "document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes').length === 4",
+            'Mapa histórico não exibiu os quatro meses',
+          );
+          const dataHistorica = await avaliar(
+            primeiro,
+            "document.querySelector('.cash-mapa-historico button[data-data]')?.dataset.data",
+          );
+          assert.ok(dataHistorica, 'Mapa histórico não oferece um dia selecionável');
+          const diaHistorico = `document.querySelector('.cash-mapa-historico button[data-data="${dataHistorica}"]')`;
+          await avaliar(primeiro, `${diaHistorico}.focus({ preventScroll: true })`);
+          await pressionarEnter();
+          await esperar(
+            primeiro,
+            `${diaHistorico}?.getAttribute('aria-pressed') === 'true' && document.activeElement === ${diaHistorico} && document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes').length === 4`,
+            'Mapa histórico perdeu contexto ao selecionar outro mês',
+          );
+          await auditoria?.auditar(primeiro, 'transacoes/mapa-historico/' + largura + '/' + tema);
+          await avaliar(primeiro, `${diaHistorico}.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })`);
+          await salvarCaptura('transacoes-mapa-historico-' + largura + '-' + tema + '.png');
+          await pressionarEnter();
+          await esperar(
+            primeiro,
+            `${diaHistorico}?.getAttribute('aria-pressed') === 'false' && document.activeElement === ${diaHistorico}`,
+            'Mapa histórico não removeu a seleção com foco preservado',
+          );
           await avaliar(
             primeiro,
             `${botaoModo('Limpar filtros')}?.click(); ${botaoModo('Lista')}.click(); scrollTo(0, 0)`,
@@ -839,7 +867,7 @@ export async function executarDemonstracao({
           await auditoria?.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
           await esperar(
             primeiro,
-            "[...document.querySelectorAll('app-grafico-evolucao-financeira .apexcharts-bar-area')].some(barra => barra.getBBox().height > 0)",
+            "[...document.querySelectorAll('app-grafico-evolucao-financeira .apexcharts-marker')].some(marcador => marcador.getBBox().height > 0 && marcador.getBBox().width > 0)",
             'As movimentações de um mês isolado devem aparecer no gráfico de evolução',
           );
           const seletorDados =

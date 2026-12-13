@@ -470,6 +470,17 @@
                     role="region"
                     aria-label="Histórico de despesas dos últimos quatro meses"
                   >
+                    <div
+                      class="cash-mapa-dias-semana"
+                      aria-hidden="true"
+                    >
+                      <p class="mb-2 text-sm">Dia</p>
+                      <div class="cash-mapa-semanas">
+                        @for (dia of diasSemana; track dia) {
+                          <span class="flex items-center justify-center text-xs">{{ dia }}</span>
+                        }
+                      </div>
+                    </div>
                     @for (mes of mapaHistorico(); track mes.competencia) {
                       <div class="cash-mapa-mes">
                         <p class="mb-2 text-sm font-medium">
@@ -484,6 +495,7 @@
                               type="button"
                               class="cash-mapa-dia min-h-11 min-w-0 rounded-lg border border-(--borda-controle) p-1 text-xs"
                               [attr.data-intensidade]="dia.intensidade"
+                              [attr.data-data]="dia.data"
                               [attr.aria-pressed]="agrupamento() === 'dia' && filtroData() === dia.data"
                               [attr.aria-label]="
                                 dia.data.slice(8) +

@@ -1,0 +1,38 @@
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.cash-donut-composicao,
+.cash-donut-legenda {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.cash-donut-legenda {
+  align-content: center;
+}
+
+.cash-donut-categoria {
+  width: 100%;
+}
+
+.cash-donut-valores {
+  display: grid;
+  gap: 0.125rem;
+  text-align: end;
+}
+
+.cash-donut-valores small {
+  color: var(--texto-secundario);
+}
+
+@container (min-width: 32rem) {
+  .cash-donut-composicao {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: 1rem;
+  }
+}

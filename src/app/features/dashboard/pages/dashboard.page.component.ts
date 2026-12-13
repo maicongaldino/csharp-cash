@@ -201,6 +201,14 @@ export class DashboardPageComponent {
   selecionarGrupo(chave: 'categoria' | 'pagamento' | 'origem', valor: string): void {
     this.recorte.update((atual) => ({ ...atual, [chave]: atual[chave] === valor ? '' : valor }));
   }
+  selecionarCategoriaDespesa(categoria: string): void {
+    this.recorte.update((atual) =>
+      atual.categoria === categoria
+        ? { ...atual, categoria: '' }
+        : { ...atual, categoria, tipo: 'despesa' },
+    );
+  }
+
   nomePagamento(id: string): string {
     return this.carteira.getNomeMetodo(id);
   }
@@ -320,6 +328,7 @@ export class DashboardPageComponent {
   });
 
   readonly recentes = computed(() => obterTransacoesRecentes(this.transacoesFiltradas()));
+  readonly temMovimentacoes = computed(() => this.transacoes.transacoes().length > 0);
 
   readonly comparacaoDespesas = computed(() =>
     this.filtroTodoPeriodo() || this.temRecorte()

@@ -506,7 +506,7 @@
             class="cash-dashboard-analise cash-detalhes-corpo"
             aria-label="Gráficos"
           >
-            @if (transacoesFiltradas().length || temRecorte()) {
+            @if (temMovimentacoes() || temRecorte()) {
               <div class="cash-cabecalho-listagem">
                 <a
                   routerLink="/dashboard"
@@ -567,6 +567,22 @@
                   (selecionarMes)="filtroTodoPeriodo.set(false); filtroMes.set($event)"
                 />
                 @defer (on viewport) {
+                  <app-grafico-donut-apex
+                    class="block min-w-0"
+                    [transacoes]="transacoesDistribuicao()"
+                    [topN]="8"
+                    [categoriaSelecionada]="recorte().categoria"
+                    (selecionarCategoria)="selecionarCategoriaDespesa($event)"
+                  ></app-grafico-donut-apex>
+                } @placeholder {
+                  <div
+                    class="cash-panel min-h-[320px]"
+                    data-grafico-pendente="app-grafico-donut-apex"
+                    aria-hidden="true"
+                  ></div>
+                }
+
+                @defer (on viewport) {
                   <app-grafico-fluxo-diario-apex
                     class="block min-w-0"
                     [transacoes]="transacoesFiltradas()"
@@ -591,22 +607,6 @@
                   <div
                     class="cash-panel min-h-[320px]"
                     data-grafico-pendente="app-top-categorias-apex"
-                    aria-hidden="true"
-                  ></div>
-                }
-
-                @defer (on viewport) {
-                  <app-grafico-donut-apex
-                    class="block min-w-0"
-                    [transacoes]="transacoesDistribuicao()"
-                    [topN]="8"
-                    [categoriaSelecionada]="recorte().categoria"
-                    (selecionarCategoria)="selecionarGrupo('categoria', $event)"
-                  ></app-grafico-donut-apex>
-                } @placeholder {
-                  <div
-                    class="cash-panel min-h-[320px]"
-                    data-grafico-pendente="app-grafico-donut-apex"
                     aria-hidden="true"
                   ></div>
                 }
