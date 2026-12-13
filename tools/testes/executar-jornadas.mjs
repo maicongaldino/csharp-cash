@@ -243,8 +243,17 @@ export async function executarJornadas({
   );
   await esperar(
     primeiro,
-    "['#painel-objetivo', '#painel-simulador'].every(seletor => document.querySelector(seletor)?.getClientRects().length > 0)",
-    'Objetivo e simulador precisam estar visíveis na mesma página',
+    "!!document.querySelector('#painel-objetivo') && document.querySelector('#abrir-simulador')?.checkVisibility() && !document.querySelector('app-simulador-objetivo')",
+    'Simulador deve estar disponível sob demanda',
+  );
+  const abrirSimulador = "document.querySelector('#abrir-simulador')";
+  const dialogoSimulador = "document.querySelector('#painel-simulador > dialog[open]')";
+  const fecharSimulador = dialogoSimulador + ".querySelector('.cash-dialogo-fechar').click()";
+  await avaliar(primeiro, abrirSimulador + '.focus(); ' + abrirSimulador + '.click()');
+  await esperar(
+    primeiro,
+    dialogoSimulador + "?.querySelector('#percentual-exato') && document.querySelector('#abrir-simulador').getAttribute('aria-expanded') === 'true'",
+    'Simulador não abriu no diálogo',
   );
   await avaliar(
     primeiro,
@@ -299,6 +308,12 @@ export async function executarJornadas({
     "document.querySelector('[data-simulador-prazo]')?.innerText.includes('10 meses') && Number(document.querySelector('#percentual-simulado').value) === 20",
     'Simulação de 20% não calculou dez meses',
   );
+  await avaliar(primeiro, fecharSimulador);
+  await esperar(
+    primeiro,
+    '!' + dialogoSimulador + ' && !document.querySelector("app-simulador-objetivo") && document.activeElement === ' + abrirSimulador,
+    'Simulador não fechou restaurando o foco',
+  );
   await avaliar(primeiro, abrirMetas);
   assert.equal(
     await avaliar(primeiro, lerPlano),
@@ -324,9 +339,17 @@ export async function executarJornadas({
   await esperar(primeiro, confirmada, 'Simulação alterou a meta persistida após recarga');
   await esperar(
     primeiro,
-    "!!document.querySelector('#percentual-exato') && !document.querySelector('app-simulador-objetivo dialog[open]')",
-    'Simulador não reabriu',
+    abrirSimulador + '?.checkVisibility() && !document.querySelector("app-simulador-objetivo")',
+    'Simulador foi aberto indevidamente após recarga',
   );
+  await avaliar(primeiro, abrirSimulador + '.focus(); ' + abrirSimulador + '.click()');
+  await esperar(
+    primeiro,
+    dialogoSimulador + "?.querySelector('#percentual-exato') && !document.querySelector('app-simulador-objetivo dialog[open]')",
+    'Simulador não reabriu a partir do plano salvo',
+  );
+  await avaliar(primeiro, fecharSimulador);
+  await esperar(primeiro, '!' + dialogoSimulador, 'Simulador não fechou após recarga');
   await avaliar(primeiro, abrirMetas);
   assert.equal(
     await avaliar(primeiro, lerPlano),

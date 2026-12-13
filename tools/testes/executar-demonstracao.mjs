@@ -577,9 +577,30 @@ export async function executarDemonstracao({
         if (rota === 'planejamento' && [390, 1440].includes(largura)) {
           await esperar(
             primeiro,
-            "document.querySelector('#painel-simulador')?.getClientRects().length > 0",
-            'Simulador não está visível com o objetivo',
+            "document.querySelector('#abrir-simulador')?.checkVisibility() && !document.querySelector('app-simulador-objetivo')",
+            'Simulador deve estar disponível sem ocupar a página',
           );
+          const abrirSimulador = "document.querySelector('#abrir-simulador')";
+          const dialogoSimulador = "document.querySelector('#painel-simulador > dialog[open]')";
+          await avaliar(primeiro, abrirSimulador + '.focus(); ' + abrirSimulador + '.click()');
+          await esperar(
+            primeiro,
+            dialogoSimulador + "?.querySelector('#percentual-simulado')",
+            'Simulador não abriu no diálogo',
+          );
+          await aguardarLayoutEstavel(primeiro, 'planejamento/simulador/' + largura + '/' + tema);
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const caixa = ${dialogoSimulador}.getBoundingClientRect();
+                return caixa.left >= -1 && caixa.right <= innerWidth + 1 &&
+                  caixa.top >= -1 && caixa.bottom <= innerHeight + 1;
+              })()`,
+            ),
+            'Diálogo do simulador excedeu a área visível',
+          );
+          await auditoria?.auditar(primeiro, 'planejamento/simulador/' + largura + '/' + tema);
           const faixa = "document.querySelector('#percentual-simulado')";
           const curva = "document.querySelector('.simulador-projecao')";
           const ajustar = (valor) =>
@@ -643,6 +664,12 @@ export async function executarDemonstracao({
             "[...document.querySelectorAll('app-simulador-objetivo button')].find(botao => botao.textContent.includes('Restaurar simulação')).click(); scrollTo(0, 0)",
           );
           await movimento('no-preference');
+          await clicarFundoDialogo(primeiro, dialogoSimulador, largura === 390);
+          await esperar(
+            primeiro,
+            '!' + dialogoSimulador + ' && !document.querySelector("app-simulador-objetivo") && document.activeElement === ' + abrirSimulador,
+            'Simulador não restaurou o foco ao fechar pelo fundo',
+          );
           await avaliar(
             primeiro,
             "document.querySelector('#painel-objetivo').scrollIntoView({ block: 'start', behavior: 'instant' })",
@@ -876,6 +903,52 @@ export async function executarDemonstracao({
           );
           await aguardarLayoutEstavel(primeiro, 'dashboard/analise/' + largura + '/' + tema);
           assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const principal = [...document.querySelectorAll('.cash-dashboard-modos > :is(button, a)')];
+                const grupos = [...document.querySelectorAll('.central-analises-grupos > button')];
+                return principal.length === 3 && grupos.length === 3 && principal.every((item, i) => {
+                  const a = item.getBoundingClientRect();
+                  const b = grupos[i].getBoundingClientRect();
+                  return Math.abs(a.left - b.left) <= 1 && Math.abs(a.width - b.width) <= 1;
+                });
+              })()`,
+            ),
+            'Colunas das navegações desalinhadas em ' + largura + '/' + tema,
+          );
+          const mesAnalise = "document.querySelector('#evolucao-mes')";
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const controle = ${mesAnalise};
+                const caixa = controle.getBoundingClientRect();
+                const seta = controle.querySelector('svg').getBoundingClientRect();
+                return caixa.width <= 193 && caixa.height >= 44 &&
+                  seta.left > caixa.left + caixa.width / 2 &&
+                  Math.abs(seta.top + seta.height / 2 - caixa.top - caixa.height / 2) <= 2;
+              })()`,
+            ),
+            'Seletor do mês não está compacto e alinhado',
+          );
+          await avaliar(primeiro, mesAnalise + '.focus(); ' + mesAnalise + '.click()');
+          await esperar(
+            primeiro,
+            "document.querySelectorAll('#evolucao-mes-opcoes[open] button[data-valor]').length === 6",
+            'Seletor não apresentou as seis competências',
+          );
+          await avaliar(
+            primeiro,
+            "document.querySelector('#evolucao-mes-opcoes[open]').dispatchEvent(new Event('cancel', { cancelable: true }))",
+          );
+          await esperar(
+            primeiro,
+            "!document.querySelector('#evolucao-mes-opcoes[open]') && document.activeElement === " +
+              mesAnalise,
+            'Seletor não restaurou o foco',
+          );
+          assert.ok(
             await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'),
             'Análise excedeu a largura em ' + largura,
           );
@@ -1008,6 +1081,23 @@ export async function executarDemonstracao({
               'Deslize horizontal não mudou a análise',
             );
           }
+          await selecionarAnalise(primeiro, 'tendencias', 'comparacao');
+          await aguardarLayoutEstavel(primeiro, 'dashboard/comparacao/' + largura + '/' + tema);
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const painel = document.querySelector('app-analise-comparativa app-painel-grafico');
+                if (!painel) return false;
+                const caixa = painel.getBoundingClientRect();
+                const pai = painel.parentElement.getBoundingClientRect();
+                return getComputedStyle(painel).display !== 'inline' &&
+                  painel.getClientRects().length === 1 &&
+                  Math.abs(caixa.left - pai.left) <= 1 && Math.abs(caixa.width - pai.width) <= 1;
+              })()`,
+            ),
+            'Painel de comparação não formou uma superfície única',
+          );
           await selecionarAnalise(primeiro, 'gastos', 'categorias');
           const ranking = "document.querySelector('[data-analise-ranking]')";
           await esperar(primeiro, ranking + '?.checkVisibility()', 'Ranking indisponível');

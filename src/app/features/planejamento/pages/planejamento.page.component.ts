@@ -57,6 +57,7 @@ export class PlanejamentoPageComponent implements OnDestroy {
 
   readonly edicaoAberta = signal(false);
   readonly simulacaoAberta = signal(false);
+  readonly simulacaoSolicitada = signal(false);
   readonly fechandoEdicao = signal(false);
   readonly estadoGravacao = signal<
     'pronto' | 'pendente' | 'salvo' | 'salvando' | 'invalido' | 'erro'
@@ -88,8 +89,17 @@ export class PlanejamentoPageComponent implements OnDestroy {
       (this.estadoGravacao() === 'pronto' || this.estadoGravacao() === 'salvo'),
   );
 
+  abrirSimulacao(): void {
+    if (this.edicaoAberta() || this.estadoGravacao() === 'salvando') return;
+    this.simulacaoSolicitada.set(false);
+    this.simulacaoAberta.set(true);
+  }
+
   aplicarSimulacao(percentual: number): void {
-    if (!this.podeAplicarSimulacao() || this.privacidade.valoresOcultos()) return;
+    if (!this.simulacaoAberta() || !this.podeAplicarSimulacao() || this.privacidade.valoresOcultos()) {
+      return;
+    }
+    this.simulacaoSolicitada.set(true);
     this.planejamentoForm.controls.metaEconomiaPorcentagem.setValue(percentual);
     void this.gravarPendente();
   }

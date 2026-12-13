@@ -83,7 +83,7 @@ const moedaEixo = new Intl.NumberFormat('pt-BR', {
       <div class="cash-evolucao-rodape">
         <label for="evolucao-mes">Consultar mês</label>
         <app-seletor-opcoes
-          id="evolucao-mes"
+          [id]="'evolucao-mes'"
           rotulo="Consultar mês"
           [valor]="dados().at(-1)?.competencia ?? ''"
           [opcoes]="opcoesMes()"
