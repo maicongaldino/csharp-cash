@@ -21,3 +21,7 @@ As tarefas são a fonte única dos requisitos, decisões, critérios e evidênci
 ## Refinamento visual autorizado após CI verde
 
 O proprietário rejeitou a qualidade visual do candidato `11b7221`, apesar do CI 49045598793 aprovado. A PR #66 continua em revisão. Direção aprovada: objetivo salvo e simulador lado a lado em desktop e sequência natural no mobile, resultado da projeção com prioridade visual e legenda; evolução em linhas com pontos para meses isolados, donut com legenda única, comparação com sinais explícitos, mapa de quatro meses com escala comum e alternativa mensal, indicadores mais visuais e insights acessíveis no resumo. Sem mudar identidade Obsidian Violet, persistência, privacidade ou regras financeiras. Revisão renderizada comparativa, CI e aceite do proprietário continuam obrigatórios.
+
+## Segunda revisão mobile-first
+
+Após o CI de `df6d610`, o proprietário solicitou revisão detalhada de celular, desktop e ultrawide e autorizou refinamento. Prioridade: objetivo compacto, simulação acessível por faixa e valor exato, personalização isolada, seletor único de visões, gráficos em fluxo vertical/grade, mapa histórico visual com consulta de qualquer dia e lista de maiores despesas, ações contextuais reutilizadas. Matriz ampliada e histórico fictício separado. Manter identidade Obsidian Violet, navegação superior/inferior, regras e todos os gates. Revisão manual e aceite renderizado obrigatórios.

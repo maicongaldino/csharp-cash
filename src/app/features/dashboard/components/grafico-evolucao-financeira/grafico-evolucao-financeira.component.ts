@@ -17,6 +17,13 @@ import {
 import { PainelGraficoComponent } from '../../../../design-system/components/painel-grafico/painel-grafico.component';
 import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
+const moedaEixo = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
 @Component({
   selector: 'app-grafico-evolucao-financeira',
   imports: [PainelGraficoComponent, GraficoApexComponent],
@@ -75,6 +82,7 @@ export class GraficoEvolucaoFinanceiraComponent {
         (mes) => mes.competencia.slice(5) + '/' + mes.competencia.slice(0, 4),
       ),
     },
+    yaxis: { labels: { formatter: (valor) => moedaEixo.format(valor) } },
     stroke: { curve: 'straight', width: 2.5 },
     markers: { size: 4, hover: { sizeOffset: 2 } },
     colors: [CORES_APEX[4], CORES_APEX[0]],

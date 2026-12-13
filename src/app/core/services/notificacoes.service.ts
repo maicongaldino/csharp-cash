@@ -1,7 +1,11 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { InsightsService } from './insights.service';
 import { AppStateService } from './app-state.service';
-import { reconciliarNotificacoes, type RegistroNotificacao } from './estado-notificacoes';
+import {
+  metadadosNotificacao,
+  reconciliarNotificacoes,
+  type RegistroNotificacao,
+} from './estado-notificacoes';
 
 const CHAVE_ANTERIOR = 'csharp-cash-notificacoes-v1';
 const CHAVE = 'csharp-cash-notificacoes-v2';
@@ -73,8 +77,10 @@ export class NotificacoesService {
               (!migrando || r.categoria !== 'planejamento') &&
               Number.isFinite(r.ultimaOcorrencia),
           )
-          .slice(0, 100),
+          .slice(0, 100)
+          .map(metadadosNotificacao),
       );
+      if (!migrando) salvar(CHAVE, this.registros());
     }
     let geracao = this.estado.geracaoDados();
     let objetivoAnterior: { valor: number; nome: string } | undefined;

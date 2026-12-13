@@ -9,6 +9,17 @@ export interface RegistroNotificacao {
 
 const RETENCAO = 30 * 24 * 60 * 60 * 1000;
 
+/** Projeção explícita para impedir campos adicionais de chegarem ao armazenamento. */
+export function metadadosNotificacao(item: RegistroNotificacao): RegistroNotificacao {
+  return {
+    chave: item.chave,
+    categoria: item.categoria,
+    ativa: item.ativa,
+    lida: item.lida,
+    ultimaOcorrencia: item.ultimaOcorrencia,
+  };
+}
+
 export function reconciliarNotificacoes(
   anteriores: readonly RegistroNotificacao[],
   atuais: readonly Pick<RegistroNotificacao, 'chave' | 'categoria'>[],
@@ -19,7 +30,8 @@ export function reconciliarNotificacoes(
     const anterior = mapa.get(item.chave);
     mapa.delete(item.chave);
     return {
-      ...item,
+      chave: item.chave,
+      categoria: item.categoria,
       ativa: true,
       lida: anterior?.ativa ? anterior.lida : false,
       ultimaOcorrencia: anterior?.ativa ? anterior.ultimaOcorrencia : agora,
@@ -27,7 +39,7 @@ export function reconciliarNotificacoes(
   });
   const historico = [...mapa.values()]
     .map((item) => ({
-      ...item,
+      ...metadadosNotificacao(item),
       ativa: false,
       ultimaOcorrencia: item.ativa ? agora : item.ultimaOcorrencia,
     }))

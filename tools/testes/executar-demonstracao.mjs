@@ -17,6 +17,7 @@ export async function executarDemonstracao({
   base,
   gerarCapturas,
   pastaCapturasRelease,
+  restaurarHistorico,
   auditoria,
   versaoEsperada,
   buildEsperado,
@@ -253,7 +254,7 @@ export async function executarDemonstracao({
           'document.querySelector("main")?.innerText.includes(' + JSON.stringify(evidencia) + ')',
           'Dados fictícios ausentes: ' + rota,
         );
-      for (const largura of [320, 375, 390, 768, 1280, 1440, 1920, 3440]) {
+      for (const largura of [320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920, 2560, 3440]) {
         await primeiro('Emulation.setDeviceMetricsOverride', {
           width: largura,
           height: 900,
@@ -1176,7 +1177,7 @@ export async function executarDemonstracao({
       }
     }
   }
-  assert.equal(combinacoesDemonstracao, 96, 'Matriz de demonstração incompleta.');
+  assert.equal(combinacoesDemonstracao, 144, 'Matriz de demonstração incompleta.');
   console.log('Matriz com dados fictícios: ' + combinacoesDemonstracao + ' combinações aprovadas.');
   // Interações premium no banco fictício, depois das capturas canônicas.
   await primeiro('Emulation.setDeviceMetricsOverride', {
@@ -2512,6 +2513,183 @@ export async function executarDemonstracao({
   console.log(
     'Lembrete de backup: trajetória com opção completa, ausência de trajetória com opção reduzida, foco e dispensa persistente confirmados.',
   );
+  // Manter a base mínima das regressões anteriores; esta segunda base exercita séries preenchidas.
+  await restaurarHistorico();
+  for (const tema of ['escuro', 'claro']) {
+    await avaliar(
+      primeiro,
+      `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) { document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click(); }`,
+    );
+    await esperar(
+      primeiro,
+      `document.documentElement.dataset.tema === ${JSON.stringify(tema)}`,
+      'Tema da demonstração histórica não aplicado',
+    );
+    for (const largura of [390, 1440, 3440]) {
+      await primeiro('Emulation.setDeviceMetricsOverride', {
+        width: largura,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport histórico não aplicado');
+      await navegar('Dashboard');
+      await esperar(
+        primeiro,
+        "!!document.querySelector('[data-dashboard-modo=analise]') && !!document.querySelector('[data-indicador=despesas]')",
+        'Resumo histórico indisponível',
+      );
+      await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=analise]').click()");
+      const dadosEvolucao =
+        "document.querySelector('app-grafico-evolucao-financeira .cash-grafico-dados app-botao button')";
+      await esperar(primeiro, '!!' + dadosEvolucao, 'Evolução histórica indisponível');
+      await aguardarLayoutEstavel(primeiro, 'historico/evolucao/' + largura + '/' + tema);
+      await esperar(
+        primeiro,
+        "[...document.querySelectorAll('app-grafico-evolucao-financeira .apexcharts-marker')].filter(m => m.getBBox().height > 0 && m.getBBox().width > 0).length >= 12",
+        'Evolução não apresentou os seis meses de receitas e despesas',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('app-grafico-evolucao-financeira').scrollIntoView({ block: 'center', behavior: 'instant' })",
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/linhas/' + largura + '/' + tema);
+      if (largura !== 3440) {
+        await auditoria?.auditar(primeiro, 'historico/evolucao/' + largura + '/' + tema);
+      }
+      await salvarCaptura('historico-evolucao-' + largura + '-' + tema + '.png');
+      await avaliar(primeiro, dadosEvolucao + '.focus(); ' + dadosEvolucao + '.click()');
+      const tabelaHistorica =
+        "document.querySelector('app-grafico-evolucao-financeira dialog[open]')";
+      await esperar(
+        primeiro,
+        `(() => {
+          const linhas = [...(${tabelaHistorica}?.querySelectorAll('tbody tr') ?? [])];
+          return linhas.length === 12 && linhas.every(linha => linha.querySelector('td')?.textContent.includes('R validarCapturasRelease(capturas);
+  console.log(
+    'Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.',
+  );
+  console.log(
+    gerarCapturas
+      ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas
+      : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.',
+  );
+}
+));
+        })()`,
+        'Alternativa textual do histórico não contém os doze valores registrados',
+      );
+      await clicarFundoDialogo(primeiro, tabelaHistorica, largura === 390);
+      await esperar(
+        primeiro,
+        '!' + tabelaHistorica + ' && document.activeElement === ' + dadosEvolucao,
+        'Tabela histórica não devolveu o foco',
+      );
+      await esperar(
+        primeiro,
+        `(() => {
+          const donut = document.querySelector('app-grafico-donut-apex');
+          const alvo = donut ?? document.querySelector('[data-grafico-pendente="app-grafico-donut-apex"]');
+          alvo?.scrollIntoView({ block: 'center', behavior: 'instant' });
+          return !!donut?.querySelector('.apexcharts-svg');
+        })()`,
+        'Distribuição histórica indisponível',
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/distribuicao/' + largura + '/' + tema);
+      await salvarCaptura('historico-distribuicao-' + largura + '-' + tema + '.png');
+      await avaliar(
+        primeiro,
+        "document.querySelector('[data-dashboard-modo=indicadores]').click()",
+      );
+      await esperar(
+        primeiro,
+        "!!document.querySelector('.cash-compromisso-barra') && document.querySelector('[data-dashboard-modo=indicadores]').getAttribute('aria-current') === 'page'",
+        'Indicadores históricos indisponíveis',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('.cash-compromisso-destaque').scrollIntoView({ block: 'center', behavior: 'instant' })",
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/indicadores/' + largura + '/' + tema);
+      if (largura !== 3440) {
+        await auditoria?.auditar(primeiro, 'historico/indicadores/' + largura + '/' + tema);
+      }
+      await salvarCaptura('historico-indicadores-' + largura + '-' + tema + '.png');
+      await navegar('Transações');
+      await esperar(
+        primeiro,
+        "!!document.querySelector('.cash-historico-modos')",
+        'Transações históricas indisponíveis',
+      );
+      await avaliar(
+        primeiro,
+        "[...document.querySelectorAll('.cash-historico-modos button')].find(b => b.textContent.trim() === 'Combinado').click()",
+      );
+      await esperar(
+        primeiro,
+        "!!document.querySelector('.cash-mapa-visual')",
+        'Mapa de despesas indisponível',
+      );
+      await avaliar(
+        primeiro,
+        "[...document.querySelectorAll('app-transacoes-page button')].find(b => b.textContent.trim() === 'Últimos 4 meses').click()",
+      );
+      await esperar(
+        primeiro,
+        `(() => {
+          const meses = [...document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes')];
+          const grupos = [...document.querySelectorAll('#dia-mapa optgroup')];
+          return meses.length === 4 && grupos.length === 4 &&
+            meses.every(mes => mes.querySelector('.cash-mapa-dia:not([data-intensidade="0"])')) &&
+            grupos.every(grupo => [...grupo.querySelectorAll('option')].some(opcao => opcao.textContent.includes('R validarCapturasRelease(capturas);
+  console.log(
+    'Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.',
+  );
+  console.log(
+    gerarCapturas
+      ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas
+      : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.',
+  );
+}
+)));
+        })()`,
+        'O mapa não apresentou registros nos quatro meses',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('.cash-mapa-visual').scrollIntoView({ block: 'center', behavior: 'instant' })",
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/mapa/' + largura + '/' + tema);
+      assert.ok(
+        await avaliar(
+          primeiro,
+          "document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.cash-mapa-visual').scrollWidth <= document.querySelector('.cash-mapa-visual').clientWidth + 1",
+        ),
+        'Overflow no mapa preenchido',
+      );
+      if (largura !== 3440) {
+        await auditoria?.auditar(primeiro, 'historico/mapa/' + largura + '/' + tema);
+      }
+      await salvarCaptura('historico-mapa-' + largura + '-' + tema + '.png');
+      await navegar('Planejamento');
+      await esperar(
+        primeiro,
+        "document.querySelector('#titulo-objetivo')?.innerText.includes('Yamaha R3')",
+        'Objetivo fictício nomeado indisponível',
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/objetivo/' + largura + '/' + tema);
+      assert.ok(
+        await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'),
+        'Nome longo do objetivo causou overflow',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('#painel-objetivo').scrollIntoView({ block: 'start', behavior: 'instant' })",
+      );
+      await salvarCaptura('historico-planejamento-' + largura + '-' + tema + '.png');
+    }
+  }
+  console.log('Histórico fictício: seis meses de evolução e quatro meses de intensidade preenchidos.');
   auditoria?.finalizar();
   if (pastaCapturasRelease) validarCapturasRelease(capturas);
   console.log(

@@ -96,7 +96,7 @@
           step="0.1"
           required
           class="cash-filtro-controle"
-          [value]="percentual()"
+          [value]="percentualInvalido() ? campoPercentualExato.value : percentual()"
           [attr.aria-invalid]="percentualInvalido()"
           [attr.aria-describedby]="percentualInvalido() ? 'percentual-invalido' : null"
           (input)="alterarPercentualPreciso(campoPercentualExato)"

@@ -263,3 +263,13 @@ test('Insights_QuandoObjetivoProximo_DeveExplicarPrevisaoSemInventarAporteReal',
   assert.match(insight?.titulo ?? '', /R3/);
   assert.match(insight?.descricao ?? '', /aporte planejado.*5 meses/);
 });
+
+test('Notificacoes_QuandoRecebemCamposExtras_DevePersistirApenasMetadados', () => {
+  const atual = [{ chave: 'a', categoria: 'planejamento', id: 'meta:valor-ficticio' }];
+  const [ativa] = reconciliarNotificacoes([], atual, 1000);
+  const anterior = { ...ativa, id: 'meta:valor-ficticio', descricao: 'Dado fictício' };
+  const historico = reconciliarNotificacoes([anterior], [], 2000);
+  const campos = ['ativa', 'categoria', 'chave', 'lida', 'ultimaOcorrencia'];
+  assert.deepEqual(Object.keys(ativa).sort(), campos);
+  assert.deepEqual(Object.keys(historico[0]).sort(), campos);
+});
