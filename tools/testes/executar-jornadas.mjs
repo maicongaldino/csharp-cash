@@ -647,7 +647,16 @@ export async function executarJornadas({
 
   await avaliar(
     segundo,
-    "(() => { const excluir = [...document.querySelectorAll('.cash-lista-item button')].find(b => b.textContent.trim() === 'Excluir'); excluir.focus(); excluir.click(); })()",
+    "document.querySelector('.cash-transacao-linha app-menu-acoes .cash-menu-gatilho').focus(); document.querySelector('.cash-transacao-linha app-menu-acoes .cash-menu-gatilho').click()",
+  );
+  await esperar(
+    segundo,
+    "!!document.querySelector('.cash-transacao-linha .cash-menu-acoes:popover-open [data-acao=excluir]')",
+    'Menu da transação não abriu',
+  );
+  await avaliar(
+    segundo,
+    "document.querySelector('.cash-transacao-linha .cash-menu-acoes:popover-open [data-acao=excluir]').click()",
   );
   const confirmacaoExclusao = 'app-dialogo-confirmacao dialog[open]';
   await esperar(
@@ -661,7 +670,7 @@ export async function executarJornadas({
   );
   await esperar(
     segundo,
-    `!document.querySelector('${confirmacaoExclusao}') && document.activeElement.textContent.trim() === 'Excluir' && document.body.innerText.includes('Compra fictícia smoke')`,
+    `!document.querySelector('${confirmacaoExclusao}') && document.activeElement.matches('.cash-transacao-linha .cash-menu-gatilho') && document.body.innerText.includes('Compra fictícia smoke')`,
     'Cancelar a exclusão deve preservar a transação e devolver o foco',
   );
   await avaliar(segundo, "document.querySelector('#abrir-transacao').click()");

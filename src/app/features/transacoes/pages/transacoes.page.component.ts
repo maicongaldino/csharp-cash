@@ -54,6 +54,10 @@ import { CategoriaSelectComponent } from '../../../shared/components/categoria-s
 import { PagamentoSelectComponent } from '../../../shared/components/pagamento-select/pagamento-select.component';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
+import {
+  MenuAcoesComponent,
+  type AcaoContextual,
+} from '../../../design-system/components/menu-acoes/menu-acoes.component';
 import { RascunhoTransacaoService } from '../forms/rascunho-transacao.service';
 import { AppStateService } from '../../../core/services/app-state.service';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
@@ -83,6 +87,7 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
     PagamentoSelectComponent,
     InputDataComponent,
     BotaoComponent,
+    MenuAcoesComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transacoes.page.component.html',
@@ -98,6 +103,10 @@ export class TransacoesPageComponent {
   );
   readonly salvando = this.edicao.salvando;
   readonly removendo = this.edicao.removendo;
+  readonly acoesTransacao: readonly AcaoContextual[] = [
+    { id: 'editar', rotulo: 'Editar' },
+    { id: 'excluir', rotulo: 'Excluir', perigo: true },
+  ];
 
   private readonly rota = inject(ActivatedRoute);
   private readonly chaveModo = 'cash.ui.transacoes.modo';
@@ -378,6 +387,34 @@ export class TransacoesPageComponent {
     return intensidadeDiaria(registros, this.filtroMes());
   });
   readonly diasSemana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+  readonly mapasExibidos = computed(() => {
+    const mapa = this.mapaGastos();
+    if (!mapa) return [];
+    return this.visaoMapa() === 'historico'
+      ? this.mapaHistorico()
+      : [{ competencia: this.filtroMes(), ...mapa }];
+  });
+  readonly diasMapa = computed(() => this.mapasExibidos().flatMap((mes) => mes.dias));
+  readonly diasMaioresGastos = computed(() =>
+    this.diasMapa()
+      .filter((dia) => dia.total !== null)
+      .sort((a, b) => (b.total ?? 0) - (a.total ?? 0) || a.data.localeCompare(b.data))
+      .slice(0, 3),
+  );
+  readonly diaMapaSelecionado = computed(() =>
+    this.agrupamento() === 'dia'
+      ? this.diasMapa().find((dia) => dia.data === this.filtroData())
+      : undefined,
+  );
+
+  consultarDiaMapa(data: string): void {
+    if (!data) {
+      if (this.agrupamento() === 'dia') this.filtroData.set(null);
+      return;
+    }
+    if (this.diaMapaSelecionado()?.data === data) return;
+    if (this.diasMapa().some((dia) => dia.data === data)) this.selecionarDia(data);
+  }
 
   selecionarCategoriaDespesa(categoria: string): void {
     const selecionada = this.filtroCategoria() === categoria;
@@ -534,6 +571,11 @@ export class TransacoesPageComponent {
   getNomeMetodo(m: string) {
     return this.carteira.getNomeMetodo(m);
   }
+  executarAcaoTransacao(acao: string, transacao: Transacao): void {
+    if (acao === 'editar') this.iniciarEdicaoTransacao(transacao);
+    if (acao === 'excluir') this.removerTransacao(transacao.id);
+  }
+
   iniciarEdicaoTransacao(t: Transacao) {
     if (this.salvando() || this.removendo()) return;
     if (this.transacaoForm.dirty) {

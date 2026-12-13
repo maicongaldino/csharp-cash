@@ -452,7 +452,7 @@ export async function executarDemonstracao({
         if (rota === 'transacoes' && [390, 1440].includes(largura)) {
           const botaoModo = (modo) =>
             `[...document.querySelectorAll('app-transacoes-page button')].find(botao => botao.textContent.trim() === ${JSON.stringify(modo)})`;
-          const dia = `document.querySelector('.cash-transacoes-graficos button[aria-label*=": R$"]')`;
+          const dia = `document.querySelector('.cash-mapa-consulta button[aria-label*=": R$"]')`;
           await avaliar(primeiro, `${botaoModo('Combinado')}.click()`);
           await esperar(primeiro, `!!${dia}`, 'O calendário não mostrou o dia com despesas');
           const ponto = await avaliar(
@@ -512,27 +512,39 @@ export async function executarDemonstracao({
           );
           const dataHistorica = await avaliar(
             primeiro,
-            "document.querySelector('.cash-mapa-historico button[data-data]')?.dataset.data",
+            "document.querySelector('#dia-mapa optgroup option')?.value",
           );
-          assert.ok(dataHistorica, 'Mapa histórico não oferece um dia selecionável');
-          const diaHistorico = `document.querySelector('.cash-mapa-historico button[data-data="${dataHistorica}"]')`;
-          await avaliar(primeiro, `${diaHistorico}.focus({ preventScroll: true })`);
-          await pressionarEnter();
+          assert.ok(dataHistorica, 'Mapa histórico não oferece um dia consultável');
+          const seletorDia = "document.querySelector('#dia-mapa')";
+          await avaliar(
+            primeiro,
+            `${seletorDia}.focus(); ${seletorDia}.value = ${JSON.stringify(dataHistorica)}; ${seletorDia}.dispatchEvent(new Event('change', { bubbles: true }))`,
+          );
           await esperar(
             primeiro,
-            `${diaHistorico}?.getAttribute('aria-pressed') === 'true' && document.activeElement === ${diaHistorico} && document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes').length === 4`,
+            `${seletorDia}.value === ${JSON.stringify(dataHistorica)} && document.activeElement === ${seletorDia} && document.querySelector('[data-dia-consultado]')?.dataset.diaConsultado === ${JSON.stringify(dataHistorica)} && document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes').length === 4`,
             'Mapa histórico perdeu contexto ao selecionar outro mês',
+          );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              "document.querySelectorAll('.cash-mapa-visual button, .cash-mapa-visual [tabindex]').length === 0 && document.querySelector('.cash-mapa-visual').scrollWidth <= document.querySelector('.cash-mapa-visual').clientWidth + 1",
+            ),
+            'Mapa histórico criou alvos excessivos ou overflow',
           );
           await auditoria?.auditar(primeiro, 'transacoes/mapa-historico/' + largura + '/' + tema);
           await avaliar(
             primeiro,
-            `${diaHistorico}.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })`,
+            "document.querySelector('.cash-mapa-visual').scrollIntoView({ block: 'center', behavior: 'instant' })",
           );
           await salvarCaptura('transacoes-mapa-historico-' + largura + '-' + tema + '.png');
-          await pressionarEnter();
+          await avaliar(
+            primeiro,
+            `${seletorDia}.value = ''; ${seletorDia}.dispatchEvent(new Event('change', { bubbles: true }))`,
+          );
           await esperar(
             primeiro,
-            `${diaHistorico}?.getAttribute('aria-pressed') === 'false' && document.activeElement === ${diaHistorico}`,
+            `${seletorDia}.value === '' && document.activeElement === ${seletorDia} && !document.querySelector('[data-dia-consultado]')`,
             'Mapa histórico não removeu a seleção com foco preservado',
           );
           await avaliar(
@@ -1042,7 +1054,16 @@ export async function executarDemonstracao({
           };
           await avaliar(
             primeiro,
-            "[...document.querySelectorAll('.cash-lista-item button')].find(b => b.textContent.trim() === 'Excluir').click()",
+            "document.querySelector('.cash-transacao-linha .cash-menu-gatilho').focus(); document.querySelector('.cash-transacao-linha .cash-menu-gatilho').click()",
+          );
+          await esperar(
+            primeiro,
+            "!!document.querySelector('.cash-transacao-linha .cash-menu-acoes:popover-open [data-acao=excluir]')",
+            'Menu de transações não abriu',
+          );
+          await avaliar(
+            primeiro,
+            "document.querySelector('.cash-transacao-linha .cash-menu-acoes:popover-open [data-acao=excluir]').click()",
           );
           await capturar('confirmacao-exclusao', 'app-dialogo-confirmacao dialog[open]');
           const botaoFiltros = 'document.querySelector("app-botao-filtros button")';

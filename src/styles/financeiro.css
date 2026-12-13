@@ -130,9 +130,6 @@ app-top-categorias-apex .apexcharts-datalabels rect {
 .cash-botao-texto {
   color: var(--texto-secundario);
 }
-.cash-transacao-acoes .cash-botao-texto {
-  min-block-size: 44px;
-}
 .cash-botao-texto:hover:not(:disabled) {
   background: var(--fundo-selecao);
   color: var(--texto);
