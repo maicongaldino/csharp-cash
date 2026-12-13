@@ -31,8 +31,7 @@
                     : 'var(--texto)'
               "
             >
-              {{ categoria.percentual > 0 ? '+' : ''
-              }}{{ categoria.percentual | number: '1.0-1' }}%
+              {{ categoria.percentual > 0 ? '+' : '' }}{{ categoria.percentual | number: '1.0-1' }}%
             </strong>
           } @else {
             <small class="block">Sem base anterior</small>

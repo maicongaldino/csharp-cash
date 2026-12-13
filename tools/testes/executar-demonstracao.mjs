@@ -1032,7 +1032,7 @@ export async function executarDemonstracao({
             'Diálogo de dados não restaurou foco',
           );
           await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
-          const proxima = "document.querySelector('[aria-label=\"Próxima análise\"]')";
+          const proxima = 'document.querySelector(\'[aria-label="Próxima análise"]\')';
           await avaliar(primeiro, proxima + '.focus()');
           await primeiro('Input.dispatchKeyEvent', {
             type: 'keyDown',
@@ -1177,11 +1177,14 @@ export async function executarDemonstracao({
           );
           await esperar(
             primeiro,
-            "!document.querySelector('app-top-categorias-apex') && document.activeElement === " + ranking,
+            "!document.querySelector('app-top-categorias-apex') && document.activeElement === " +
+              ranking,
             'Ranking não devolveu o foco',
           );
-          const filtroAnalise = "document.querySelector('app-dashboard-page app-botao-filtros button')";
-          const dialogoAnalise = "document.querySelector('app-dashboard-page .cash-dialogo-lateral[open]')";
+          const filtroAnalise =
+            "document.querySelector('app-dashboard-page app-botao-filtros button')";
+          const dialogoAnalise =
+            "document.querySelector('app-dashboard-page .cash-dialogo-lateral[open]')";
           await avaliar(primeiro, filtroAnalise + '.click()');
           await esperar(primeiro, '!!' + dialogoAnalise, 'Filtros da análise indisponíveis');
           await avaliar(

@@ -1575,7 +1575,10 @@ export async function executarJornadas({
     );
   } else {
     assert.ok(
-      await avaliar(segundo, "!!document.querySelector('app-grafico-donut-apex .cash-donut-unica')"),
+      await avaliar(
+        segundo,
+        "!!document.querySelector('app-grafico-donut-apex .cash-donut-unica')",
+      ),
       'Distribuição de uma categoria não foi simplificada',
     );
   }

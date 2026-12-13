@@ -79,9 +79,7 @@
           <strong class="tabular-nums">{{ dia.total | currency: 'BRL' }}</strong>
         </button>
       } @empty {
-        <p class="text-sm text-(--texto-secundario)">
-          Nenhuma despesa registrada neste período.
-        </p>
+        <p class="text-sm text-(--texto-secundario)">Nenhuma despesa registrada neste período.</p>
       }
       <label
         for="dia-mapa"
@@ -109,9 +107,7 @@
                 [selected]="diaMapaSelecionado()?.data === dia.data"
               >
                 {{ dia.data | date: 'dd/MM/yyyy' }} —
-                {{
-                  dia.total === null ? 'Sem registros' : (dia.total | currency: 'BRL')
-                }}
+                {{ dia.total === null ? 'Sem registros' : (dia.total | currency: 'BRL') }}
               </option>
             }
           </optgroup>
@@ -124,11 +120,7 @@
         @if (diaMapaSelecionado(); as dia) {
           <span [attr.data-dia-consultado]="dia.data">
             {{ dia.data | date: 'dd/MM/yyyy' }}:
-            {{
-              dia.total === null
-                ? 'Sem despesas registradas'
-                : (dia.total | currency: 'BRL')
-            }}
+            {{ dia.total === null ? 'Sem despesas registradas' : (dia.total | currency: 'BRL') }}
           </span>
         } @else {
           Escolha um dia para filtrar as movimentações.

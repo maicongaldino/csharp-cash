@@ -104,8 +104,8 @@ export class GraficoEvolucaoFinanceiraComponent {
       rotulo: mes.competencia.slice(5) + '/' + mes.competencia.slice(0, 4),
     })),
   );
-  readonly mesesRegistrados = computed(() =>
-    this.dados().filter((mes) => mes.despesas !== null).length,
+  readonly mesesRegistrados = computed(
+    () => this.dados().filter((mes) => mes.despesas !== null).length,
   );
   readonly mediaDespesas = computed(() => {
     const meses = this.dados().filter((mes) => mes.despesas !== null);

@@ -396,11 +396,14 @@
                               }
                             </div>
                             <p class="text-xs text-(--texto-secundario)">
-                              Somente registros do período selecionado; semanas começam na segunda-feira.
+                              Somente registros do período selecionado; semanas começam na
+                              segunda-feira.
                             </p>
                           }
                           @if (!grafico.grupos.length) {
-                            <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
+                            <p class="text-sm text-(--texto-secundario)">
+                              Nenhum registro neste recorte.
+                            </p>
                           }
                           <div class="space-y-1">
                             @for (grupo of grafico.grupos; track grupo.chave) {
@@ -418,7 +421,9 @@
                                         ? rotuloTemporal(grupo.chave)
                                         : grupo.chave
                                   }}</span>
-                                  <span class="tabular-nums">{{ grupo.total | currency: 'BRL' }}</span>
+                                  <span class="tabular-nums">{{
+                                    grupo.total | currency: 'BRL'
+                                  }}</span>
                                 </span>
                                 <span
                                   class="mt-2 block h-2 overflow-hidden rounded-sm bg-slate-800"

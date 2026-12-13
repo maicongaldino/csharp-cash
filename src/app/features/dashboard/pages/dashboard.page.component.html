@@ -625,7 +625,9 @@
                           descricao="Selecione um grupo para filtrar a análise."
                         >
                           @if (!gruposPagamento().length) {
-                            <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
+                            <p class="text-sm text-(--texto-secundario)">
+                              Nenhum registro neste recorte.
+                            </p>
                           }
                           @for (grupo of gruposPagamento(); track grupo.chave) {
                             <button
@@ -645,7 +647,9 @@
                           descricao="Selecione um grupo para filtrar a análise."
                         >
                           @if (!gruposOrigem().length) {
-                            <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
+                            <p class="text-sm text-(--texto-secundario)">
+                              Nenhum registro neste recorte.
+                            </p>
                           }
                           @for (grupo of gruposOrigem(); track grupo.chave) {
                             <button
