@@ -2588,7 +2588,10 @@ export async function executarDemonstracao({
       );
       await aguardarLayoutEstavel(primeiro, 'historico/distribuicao/' + largura + '/' + tema);
       await salvarCaptura('historico-distribuicao-' + largura + '-' + tema + '.png');
-      await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=indicadores]').click()");
+      await avaliar(
+        primeiro,
+        "document.querySelector('[data-dashboard-modo=indicadores]').click()",
+      );
       await esperar(
         primeiro,
         "!!document.querySelector('.cash-compromisso-barra') && document.querySelector('[data-dashboard-modo=indicadores]').getAttribute('aria-current') === 'page'",
@@ -2613,7 +2616,11 @@ export async function executarDemonstracao({
         primeiro,
         "[...document.querySelectorAll('.cash-historico-modos button')].find(b => b.textContent.trim() === 'Combinado').click()",
       );
-      await esperar(primeiro, "!!document.querySelector('.cash-mapa-visual')", 'Mapa de despesas indisponível');
+      await esperar(
+        primeiro,
+        "!!document.querySelector('.cash-mapa-visual')",
+        'Mapa de despesas indisponível',
+      );
       await avaliar(
         primeiro,
         "[...document.querySelectorAll('app-transacoes-page button')].find(b => b.textContent.trim() === 'Últimos 4 meses').click()",
