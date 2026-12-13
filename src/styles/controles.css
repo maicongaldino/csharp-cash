@@ -130,11 +130,9 @@ body:has(.cash-dialogo[open]) {
 }
 @keyframes cash-dialogo-sheet-entrada {
   from {
-    opacity: 0.8;
     transform: translateY(32px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }

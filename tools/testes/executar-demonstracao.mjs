@@ -642,6 +642,7 @@ export async function executarDemonstracao({
             'rgb(168, 85, 247)',
             'Cor do controle de percentual divergente em ' + tema,
           );
+          await aguardarLayoutEstavel(primeiro, 'planejamento/edicao/390/' + tema);
           await auditoria?.auditar(primeiro, 'planejamento/edicao/390/' + tema);
           await salvarCaptura('planejamento-edicao-390-' + tema + '.png');
           await clicarFundoDialogo(
