@@ -25,3 +25,7 @@ O proprietário rejeitou a qualidade visual do candidato `11b7221`, apesar do CI
 ## Segunda revisão mobile-first
 
 Após o CI de `df6d610`, o proprietário solicitou revisão detalhada de celular, desktop e ultrawide e autorizou refinamento. Prioridade: objetivo compacto, simulação acessível por faixa e valor exato, personalização isolada, seletor único de visões, gráficos em fluxo vertical/grade, mapa histórico visual com consulta de qualquer dia e lista de maiores despesas, ações contextuais reutilizadas. Matriz ampliada e histórico fictício separado. Manter identidade Obsidian Violet, navegação superior/inferior, regras e todos os gates. Revisão manual e aceite renderizado obrigatórios.
+
+## Redesign aprovado
+
+Contrato de composição e execução em [redesign-central-analises](redesign-central-analises.md). Mesma PR #66, sem duplicar tarefas ou persistência financeira.

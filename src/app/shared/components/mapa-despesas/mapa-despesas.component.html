@@ -1,0 +1,148 @@
+@if (mapasExibidos().length) {
+  <app-painel-grafico
+    class="block space-y-3"
+    titulo="Em quais dias registrei mais despesas?"
+    descricao="Compare os dias e consulte suas movimentações. Dias sem registros não indicam gasto zero."
+  >
+    <div
+      class="cash-modo-periodo"
+      role="group"
+      aria-label="Período do mapa de despesas"
+    >
+      <button
+        type="button"
+        [attr.aria-pressed]="visaoMapa() === 'mensal'"
+        (click)="alterarVisao.emit('mensal')"
+      >
+        Mês
+      </button>
+      <button
+        type="button"
+        data-modo-mapa="historico"
+        [attr.aria-pressed]="visaoMapa() === 'historico'"
+        (click)="alterarVisao.emit('historico')"
+      >
+        Últimos 4 meses
+      </button>
+    </div>
+    <div
+      class="cash-mapa-visual"
+      [class.cash-mapa-historico]="visaoMapa() === 'historico'"
+      aria-hidden="true"
+    >
+      @for (mes of mapasExibidos(); track mes.competencia) {
+        <div class="cash-mapa-mes">
+          <p class="mb-2 text-sm font-medium">
+            {{ mes.competencia.slice(5) }}/{{ mes.competencia.slice(0, 4) }}
+          </p>
+          <div class="cash-mapa-semanas">
+            @for (dia of diasSemana; track dia) {
+              <span class="cash-mapa-dia-semana">{{ dia }}</span>
+            }
+            @for (espaco of diasSemana.slice(0, mes.deslocamento); track espaco) {
+              <span></span>
+            }
+            @for (dia of mes.dias; track dia.data) {
+              <span
+                class="cash-mapa-dia"
+                [attr.data-intensidade]="dia.intensidade"
+                [attr.data-selecionado]="diaMapaSelecionado()?.data === dia.data"
+              ></span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <div
+      class="cash-mapa-legenda text-xs text-(--texto-secundario)"
+      aria-hidden="true"
+    >
+      <span>Sem registros</span>
+      @for (nivel of [0, 1, 2, 3, 4]; track nivel) {
+        <span
+          class="cash-mapa-dia"
+          [attr.data-intensidade]="nivel"
+        ></span>
+      }
+      <span>Maior gasto</span>
+    </div>
+    <div class="cash-mapa-consulta">
+      <h3 class="font-medium">Dias com maiores despesas</h3>
+      @for (dia of diasMaioresGastos(); track dia.data) {
+        <button
+          type="button"
+          class="cash-grupo-grafico w-full"
+          [attr.aria-pressed]="diaMapaSelecionado()?.data === dia.data"
+          (click)="selecionarDia.emit(dia.data)"
+        >
+          <span>{{ dia.data | date: 'dd/MM/yyyy' }}</span>
+          <strong class="tabular-nums">{{ dia.total | currency: 'BRL' }}</strong>
+        </button>
+      } @empty {
+        <p class="text-sm text-(--texto-secundario)">
+          Nenhuma despesa registrada neste período.
+        </p>
+      }
+      <label
+        for="dia-mapa"
+        class="text-sm font-medium"
+      >
+        Consultar qualquer dia
+      </label>
+      <select
+        #campoDia
+        id="dia-mapa"
+        class="cash-filtro-controle"
+        (change)="consultarDia.emit(campoDia.value)"
+      >
+        <option
+          value=""
+          [selected]="!diaMapaSelecionado()"
+        >
+          Todos os dias
+        </option>
+        @for (mes of mapasExibidos(); track mes.competencia) {
+          <optgroup [label]="mes.competencia">
+            @for (dia of mes.dias; track dia.data) {
+              <option
+                [value]="dia.data"
+                [selected]="diaMapaSelecionado()?.data === dia.data"
+              >
+                {{ dia.data | date: 'dd/MM/yyyy' }} —
+                {{
+                  dia.total === null ? 'Sem registros' : (dia.total | currency: 'BRL')
+                }}
+              </option>
+            }
+          </optgroup>
+        }
+      </select>
+      <p
+        class="text-sm text-(--texto-secundario)"
+        role="status"
+      >
+        @if (diaMapaSelecionado(); as dia) {
+          <span [attr.data-dia-consultado]="dia.data">
+            {{ dia.data | date: 'dd/MM/yyyy' }}:
+            {{
+              dia.total === null
+                ? 'Sem despesas registradas'
+                : (dia.total | currency: 'BRL')
+            }}
+          </span>
+        } @else {
+          Escolha um dia para filtrar as movimentações.
+        }
+      </p>
+    </div>
+    <p class="text-xs text-(--texto-secundario)">
+      A intensidade é relativa ao maior gasto diário registrado na visão escolhida.
+    </p>
+  </app-painel-grafico>
+} @else {
+  <app-painel-grafico titulo="Intensidade de gastos">
+    <p class="text-sm text-(--texto-secundario)">
+      Selecione um mês com despesas para consultar a intensidade diária.
+    </p>
+  </app-painel-grafico>
+}

@@ -1,3 +1,7 @@
+import { CentralAnalisesComponent } from '../../../design-system/components/central-analises/central-analises.component';
+import type { GrupoAnalises } from '../../../design-system/components/central-analises/navegacao-analises.util';
+import { AnaliseComparativaComponent } from '../../../shared/components/analise-comparativa/analise-comparativa.component';
+import { MapaDespesasComponent } from '../../../shared/components/mapa-despesas/mapa-despesas.component';
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
@@ -36,6 +40,8 @@ import {
   calcularCompromissosMensais,
   compararJanelasDespesas,
   evolucaoMensal,
+  intensidadeDiaria,
+  intensidadeHistorica,
 } from '../../../shared/utils/inteligencia-financeira.util';
 import { GraficoEvolucaoFinanceiraComponent } from '../components/grafico-evolucao-financeira/grafico-evolucao-financeira.component';
 import { ConfigService } from '../../../core/services/config.service';
@@ -65,6 +71,9 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    CentralAnalisesComponent,
+    AnaliseComparativaComponent,
+    MapaDespesasComponent,
     DialogoConfirmacaoComponent,
     PainelGraficoComponent,
     BotaoFiltrosComponent,
@@ -111,6 +120,37 @@ export class DashboardPageComponent {
     () => this.parametrosDaRota()?.get('visao') === 'indicadores',
   );
   readonly visualizacao = signal<'lista' | 'analise'>('lista');
+  readonly paginaAnalise = signal('evolucao');
+  readonly gruposAnalises: readonly GrupoAnalises[] = [
+    {
+      id: 'geral',
+      rotulo: 'Visão geral',
+      paginas: [
+        { id: 'evolucao', rotulo: 'Evolução' },
+        { id: 'saldo', rotulo: 'Saldo' },
+      ],
+    },
+    {
+      id: 'gastos',
+      rotulo: 'Gastos',
+      paginas: [
+        { id: 'categorias', rotulo: 'Categorias' },
+        { id: 'frequencia', rotulo: 'Frequência' },
+        { id: 'composicao', rotulo: 'Composição' },
+      ],
+    },
+    {
+      id: 'tendencias',
+      rotulo: 'Tendências',
+      paginas: [
+        { id: 'comparacao', rotulo: 'Comparação' },
+        { id: 'intensidade', rotulo: 'Intensidade' },
+      ],
+    },
+  ];
+  readonly rankingAberto = signal(false);
+  readonly visaoMapa = signal<'mensal' | 'historico'>('historico');
+  readonly diaMapa = signal<string | null>(null);
   readonly filtrosAbertos = signal(false);
   private readonly filtrosVazios = {
     categoria: '',
@@ -185,9 +225,6 @@ export class DashboardPageComponent {
   readonly gruposPagamento = computed(() =>
     agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'pagamento'),
   );
-  readonly gruposCategoria = computed(() =>
-    agruparTransacoes(this.transacoes.transacoes(), this.filtroAnalise(), 'categoria'),
-  );
   readonly gruposOrigem = computed(() =>
     ['fixo', 'avulso'].map((origem) => ({
       chave: origem,
@@ -213,6 +250,9 @@ export class DashboardPageComponent {
     return this.carteira.getNomeMetodo(id);
   }
   alterarVisualizacao(modo: 'lista' | 'analise'): void {
+    if (modo === 'analise' && this.visualizacao() !== 'analise') {
+      this.paginaAnalise.set('evolucao');
+    }
     this.visualizacao.set(modo);
     if (this.mostrandoIndicadores()) {
       void this.router.navigate([], {
@@ -328,6 +368,37 @@ export class DashboardPageComponent {
         .map((t) => t.valor),
     );
   });
+
+  readonly receitasRegistradas = computed(() =>
+    somarValores(
+      this.transacoesFiltradas()
+        .filter((t) => t.tipo === 'receita')
+        .map((t) => t.valor),
+    ),
+  );
+  readonly saldoRegistrado = computed(() =>
+    somarValores([this.receitasRegistradas(), -this.totalGastosDisplay()]),
+  );
+  readonly competenciaMapa = computed(() =>
+    this.filtroTodoPeriodo() ? obterAnoMesLocal() : this.filtroMes(),
+  );
+  readonly mapasAnalise = computed(() => {
+    if (this.recorte().tipo === 'receita') return [];
+    const registros = filtrarTransacoes(this.transacoes.transacoes(), {
+      ...this.filtroAnalise(),
+      mes: null,
+      tipo: 'despesa',
+    });
+    const competencia = this.competenciaMapa();
+    return this.visaoMapa() === 'historico'
+      ? intensidadeHistorica(registros, competencia)
+      : [{ competencia, ...intensidadeDiaria(registros, competencia) }];
+  });
+  readonly diaMapaValido = computed(() =>
+    this.mapasAnalise().some((mapa) => mapa.dias.some((dia) => dia.data === this.diaMapa()))
+      ? this.diaMapa()
+      : null,
+  );
 
   readonly recentes = computed(() => obterTransacoesRecentes(this.transacoesFiltradas()));
   readonly temMovimentacoes = computed(() => this.transacoes.transacoes().length > 0);

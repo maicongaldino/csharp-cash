@@ -249,18 +249,6 @@ body:has(.cash-dialogo[open]) {
   color: var(--texto);
   padding: 8px 12px;
 }
-/* Gráficos em fluxo natural: uma coluna no celular e duas em telas amplas. */
-.cash-dashboard .cash-dashboard-graficos {
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-}
-
-@media (min-width: 1200px) {
-  .cash-dashboard .cash-dashboard-graficos {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  }
-}
-
 .cash-fixo-linha {
   gap: 12px;
 }
@@ -392,9 +380,6 @@ body:has(.cash-dialogo[open]) {
   min-height: 44px;
 }
 @media (min-width: 1200px) {
-  .cash-transacoes-graficos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* Midnight: hierarquia e densidade por conteúdo, não por largura bruta da tela. */

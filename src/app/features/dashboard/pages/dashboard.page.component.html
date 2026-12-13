@@ -1,6 +1,12 @@
 <section class="cash-dashboard space-y-6">
   <app-cabecalho-pagina
-    [titulo]="mostrandoIndicadores() ? 'Indicadores financeiros' : 'Resumo financeiro'"
+    [titulo]="
+      mostrandoIndicadores()
+        ? 'Indicadores financeiros'
+        : visualizacao() === 'analise'
+          ? 'Análises financeiras'
+          : 'Resumo financeiro'
+    "
   >
     <div class="cash-dashboard-acoes flex flex-wrap items-center gap-2">
       <button
@@ -165,7 +171,7 @@
       </div>
     }
     <div class="cash-resumo-inicial">
-      @if (!mostrandoIndicadores()) {
+      @if (!mostrandoIndicadores() && visualizacao() === 'lista') {
         <article class="cash-resumo-item cash-resumo-principal">
           <h2 class="text-sm font-medium text-slate-400">
             {{ temRecorte() ? 'Despesas do recorte' : 'Despesas do período' }}
@@ -232,7 +238,7 @@
           [attr.aria-pressed]="!mostrandoIndicadores() && visualizacao() === 'analise'"
           (click)="alterarVisualizacao('analise')"
         >
-          Gráficos
+          Análises
         </button>
         <a
           routerLink="/dashboard"
@@ -474,156 +480,209 @@
         } @else {
           <section
             class="cash-dashboard-analise cash-detalhes-corpo"
-            aria-label="Gráficos"
+            aria-label="Análises financeiras"
           >
-            @if (temMovimentacoes() || temRecorte()) {
+            <app-central-analises
+              class="cash-dashboard-graficos"
+              [grupos]="gruposAnalises"
+              [pagina]="paginaAnalise()"
+              (paginaAlterada)="paginaAnalise.set($event)"
+            >
               <div
-                class="cash-dashboard-graficos"
-                role="region"
-                aria-label="Gráficos financeiros"
+                resumo-analises
+                class="cash-analises-resumo"
+                [class.cash-analises-gastos]="
+                  ['categorias', 'frequencia', 'composicao'].includes(paginaAnalise())
+                "
               >
-                <app-grafico-evolucao-financeira
-                  class="block min-w-0"
-                  [dados]="evolucao()"
-                  (selecionarMes)="filtroTodoPeriodo.set(false); filtroMes.set($event)"
-                />
-                @defer (on viewport) {
-                  <app-grafico-donut-apex
-                    class="block min-w-0"
-                    [transacoes]="transacoesDistribuicao()"
-                    [topN]="8"
-                    [categoriaSelecionada]="recorte().categoria"
-                    (selecionarCategoria)="selecionarCategoriaDespesa($event)"
-                  ></app-grafico-donut-apex>
-                } @placeholder {
-                  <div
-                    class="cash-panel min-h-[320px]"
-                    data-grafico-pendente="app-grafico-donut-apex"
-                    aria-hidden="true"
-                  ></div>
-                }
-
-                @defer (on viewport) {
-                  <app-grafico-fluxo-diario-apex
-                    class="block min-w-0"
-                    [transacoes]="transacoesFiltradas()"
-                    [filtroTodoPeriodo]="filtroTodoPeriodo()"
-                    [anoMes]="filtroMes()"
-                  ></app-grafico-fluxo-diario-apex>
-                } @placeholder {
-                  <div
-                    class="cash-panel min-h-[320px]"
-                    data-grafico-pendente="app-grafico-fluxo-diario-apex"
-                    aria-hidden="true"
-                  ></div>
-                }
-
-                @defer (on viewport) {
-                  <app-top-categorias-apex
-                    class="block min-w-0"
-                    [transacoes]="transacoesFiltradas()"
-                    [topN]="5"
-                  ></app-top-categorias-apex>
-                } @placeholder {
-                  <div
-                    class="cash-panel min-h-[320px]"
-                    data-grafico-pendente="app-top-categorias-apex"
-                    aria-hidden="true"
-                  ></div>
-                }
-
-                @defer (on viewport) {
-                  <app-grafico-saldo-acumulado-apex
-                    [valorReferencia]="
-                      filtroTodoPeriodo() || temRecorte() ? 0 : config.config().rendaMensal
-                    "
-                    [titulo]="
-                      temRecorte()
-                        ? 'Movimentação líquida do recorte'
-                        : filtroTodoPeriodo()
-                          ? 'Saldo acumulado no histórico'
-                          : 'Saldo acumulado no mês'
-                    "
-                    class="block min-w-0"
-                    [transacoes]="transacoesFiltradas()"
-                  ></app-grafico-saldo-acumulado-apex>
-                } @placeholder {
-                  <div
-                    class="cash-panel min-h-[320px]"
-                    data-grafico-pendente="app-grafico-saldo-acumulado-apex"
-                    aria-hidden="true"
-                  ></div>
-                }
-
-                <app-painel-grafico
-                  class="cash-grafico-interativo"
-                  titulo="Por pagamento"
-                  descricao="Selecione um grupo para filtrar a análise."
-                >
-                  @if (!gruposPagamento().length) {
-                    <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
-                  }
-                  @for (grupo of gruposPagamento(); track grupo.chave) {
-                    <button
-                      type="button"
-                      class="cash-grupo-grafico"
-                      [attr.aria-pressed]="recorte().pagamento === grupo.chave"
-                      (click)="selecionarGrupo('pagamento', grupo.chave)"
-                    >
-                      <span>{{ nomePagamento(grupo.chave) }}</span
-                      ><strong>{{ grupo.total | currency: 'BRL' }}</strong>
-                    </button>
-                  }
-                </app-painel-grafico>
-                <app-painel-grafico
-                  class="cash-grafico-interativo"
-                  titulo="Por categoria"
-                  descricao="Selecione um grupo para filtrar a análise."
-                >
-                  @if (!gruposCategoria().length) {
-                    <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
-                  }
-                  @for (grupo of gruposCategoria(); track grupo.chave) {
-                    <button
-                      type="button"
-                      class="cash-grupo-grafico"
-                      [attr.aria-pressed]="recorte().categoria === grupo.chave"
-                      (click)="selecionarGrupo('categoria', grupo.chave)"
-                    >
-                      <span>{{ grupo.chave }}</span
-                      ><strong>{{ grupo.total | currency: 'BRL' }}</strong>
-                    </button>
-                  }
-                </app-painel-grafico>
-                <app-painel-grafico
-                  class="cash-grafico-interativo"
-                  titulo="Por origem"
-                  descricao="Selecione um grupo para filtrar a análise."
-                >
-                  @if (!gruposOrigem().length) {
-                    <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
-                  }
-                  @for (grupo of gruposOrigem(); track grupo.chave) {
-                    <button
-                      type="button"
-                      class="cash-grupo-grafico"
-                      [attr.aria-pressed]="recorte().origem === grupo.chave"
-                      (click)="selecionarGrupo('origem', grupo.chave)"
-                    >
-                      <span>{{ grupo.chave === 'fixo' ? 'Gastos fixos' : 'Avulsas' }}</span
-                      ><strong>{{ grupo.total | currency: 'BRL' }}</strong>
-                    </button>
-                  }
-                </app-painel-grafico>
+                <article class="cash-analises-metrica cash-analises-receitas">
+                  <h2>Receitas registradas</h2>
+                  <strong>{{ receitasRegistradas() | currency: 'BRL' }}</strong>
+                </article>
+                <article class="cash-analises-metrica">
+                  <h2>Despesas do período</h2>
+                  <strong
+                    class="text-(--foco)"
+                    data-indicador="despesas"
+                  >
+                    {{ totalGastosDisplay() | currency: 'BRL' }}
+                  </strong>
+                  <p class="cash-periodo-aplicado">
+                    {{ filtroTodoPeriodo() ? 'Todo o histórico' : mesFormatado() }}
+                  </p>
+                </article>
+                <article class="cash-analises-metrica cash-analises-saldo">
+                  <h2>Saldo registrado</h2>
+                  <strong>{{ saldoRegistrado() | currency: 'BRL' }}</strong>
+                </article>
               </div>
-            } @else {
-              <p class="text-sm text-(--texto-secundario)">
-                Nenhum dado para exibir neste período.
-              </p>
-            }
+              <div
+                class="cash-analise-pagina"
+                [attr.data-analise-ativa]="paginaAnalise()"
+              >
+                @if (!temMovimentacoes() && !temRecorte()) {
+                  <app-estado-vazio
+                    class="cash-panel"
+                    titulo="Suas análises começam aqui"
+                    descricao="Registre uma movimentação para acompanhar suas finanças."
+                  />
+                } @else {
+                  @switch (paginaAnalise()) {
+                    @case ('evolucao') {
+                      <app-grafico-evolucao-financeira
+                        class="block min-w-0"
+                        [dados]="evolucao()"
+                        (selecionarMes)="filtroTodoPeriodo.set(false); filtroMes.set($event)"
+                      />
+                    }
+                    @case ('saldo') {
+                      <app-grafico-saldo-acumulado-apex
+                        [valorReferencia]="
+                          filtroTodoPeriodo() || temRecorte() ? 0 : config.config().rendaMensal
+                        "
+                        [titulo]="
+                          temRecorte()
+                            ? 'Movimentação líquida do recorte'
+                            : filtroTodoPeriodo()
+                              ? 'Saldo acumulado no histórico'
+                              : 'Saldo acumulado no mês'
+                        "
+                        class="block min-w-0"
+                        [transacoes]="transacoesFiltradas()"
+                      />
+                    }
+                    @case ('categorias') {
+                      <app-grafico-donut-apex
+                        class="block min-w-0"
+                        [transacoes]="transacoesDistribuicao()"
+                        [topN]="8"
+                        [categoriaSelecionada]="recorte().categoria"
+                        (selecionarCategoria)="selecionarCategoriaDespesa($event)"
+                      />
+                      <div class="cash-analise-acoes">
+                        <button
+                          type="button"
+                          class="cash-acao-secundaria"
+                          data-analise-ranking
+                          (click)="rankingAberto.set(true)"
+                        >
+                          Ver maiores categorias
+                        </button>
+                      </div>
+                      @if (rankingAberto()) {
+                        <app-dialogo-adaptativo
+                          titulo="Maiores categorias"
+                          [corpoFocavel]="true"
+                          (fechar)="rankingAberto.set(false)"
+                        >
+                          <app-top-categorias-apex
+                            [transacoes]="transacoesDistribuicao()"
+                            [topN]="5"
+                          />
+                        </app-dialogo-adaptativo>
+                      }
+                    }
+                    @case ('frequencia') {
+                      <app-grafico-fluxo-diario-apex
+                        class="block min-w-0"
+                        [transacoes]="transacoesFiltradas()"
+                        [filtroTodoPeriodo]="filtroTodoPeriodo()"
+                        [anoMes]="filtroMes()"
+                      />
+                    }
+                    @case ('composicao') {
+                      <div class="cash-panel cash-analise-composicao">
+                        <header class="cash-analise-composicao-titulo">
+                          <h3 class="text-lg font-semibold">Composição das movimentações</h3>
+                          <p class="text-sm text-(--texto-secundario)">
+                            Consulte como seus registros se distribuem por pagamento e origem.
+                          </p>
+                        </header>
+                        <app-painel-grafico
+                          class="cash-grafico-interativo"
+                          titulo="Por pagamento"
+                          descricao="Selecione um grupo para filtrar a análise."
+                        >
+                          @if (!gruposPagamento().length) {
+                            <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
+                          }
+                          @for (grupo of gruposPagamento(); track grupo.chave) {
+                            <button
+                              type="button"
+                              class="cash-grupo-grafico"
+                              [attr.aria-pressed]="recorte().pagamento === grupo.chave"
+                              (click)="selecionarGrupo('pagamento', grupo.chave)"
+                            >
+                              <span>{{ nomePagamento(grupo.chave) }}</span
+                              ><strong>{{ grupo.total | currency: 'BRL' }}</strong>
+                            </button>
+                          }
+                        </app-painel-grafico>
+                        <app-painel-grafico
+                          class="cash-grafico-interativo"
+                          titulo="Por origem"
+                          descricao="Selecione um grupo para filtrar a análise."
+                        >
+                          @if (!gruposOrigem().length) {
+                            <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
+                          }
+                          @for (grupo of gruposOrigem(); track grupo.chave) {
+                            <button
+                              type="button"
+                              class="cash-grupo-grafico"
+                              [attr.aria-pressed]="recorte().origem === grupo.chave"
+                              (click)="selecionarGrupo('origem', grupo.chave)"
+                            >
+                              <span>{{ grupo.chave === 'fixo' ? 'Gastos fixos' : 'Avulsas' }}</span
+                              ><strong>{{ grupo.total | currency: 'BRL' }}</strong>
+                            </button>
+                          }
+                        </app-painel-grafico>
+                      </div>
+                    }
+                    @case ('comparacao') {
+                      <app-analise-comparativa
+                        [comparativo]="comparacaoDespesas()"
+                        [categoriaSelecionada]="recorte().categoria"
+                        (selecionarCategoria)="selecionarCategoriaDespesa($event)"
+                      />
+                    }
+                    @case ('intensidade') {
+                      <app-mapa-despesas
+                        [mapasExibidos]="mapasAnalise()"
+                        [visaoMapa]="visaoMapa()"
+                        [dataSelecionada]="diaMapaValido()"
+                        (alterarVisao)="visaoMapa.set($event)"
+                        (selecionarDia)="diaMapa.set(diaMapa() === $event ? null : $event)"
+                        (consultarDia)="diaMapa.set($event || null)"
+                      />
+                    }
+                  }
+                  <div class="cash-analise-acoes">
+                    <a
+                      routerLink="/transacoes"
+                      [queryParams]="
+                        paginaAnalise() === 'intensidade' && diaMapaValido()
+                          ? {
+                              ...parametrosHistorico(),
+                              periodo: diaMapaValido()?.slice(0, 7),
+                              tipo: 'despesa',
+                              data: diaMapaValido(),
+                              modo: 'lista',
+                            }
+                          : { ...parametrosHistorico(), modo: 'lista' }
+                      "
+                      class="cash-resumo-link"
+                    >
+                      Ver movimentações
+                    </a>
+                  </div>
+                }
+              </div>
+            </app-central-analises>
           </section>
         }
-        @if (insights().length) {
+        @if (insights().length && visualizacao() === 'lista') {
           <section
             class="cash-panel cash-momento"
             aria-labelledby="cash-momento-titulo"

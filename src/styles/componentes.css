@@ -142,8 +142,3 @@
   }
 }
 
-@media (min-width: 1200px) {
-  .cash-transacoes-graficos > app-painel-grafico:last-child {
-    grid-column: 1 / -1;
-  }
-}

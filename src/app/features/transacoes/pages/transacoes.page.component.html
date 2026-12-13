@@ -342,271 +342,103 @@
         </section>
 
         @if (modoVisualizacao() !== 'lista') {
-          <div class="cash-transacoes-graficos mb-4 grid min-w-0 gap-4">
-            @if (comparativo(); as comparacao) {
-              <app-painel-grafico
-                class="block space-y-3"
-                titulo="Em quais categorias passei a gastar mais?"
-                descricao="Compare despesas registradas no mês selecionado e no anterior."
+          <div class="cash-transacoes-graficos mb-4 min-w-0">
+            <app-central-analises
+              [grupos]="gruposAnalises"
+              [pagina]="paginaAnalise()"
+              (paginaAlterada)="paginaAnalise.set($event)"
+            >
+              <div
+                class="cash-analise-pagina"
+                [attr.data-analise-ativa]="paginaAnalise()"
               >
-                @if (comparacao.dias !== null) {
-                  <p class="text-xs text-(--texto-secundario)">
-                    Primeiros {{ comparacao.dias }} dias de cada mês.
-                  </p>
-                }
-                @for (categoria of comparacao.categorias; track categoria.categoria) {
-                  <button
-                    type="button"
-                    class="cash-grupo-grafico flex min-h-11 w-full flex-col items-stretch gap-2 text-left"
-                    [attr.aria-pressed]="filtroCategoria() === categoria.categoria"
-                    (click)="selecionarCategoriaDespesa(categoria.categoria)"
-                  >
-                    <span class="min-w-0 wrap-break-word">{{ categoria.categoria }}</span>
-                    <span class="text-right tabular-nums">
-                      {{ categoria.anterior | currency: 'BRL' }} →
-                      {{ categoria.atual | currency: 'BRL' }}
-                      @if (categoria.percentual !== null) {
-                        <strong
-                          class="block"
-                          [style.color]="
-                            categoria.percentual > 0
-                              ? 'var(--cor-erro)'
-                              : categoria.percentual < 0
-                                ? 'var(--cor-sucesso)'
-                                : 'var(--texto)'
-                          "
+                @switch (paginaAnalise()) {
+                  @case ('comparacao') {
+                    <app-analise-comparativa
+                      [comparativo]="comparativo()"
+                      [categoriaSelecionada]="filtroCategoria()"
+                      (selecionarCategoria)="selecionarCategoriaDespesa($event)"
+                    />
+                  }
+                  @case ('intensidade') {
+                    <app-mapa-despesas
+                      [mapasExibidos]="mapasExibidos()"
+                      [visaoMapa]="visaoMapa()"
+                      [dataSelecionada]="diaMapaSelecionado()?.data ?? null"
+                      (alterarVisao)="alterarVisaoMapa($event)"
+                      (selecionarDia)="selecionarDia($event)"
+                      (consultarDia)="consultarDiaMapa($event)"
+                    />
+                  }
+                  @default {
+                    @for (grafico of graficos(); track grafico.chave) {
+                      @if (grafico.chave === paginaAnalise()) {
+                        <app-painel-grafico
+                          class="block space-y-3"
+                          [titulo]="grafico.titulo"
+                          descricao="Selecione uma barra para filtrar. Selecione novamente para remover."
                         >
-                          {{ categoria.percentual > 0 ? '+' : ''
-                          }}{{ categoria.percentual | number: '1.0-1' }}%
-                        </strong>
-                      } @else {
-                        <small class="block">Sem base anterior</small>
+                          @if (grafico.chave === 'data') {
+                            <div
+                              class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1"
+                              role="group"
+                              aria-label="Agrupamento temporal"
+                            >
+                              @for (opcao of opcoesAgrupamento; track opcao.chave) {
+                                <button
+                                  type="button"
+                                  class="min-h-11 rounded-lg px-3 text-sm"
+                                  [attr.aria-pressed]="agrupamento() === opcao.chave"
+                                  (click)="alterarAgrupamento(opcao.chave)"
+                                >
+                                  {{ opcao.rotulo }}
+                                </button>
+                              }
+                            </div>
+                            <p class="text-xs text-(--texto-secundario)">
+                              Somente registros do período selecionado; semanas começam na segunda-feira.
+                            </p>
+                          }
+                          @if (!grafico.grupos.length) {
+                            <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
+                          }
+                          <div class="space-y-1">
+                            @for (grupo of grafico.grupos; track grupo.chave) {
+                              <button
+                                type="button"
+                                class="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-slate-800"
+                                [attr.aria-pressed]="filtroAtual()[grafico.chave] === grupo.chave"
+                                (click)="selecionarGrupo(grafico.chave, grupo.chave)"
+                              >
+                                <span class="flex flex-wrap justify-between gap-x-2 text-sm">
+                                  <span class="min-w-0 wrap-break-word">{{
+                                    grafico.chave === 'pagamento'
+                                      ? getNomeMetodo(grupo.chave)
+                                      : grafico.chave === 'data'
+                                        ? rotuloTemporal(grupo.chave)
+                                        : grupo.chave
+                                  }}</span>
+                                  <span class="tabular-nums">{{ grupo.total | currency: 'BRL' }}</span>
+                                </span>
+                                <span
+                                  class="mt-2 block h-2 overflow-hidden rounded-sm bg-slate-800"
+                                  aria-hidden="true"
+                                >
+                                  <span
+                                    class="block h-full rounded-sm bg-(--foco) transition-[width] duration-200"
+                                    [style.width.%]="(grupo.total / grafico.maximo) * 100"
+                                  ></span>
+                                </span>
+                              </button>
+                            }
+                          </div>
+                        </app-painel-grafico>
                       }
-                    </span>
-                    <span
-                      class="grid gap-1"
-                      aria-hidden="true"
-                    >
-                      <span
-                        class="block h-2 rounded-sm bg-(--texto-secundario)"
-                        [style.width.%]="(categoria.anterior / comparacao.maiorCategoria) * 100"
-                      ></span>
-                      <span
-                        class="block h-2 rounded-sm bg-(--foco)"
-                        [style.width.%]="(categoria.atual / comparacao.maiorCategoria) * 100"
-                      ></span>
-                    </span>
-                  </button>
-                }
-                <p class="text-xs text-(--texto-secundario)">
-                  Barras: anterior (neutra) e atual (destaque), na mesma escala.
-                </p>
-              </app-painel-grafico>
-            }
-            @if (mapasExibidos().length) {
-              <app-painel-grafico
-                class="block space-y-3"
-                titulo="Em quais dias registrei mais despesas?"
-                descricao="Compare os dias e consulte suas movimentações. Dias sem registros não indicam gasto zero."
-              >
-                <div
-                  class="cash-modo-periodo"
-                  role="group"
-                  aria-label="Período do mapa de despesas"
-                >
-                  <button
-                    type="button"
-                    [attr.aria-pressed]="visaoMapa() === 'mensal'"
-                    (click)="alterarVisaoMapa('mensal')"
-                  >
-                    Mês
-                  </button>
-                  <button
-                    type="button"
-                    data-modo-mapa="historico"
-                    [attr.aria-pressed]="visaoMapa() === 'historico'"
-                    (click)="alterarVisaoMapa('historico')"
-                  >
-                    Últimos 4 meses
-                  </button>
-                </div>
-                <div
-                  class="cash-mapa-visual"
-                  [class.cash-mapa-historico]="visaoMapa() === 'historico'"
-                  aria-hidden="true"
-                >
-                  @for (mes of mapasExibidos(); track mes.competencia) {
-                    <div class="cash-mapa-mes">
-                      <p class="mb-2 text-sm font-medium">
-                        {{ mes.competencia.slice(5) }}/{{ mes.competencia.slice(0, 4) }}
-                      </p>
-                      <div class="cash-mapa-semanas">
-                        @for (dia of diasSemana; track dia) {
-                          <span class="cash-mapa-dia-semana">{{ dia }}</span>
-                        }
-                        @for (espaco of diasSemana.slice(0, mes.deslocamento); track espaco) {
-                          <span></span>
-                        }
-                        @for (dia of mes.dias; track dia.data) {
-                          <span
-                            class="cash-mapa-dia"
-                            [attr.data-intensidade]="dia.intensidade"
-                            [attr.data-selecionado]="diaMapaSelecionado()?.data === dia.data"
-                          ></span>
-                        }
-                      </div>
-                    </div>
-                  }
-                </div>
-                <div
-                  class="cash-mapa-legenda text-xs text-(--texto-secundario)"
-                  aria-hidden="true"
-                >
-                  <span>Sem registros</span>
-                  @for (nivel of [0, 1, 2, 3, 4]; track nivel) {
-                    <span
-                      class="cash-mapa-dia"
-                      [attr.data-intensidade]="nivel"
-                    ></span>
-                  }
-                  <span>Maior gasto</span>
-                </div>
-                <div class="cash-mapa-consulta">
-                  <h3 class="font-medium">Dias com maiores despesas</h3>
-                  @for (dia of diasMaioresGastos(); track dia.data) {
-                    <button
-                      type="button"
-                      class="cash-grupo-grafico w-full"
-                      [attr.aria-pressed]="diaMapaSelecionado()?.data === dia.data"
-                      (click)="selecionarDia(dia.data)"
-                    >
-                      <span>{{ dia.data | date: 'dd/MM/yyyy' }}</span>
-                      <strong class="tabular-nums">{{ dia.total | currency: 'BRL' }}</strong>
-                    </button>
-                  } @empty {
-                    <p class="text-sm text-(--texto-secundario)">
-                      Nenhuma despesa registrada neste período.
-                    </p>
-                  }
-                  <label
-                    for="dia-mapa"
-                    class="text-sm font-medium"
-                  >
-                    Consultar qualquer dia
-                  </label>
-                  <select
-                    #campoDia
-                    id="dia-mapa"
-                    class="cash-filtro-controle"
-                    (change)="consultarDiaMapa(campoDia.value)"
-                  >
-                    <option
-                      value=""
-                      [selected]="!diaMapaSelecionado()"
-                    >
-                      Todos os dias
-                    </option>
-                    @for (mes of mapasExibidos(); track mes.competencia) {
-                      <optgroup [label]="mes.competencia">
-                        @for (dia of mes.dias; track dia.data) {
-                          <option
-                            [value]="dia.data"
-                            [selected]="diaMapaSelecionado()?.data === dia.data"
-                          >
-                            {{ dia.data | date: 'dd/MM/yyyy' }} —
-                            {{
-                              dia.total === null ? 'Sem registros' : (dia.total | currency: 'BRL')
-                            }}
-                          </option>
-                        }
-                      </optgroup>
                     }
-                  </select>
-                  <p
-                    class="text-sm text-(--texto-secundario)"
-                    role="status"
-                  >
-                    @if (diaMapaSelecionado(); as dia) {
-                      <span [attr.data-dia-consultado]="dia.data">
-                        {{ dia.data | date: 'dd/MM/yyyy' }}:
-                        {{
-                          dia.total === null
-                            ? 'Sem despesas registradas'
-                            : (dia.total | currency: 'BRL')
-                        }}
-                      </span>
-                    } @else {
-                      Escolha um dia para filtrar as movimentações.
-                    }
-                  </p>
-                </div>
-                <p class="text-xs text-(--texto-secundario)">
-                  A intensidade é relativa ao maior gasto diário registrado na visão escolhida.
-                </p>
-              </app-painel-grafico>
-            }
-            @for (grafico of graficos(); track grafico.chave) {
-              <app-painel-grafico
-                class="block space-y-3"
-                [titulo]="grafico.titulo"
-                descricao="Selecione uma barra para filtrar. Selecione novamente para remover."
-              >
-                @if (grafico.chave === 'data') {
-                  <div
-                    class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1"
-                    role="group"
-                    aria-label="Agrupamento temporal"
-                  >
-                    @for (opcao of opcoesAgrupamento; track opcao.chave) {
-                      <button
-                        type="button"
-                        class="min-h-11 rounded-lg px-3 text-sm"
-                        [attr.aria-pressed]="agrupamento() === opcao.chave"
-                        (click)="alterarAgrupamento(opcao.chave)"
-                      >
-                        {{ opcao.rotulo }}
-                      </button>
-                    }
-                  </div>
-                  <p class="text-xs text-(--texto-secundario)">
-                    Somente registros do período selecionado; semanas começam na segunda-feira.
-                  </p>
-                }
-                @if (!grafico.grupos.length) {
-                  <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
-                }
-                <div class="max-h-80 space-y-1 overflow-y-auto">
-                  @for (grupo of grafico.grupos; track grupo.chave) {
-                    <button
-                      type="button"
-                      class="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-slate-800"
-                      [attr.aria-pressed]="filtroAtual()[grafico.chave] === grupo.chave"
-                      (click)="selecionarGrupo(grafico.chave, grupo.chave)"
-                    >
-                      <span class="flex flex-wrap justify-between gap-x-2 text-sm">
-                        <span class="min-w-0 wrap-break-word">{{
-                          grafico.chave === 'pagamento'
-                            ? getNomeMetodo(grupo.chave)
-                            : grafico.chave === 'data'
-                              ? rotuloTemporal(grupo.chave)
-                              : grupo.chave
-                        }}</span>
-                        <span class="tabular-nums">{{ grupo.total | currency: 'BRL' }}</span>
-                      </span>
-                      <span
-                        class="mt-2 block h-2 overflow-hidden rounded-sm bg-slate-800"
-                        aria-hidden="true"
-                      >
-                        <span
-                          class="block h-full rounded-sm bg-(--foco) transition-[width] duration-200"
-                          [style.width.%]="(grupo.total / grafico.maximo) * 100"
-                        ></span>
-                      </span>
-                    </button>
                   }
-                </div>
-              </app-painel-grafico>
-            }
+                }
+              </div>
+            </app-central-analises>
           </div>
           @if (modoVisualizacao() === 'graficos') {
             <button

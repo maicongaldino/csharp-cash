@@ -1,3 +1,7 @@
+import { CentralAnalisesComponent } from '../../../design-system/components/central-analises/central-analises.component';
+import type { GrupoAnalises } from '../../../design-system/components/central-analises/navegacao-analises.util';
+import { AnaliseComparativaComponent } from '../../../shared/components/analise-comparativa/analise-comparativa.component';
+import { MapaDespesasComponent } from '../../../shared/components/mapa-despesas/mapa-despesas.component';
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
@@ -33,6 +37,7 @@ import {
   paginarRegistros,
 } from '../../../shared/utils/analise-transacoes.util';
 import { somarValores } from '../../../shared/utils/monetario.util';
+import { dataCivilValida } from '../../../shared/utils/validacao-financeira.util';
 import {
   compararJanelasDespesas,
   intensidadeDiaria,
@@ -69,6 +74,9 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
 @Component({
   selector: 'app-transacoes-page',
   imports: [
+    CentralAnalisesComponent,
+    AnaliseComparativaComponent,
+    MapaDespesasComponent,
     PainelGraficoComponent,
     BotaoFiltrosComponent,
     FiltroChipComponent,
@@ -111,6 +119,30 @@ export class TransacoesPageComponent {
   private readonly rota = inject(ActivatedRoute);
   private readonly chaveModo = 'cash.ui.transacoes.modo';
   readonly modoVisualizacao = signal<ModoVisualizacao>(this.lerModo());
+  readonly paginaAnalise = signal('categoria');
+  readonly gruposAnalises: readonly GrupoAnalises[] = [
+    {
+      id: 'geral',
+      rotulo: 'Visão geral',
+      paginas: [{ id: 'data', rotulo: 'Evolução' }],
+    },
+    {
+      id: 'gastos',
+      rotulo: 'Gastos',
+      paginas: [
+        { id: 'categoria', rotulo: 'Categorias' },
+        { id: 'pagamento', rotulo: 'Pagamento' },
+      ],
+    },
+    {
+      id: 'tendencias',
+      rotulo: 'Tendências',
+      paginas: [
+        { id: 'comparacao', rotulo: 'Comparação' },
+        { id: 'intensidade', rotulo: 'Intensidade' },
+      ],
+    },
+  ];
   readonly agrupamento = signal<AgrupamentoTemporal>('dia');
   readonly opcoesAgrupamento: readonly { chave: AgrupamentoTemporal; rotulo: string }[] = [
     { chave: 'dia', rotulo: 'Diário' },
@@ -179,7 +211,10 @@ export class TransacoesPageComponent {
       this.filtroOrigem.set(origem === 'fixo' || origem === 'avulso' ? origem : null);
       const pagamento = parametros.get('pagamento');
       this.filtroPagamento.set(pagamento?.trim() || null);
-      this.filtroData.set(null);
+      const data = parametros.get('data');
+      this.filtroData.set(dataCivilValida(data) && data.slice(0, 7) === filtro.mes ? data : null);
+      if (this.filtroData()) this.agrupamento.set('dia');
+      if (parametros.get('modo') === 'lista') this.modoVisualizacao.set('lista');
       this.busca.set(parametros.get('busca') ?? '');
     });
   }
@@ -386,7 +421,6 @@ export class TransacoesPageComponent {
     });
     return intensidadeDiaria(registros, this.filtroMes());
   });
-  readonly diasSemana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
   readonly mapasExibidos = computed(() => {
     const mapa = this.mapaGastos();
     if (!mapa) return [];
@@ -395,12 +429,6 @@ export class TransacoesPageComponent {
       : [{ competencia: this.filtroMes(), ...mapa }];
   });
   readonly diasMapa = computed(() => this.mapasExibidos().flatMap((mes) => mes.dias));
-  readonly diasMaioresGastos = computed(() =>
-    this.diasMapa()
-      .filter((dia) => dia.total !== null)
-      .sort((a, b) => (b.total ?? 0) - (a.total ?? 0) || a.data.localeCompare(b.data))
-      .slice(0, 3),
-  );
   readonly diaMapaSelecionado = computed(() =>
     this.agrupamento() === 'dia'
       ? this.diasMapa().find((dia) => dia.data === this.filtroData())

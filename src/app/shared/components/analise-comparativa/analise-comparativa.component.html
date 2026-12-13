@@ -1,0 +1,66 @@
+@if (comparativo(); as comparacao) {
+  <app-painel-grafico
+    class="block space-y-3"
+    titulo="Em quais categorias passei a gastar mais?"
+    descricao="Compare despesas registradas no mês selecionado e no anterior."
+  >
+    @if (comparacao.dias !== null) {
+      <p class="text-xs text-(--texto-secundario)">
+        Primeiros {{ comparacao.dias }} dias de cada mês.
+      </p>
+    }
+    @for (categoria of comparacao.categorias; track categoria.categoria) {
+      <button
+        type="button"
+        class="cash-grupo-grafico flex min-h-11 w-full flex-col items-stretch gap-2 text-left"
+        [attr.aria-pressed]="categoriaSelecionada() === categoria.categoria"
+        (click)="selecionarCategoria.emit(categoria.categoria)"
+      >
+        <span class="min-w-0 wrap-break-word">{{ categoria.categoria }}</span>
+        <span class="text-right tabular-nums">
+          {{ categoria.anterior | currency: 'BRL' }} →
+          {{ categoria.atual | currency: 'BRL' }}
+          @if (categoria.percentual !== null) {
+            <strong
+              class="block"
+              [style.color]="
+                categoria.percentual > 0
+                  ? 'var(--cor-erro)'
+                  : categoria.percentual < 0
+                    ? 'var(--cor-sucesso)'
+                    : 'var(--texto)'
+              "
+            >
+              {{ categoria.percentual > 0 ? '+' : ''
+              }}{{ categoria.percentual | number: '1.0-1' }}%
+            </strong>
+          } @else {
+            <small class="block">Sem base anterior</small>
+          }
+        </span>
+        <span
+          class="grid gap-1"
+          aria-hidden="true"
+        >
+          <span
+            class="block h-2 rounded-sm bg-(--texto-secundario)"
+            [style.width.%]="(categoria.anterior / comparacao.maiorCategoria) * 100"
+          ></span>
+          <span
+            class="block h-2 rounded-sm bg-(--foco)"
+            [style.width.%]="(categoria.atual / comparacao.maiorCategoria) * 100"
+          ></span>
+        </span>
+      </button>
+    }
+    <p class="text-xs text-(--texto-secundario)">
+      Barras: anterior (neutra) e atual (destaque), na mesma escala.
+    </p>
+  </app-painel-grafico>
+} @else {
+  <app-painel-grafico titulo="Comparação de despesas">
+    <p class="text-sm text-(--texto-secundario)">
+      É necessário ter registros nos dois períodos equivalentes para comparar as despesas.
+    </p>
+  </app-painel-grafico>
+}
