@@ -22,36 +22,42 @@ try {
     'data:text/javascript;base64,' +
       Buffer.from(migracoes.outputFiles[0].contents).toString('base64')
   );
-  const legado = join(perfil, 'backup-v1.db');
-  const dbLegado = new DatabaseSync(legado);
-  try {
-    aplicarMigrations(
-      {
-        exec: (sql) => dbLegado.exec(sql),
-        selectValue: (sql) => Object.values(dbLegado.prepare(sql).get())[0],
-        transaction(operacao) {
-          dbLegado.exec('BEGIN');
-          try {
-            const resultado = operacao();
-            dbLegado.exec('COMMIT');
-            return resultado;
-          } catch (erro) {
-            dbLegado.exec('ROLLBACK');
-            throw erro;
-          }
+  const backupsLegados = new Map();
+  for (const versao of [1, 5]) {
+    const caminho = join(perfil, 'backup-v' + versao + '.db');
+    const dbLegado = new DatabaseSync(caminho);
+    try {
+      aplicarMigrations(
+        {
+          exec: (sql) => dbLegado.exec(sql),
+          selectValue: (sql) => Object.values(dbLegado.prepare(sql).get())[0],
+          transaction(operacao) {
+            dbLegado.exec('BEGIN');
+            try {
+              const resultado = operacao();
+              dbLegado.exec('COMMIT');
+              return resultado;
+            } catch (erro) {
+              dbLegado.exec('ROLLBACK');
+              throw erro;
+            }
+          },
         },
-      },
-      undefined,
-      1,
-    );
-    dbLegado.exec('UPDATE configuracoes SET renda_mensal_centavos = 34567');
-    dbLegado.exec(
-      "INSERT INTO transacoes VALUES ('legado', 'Compra antiga', 321, '2024-02-29', 'despesa', 'Casa', 'PIX', NULL)",
-    );
-  } finally {
-    dbLegado.close();
+        undefined,
+        versao,
+      );
+      dbLegado.exec('UPDATE configuracoes SET renda_mensal_centavos = 34567');
+      dbLegado.exec(
+        "INSERT INTO transacoes (id, descricao, valor_centavos, data, tipo, categoria, metodo_pagamento, origem_fixo_id) VALUES ('legado', 'Compra antiga', 321, '2024-02-29', 'despesa', 'Casa', 'PIX', NULL)",
+      );
+    } finally {
+      dbLegado.close();
+    }
+    backupsLegados.set('/sqlite/backup-v' + versao + '.db', {
+      caminho,
+      bytes: await readFile(caminho),
+    });
   }
-  const bytesLegado = await readFile(legado);
   const bundle = await build({
     entryPoints: ['tests/sqlite.smoke.ts'],
     bundle: true,
@@ -68,9 +74,10 @@ try {
     format: 'esm',
   });
   servidor = createServer(async (req, res) => {
-    if (req.url === '/sqlite/backup-v1.db') {
+    const backupLegado = backupsLegados.get(req.url);
+    if (backupLegado) {
       res.setHeader('Content-Type', 'application/octet-stream');
-      res.end(bytesLegado);
+      res.end(backupLegado.bytes);
       return;
     }
     if (req.url === '/sqlite/worker.js') {
@@ -220,7 +227,10 @@ try {
         } finally {
           copia.close();
         }
-        assert.deepEqual(await readFile(legado), bytesLegado, 'Backup v1 original foi alterado.');
+        for (const { caminho, bytes } of backupsLegados.values()) {
+          assert.deepEqual(await readFile(caminho), bytes, 'Backup original foi alterado.');
+        }
+        console.log('MIGRATION6_BACKUP_OK: recuperação cifrada v5/v6 em WASM/OPFS e reabertura.');
         console.log(
           'Restauração de backup v1 em SQLite WASM e preservação dos bytes originais aprovadas.',
         );

@@ -126,3 +126,7 @@ Procedimento específico a validar em perfis descartáveis, com dados fictícios
 4. Recuperação excepcional com snapshot v5 exige decisão explícita, preservação separada do banco/backup v6 e reconciliação das alterações posteriores. Não prometer conversão sem perda; não implementar downgrade automático.
 
 A regressão SQLite cobre snapshots e preservação de registros em nível de banco; não equivale a ensaio no navegador, download real, rollback de infraestrutura ou autorização de publicação. Ensaio genérico negativo preservado no artefato 16752906554. Gate operacional permanece aberto até evidência específica. Sem alteração de workflows ou publicação.
+
+### Validação complementar de recuperação no navegador
+
+CI 49324989210 comprovou a regressão SQLite específica de snapshots v5/v6. O smoke obrigatório existente foi ampliado para restaurar a fixture v5 cifrada com CASHBKP1 via Worker/OPFS, registrar dados em v6, recuperar a cópia cifrada mais recente e reabrir o banco, conferindo hashes e valores. Novo CI pendente. A fixture é construída com migrations até 5, não com o binário anterior; não se declara atualização in-place, downgrade, download real ou rollback de infraestrutura aprovado. O procedimento excepcional e a proteção de triagem permanecem inalterados.
