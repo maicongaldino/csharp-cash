@@ -334,30 +334,54 @@
   color: var(--cor-atencao);
 }
 
+.cash-mapa-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--borda-superficie);
+}
+
+.cash-mapa-resumo dt {
+  font-size: 0.8125rem;
+  color: var(--texto-secundario);
+}
+
+.cash-mapa-resumo dd {
+  margin: 4px 0 0;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .cash-mapa-dia {
   min-width: 0;
   border: 1px solid var(--borda-controle);
-  border-radius: 3px;
+  border-radius: 8px;
   background: var(--superficie);
+  color: var(--texto);
 }
 
 .cash-mapa-dia[data-intensidade='1'] {
-  background: color-mix(in srgb, var(--foco) 15%, var(--superficie));
+  background: color-mix(in srgb, var(--foco) 12%, var(--superficie));
 }
 
 .cash-mapa-dia[data-intensidade='2'] {
-  background: color-mix(in srgb, var(--foco) 35%, var(--superficie));
+  background: color-mix(in srgb, var(--foco) 24%, var(--superficie));
 }
 
 .cash-mapa-dia[data-intensidade='3'] {
-  background: color-mix(in srgb, var(--foco) 60%, var(--superficie));
+  background: color-mix(in srgb, var(--foco) 36%, var(--superficie));
 }
 
 .cash-mapa-dia[data-intensidade='4'] {
   background: var(--foco);
+  color: var(--fundo);
 }
 
-.cash-mapa-dia[data-selecionado='true'] {
+.cash-mapa-semanas button.cash-mapa-dia[aria-pressed='true'] {
   outline: 2px solid var(--texto);
   outline-offset: 1px;
 }
@@ -365,48 +389,82 @@
 .cash-mapa-visual {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-}
-
-.cash-mapa-historico {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: 20px;
 }
 
 .cash-mapa-mes {
   min-width: 0;
 }
 
-.cash-mapa-semanas {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(7, 1rem);
-  grid-template-columns: 1.75rem repeat(6, minmax(0, 1fr));
-  gap: 3px;
-  max-inline-size: 12rem;
+.cash-mapa-mes-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 12px;
 }
 
-.cash-mapa-visual:not(.cash-mapa-historico) .cash-mapa-semanas {
-  grid-template-rows: repeat(7, 1.5rem);
-  max-inline-size: 16rem;
+.cash-mapa-mes-cabecalho h4 {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.cash-mapa-semanas {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cash-mapa-semanas button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cash-mapa-semanas button small {
+  max-width: 100%;
+  font-size: 0.6875rem;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .cash-mapa-dia-semana {
-  align-self: center;
-  font-size: 0.6875rem;
+  text-align: center;
+  font-size: 0.75rem;
   color: var(--texto-secundario);
 }
 
-.cash-mapa-consulta {
+.cash-mapa-detalhes {
   display: grid;
-  gap: 0.5rem;
-  min-width: 0;
-  padding-block-start: 0.75rem;
+  gap: 16px;
+  padding-block-start: 16px;
   border-block-start: 1px solid var(--borda-superficie);
 }
 
-.cash-mapa-consulta select {
-  min-height: 48px;
-  font-size: 1rem;
+.cash-mapa-selecao,
+.cash-mapa-consulta {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cash-mapa-selecao {
+  padding: 16px;
+  border-radius: var(--raio-painel);
+  background: var(--superficie-elevada);
+}
+
+.cash-mapa-valor {
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .cash-mapa-consulta button {
@@ -423,6 +481,27 @@
 .cash-mapa-legenda .cash-mapa-dia {
   width: 0.875rem;
   height: 0.875rem;
+}
+
+@media (min-width: 768px) {
+  .cash-mapa-historico,
+  .cash-mapa-detalhes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cash-mapa-visual:not(.cash-mapa-historico) .cash-mapa-semanas button {
+    min-height: 64px;
+  }
+}
+
+@media (min-width: 1500px) {
+  .cash-mapa-historico {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+:root[data-movimento='completo'] button.cash-mapa-dia {
+  transition: background-color 180ms ease-out, outline-color 180ms ease-out;
 }
 
 :root[data-movimento='completo'] .cash-compromisso-barra span {

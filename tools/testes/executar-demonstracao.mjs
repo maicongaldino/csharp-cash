@@ -519,27 +519,27 @@ export async function executarDemonstracao({
             "document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes').length === 4",
             'Mapa histórico não exibiu os quatro meses',
           );
-          const dataHistorica = await avaliar(
-            primeiro,
-            "document.querySelector('#dia-mapa optgroup option')?.value",
-          );
+          const seletorDia = "document.querySelector('.cash-mapa-historico button[data-data]')";
+          const dataHistorica = await avaliar(primeiro, seletorDia + '.dataset.data');
           assert.ok(dataHistorica, 'Mapa histórico não oferece um dia consultável');
-          const seletorDia = "document.querySelector('#dia-mapa')";
-          await avaliar(
-            primeiro,
-            `${seletorDia}.focus(); ${seletorDia}.value = ${JSON.stringify(dataHistorica)}; ${seletorDia}.dispatchEvent(new Event('change', { bubbles: true }))`,
-          );
+          await avaliar(primeiro, seletorDia + '.focus()');
+          await pressionarEnter();
           await esperar(
             primeiro,
-            `${seletorDia}.value === ${JSON.stringify(dataHistorica)} && document.activeElement === ${seletorDia} && document.querySelector('[data-dia-consultado]')?.dataset.diaConsultado === ${JSON.stringify(dataHistorica)} && document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes').length === 4`,
+            `${seletorDia}.getAttribute('aria-pressed') === 'true' && document.activeElement === ${seletorDia} && document.querySelector('[data-dia-consultado]')?.dataset.diaConsultado === ${JSON.stringify(dataHistorica)} && document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes').length === 4`,
             'Mapa histórico perdeu contexto ao selecionar outro mês',
           );
           assert.ok(
             await avaliar(
               primeiro,
-              "document.querySelectorAll('.cash-mapa-visual button, .cash-mapa-visual [tabindex]').length === 0 && document.querySelector('.cash-mapa-visual').scrollWidth <= document.querySelector('.cash-mapa-visual').clientWidth + 1",
+              `(() => {
+                const meses = [...document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes')];
+                const mapa = document.querySelector('.cash-mapa-visual');
+                return meses.every(mes => mes.querySelectorAll('button[tabindex="0"]').length === 1) &&
+                  mapa.scrollWidth <= mapa.clientWidth + 1 && !document.querySelector('#dia-mapa');
+              })()`,
             ),
-            'Mapa histórico criou alvos excessivos ou overflow',
+            'Mapa histórico criou paradas de teclado excessivas ou overflow',
           );
           await auditoria?.auditar(primeiro, 'transacoes/mapa-historico/' + largura + '/' + tema);
           await avaliar(
@@ -547,13 +547,10 @@ export async function executarDemonstracao({
             "document.querySelector('.cash-mapa-visual').scrollIntoView({ block: 'center', behavior: 'instant' })",
           );
           await salvarCaptura('transacoes-mapa-historico-' + largura + '-' + tema + '.png');
-          await avaliar(
-            primeiro,
-            `${seletorDia}.value = ''; ${seletorDia}.dispatchEvent(new Event('change', { bubbles: true }))`,
-          );
+          await pressionarEnter();
           await esperar(
             primeiro,
-            `${seletorDia}.value === '' && document.activeElement === ${seletorDia} && !document.querySelector('[data-dia-consultado]')`,
+            `${seletorDia}.getAttribute('aria-pressed') === 'false' && document.activeElement === ${seletorDia} && !document.querySelector('[data-dia-consultado]')`,
             'Mapa histórico não removeu a seleção com foco preservado',
           );
           await avaliar(
@@ -2905,10 +2902,61 @@ export async function executarDemonstracao({
         primeiro,
         `(() => {
           const meses = [...document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes')];
-          const grupos = [...document.querySelectorAll('#dia-mapa optgroup')];
-          return meses.length === 4 && grupos.length === 4 &&
-            meses.every(mes => mes.querySelector('.cash-mapa-dia:not([data-intensidade="0"])')) &&
-            grupos.every(grupo => [...grupo.querySelectorAll('option')].some(opcao => opcao.textContent.includes('R$')));
+          return meses.length === 4 &&
+            meses.every(mes => mes.querySelector('button.cash-mapa-dia:not([data-intensidade="0"])')) &&
+            meses.every(mes => [...mes.querySelectorAll('button[data-data]')].some(dia => dia.getAttribute('aria-label').includes('R
+        })()`,
+        'O mapa não apresentou registros nos quatro meses',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('.cash-mapa-visual').scrollIntoView({ block: 'center', behavior: 'instant' })",
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/mapa/' + largura + '/' + tema);
+      assert.ok(
+        await avaliar(
+          primeiro,
+          "document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.cash-mapa-visual').scrollWidth <= document.querySelector('.cash-mapa-visual').clientWidth + 1",
+        ),
+        'Overflow no mapa preenchido',
+      );
+      if (largura !== 3440) {
+        await auditoria?.auditar(primeiro, 'historico/mapa/' + largura + '/' + tema);
+      }
+      await salvarCaptura('historico-mapa-' + largura + '-' + tema + '.png');
+      await navegar('Planejamento');
+      await esperar(
+        primeiro,
+        "document.querySelector('#titulo-objetivo')?.innerText.includes('Yamaha R3')",
+        'Objetivo fictício nomeado indisponível',
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/objetivo/' + largura + '/' + tema);
+      assert.ok(
+        await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'),
+        'Nome longo do objetivo causou overflow',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('#painel-objetivo').scrollIntoView({ block: 'start', behavior: 'instant' })",
+      );
+      await salvarCaptura('historico-planejamento-' + largura + '-' + tema + '.png');
+    }
+  }
+  console.log(
+    'Histórico fictício: seis meses de evolução e quatro meses de intensidade preenchidos.',
+  );
+  auditoria?.finalizar();
+  if (pastaCapturasRelease) validarCapturasRelease(capturas);
+  console.log(
+    'Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.',
+  );
+  console.log(
+    gerarCapturas
+      ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas
+      : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.',
+  );
+}
+)));
         })()`,
         'O mapa não apresentou registros nos quatro meses',
       );
