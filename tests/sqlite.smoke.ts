@@ -460,7 +460,7 @@ async function testarBackupMigration6(): Promise<void> {
   try {
     await reaberto.inicializar();
     const dados = await new DadosFinanceirosRepository(reaberto).obter();
-    exigir(dados.config.nomeObjetivoFinanceiro === 'Objetivo fictício v6', 'Nome perdido ao reabrir.');
+    exigir(dados.config.nomeObjetivoFinanceiro === 'Objetivo fictício v6', 'Nome não persistiu.');
     exigir(dados.transacoes.length === 2, 'Registros perdidos ao reabrir.');
     exigir(
       dados.transacoes.some((t) => t.id === 'legado' && t.valor === 3.21) &&
