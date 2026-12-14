@@ -381,7 +381,7 @@ export async function executarDemonstracao({
               tema,
           );
         }
-        if (rota === 'dashboard' && largura === 320) {
+        if (rota === 'dashboard' && largura < 390) {
           const seletor = "document.querySelector('#dashboard-visao-compacta')";
           await esperar(primeiro, seletor + '?.checkVisibility()', 'Seletor compacto ausente');
           await avaliar(
@@ -401,6 +401,28 @@ export async function executarDemonstracao({
             primeiro,
             "!!document.querySelector('.cash-dashboard-lista')",
             'Seletor compacto não retornou às movimentações',
+          );
+        }
+        if (rota === 'dashboard' && largura >= 390) {
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const barra = document.querySelector('.cash-dashboard-modos');
+                const botoes = [...barra.querySelectorAll(':scope > :is(button, a)')];
+                return barra.scrollWidth <= barra.clientWidth + 1 && botoes.every(botao => {
+                  const texto = [...botao.querySelectorAll('span')].find(item => item.checkVisibility());
+                  if (!texto) return false;
+                  const faixa = document.createRange();
+                  faixa.selectNodeContents(texto);
+                  const caixa = botao.getBoundingClientRect();
+                  const partes = [...faixa.getClientRects()];
+                  return partes.length === 1 && partes.every(parte =>
+                    parte.left >= caixa.left && parte.right <= caixa.right);
+                });
+              })()`,
+            ),
+            'Rótulos da navegação devem caber em uma linha: ' + largura + '/' + tema,
           );
         }
         if (largura <= 390) {

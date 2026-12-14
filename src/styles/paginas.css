@@ -37,10 +37,10 @@
 }
 .cash-dashboard-modos {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(max-content, 1fr));
   align-items: stretch;
-  gap: 4px;
-  padding: 4px;
+  gap: 2px;
+  padding: 3px;
   border: 1px solid var(--borda-superficie);
   border-radius: 12px;
   background: var(--superficie);
@@ -60,7 +60,7 @@
   text-align: center;
   font-size: 0.6875rem;
   font-weight: 550;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .cash-dashboard-modos > :is(button, a) svg {
@@ -99,7 +99,7 @@
   }
 }
 
-@media (max-width: 359px) {
+@media (max-width: 389px) {
   .cash-dashboard-modos {
     grid-template-columns: minmax(0, 1fr);
   }
