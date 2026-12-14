@@ -6,7 +6,7 @@ import type { intensidadeHistorica } from '../../utils/inteligencia-financeira.u
 
 @Component({
   selector: 'app-mapa-despesas',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, PainelGraficoComponent],
+  imports: [CurrencyPipe, DatePipe, PainelGraficoComponent],
   templateUrl: './mapa-despesas.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
