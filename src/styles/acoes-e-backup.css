@@ -1,0 +1,27 @@
+/* Jornada de proteção: foco em uma etapa, ações fora da região rolável. */
+.cash-dialogo.cash-dialogo-jornada {
+  width: min(32rem, calc(100% - 32px));
+}
+.cash-dialogo-jornada .cash-dialogo-corpo {
+  flex: 1 1 auto;
+  scroll-padding: 16px;
+}
+@media (max-width: 767px) {
+  .cash-dialogo.cash-dialogo-jornada {
+    inset: var(--jornada-topo, 0px) 0 auto;
+    width: 100%;
+    height: var(--jornada-altura, 100dvh);
+    max-height: var(--jornada-altura, 100dvh);
+    border-radius: 0;
+    border: 0;
+  }
+  .cash-dialogo-jornada .cash-dialogo-estrutura {
+    height: 100%;
+  }
+  .cash-dialogo-jornada .cash-dialogo-cabecalho {
+    padding-block-start: max(12px, env(safe-area-inset-top, 0px));
+  }
+  .cash-dialogo-jornada .cash-dialogo-rodape {
+    padding-block-end: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+}

@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.1.0 — 2026-12-14
+
+- Objetivo financeiro nomeado, projeção de aportes e simulador de cenários separado do plano salvo.
+- Dashboard com navegação unificada por ícones, gráficos de evolução, gastos, tendências e indicadores, com alternativas textuais e filtros.
+- Comparação de períodos equivalentes, análise por categoria e calendário de intensidade das despesas; distinção entre valores registrados e planejados.
+- Indicadores de comprometimento da renda, gastos fixos e avulsos, saldo registrado e aporte planejado. Insights locais com explicações e ações.
+- Melhorias de responsividade, foco, contraste automatizado, temas, animações e organização dos estilos e componentes.
+- Melhorias de qualidade e desempenho, incluindo cenários automatizados de grandes históricos.
+- Atualização protegida do banco local para o schema 6, preservando os dados existentes e o formato de backup criptografado `.cashbackup`. Guarde uma cópia externa antes de atualizar. A v1.0.0 não abre bancos já migrados para o schema 6; em caso de defeito, preservar o banco atual e preferir uma correção compatível com v6, sem downgrade automático.
+
 ## v1.0.0 — 2026-12-11
 
 - Persistência financeira local em SQLite WASM e OPFS, com migrations e valores em centavos inteiros.

@@ -23,3 +23,7 @@ Contribuições são bem-vindas! O projeto é local-first, offline-first e exclu
 ## Licença
 
 Ao contribuir, você concorda em disponibilizar a contribuição sob a [licença MIT](LICENSE) e declara ter direito de submetê-la. Dependências e materiais de terceiros mantêm suas respectivas licenças.
+
+## Formatação
+
+Use `npm run format` antes de abrir a PR e `npm run format:check` para conferir. A configuração central é `.prettierrc.json`; atributos de templates Angular ficam um por linha. O editor pode formatar ao salvar. Não use formatação global de evidências históricas nem altere lockfiles manualmente.

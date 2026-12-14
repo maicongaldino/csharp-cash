@@ -1,3 +1,4 @@
+import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
 import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
@@ -20,7 +21,7 @@ import {
 } from '@angular/core';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
-import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormControl } from '@angular/forms';
 import { FixosService } from '../../../core/services/fixos.service';
@@ -82,7 +83,7 @@ export class FixosPageComponent {
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
   private readonly fb = inject(FormBuilder);
-  private readonly toast = inject(ServicoDeAvisos);
+  private readonly toast = inject(AvisosService);
   readonly salvando = signal(false);
   readonly removendo = signal(false);
   readonly lancando = signal(false);
@@ -105,14 +106,16 @@ export class FixosPageComponent {
   });
   readonly cadastroAberto = signal(false);
   readonly filtrosAbertos = signal(false);
-  readonly filtro = signal({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
-  readonly rascunho = signal({
+  private readonly filtrosVazios = {
     busca: '',
     situacao: '',
     categoria: '',
     pagamento: '',
     vigencia: '',
-  });
+  };
+  readonly filtro = signal({ ...this.filtrosVazios });
+  private readonly estadoRascunho = criarRascunhoFiltros(this.filtrosVazios);
+  readonly rascunho = this.estadoRascunho.valor;
   readonly hoje = signal(obterDataLocalISO());
   private readonly condicoesFiltro = computed(() =>
     this.fixos.fixos().flatMap((f) => [f, ...(f.historico ?? [])]),
@@ -130,7 +133,7 @@ export class FixosPageComponent {
   );
   abrirFiltros(): void {
     this.mesRascunho.setValue(this.anoMesAtual());
-    this.rascunho.set({ ...this.filtro() });
+    this.estadoRascunho.carregar(this.filtro());
     this.filtrosAbertos.set(true);
   }
   aplicarFiltros(): void {
@@ -152,15 +155,15 @@ export class FixosPageComponent {
     chave: 'busca' | 'situacao' | 'categoria' | 'pagamento' | 'vigencia',
     valor: string,
   ): void {
-    this.rascunho.update((atual) => ({ ...atual, [chave]: valor }));
+    this.estadoRascunho.alterar(chave, valor);
   }
   limparRascunho(): void {
     this.mesRascunho.setValue(obterAnoMesLocal());
-    this.rascunho.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
+    this.estadoRascunho.limpar();
   }
   limparFiltros(): void {
     this.anoMesAtual.set(obterAnoMesLocal());
-    this.filtro.set({ busca: '', situacao: '', categoria: '', pagamento: '', vigencia: '' });
+    this.filtro.set({ ...this.filtrosVazios });
   }
   readonly lista = computed(() => {
     const competencia = this.anoMesAtual();

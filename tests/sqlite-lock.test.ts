@@ -47,9 +47,14 @@ class LocksSimulados {
 test('LockSqlite_QuandoOcupacaoTransitoria_DeveAguardarExclusividade', async () => {
   const locks = new LocksSimulados();
   const recebidos: (Lock | null)[] = [];
-  const pedido = solicitarLockExclusivo(locks.gerenciador, locks.lock.name, async (lock) => {
-    recebidos.push(lock);
-  }, 1000);
+  const pedido = solicitarLockExclusivo(
+    locks.gerenciador,
+    locks.lock.name,
+    async (lock) => {
+      recebidos.push(lock);
+    },
+    1000,
+  );
   locks.liberar();
   await pedido;
   assert.deepEqual(recebidos, [locks.lock]);
@@ -58,9 +63,14 @@ test('LockSqlite_QuandoOcupacaoTransitoria_DeveAguardarExclusividade', async () 
 test('LockSqlite_QuandoOutraAbaPermanece_DeveCancelarSemAdquirirDepois', async () => {
   const locks = new LocksSimulados();
   const recebidos: (Lock | null)[] = [];
-  await solicitarLockExclusivo(locks.gerenciador, locks.lock.name, async (lock) => {
-    recebidos.push(lock);
-  }, 10);
+  await solicitarLockExclusivo(
+    locks.gerenciador,
+    locks.lock.name,
+    async (lock) => {
+      recebidos.push(lock);
+    },
+    10,
+  );
   assert.equal(locks.sinal?.aborted, true);
   locks.liberar();
   assert.deepEqual(recebidos, [null]);
@@ -69,29 +79,47 @@ test('LockSqlite_QuandoOutraAbaPermanece_DeveCancelarSemAdquirirDepois', async (
 test('LockSqlite_QuandoAdquirido_DeveCancelarPrazoSemInterromperOperacao', async () => {
   const locks = new LocksSimulados();
   locks.liberar();
-  await solicitarLockExclusivo(locks.gerenciador, locks.lock.name, async (lock) => {
-    assert.equal(lock, locks.lock);
-    await new Promise<void>((resolver) => setTimeout(resolver, 30));
-    assert.equal(locks.sinal?.aborted, false);
-  }, 10);
+  await solicitarLockExclusivo(
+    locks.gerenciador,
+    locks.lock.name,
+    async (lock) => {
+      assert.equal(lock, locks.lock);
+      await new Promise<void>((resolver) => setTimeout(resolver, 30));
+      assert.equal(locks.sinal?.aborted, false);
+    },
+    10,
+  );
 });
 
 test('LockSqlite_QuandoOperacaoFalha_DevePropagarErroOriginal', async () => {
   const locks = new LocksSimulados();
   locks.liberar();
   const falha = new DOMException('Falha na abertura do banco', 'AbortError');
-  await assert.rejects(solicitarLockExclusivo(locks.gerenciador, locks.lock.name, async (lock) => {
-    assert.equal(lock, locks.lock);
-    throw falha;
-  }, 10), (erro) => erro === falha);
+  await assert.rejects(
+    solicitarLockExclusivo(
+      locks.gerenciador,
+      locks.lock.name,
+      async (lock) => {
+        assert.equal(lock, locks.lock);
+        throw falha;
+      },
+      10,
+    ),
+    (erro) => erro === falha,
+  );
 });
 
 test('LockSqlite_QuandoNavegadorRetornaAbortErrorDistinto_DeveIndicarOcupacao', async () => {
   const locks = new LocksSimulados();
   locks.erroAbortado = new DOMException('Pedido cancelado', 'AbortError');
   const recebidos: (Lock | null)[] = [];
-  await solicitarLockExclusivo(locks.gerenciador, locks.lock.name, async (lock) => {
-    recebidos.push(lock);
-  }, 10);
+  await solicitarLockExclusivo(
+    locks.gerenciador,
+    locks.lock.name,
+    async (lock) => {
+      recebidos.push(lock);
+    },
+    10,
+  );
   assert.deepEqual(recebidos, [null]);
 });

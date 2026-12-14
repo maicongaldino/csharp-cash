@@ -47,7 +47,7 @@ jobs:
           BRANCH_PADRAO: ${{ github.event.repository.default_branch }}
         shell: bash
         run: |
-          [[ "$BRANCH_PADRAO" == master || "$BRANCH_PADRAO" == main ]]
+          [[ "$BRANCH_PADRAO" == master ]]
           base="$(git rev-parse "refs/remotes/origin/$BRANCH_PADRAO")"
           node --test tests/preparar-release.test.mjs tests/sugerir-versao.test.mjs
           node tools/publicacao/preparar-release.mjs "$base" "$INCREMENTO" --aplicar
@@ -106,7 +106,7 @@ jobs:
           BRANCH_PADRAO: ${{ github.event.repository.default_branch }}
         run: |
           [[ "$VERSAO" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          [[ "$BRANCH_PADRAO" == master || "$BRANCH_PADRAO" == main ]]
+          [[ "$BRANCH_PADRAO" == master ]]
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq '.object.sha')" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH_PADRAO" --jq '.object.sha')" = "$BASE_PRODUCAO"

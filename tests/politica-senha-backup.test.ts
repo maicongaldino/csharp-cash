@@ -22,7 +22,10 @@ test('NovaSenhaBackup_ExigeComprimentoERequisitos', () => {
   }
   const senha = 'Senha fictícia exclusiva 27!';
   assert.equal(novaSenhaBackupValida(senha, senha), true);
-  assert.equal(requisitosSenhaBackup(senha).every((item) => item.atendido), true);
+  assert.equal(
+    requisitosSenhaBackup(senha).every((item) => item.atendido),
+    true,
+  );
   assert.throws(() => exigirNovaSenhaBackup(senha, senha + 'x'), /coincidem/);
   assert.doesNotThrow(() => exigirNovaSenhaBackup(senha, senha));
 });

@@ -1,7 +1,7 @@
-import { somarValores } from '../../core/repositories/conversao-monetaria';
+import { somarValores } from './monetario.util';
 import { Transacao } from '../models/transacao.model';
 
-export interface FiltroTransacoes {
+interface FiltroTransacoes {
   mes: string | null;
   tipo: Transacao['tipo'] | null;
   categoria?: string | null;
@@ -100,7 +100,7 @@ export function chaveTemporal(data: string, agrupamento: AgrupamentoTemporal): s
 
 export type DimensaoTransacoes = 'categoria' | 'pagamento' | 'data';
 
-export interface GrupoTransacoes {
+interface GrupoTransacoes {
   chave: string;
   total: number;
   quantidade: number;
@@ -139,7 +139,7 @@ export function resolverCartaoSelecionado<T extends { id: string }>(
   return cartoes.find((cartao) => cartao.id === id) ?? cartoes[0];
 }
 
-export const REGISTROS_POR_PAGINA = 50;
+const REGISTROS_POR_PAGINA = 50;
 
 /** Limita apenas a apresentação; a coleção filtrada permanece íntegra e ordenada. */
 export function paginarRegistros<T>(registros: readonly T[], paginaSolicitada: number) {

@@ -5,7 +5,7 @@ export interface DestinoBusca {
   termos: string;
 }
 
-export const DESTINOS_BUSCA: readonly DestinoBusca[] = [
+const DESTINOS_BUSCA: readonly DestinoBusca[] = [
   {
     rota: 'dashboard',
     titulo: 'Visão geral',

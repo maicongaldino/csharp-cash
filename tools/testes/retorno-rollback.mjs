@@ -10,7 +10,11 @@ function validarRetorno(atual, anterior, retorno, commitEsperado) {
   assert.ok(anterior, 'Retorno exige candidato anterior.');
   assert.match(atual.identidade.commit ?? '', /^[a-f0-9]{40}$/);
   assert.match(commitEsperado ?? '', /^[a-f0-9]{40}$/);
-  assert.equal(retorno.identidade.commit, commitEsperado, 'Retorno deve usar a fonte atual comprovada.');
+  assert.equal(
+    retorno.identidade.commit,
+    commitEsperado,
+    'Retorno deve usar a fonte atual comprovada.',
+  );
   assert.ok(
     Number.isFinite(Date.parse(retorno.identidade.compiladoEm)) &&
       Date.parse(retorno.identidade.compiladoEm) > Date.parse(atual.identidade.compiladoEm),

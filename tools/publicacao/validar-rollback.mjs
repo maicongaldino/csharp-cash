@@ -17,6 +17,8 @@ const caminhosCriticos = [
   'src/app/shared/models',
   'src/app/shared/validators',
   'src/app/shared/utils/validacao-financeira.util.ts',
+  'src/app/shared/utils/monetario.util.ts',
+  'src/app/core/utils/fila-operacoes.ts',
 ];
 
 export function avaliarRollback({

@@ -1,7 +1,9 @@
 import type { AppData } from '../../shared/models/app-data.model';
 import { competenciaDoPagamento, fixoNaCompetencia } from '../../shared/utils/vigencia-fixo.util';
 import { obterAnoMesLocal } from '../../shared/utils/data.util';
-import { paraCentavos } from '../repositories/conversao-monetaria';
+import { calcularProjecaoObjetivo } from '../../shared/utils/objetivo-financeiro.util';
+import { paraCentavos } from '../../shared/utils/monetario.util';
+import { compararJanelasDespesas } from '../../shared/utils/inteligencia-financeira.util';
 
 export interface InsightFinanceiro {
   id: string;
@@ -10,7 +12,11 @@ export interface InsightFinanceiro {
   descricao: string;
   rota: 'fixos' | 'transacoes' | 'planejamento';
   acao: string;
+  parametros?: { periodo: string; tipo: 'despesa'; categoria?: string };
 }
+
+const LIMIAR_VARIACAO_PERCENTUAL = 15;
+const LIMIAR_VARIACAO_CENTAVOS = 5000;
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -56,7 +62,20 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
       acao: 'Consultar gastos fixos',
     });
   }
-  const { objetivoFinanceiro, dinheiroGuardadoAtual } = dados.config;
+  const {
+    objetivoFinanceiro,
+    dinheiroGuardadoAtual,
+    nomeObjetivoFinanceiro,
+    rendaMensal,
+    metaEconomiaPorcentagem,
+  } = dados.config;
+  const projecao = calcularProjecaoObjetivo(
+    rendaMensal,
+    objetivoFinanceiro,
+    dinheiroGuardadoAtual,
+    metaEconomiaPorcentagem,
+  );
+  const nome = nomeObjetivoFinanceiro || 'seu objetivo';
   if (objetivoFinanceiro > 0) {
     const alvo = paraCentavos(objetivoFinanceiro);
     const guardado = paraCentavos(dinheiroGuardadoAtual);
@@ -64,7 +83,7 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
       resultado.push({
         id: 'objetivo-alcancado:' + alvo,
         tipo: 'sucesso',
-        titulo: 'Você alcançou seu objetivo!',
+        titulo: nomeObjetivoFinanceiro ? 'Você alcançou: ' + nome : 'Você alcançou seu objetivo!',
         descricao:
           'O valor guardado registrado chegou à meta de ' + moeda.format(objetivoFinanceiro) + '.',
         rota: 'planejamento',
@@ -74,41 +93,66 @@ export function calcularInsights(dados: AppData, hoje: Date): InsightFinanceiro[
       resultado.push({
         id: 'objetivo-proximo:' + alvo,
         tipo: 'info',
-        titulo: 'Seu objetivo está mais perto',
+        titulo: nomeObjetivoFinanceiro ? nome + ' está mais perto' : 'Seu objetivo está mais perto',
         descricao:
-          'Faltam ' + moeda.format((alvo - guardado) / 100) + ' para alcançar o valor planejado.',
+          'Faltam ' +
+          moeda.format(projecao.restante) +
+          ' para alcançar o valor planejado.' +
+          (projecao.meses !== null
+            ? ` Com o aporte planejado, a previsão é de ${projecao.meses} ${projecao.meses === 1 ? 'mês' : 'meses'}.`
+            : ''),
         rota: 'planejamento',
         acao: 'Acompanhar objetivo',
       });
     }
   }
-  const anteriores = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
-  const mesAnterior = obterAnoMesLocal(anteriores);
-  const diasAnterior = new Date(hoje.getFullYear(), hoje.getMonth(), 0).getDate();
-  const diasComparaveis = Math.min(hoje.getDate(), diasAnterior);
-  const corte = String(diasComparaveis).padStart(2, '0');
-  const somar = (periodo: string) =>
-    dados.transacoes.reduce((total, t) => {
-      if (t.tipo !== 'despesa' || !t.data.startsWith(periodo) || t.data > periodo + '-' + corte) {
-        return total;
-      }
-      return total + BigInt(paraCentavos(t.valor));
-    }, 0n);
-  const anterior = somar(mesAnterior);
-  const atual = somar(mes);
-  if (anterior > 0n && atual > 0n && atual * 100n >= anterior * 115n) {
-    const percentual = ((atual - anterior) * 100n + anterior / 2n) / anterior;
+  const comparacao = compararJanelasDespesas(dados.transacoes, mes, hoje);
+  if (
+    comparacao &&
+    comparacao.percentual !== null &&
+    Math.abs(comparacao.percentual) >= LIMIAR_VARIACAO_PERCENTUAL &&
+    Math.abs(paraCentavos(comparacao.totalAtual) - paraCentavos(comparacao.totalAnterior)) >=
+      LIMIAR_VARIACAO_CENTAVOS
+  ) {
+    const reduziu = comparacao.percentual < 0;
     resultado.push({
-      id: 'despesas:' + mes,
-      tipo: 'info',
-      titulo: 'Seus gastos registrados aumentaram',
+      id: 'despesas:' + mes + ':' + (reduziu ? 'reducao' : 'aumento'),
+      tipo: reduziu ? 'sucesso' : 'info',
+      titulo: reduziu ? 'Seus gastos registrados diminuíram' : 'Seus gastos registrados aumentaram',
       descricao:
-        percentual.toString() +
-        '% a mais nos primeiros ' +
-        diasComparaveis +
+        Math.round(Math.abs(comparacao.percentual)) +
+        '% ' +
+        (reduziu ? 'a menos' : 'a mais') +
+        ' nos primeiros ' +
+        comparacao.dias +
         ' dias, em relação ao mês anterior.',
       rota: 'transacoes',
       acao: 'Consultar transações',
+      parametros: { periodo: mes, tipo: 'despesa' },
+    });
+  }
+  const categoria = comparacao?.categorias.find(
+    (c) =>
+      c.diferenca >= LIMIAR_VARIACAO_CENTAVOS / 100 &&
+      c.percentual !== null &&
+      c.percentual >= LIMIAR_VARIACAO_PERCENTUAL,
+  );
+  if (categoria) {
+    resultado.push({
+      id: 'categoria:' + mes + ':' + categoria.categoria,
+      tipo: 'info',
+      titulo: categoria.categoria + ' merece atenção',
+      descricao:
+        'Seus gastos registrados nessa categoria passaram de ' +
+        moeda.format(categoria.anterior) +
+        ' para ' +
+        moeda.format(categoria.atual) +
+        ' na comparação dos primeiros ' +
+        comparacao?.dias +
+        ' dias de cada mês.',
+      rota: 'transacoes',
+      acao: 'Consultar categoria',
+      parametros: { periodo: mes, tipo: 'despesa', categoria: categoria.categoria },
     });
   }
   return resultado.slice(0, 3);

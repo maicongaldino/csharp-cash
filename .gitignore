@@ -15,7 +15,8 @@ Thumbs.db
 
 # IDE/editor
 .idea/
-.vscode/
+.vscode/*
+!.vscode/settings.json
 
 # Env files
 .env

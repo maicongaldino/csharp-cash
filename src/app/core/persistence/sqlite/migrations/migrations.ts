@@ -3,6 +3,7 @@ import { MIGRATION_0002, validarRegistrosFinanceiros } from './migration-0002';
 import { MIGRATION_0003 } from './migration-0003';
 import { MIGRATION_0004 } from './migration-0004';
 import { MIGRATION_0005 } from './migration-0005';
+import { MIGRATION_0006 } from './migration-0006';
 import { validarLimitesFinanceiros } from '../limites-financeiros';
 
 export const IDENTIFICADOR_BANCO = 0x43415348;
@@ -19,6 +20,7 @@ const MIGRATIONS = [
   MIGRATION_0003,
   MIGRATION_0004,
   MIGRATION_0005,
+  MIGRATION_0006,
 ] as const;
 export const VERSAO_BANCO = MIGRATIONS.length;
 

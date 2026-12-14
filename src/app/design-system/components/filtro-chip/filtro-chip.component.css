@@ -1,0 +1,31 @@
+:host {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.cash-filtro-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid var(--borda-controle);
+  font-size: 0.875rem;
+  color: var(--foco);
+  background: var(--fundo-selecao);
+  border-color: transparent;
+  gap: 8px;
+  max-width: 100%;
+  border-radius: 999px;
+  min-height: 44px;
+  text-align: left;
+}
+.cash-filtro-chip > span:first-child {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.cash-filtro-chip svg {
+  flex: none;
+}
+.cash-filtro-chip:hover {
+  background: var(--fundo-selecao);
+}

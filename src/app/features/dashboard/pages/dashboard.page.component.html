@@ -1,5 +1,18 @@
 <section class="cash-dashboard space-y-6">
-  <app-cabecalho-pagina [titulo]="mostrandoIndicadores() ? 'Indicadores financeiros' : 'Resumo financeiro'">
+  <app-cabecalho-pagina
+    [titulo]="
+      mostrandoIndicadores()
+        ? 'Indicadores financeiros'
+        : visualizacao() === 'analise'
+          ? 'Análises financeiras'
+          : 'Resumo financeiro'
+    "
+    [descricao]="
+      visualizacao() === 'analise' && !mostrandoIndicadores()
+        ? 'Entenda para onde vai seu dinheiro.'
+        : undefined
+    "
+  >
     <div class="cash-dashboard-acoes flex flex-wrap items-center gap-2">
       <button
         type="button"
@@ -8,298 +21,877 @@
         [attr.title]="valoresOcultos() ? 'Mostrar valores' : 'Ocultar valores'"
         (click)="privacidade.alternar()"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-          <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>
-          @if (valoresOcultos()) { <path d="m4 4 16 16"/> }
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+          <circle
+            cx="12"
+            cy="12"
+            r="2.5"
+          />
+          @if (valoresOcultos()) {
+            <path d="m4 4 16 16" />
+          }
         </svg>
       </button>
-      @if (mostrandoIndicadores()) {
-        <a routerLink="/dashboard" class="cash-acao-secundaria">Voltar ao resumo</a>
-      } @else {
-      @if (!valoresOcultos()) {
-      <app-botao-filtros [quantidade]="quantidadeFiltros()" (abrir)="abrirFiltros()" />
-      <app-botao [tipo]="TipoBotaoEnum.Primario" (aoClicar)="abrirNovoGasto()">
-        Novo gasto
-      </app-botao>
-      }
+      @if (!mostrandoIndicadores() && !valoresOcultos()) {
+        <app-botao-filtros
+          [quantidade]="quantidadeFiltros()"
+          [rotulo]="
+            visualizacao() === 'analise'
+              ? filtroTodoPeriodo()
+                ? 'Todo o histórico'
+                : mesFormatado()
+              : 'Filtros'
+          "
+          (abrir)="abrirFiltros()"
+        />
+        @if (visualizacao() === 'lista') {
+          <app-botao
+            [tipo]="TipoBotaoEnum.Primario"
+            (aoClicar)="abrirNovoGasto()"
+          >
+            Novo gasto
+          </app-botao>
+        }
       }
     </div>
   </app-cabecalho-pagina>
 
   @if (!mostrandoIndicadores()) {
-  @if (filtrosAbertos() && !valoresOcultos()) {
-    <app-dialogo-adaptativo titulo="Filtros financeiros" variante="filtros" (fechar)="filtrosAbertos.set(false)">
-      <div class="cash-filtros-campos">
-        <fieldset class="cash-filtro-periodo">
-          <legend>Período</legend>
-          <app-modo-periodo [historico]="historicoRascunho()" (alterado)="historicoRascunho.set($event)" />
-          @if (!historicoRascunho()) {
-            <app-input-data modo="mes" [formControl]="mesRascunho" />
-          }
-        </fieldset>
-        <label>Descrição<input #descricaoFiltro class="cash-filtro-controle" type="search" [value]="rascunho().busca" (input)="alterarRascunho('busca', descricaoFiltro.value)" /></label>
-        <div class="cash-filtro-campo"><label for="dashboard-filtro-categoria">Categoria</label><app-seletor-opcoes [id]="'dashboard-filtro-categoria'" rotulo="Categoria" [valor]="rascunho().categoria" [opcoes]="opcoesFiltroCategoria()" (alterado)="alterarRascunho('categoria', $event)" /></div>
-        <div class="cash-filtro-campo"><label for="dashboard-filtro-pagamento">Cartão ou pagamento</label><app-seletor-opcoes [id]="'dashboard-filtro-pagamento'" rotulo="Cartão ou pagamento" [valor]="rascunho().pagamento" [opcoes]="opcoesFiltroPagamento()" (alterado)="alterarRascunho('pagamento', $event)" /></div>
-        <div class="cash-filtro-campo"><label for="dashboard-filtro-tipo">Tipo</label><app-seletor-opcoes [id]="'dashboard-filtro-tipo'" rotulo="Tipo" [valor]="rascunho().tipo" [opcoes]="[{ valor: '', rotulo: 'Todos' }, { valor: 'despesa', rotulo: 'Despesas' }, { valor: 'receita', rotulo: 'Receitas' }]" (alterado)="alterarRascunho('tipo', $event)" /></div>
-        <div class="cash-filtro-campo"><label for="dashboard-filtro-origem">Origem</label><app-seletor-opcoes [id]="'dashboard-filtro-origem'" rotulo="Origem" [valor]="rascunho().origem" [opcoes]="[{ valor: '', rotulo: 'Todas' }, { valor: 'fixo', rotulo: 'Gastos fixos' }, { valor: 'avulso', rotulo: 'Avulsas' }]" (alterado)="alterarRascunho('origem', $event)" /></div>
-      </div>
-      <app-acoes-filtros (limpar)="limparRascunho()" (aplicar)="aplicarFiltros()" />
-    </app-dialogo-adaptativo>
-  }
+    @if (filtrosAbertos() && !valoresOcultos()) {
+      <app-dialogo-adaptativo
+        titulo="Filtros financeiros"
+        variante="filtros"
+        (fechar)="filtrosAbertos.set(false)"
+      >
+        <div class="cash-filtros-campos">
+          <fieldset class="cash-filtro-periodo">
+            <legend>Período</legend>
+            <app-modo-periodo
+              [historico]="historicoRascunho()"
+              (alterado)="historicoRascunho.set($event)"
+            />
+            @if (!historicoRascunho()) {
+              <app-input-data
+                modo="mes"
+                [formControl]="mesRascunho"
+              />
+            }
+          </fieldset>
+          <label
+            >Descrição<input
+              #descricaoFiltro
+              class="cash-filtro-controle"
+              type="search"
+              [value]="rascunho().busca"
+              (input)="alterarRascunho('busca', descricaoFiltro.value)"
+          /></label>
+          <div class="cash-filtro-campo">
+            <label for="dashboard-filtro-categoria">Categoria</label
+            ><app-seletor-opcoes
+              [id]="'dashboard-filtro-categoria'"
+              rotulo="Categoria"
+              [valor]="rascunho().categoria"
+              [opcoes]="opcoesFiltroCategoria()"
+              (alterado)="alterarRascunho('categoria', $event)"
+            />
+          </div>
+          <div class="cash-filtro-campo">
+            <label for="dashboard-filtro-pagamento">Cartão ou pagamento</label
+            ><app-seletor-opcoes
+              [id]="'dashboard-filtro-pagamento'"
+              rotulo="Cartão ou pagamento"
+              [valor]="rascunho().pagamento"
+              [opcoes]="opcoesFiltroPagamento()"
+              (alterado)="alterarRascunho('pagamento', $event)"
+            />
+          </div>
+          <div class="cash-filtro-campo">
+            <label for="dashboard-filtro-tipo">Tipo</label
+            ><app-seletor-opcoes
+              [id]="'dashboard-filtro-tipo'"
+              rotulo="Tipo"
+              [valor]="rascunho().tipo"
+              [opcoes]="[
+                { valor: '', rotulo: 'Todos' },
+                { valor: 'despesa', rotulo: 'Despesas' },
+                { valor: 'receita', rotulo: 'Receitas' },
+              ]"
+              (alterado)="alterarRascunho('tipo', $event)"
+            />
+          </div>
+          <div class="cash-filtro-campo">
+            <label for="dashboard-filtro-origem">Origem</label
+            ><app-seletor-opcoes
+              [id]="'dashboard-filtro-origem'"
+              rotulo="Origem"
+              [valor]="rascunho().origem"
+              [opcoes]="[
+                { valor: '', rotulo: 'Todas' },
+                { valor: 'fixo', rotulo: 'Gastos fixos' },
+                { valor: 'avulso', rotulo: 'Avulsas' },
+              ]"
+              (alterado)="alterarRascunho('origem', $event)"
+            />
+          </div>
+        </div>
+        <app-acoes-filtros
+          (limpar)="limparRascunho()"
+          (aplicar)="aplicarFiltros()"
+        />
+      </app-dialogo-adaptativo>
+    }
   }
   @if (!valoresOcultos()) {
-  @if (temRecorte()) {
-    <div class="cash-filtros-barra" aria-label="Filtros aplicados">
-      @if (recorte().busca) { <app-filtro-chip (remover)="removerFiltro('busca')">Descrição: {{ recorte().busca }}</app-filtro-chip> }
-      @if (recorte().categoria) { <app-filtro-chip (remover)="removerFiltro('categoria')">{{ recorte().categoria }}</app-filtro-chip> }
-      @if (recorte().pagamento) { <app-filtro-chip (remover)="removerFiltro('pagamento')">{{ nomePagamento(recorte().pagamento) }}</app-filtro-chip> }
-      @if (recorte().tipo) { <app-filtro-chip (remover)="removerFiltro('tipo')">{{ recorte().tipo === 'receita' ? 'Receitas' : 'Despesas' }}</app-filtro-chip> }
-      @if (recorte().origem) { <app-filtro-chip (remover)="removerFiltro('origem')">{{ recorte().origem === 'fixo' ? 'Fixos' : 'Avulsas' }}</app-filtro-chip> }
-    </div>
-  }
-  @if (mostrandoIndicadores()) {
-    <section class="cash-detalhes-corpo" aria-label="Indicadores">
-      <div class="cash-resumo" aria-label="Outros indicadores financeiros">
-    <article class="cash-resumo-item">
-      <h2 class="text-sm font-medium text-slate-400">Renda mensal cadastrada</h2>
-      <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
-        {{ config.config().rendaMensal | currency: 'BRL' }}
-      </p>
-      <a routerLink="/planejamento" class="mt-2 inline-block text-sm text-purple-300">Ver planejamento</a>
-    </article>
-    <article class="cash-resumo-item">
-      <h2 class="text-sm font-medium text-slate-400">Gastos fixos previstos</h2>
-      <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
-        @for (valor of [totalFixos()]; track valor) {
-          <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
+    @if (temRecorte()) {
+      <div
+        class="cash-filtros-barra"
+        role="group"
+        aria-label="Filtros aplicados"
+      >
+        @if (recorte().busca) {
+          <app-filtro-chip (remover)="removerFiltro('busca')"
+            >Descrição: {{ recorte().busca }}</app-filtro-chip
+          >
         }
-      </p>
-      <p class="mt-2 text-xs text-slate-400">Competência {{ mesFormatado() }}. Inclui parcelas pagas e pendentes.</p>
-    </article>
-    <article class="cash-resumo-item">
-      <h2 class="text-sm font-medium text-slate-400">Meta mensal de economia</h2>
-      <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white">
-        {{ valorParaGuardar() | currency: 'BRL' }}
-      </p>
-      <p class="mt-2 text-xs text-slate-400">{{ config.config().metaEconomiaPorcentagem }}% da renda</p>
-    </article>
-  </div>
-
-  @if (diferencaRenda() !== null) {
-    <section class="cash-panel cash-referencia-financeira flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="font-semibold">Renda cadastrada menos despesas</h2>
-        <p class="mt-1 text-sm text-[var(--texto-secundario)]">
-          Compara a renda cadastrada hoje com as despesas registradas no mês selecionado.
-        </p>
-      </div>
-      <p class="break-words text-xl font-semibold tabular-nums">
-        @for (valor of [diferencaRenda()]; track valor) {
-          <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
+        @if (recorte().categoria) {
+          <app-filtro-chip (remover)="removerFiltro('categoria')">{{
+            recorte().categoria
+          }}</app-filtro-chip>
         }
-      </p>
-    </section>
-  }
-
-  @if (insights().length) {
-    <section class="cash-panel cash-momento" aria-labelledby="cash-momento-titulo">
-      <div>
-        <h2 id="cash-momento-titulo" class="text-lg font-semibold">Seu momento financeiro</h2>
-        <p class="text-sm text-[var(--texto-secundario)]">O que merece sua atenção hoje, independentemente do período selecionado.</p>
+        @if (recorte().pagamento) {
+          <app-filtro-chip (remover)="removerFiltro('pagamento')">{{
+            nomePagamento(recorte().pagamento)
+          }}</app-filtro-chip>
+        }
+        @if (recorte().tipo) {
+          <app-filtro-chip (remover)="removerFiltro('tipo')">{{
+            recorte().tipo === 'receita' ? 'Receitas' : 'Despesas'
+          }}</app-filtro-chip>
+        }
+        @if (recorte().origem) {
+          <app-filtro-chip (remover)="removerFiltro('origem')">{{
+            recorte().origem === 'fixo' ? 'Fixos' : 'Avulsas'
+          }}</app-filtro-chip>
+        }
       </div>
-      @for (insight of insights(); track insight.id) {
-        <article>
-          <h3 class="font-semibold">{{ insight.titulo }}</h3>
-          <p class="mt-1 text-sm text-[var(--texto-secundario)]">{{ insight.descricao }}</p>
-          <a [routerLink]="['/', insight.rota]">{{ insight.acao }} <span aria-hidden="true"> →</span></a>
+    }
+    <div class="cash-resumo-inicial">
+      @if (!mostrandoIndicadores() && visualizacao() === 'lista') {
+        <article class="cash-resumo-item cash-resumo-principal">
+          <h2 class="text-sm font-medium text-slate-400">
+            {{ temRecorte() ? 'Despesas do recorte' : 'Despesas do período' }}
+          </h2>
+          <p class="cash-periodo-aplicado">
+            {{ filtroTodoPeriodo() ? 'Todo o histórico' : mesFormatado() }}
+          </p>
+          <p
+            class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white"
+            data-indicador="despesas"
+          >
+            @for (valor of [totalGastosDisplay()]; track valor) {
+              <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
+            }
+          </p>
+          @if (recorte().tipo !== 'receita') {
+            <a
+              routerLink="/transacoes"
+              [queryParams]="{ ...parametrosHistorico(), tipo: 'despesa' }"
+              class="cash-resumo-link"
+              >Ver despesas do período
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14m-6-6 6 6-6 6" /></svg
+            ></a>
+          }
+          @if (comparacaoDespesas(); as comparacao) {
+            @if (comparacao.percentual !== null) {
+              <p class="mt-2 text-xs text-(--texto-secundario)">
+                {{ comparacao.percentual | number: '1.0-1' }}% de variação sobre o mês anterior.
+                @if (comparacao.dias !== null) {
+                  Primeiros {{ comparacao.dias }} dias de cada mês.
+                } @else {
+                  Meses completos registrados.
+                }
+              </p>
+            }
+          }
         </article>
       }
-    </section>
-  }
-
-  <div class="cash-dashboard-detalhes">
-  <app-objetivo-economia-card
-    class="block min-w-0"
-    [metaEconomiaPorcentagem]="config.config().metaEconomiaPorcentagem"
-    [valorParaGuardar]="valorParaGuardar()"
-    [dinheiroGuardadoAtual]="config.config().dinheiroGuardadoAtual"
-    [objetivoFinanceiro]="config.config().objetivoFinanceiro"
-    [porcentagemConquista]="porcentagemConquista()"
-  ></app-objetivo-economia-card>
-  </div>
-    </section>
-  } @else {
-  <div class="cash-resumo-inicial">
-    <article class="cash-resumo-item cash-resumo-principal">
-      <h2 class="text-sm font-medium text-slate-400">{{ temRecorte() ? 'Despesas do recorte' : 'Despesas do período' }}</h2>
-      <p class="cash-periodo-aplicado">{{ filtroTodoPeriodo() ? 'Todo o histórico' : mesFormatado() }}</p>
-      <p class="mt-2 break-words text-2xl font-semibold tabular-nums text-white" data-indicador="despesas">
-        @for (valor of [totalGastosDisplay()]; track valor) {
-          <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
-        }
-      </p>
-      @if (recorte().tipo !== 'receita') {
-      <a
-        routerLink="/transacoes"
-        [queryParams]="{ ...parametrosHistorico(), tipo: 'despesa' }"
-        class="cash-resumo-link"
-      >Ver despesas do período <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
-      }
-      @if (comparacaoDespesas(); as comparacao) {
-        <p class="mt-2 text-xs text-slate-400">
-          {{ comparacao.percentual | number: '1.0-1' }}% de variação sobre o mês anterior
-          (totais registrados).
-        </p>
-      }
-    </article>
-    <div class="cash-modo-periodo cash-dashboard-modos" role="group" aria-label="Visualização do resumo">
-      <button type="button" data-dashboard-modo="lista" [attr.aria-pressed]="visualizacao() === 'lista'" (click)="visualizacao.set('lista')">Movimentações</button>
-      <button type="button" data-dashboard-modo="analise" [attr.aria-pressed]="visualizacao() === 'analise'" (click)="visualizacao.set('analise')">Gráficos</button>
-    </div>
-    @if (visualizacao() === 'lista') {
-      <div class="cash-dashboard-lista">
-  @if (recentes().length) {
-    <section class="cash-panel cash-recentes" aria-labelledby="recentes-titulo">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="recentes-titulo" class="text-lg font-semibold">Transações recentes</h2>
+      <div
+        #navegacaoDashboard
+        class="cash-dashboard-modos"
+        role="group"
+        aria-label="Visualização do resumo"
+        (focusin)="revelarNavegacaoDashboard()"
+      >
+        <button
+          type="button"
+          data-dashboard-modo="lista"
+          [attr.aria-pressed]="visaoDashboard() === 'lista'"
+          (click)="selecionarVisaoDashboard('lista')"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span class="cash-dashboard-rotulo-amplo">Movimentações</span>
+          <span class="cash-dashboard-rotulo-curto">Registros</span>
+        </button>
+        <button
+          type="button"
+          data-dashboard-modo="analise"
+          data-analise-grupo="geral"
+          [attr.aria-pressed]="visaoDashboard() === 'geral'"
+          (click)="selecionarVisaoDashboard('geral')"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect
+              x="3"
+              y="3"
+              width="7"
+              height="7"
+              rx="1"
+            />
+            <rect
+              x="14"
+              y="3"
+              width="7"
+              height="7"
+              rx="1"
+            />
+            <rect
+              x="3"
+              y="14"
+              width="7"
+              height="7"
+              rx="1"
+            />
+            <rect
+              x="14"
+              y="14"
+              width="7"
+              height="7"
+              rx="1"
+            />
+          </svg>
+          <span class="cash-dashboard-rotulo-amplo">Visão geral</span>
+          <span class="cash-dashboard-rotulo-curto">Geral</span>
+        </button>
+        <button
+          type="button"
+          data-analise-grupo="gastos"
+          [attr.aria-pressed]="visaoDashboard() === 'gastos'"
+          (click)="selecionarVisaoDashboard('gastos')"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21.21 15.89A10 10 0 1 1 8.11 2.79M22 12A10 10 0 0 0 12 2v10Z" />
+          </svg>
+          <span>Gastos</span>
+        </button>
+        <button
+          type="button"
+          data-analise-grupo="tendencias"
+          [attr.aria-pressed]="visaoDashboard() === 'tendencias'"
+          (click)="selecionarVisaoDashboard('tendencias')"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m3 17 6-6 4 4 8-8M15 7h6v6" />
+          </svg>
+          <span>Tendências</span>
+        </button>
         <a
-          routerLink="/transacoes"
-          [queryParams]="parametrosHistorico()"
-          class="text-sm text-purple-300"
-        >Ver histórico</a>
+          routerLink="/dashboard"
+          data-dashboard-modo="indicadores"
+          [queryParams]="{ visao: 'indicadores' }"
+          [attr.aria-current]="mostrandoIndicadores() ? 'page' : null"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 20V10M9 20V4M14 20v-7M19 20V7" />
+          </svg>
+          <span>Indicadores</span>
+        </a>
+        <div class="cash-dashboard-modo-compacto">
+          <select
+            #visaoCompacta
+            id="dashboard-visao-compacta"
+            aria-label="Visualização do resumo"
+            [value]="visaoDashboard()"
+            (change)="selecionarVisaoDashboard(visaoCompacta.value)"
+          >
+            <option value="lista">Movimentações</option>
+            <option value="geral">Visão geral</option>
+            <option value="gastos">Gastos</option>
+            <option value="tendencias">Tendências</option>
+            <option value="indicadores">Indicadores</option>
+          </select>
+        </div>
       </div>
-      <ul class="mt-3 divide-y divide-slate-700">
-        @for (t of recentes().slice(0, 3); track t.id) {
-          <li class="flex flex-wrap items-center justify-between gap-2 py-3">
-            <div class="min-w-0">
-              <p class="break-words font-medium">{{ t.descricao }}</p>
-              <p class="text-xs text-[var(--texto-secundario)]">
-                {{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}
+      @if (mostrandoIndicadores()) {
+        <section
+          class="cash-detalhes-corpo cash-dashboard-indicadores"
+          aria-label="Indicadores"
+        >
+          <div
+            class="cash-resumo"
+            role="group"
+            aria-label="Outros indicadores financeiros"
+          >
+            <article class="cash-resumo-item">
+              <h2 class="text-sm font-medium text-slate-400">Renda mensal cadastrada</h2>
+              <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
+                {{ config.config().rendaMensal | currency: 'BRL' }}
+              </p>
+              <a
+                routerLink="/planejamento"
+                class="mt-2 inline-block text-sm text-purple-300"
+                >Ver planejamento</a
+              >
+            </article>
+            <article class="cash-resumo-item">
+              <h2 class="text-sm font-medium text-slate-400">Gastos fixos previstos</h2>
+              <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
+                @for (valor of [totalFixos()]; track valor) {
+                  <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
+                }
+              </p>
+              <p class="mt-2 text-xs text-slate-400">
+                Competência {{ mesFormatado() }}. Inclui parcelas pagas e pendentes.
+              </p>
+            </article>
+            <article class="cash-resumo-item">
+              <h2 class="text-sm font-medium text-slate-400">Meta mensal de economia</h2>
+              <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
+                {{ valorParaGuardar() | currency: 'BRL' }}
+              </p>
+              <p class="mt-2 text-xs text-slate-400">
+                {{ config.config().metaEconomiaPorcentagem }}% da renda
+              </p>
+            </article>
+          </div>
+
+          @if (diferencaRenda() !== null) {
+            <section
+              class="cash-panel cash-referencia-financeira flex flex-wrap items-center justify-between gap-3"
+            >
+              <div>
+                <h2 class="font-semibold">Renda cadastrada menos despesas</h2>
+                <p class="mt-1 text-sm text-(--texto-secundario)">
+                  Compara a renda cadastrada hoje com as despesas registradas no mês selecionado.
+                </p>
+              </div>
+              <p class="wrap-break-word text-xl font-semibold tabular-nums">
+                @for (valor of [diferencaRenda()]; track valor) {
+                  <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' }}</span>
+                }
+              </p>
+            </section>
+          }
+
+          <div class="cash-dashboard-detalhes">
+            <app-objetivo-economia-card
+              class="block min-w-0"
+              [metaEconomiaPorcentagem]="config.config().metaEconomiaPorcentagem"
+              [valorParaGuardar]="valorParaGuardar()"
+              [dinheiroGuardadoAtual]="config.config().dinheiroGuardadoAtual"
+              [objetivoFinanceiro]="config.config().objetivoFinanceiro"
+              [nomeObjetivoFinanceiro]="config.config().nomeObjetivoFinanceiro"
+              [meses]="projecaoObjetivo().meses"
+              [porcentagemConquista]="porcentagemConquista()"
+            ></app-objetivo-economia-card>
+          </div>
+
+          <app-painel-grafico
+            class="block cash-indicadores-compromissos"
+            titulo="Quanto da minha renda está comprometido?"
+            descricao="Mês atual; despesas registradas e compromissos conhecidos. Não representa saldo bancário."
+          >
+            @let compromisso = compromissos();
+            @if (compromisso.percentual !== null) {
+              <div class="cash-compromisso-destaque">
+                <p class="text-sm text-(--texto-secundario)">Da renda mensal cadastrada</p>
+                <strong class="cash-compromisso-percentual tabular-nums">
+                  {{ compromisso.percentual | number: '1.0-1' }}%
+                </strong>
+                <div
+                  class="cash-compromisso-barra"
+                  aria-hidden="true"
+                >
+                  <span
+                    class="cash-compromisso-registrado"
+                    [style.flex-grow]="compromisso.despesas"
+                  ></span>
+                  <span
+                    class="cash-compromisso-pendente"
+                    [style.flex-grow]="compromisso.futuras + compromisso.pendentes"
+                  ></span>
+                  <span
+                    class="cash-compromisso-livre"
+                    [style.flex-grow]="
+                      (compromisso.restantePrevisto ?? 0) > 0 ? compromisso.restantePrevisto : 0
+                    "
+                  ></span>
+                </div>
+                @if (compromisso.percentual > 100) {
+                  <p class="text-sm text-(--cor-erro)">
+                    Os compromissos conhecidos superam a renda.
+                  </p>
+                }
+                <div class="cash-compromisso-legenda text-sm">
+                  <span class="cash-compromisso-registrado">Despesas até hoje</span>
+                  <span class="cash-compromisso-pendente">Futuras e pendentes</span>
+                  <span class="cash-compromisso-livre">Renda não comprometida</span>
+                </div>
+              </div>
+            }
+            <dl class="cash-indicadores-metricas">
+              <div>
+                <dt>Despesas registradas até hoje</dt>
+                <dd>{{ compromisso.despesas | currency: 'BRL' }}</dd>
+              </div>
+              <div>
+                <dt>Despesas com data futura neste mês</dt>
+                <dd>{{ compromisso.futuras | currency: 'BRL' }}</dd>
+              </div>
+              <div>
+                <dt>Fixos sem registro de pagamento</dt>
+                <dd>{{ compromisso.pendentes | currency: 'BRL' }}</dd>
+              </div>
+              <div>
+                <dt>Receitas registradas</dt>
+                <dd>{{ compromisso.receitas | currency: 'BRL' }}</dd>
+              </div>
+            </dl>
+            <dl class="cash-indicadores-metricas cash-indicadores-totais">
+              @if (compromisso.comprometido !== null) {
+                <div>
+                  <dt>Total de compromissos conhecidos</dt>
+                  <dd>{{ compromisso.comprometido | currency: 'BRL' }}</dd>
+                </div>
+              }
+              @if (compromisso.percentual !== null && compromisso.restantePrevisto !== null) {
+                <div>
+                  <dt>Renda menos compromissos conhecidos</dt>
+                  <dd>{{ compromisso.restantePrevisto | currency: 'BRL' }}</dd>
+                </div>
+              }
+            </dl>
+            @if (compromisso.percentual === null) {
+              <p class="text-sm text-(--texto-secundario)">
+                Cadastre sua renda para calcular o comprometimento.
+              </p>
+            }
+            <div class="cash-indicadores-contexto">
+              <h4 class="font-semibold">Saldo e previsão</h4>
+              <dl class="cash-indicadores-metricas">
+                <div>
+                  <dt>Saldo das movimentações registradas</dt>
+                  <dd>{{ compromisso.saldoRegistrado | currency: 'BRL' }}</dd>
+                </div>
+                <div>
+                  <dt>Aporte mensal planejado</dt>
+                  <dd>{{ valorParaGuardar() | currency: 'BRL' }}</dd>
+                </div>
+                @if (compromisso.saldoProjetado !== null) {
+                  <div class="cash-indicadores-fechamento">
+                    <dt>Fechamento com receitas registradas e compromissos conhecidos</dt>
+                    <dd>{{ compromisso.saldoProjetado | currency: 'BRL' }}</dd>
+                  </div>
+                }
+              </dl>
+              <p class="text-xs text-(--texto-secundario)">
+                O valor guardado é acompanhado em Planejamento.
+                @if (compromisso.saldoProjetado !== null) {
+                  A previsão não considera entradas futuras nem despesas ainda desconhecidas.
+                }
+              </p>
+              <p class="text-sm text-(--texto-secundario)">
+                Despesas com origem fixa: {{ compromisso.fixas | currency: 'BRL' }} · Avulsas:
+                {{ compromisso.avulsas | currency: 'BRL' }}.
               </p>
             </div>
-            <p class="break-words font-semibold tabular-nums">
-              {{ t.tipo === 'despesa' ? '-' : '+' }} {{ t.valor | currency: 'BRL' }}
-            </p>
-          </li>
+          </app-painel-grafico>
+        </section>
+      } @else {
+        @if (visualizacao() === 'lista') {
+          <div class="cash-dashboard-lista">
+            @if (recentes().length) {
+              <section
+                class="cash-panel cash-recentes"
+                aria-labelledby="recentes-titulo"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <h2
+                    id="recentes-titulo"
+                    class="text-lg font-semibold"
+                  >
+                    Transações recentes
+                  </h2>
+                  <a
+                    routerLink="/transacoes"
+                    [queryParams]="parametrosHistorico()"
+                    class="text-sm text-purple-300"
+                    >Ver histórico</a
+                  >
+                </div>
+                <ul class="mt-3 divide-y divide-slate-700">
+                  @for (t of recentes().slice(0, 3); track t.id) {
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+                      <div class="min-w-0">
+                        <p class="wrap-break-word font-medium">{{ t.descricao }}</p>
+                        <p class="text-xs text-(--texto-secundario)">
+                          {{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}
+                        </p>
+                      </div>
+                      <p class="wrap-break-word font-semibold tabular-nums">
+                        {{ t.tipo === 'despesa' ? '-' : '+' }} {{ t.valor | currency: 'BRL' }}
+                      </p>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+            @if (!transacoesFiltradas().length) {
+              <app-estado-vazio
+                class="cash-panel"
+                [titulo]="
+                  estadoVazio()
+                    ? 'Nenhuma movimentação cadastrada'
+                    : 'Nenhuma transação neste período'
+                "
+                [descricao]="
+                  estadoVazio()
+                    ? 'Use Novo gasto para registrar a primeira movimentação.'
+                    : 'Escolha outro período ou registre um gasto para acompanhar sua evolução.'
+                "
+              >
+              </app-estado-vazio>
+            }
+          </div>
+        } @else {
+          <section
+            class="cash-dashboard-analise cash-detalhes-corpo"
+            aria-label="Análises financeiras"
+          >
+            <app-central-analises
+              class="cash-dashboard-graficos"
+              [grupos]="gruposAnalises"
+              [mostrarGrupos]="false"
+              [pagina]="paginaAnalise()"
+              (paginaAlterada)="paginaAnalise.set($event)"
+            >
+              <div
+                resumo-analises
+                class="cash-analises-resumo"
+                [class.cash-analises-gastos]="
+                  ['categorias', 'frequencia', 'composicao'].includes(paginaAnalise())
+                "
+              >
+                <article class="cash-analises-metrica cash-analises-receitas">
+                  <h2>Receitas registradas</h2>
+                  <strong>{{ receitasRegistradas() | currency: 'BRL' }}</strong>
+                </article>
+                <article class="cash-analises-metrica">
+                  <h2>Despesas do período</h2>
+                  <strong
+                    class="text-(--foco)"
+                    data-indicador="despesas"
+                  >
+                    {{ totalGastosDisplay() | currency: 'BRL' }}
+                  </strong>
+                  <p class="cash-periodo-aplicado">
+                    {{ filtroTodoPeriodo() ? 'Todo o histórico' : mesFormatado() }}
+                  </p>
+                </article>
+                <article class="cash-analises-metrica cash-analises-saldo">
+                  <h2>Saldo registrado</h2>
+                  <strong>{{ saldoRegistrado() | currency: 'BRL' }}</strong>
+                </article>
+              </div>
+              <div
+                class="cash-analise-pagina"
+                [attr.data-analise-ativa]="paginaAnalise()"
+              >
+                @if (!temMovimentacoes() && !temRecorte()) {
+                  <app-estado-vazio
+                    class="cash-panel"
+                    titulo="Suas análises começam aqui"
+                    descricao="Registre uma movimentação para acompanhar suas finanças."
+                  />
+                } @else {
+                  @switch (paginaAnalise()) {
+                    @case ('evolucao') {
+                      <app-grafico-evolucao-financeira
+                        class="block min-w-0"
+                        [dados]="evolucao()"
+                        (selecionarMes)="filtroTodoPeriodo.set(false); filtroMes.set($event)"
+                      >
+                        <a
+                          routerLink="/transacoes"
+                          [queryParams]="{ ...parametrosHistorico(), modo: 'lista' }"
+                          class="cash-resumo-link"
+                        >
+                          Ver movimentações
+                        </a>
+                      </app-grafico-evolucao-financeira>
+                    }
+                    @case ('saldo') {
+                      <app-grafico-saldo-acumulado-apex
+                        [titulo]="
+                          temRecorte()
+                            ? 'Movimentação líquida do recorte'
+                            : filtroTodoPeriodo()
+                              ? 'Saldo acumulado no histórico'
+                              : 'Saldo acumulado no mês'
+                        "
+                        class="block min-w-0"
+                        [transacoes]="transacoesFiltradas()"
+                      />
+                    }
+                    @case ('categorias') {
+                      <app-grafico-donut-apex
+                        class="block min-w-0"
+                        [transacoes]="transacoesDistribuicao()"
+                        [topN]="8"
+                        [categoriaSelecionada]="recorte().categoria"
+                        (selecionarCategoria)="selecionarCategoriaDespesa($event)"
+                      />
+                      @if (temVariasCategorias()) {
+                        <div class="cash-analise-acoes">
+                          <button
+                            type="button"
+                            class="cash-acao-secundaria"
+                            data-analise-ranking
+                            (click)="rankingAberto.set(true)"
+                          >
+                            Ver maiores categorias
+                          </button>
+                        </div>
+                      }
+                      @if (rankingAberto()) {
+                        <app-dialogo-adaptativo
+                          titulo="Maiores categorias"
+                          [corpoFocavel]="true"
+                          (fechar)="rankingAberto.set(false)"
+                        >
+                          <app-top-categorias-apex
+                            [transacoes]="transacoesDistribuicao()"
+                            [topN]="5"
+                          />
+                        </app-dialogo-adaptativo>
+                      }
+                    }
+                    @case ('frequencia') {
+                      <app-grafico-fluxo-diario-apex
+                        class="block min-w-0"
+                        [transacoes]="transacoesFiltradas()"
+                        [filtroTodoPeriodo]="filtroTodoPeriodo()"
+                        [anoMes]="filtroMes()"
+                      />
+                    }
+                    @case ('composicao') {
+                      <div class="cash-panel cash-analise-composicao">
+                        <header class="cash-analise-composicao-titulo">
+                          <h3 class="text-lg font-semibold">Composição das movimentações</h3>
+                          <p class="text-sm text-(--texto-secundario)">
+                            Consulte como seus registros se distribuem por pagamento e origem.
+                          </p>
+                        </header>
+                        <app-painel-grafico
+                          class="cash-grafico-interativo"
+                          titulo="Por pagamento"
+                          descricao="Selecione um grupo para filtrar a análise."
+                        >
+                          @if (!gruposPagamento().length) {
+                            <p class="text-sm text-(--texto-secundario)">
+                              Nenhum registro neste recorte.
+                            </p>
+                          }
+                          @for (grupo of gruposPagamento(); track grupo.chave) {
+                            <button
+                              type="button"
+                              class="cash-grupo-grafico"
+                              [attr.aria-pressed]="recorte().pagamento === grupo.chave"
+                              (click)="selecionarGrupo('pagamento', grupo.chave)"
+                            >
+                              <span>{{ nomePagamento(grupo.chave) }}</span
+                              ><strong>{{ grupo.total | currency: 'BRL' }}</strong>
+                            </button>
+                          }
+                        </app-painel-grafico>
+                        <app-painel-grafico
+                          class="cash-grafico-interativo"
+                          titulo="Por origem"
+                          descricao="Selecione um grupo para filtrar a análise."
+                        >
+                          @if (!gruposOrigem().length) {
+                            <p class="text-sm text-(--texto-secundario)">
+                              Nenhum registro neste recorte.
+                            </p>
+                          }
+                          @for (grupo of gruposOrigem(); track grupo.chave) {
+                            <button
+                              type="button"
+                              class="cash-grupo-grafico"
+                              [attr.aria-pressed]="recorte().origem === grupo.chave"
+                              (click)="selecionarGrupo('origem', grupo.chave)"
+                            >
+                              <span>{{ grupo.chave === 'fixo' ? 'Gastos fixos' : 'Avulsas' }}</span
+                              ><strong>{{ grupo.total | currency: 'BRL' }}</strong>
+                            </button>
+                          }
+                        </app-painel-grafico>
+                      </div>
+                    }
+                    @case ('comparacao') {
+                      <app-analise-comparativa
+                        [comparativo]="comparacaoDespesas()"
+                        [categoriaSelecionada]="recorte().categoria"
+                        (selecionarCategoria)="selecionarCategoriaDespesa($event)"
+                      />
+                    }
+                    @case ('intensidade') {
+                      <app-mapa-despesas
+                        [mapasExibidos]="mapasAnalise()"
+                        [visaoMapa]="visaoMapa()"
+                        [dataSelecionada]="diaMapaValido()"
+                        (alterarVisao)="visaoMapa.set($event)"
+                        (selecionarDia)="diaMapa.set(diaMapa() === $event ? null : $event)"
+                        (consultarDia)="diaMapa.set($event || null)"
+                      />
+                    }
+                  }
+                  @if (paginaAnalise() !== 'evolucao') {
+                    <div class="cash-analise-acoes">
+                      <a
+                        routerLink="/transacoes"
+                        [queryParams]="
+                          paginaAnalise() === 'intensidade' && diaMapaValido()
+                            ? {
+                                ...parametrosHistorico(),
+                                periodo: diaMapaValido()?.slice(0, 7),
+                                tipo: 'despesa',
+                                data: diaMapaValido(),
+                                modo: 'lista',
+                              }
+                            : { ...parametrosHistorico(), modo: 'lista' }
+                        "
+                        class="cash-resumo-link"
+                      >
+                        Ver movimentações
+                      </a>
+                    </div>
+                  }
+                }
+              </div>
+            </app-central-analises>
+          </section>
         }
-      </ul>
-    </section>
-  }
-  @if (!transacoesFiltradas().length) {
-    <app-estado-vazio class="cash-panel" [titulo]="estadoVazio() ? 'Nenhuma movimentação cadastrada' : 'Nenhuma transação neste período'" [descricao]="estadoVazio() ? 'Use Novo gasto para registrar a primeira movimentação.' : 'Escolha outro período ou registre um gasto para acompanhar sua evolução.'">
-    </app-estado-vazio>
-  }
-      </div>
-    } @else {
-      <section class="cash-dashboard-analise cash-detalhes-corpo" aria-label="Gráficos">
-  @if (transacoesFiltradas().length || temRecorte()) {
-  <div class="cash-cabecalho-listagem">
-    <a routerLink="/dashboard" [queryParams]="{ visao: 'indicadores' }" class="cash-resumo-link">Ver indicadores</a>
-    <div class="flex gap-2"><button type="button" class="cash-data-icone" aria-label="Gráfico anterior" (click)="navegarGraficos(trilho, -1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="cash-data-icone" aria-label="Próximo gráfico" (click)="navegarGraficos(trilho, 1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
-  </div>
-  <div #trilho class="cash-dashboard-graficos cash-trilho-graficos" tabindex="0" role="region" aria-label="Gráficos financeiros navegáveis" (keydown.arrowleft)="navegarGraficos(trilho, -1); $event.preventDefault()" (keydown.arrowright)="navegarGraficos(trilho, 1); $event.preventDefault()">
-  @defer (on viewport) {
-    <app-grafico-fluxo-diario-apex
-      class="block min-w-0"
-      [transacoes]="transacoesFiltradas()"
-      [filtroTodoPeriodo]="filtroTodoPeriodo()"
-      [anoMes]="filtroMes()"
-    ></app-grafico-fluxo-diario-apex>
-  } @placeholder {
-    <div
-      class="cash-panel min-h-[320px]" data-grafico-pendente="app-grafico-fluxo-diario-apex" aria-hidden="true"
-    ></div>
-  }
-
-  @defer (on viewport) {
-    <app-top-categorias-apex
-      class="block min-w-0"
-      [transacoes]="transacoesFiltradas()"
-      [topN]="5"
-    ></app-top-categorias-apex>
-  } @placeholder {
-    <div
-      class="cash-panel min-h-[320px]" data-grafico-pendente="app-top-categorias-apex" aria-hidden="true"
-    ></div>
-  }
-
-  @defer (on viewport) {
-    <app-grafico-donut-apex
-      class="block min-w-0"
-      [transacoes]="transacoesFiltradas()"
-      [topN]="8"
-    ></app-grafico-donut-apex>
-  } @placeholder {
-    <div
-      class="cash-panel min-h-[320px]" data-grafico-pendente="app-grafico-donut-apex" aria-hidden="true"
-    ></div>
-  }
-
-  @defer (on viewport) {
-    <app-grafico-saldo-acumulado-apex
-      [valorReferencia]="filtroTodoPeriodo() || temRecorte() ? 0 : config.config().rendaMensal"
-      [titulo]="temRecorte() ? 'Movimentação líquida do recorte' : filtroTodoPeriodo() ? 'Saldo acumulado no histórico' : 'Saldo acumulado no mês'"
-      class="block min-w-0"
-      [transacoes]="transacoesFiltradas()"
-    ></app-grafico-saldo-acumulado-apex>
-  } @placeholder {
-    <div
-      class="cash-panel min-h-[320px]" data-grafico-pendente="app-grafico-saldo-acumulado-apex" aria-hidden="true"
-    ></div>
-  }
-
-  <app-painel-grafico class="cash-grafico-interativo" titulo="Por pagamento" descricao="Selecione um grupo para filtrar a análise.">
-    @if (!gruposPagamento().length) {
-      <p class="text-sm text-[var(--texto-secundario)]">Nenhum registro neste recorte.</p>
-    }
-    @for (grupo of gruposPagamento(); track grupo.chave) {
-      <button type="button" class="cash-grupo-grafico" [attr.aria-pressed]="recorte().pagamento === grupo.chave" (click)="selecionarGrupo('pagamento', grupo.chave)">
-        <span>{{ nomePagamento(grupo.chave) }}</span><strong>{{ grupo.total | currency: 'BRL' }}</strong>
-      </button>
-    }
-  </app-painel-grafico>
-  <app-painel-grafico class="cash-grafico-interativo" titulo="Por categoria" descricao="Selecione um grupo para filtrar a análise.">
-    @if (!gruposCategoria().length) {
-      <p class="text-sm text-[var(--texto-secundario)]">Nenhum registro neste recorte.</p>
-    }
-    @for (grupo of gruposCategoria(); track grupo.chave) {
-      <button type="button" class="cash-grupo-grafico" [attr.aria-pressed]="recorte().categoria === grupo.chave" (click)="selecionarGrupo('categoria', grupo.chave)">
-        <span>{{ grupo.chave }}</span><strong>{{ grupo.total | currency: 'BRL' }}</strong>
-      </button>
-    }
-  </app-painel-grafico>
-  <app-painel-grafico class="cash-grafico-interativo" titulo="Por origem" descricao="Selecione um grupo para filtrar a análise.">
-    @if (!gruposOrigem().length) {
-      <p class="text-sm text-[var(--texto-secundario)]">Nenhum registro neste recorte.</p>
-    }
-    @for (grupo of gruposOrigem(); track grupo.chave) {
-      <button type="button" class="cash-grupo-grafico" [attr.aria-pressed]="recorte().origem === grupo.chave" (click)="selecionarGrupo('origem', grupo.chave)">
-        <span>{{ grupo.chave === 'fixo' ? 'Gastos fixos' : 'Avulsas' }}</span><strong>{{ grupo.total | currency: 'BRL' }}</strong>
-      </button>
-    }
-  </app-painel-grafico>
-  </div>
-  } @else {
-    <p class="text-sm text-[var(--texto-secundario)]">Nenhum dado para exibir neste período.</p>
-    <a routerLink="/dashboard" [queryParams]="{ visao: 'indicadores' }" class="cash-resumo-link">Ver indicadores</a>
-  }
-
-      </section>
-    }
-  </div>
-  }
-
+        @if (insights().length && visualizacao() === 'lista') {
+          <section
+            class="cash-panel cash-momento"
+            aria-labelledby="cash-momento-titulo"
+          >
+            <div>
+              <h2
+                id="cash-momento-titulo"
+                class="text-lg font-semibold"
+              >
+                Seus insights financeiros
+              </h2>
+              <p class="text-sm text-(--texto-secundario)">O que merece sua atenção hoje.</p>
+            </div>
+            @for (insight of insights(); track insight.id) {
+              <article [attr.data-tipo]="insight.tipo">
+                <h3 class="font-semibold">{{ insight.titulo }}</h3>
+                <p class="mt-1 text-sm text-(--texto-secundario)">{{ insight.descricao }}</p>
+                <a
+                  [routerLink]="['/', insight.rota]"
+                  [queryParams]="insight.parametros ?? {}"
+                  >{{ insight.acao }} <span aria-hidden="true"> →</span></a
+                >
+              </article>
+            }
+          </section>
+        }
+      }
+    </div>
   }
 
   @if (!valoresOcultos()) {
-  <app-novo-gasto-modal
-    [form]="novoGastoForm"
-    [open]="novoGastoAberto()"
-    [salvando]="salvandoGasto()"
-    [categorias]="categoriasDisponiveis()"
-    (closed)="fecharNovoGasto()"
-    (saved)="onSubmitNovoGasto($event)"
-  ></app-novo-gasto-modal>
+    <app-novo-gasto-modal
+      [form]="novoGastoForm"
+      [open]="novoGastoAberto()"
+      [salvando]="salvandoGasto()"
+      [categorias]="categoriasDisponiveis()"
+      (closed)="fecharNovoGasto()"
+      (saved)="onSubmitNovoGasto($event)"
+    ></app-novo-gasto-modal>
   }
 </section>
 <app-dialogo-confirmacao />

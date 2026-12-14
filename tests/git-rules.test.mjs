@@ -21,4 +21,5 @@ const casos = [
   ['sem parágrafo', valido.replace('\n\nRefs:', '\nRefs:'), branch, false],
   ['sem separação do título', valido.replace('\n\nExplicar', '\nExplicar'), branch, false],
 ];
-for (const [nome, mensagem, ramo, aceito] of casos) test(nome, () => assert.equal(validarCommit(mensagem, ramo).length === 0, aceito));
+for (const [nome, mensagem, ramo, aceito] of casos)
+  test(nome, () => assert.equal(validarCommit(mensagem, ramo).length === 0, aceito));

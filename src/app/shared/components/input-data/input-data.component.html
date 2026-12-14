@@ -1,65 +1,254 @@
-<div class="cash-data-campo" [class.cash-data-campo-mes]="modo === 'mes' && !opcional">
+<div
+  class="cash-data-campo"
+  [class.cash-data-campo-mes]="modo === 'mes' && !opcional"
+>
   @if (modo === 'mes' && !opcional) {
-    <button type="button" class="cash-data-icone" aria-label="Mês anterior" [disabled]="disabled" (click)="navegarPeriodo(-1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button
+      type="button"
+      class="cash-data-icone"
+      aria-label="Mês anterior"
+      [disabled]="disabled"
+      (click)="navegarPeriodo(-1)"
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+    </button>
   }
-  <button type="button" class="cash-data-gatilho" [id]="id ? id + '-campo' : null"
-    [attr.aria-label]="(rotulo || campo?.rotulo || (modo === 'mes' ? 'Competência' : 'Data')) + ': ' + formatado() + (campo?.obrigatorio ? ', obrigatório' : '')"
+  <button
+    type="button"
+    class="cash-data-gatilho"
+    [id]="id ? id + '-campo' : null"
+    [attr.aria-label]="
+      (rotulo || campo?.rotulo || (modo === 'mes' ? 'Competência' : 'Data')) +
+      ': ' +
+      formatado() +
+      (campo?.obrigatorio ? ', obrigatório' : '')
+    "
     [attr.aria-describedby]="descricao || campo?.descricaoControle"
-    [attr.aria-expanded]="aberto" aria-haspopup="dialog" [disabled]="disabled" (click)="abrir()">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span>{{ formatado() }}</span>
+    [attr.aria-expanded]="aberto"
+    aria-haspopup="dialog"
+    [disabled]="disabled"
+    (click)="abrir()"
+  >
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <rect
+        x="3"
+        y="5"
+        width="18"
+        height="16"
+        rx="2"
+      />
+      <path d="M7 3v4m10-4v4M3 10h18" /></svg
+    ><span>{{ formatado() }}</span>
   </button>
   @if (modo === 'mes' && !opcional) {
-    <button type="button" class="cash-data-icone" aria-label="Próximo mês" [disabled]="disabled" (click)="navegarPeriodo(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button
+      type="button"
+      class="cash-data-icone"
+      aria-label="Próximo mês"
+      [disabled]="disabled"
+      (click)="navegarPeriodo(1)"
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m9 18 6-6-6-6" />
+      </svg>
+    </button>
   }
   @if (acoesRapidas) {
-    <button type="button" class="cash-data-atalho" [disabled]="disabled" (click)="definirValorAtual()">{{ modo === 'mes' ? 'Atual' : 'Hoje' }}</button>
+    <button
+      type="button"
+      class="cash-data-atalho"
+      [disabled]="disabled"
+      (click)="definirValorAtual()"
+    >
+      {{ modo === 'mes' ? 'Atual' : 'Hoje' }}
+    </button>
   }
 </div>
 @if (aberto) {
-  <app-dialogo-adaptativo [titulo]="modo === 'mes' ? 'Selecionar mês' : 'Selecionar data'" (fechar)="fechar()">
-    <div #calendario class="cash-calendario" role="group" aria-label="Calendário">
+  <app-dialogo-adaptativo
+    [titulo]="modo === 'mes' ? 'Selecionar mês' : 'Selecionar data'"
+    (fechar)="fechar()"
+  >
+    <div
+      #calendario
+      class="cash-calendario"
+      role="group"
+      aria-label="Calendário"
+    >
       <div class="cash-calendario-topo">
-        <button type="button" class="cash-data-icone" aria-label="Período anterior" (click)="navegar(-1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-        <div class="cash-calendario-periodo" aria-live="polite">
+        <button
+          type="button"
+          class="cash-data-icone"
+          aria-label="Período anterior"
+          (click)="navegar(-1)"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <div
+          class="cash-calendario-periodo"
+          aria-live="polite"
+        >
           @if (etapa === 'ano') {
             <span>{{ inicioAnos }} – {{ inicioAnos + 11 }}</span>
           } @else {
             @if (etapa === 'dia') {
-              <button type="button" (click)="abrirMeses()" [attr.aria-label]="meses[mes] + ', selecionar mês'">{{ meses[mes] }}</button>
+              <button
+                type="button"
+                (click)="abrirMeses()"
+                [attr.aria-label]="meses[mes] + ', selecionar mês'"
+              >
+                {{ meses[mes] }}
+              </button>
             }
-            <button type="button" (click)="abrirAnos()" [attr.aria-label]="ano + ', selecionar ano'">{{ ano }} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button
+              type="button"
+              (click)="abrirAnos()"
+              [attr.aria-label]="ano + ', selecionar ano'"
+            >
+              {{ ano }}
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
           }
         </div>
-        <button type="button" class="cash-data-icone" aria-label="Próximo período" (click)="navegar(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button
+          type="button"
+          class="cash-data-icone"
+          aria-label="Próximo período"
+          (click)="navegar(1)"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
       </div>
       @if (etapa === 'ano') {
         <div class="cash-calendario-opcoes">
           @for (opcao of anos(); track opcao) {
-            <button type="button" [attr.aria-pressed]="ano === opcao" (click)="selecionarAno(opcao)">{{ opcao }}</button>
+            <button
+              type="button"
+              [attr.aria-pressed]="ano === opcao"
+              (click)="selecionarAno(opcao)"
+            >
+              {{ opcao }}
+            </button>
           }
         </div>
       } @else if (etapa === 'mes') {
         <div class="cash-calendario-opcoes">
           @for (nome of meses; track nome; let indice = $index) {
-            <button type="button" [attr.aria-pressed]="mes === indice" (click)="selecionarMes(indice)">{{ nome }}</button>
+            <button
+              type="button"
+              [attr.aria-pressed]="mes === indice"
+              (click)="selecionarMes(indice)"
+            >
+              {{ nome }}
+            </button>
           }
         </div>
       } @else {
         <div class="cash-calendario-semana grid-cols-7">
-          @for (nome of semana; track nome) { <span>{{ nome }}</span> }
+          @for (nome of semana; track nome) {
+            <span>{{ nome }}</span>
+          }
         </div>
         <div class="cash-calendario-dias grid-cols-7">
           @for (dia of diasDoMes(); track $index) {
-            @if (dia === null) { <span></span> }
-            @else {
-              <button type="button" [attr.aria-label]="dia + ' de ' + titulo()" [attr.aria-pressed]="selecionado(dia)" [class.cash-calendario-hoje]="hoje(dia)" (click)="selecionarDia(dia)">{{ dia }}</button>
+            @if (dia === null) {
+              <span></span>
+            } @else {
+              <button
+                type="button"
+                [attr.aria-label]="dia + ' de ' + titulo()"
+                [attr.aria-pressed]="selecionado(dia)"
+                [class.cash-calendario-hoje]="hoje(dia)"
+                (click)="selecionarDia(dia)"
+              >
+                {{ dia }}
+              </button>
             }
           }
         </div>
       }
       <div class="cash-calendario-rodape">
-        @if (opcional) { <button type="button" class="cash-data-atalho" (click)="limpar()">Limpar</button> }
-        <button type="button" class="cash-data-atalho" (click)="definirValorAtual()">{{ modo === 'mes' ? 'Mês atual' : 'Hoje' }}</button>
+        @if (opcional) {
+          <button
+            type="button"
+            class="cash-data-atalho"
+            (click)="limpar()"
+          >
+            Limpar
+          </button>
+        }
+        <button
+          type="button"
+          class="cash-data-atalho"
+          (click)="definirValorAtual()"
+        >
+          {{ modo === 'mes' ? 'Mês atual' : 'Hoje' }}
+        </button>
       </div>
     </div>
   </app-dialogo-adaptativo>

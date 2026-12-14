@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'app-painel-grafico',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'cash-panel cash-painel-grafico min-w-0',
+    class: 'cash-panel cash-painel-grafico block min-w-0',
     role: 'group',
     '[attr.aria-label]': 'titulo()',
   },
@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     <header>
       <h3 class="text-lg font-semibold">{{ titulo() }}</h3>
       @if (descricao()) {
-        <p class="mt-1 text-sm text-[var(--texto-secundario)]">{{ descricao() }}</p>
+        <p class="mt-1 text-sm text-(--texto-secundario)">{{ descricao() }}</p>
       }
     </header>
     <ng-content />

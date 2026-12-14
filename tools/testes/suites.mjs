@@ -3,7 +3,11 @@ import { resolve } from 'node:path';
 
 const regras = ['tests/brain.test.mjs', 'tests/git-rules.test.mjs'];
 const migracoes = ['tests/sqlite-migrations.test.mjs'];
-const unitariasMjs = ['tests/confirmacao.test.mjs', 'tests/navegador.test.mjs', 'tests/tema.test.mjs'];
+const unitariasMjs = [
+  'tests/confirmacao.test.mjs',
+  'tests/navegador.test.mjs',
+  'tests/tema.test.mjs',
+];
 
 /** Cada arquivo de teste pertence a uma única suíte. */
 export function classificarSuites(arquivos) {

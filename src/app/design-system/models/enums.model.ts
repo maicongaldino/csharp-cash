@@ -4,8 +4,3 @@ export enum TipoBotaoEnum {
   Perigo = 'perigo',
   Texto = 'texto',
 }
-
-export enum VarianteInputEnum {
-  Preenchido = 'preenchido',
-  Borda = 'borda',
-}

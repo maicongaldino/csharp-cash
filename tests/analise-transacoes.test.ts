@@ -13,7 +13,12 @@ import {
   paginarRegistros,
 } from '../src/app/shared/utils/analise-transacoes.util';
 
-const criar = (id: string, data: string, valor: number, tipo: Transacao['tipo'] = 'despesa'): Transacao => ({
+const criar = (
+  id: string,
+  data: string,
+  valor: number,
+  tipo: Transacao['tipo'] = 'despesa',
+): Transacao => ({
   id,
   data,
   valor,
@@ -59,13 +64,13 @@ test('compara despesas na virada do ano e omite base zero', () => {
 });
 
 test('ordena recentes por data, limita cinco e preserva a origem', () => {
-  const dados = Array.from({ length: 6 }, (_, i) =>
-    criar(String(i), `2026-12-0${i + 1}`, i + 1),
+  const dados = Array.from({ length: 6 }, (_, i) => criar(String(i), `2026-12-0${i + 1}`, i + 1));
+  assert.deepEqual(
+    obterTransacoesRecentes(dados).map((t) => t.id),
+    ['5', '4', '3', '2', '1'],
   );
-  assert.deepEqual(obterTransacoesRecentes(dados).map((t) => t.id), ['5', '4', '3', '2', '1']);
   assert.equal(dados[0].id, '0');
 });
-
 
 test('intersecta categoria, pagamento, data e busca sem acentos', () => {
   const dados = [
@@ -75,7 +80,10 @@ test('intersecta categoria, pagamento, data e busca sem acentos', () => {
   ];
   const filtro = { mes: '2026-12', tipo: null, categoria: 'Alimentação' };
   assert.equal(filtrarTransacoes(dados, filtro).length, 2);
-  assert.deepEqual(filtrarTransacoes(dados, { ...filtro, pagamento: 'PIX', data: '2026-12-01', busca: 'pao' }), [dados[0]]);
+  assert.deepEqual(
+    filtrarTransacoes(dados, { ...filtro, pagamento: 'PIX', data: '2026-12-01', busca: 'pao' }),
+    [dados[0]],
+  );
   assert.deepEqual(agruparTransacoes(dados, filtro, 'categoria'), [
     { chave: 'Moradia', total: 1250, quantidade: 1 },
     { chave: 'Alimentação', total: 600, quantidade: 2 },
@@ -88,11 +96,11 @@ test('intersecta categoria, pagamento, data e busca sem acentos', () => {
 
 test('agrupa valores em centavos e mantém opções da dimensão selecionada', () => {
   const dados = [criar('a', '2026-12-01', 0.1), criar('b', '2026-12-01', 0.2)];
-  assert.deepEqual(agruparTransacoes(dados, { mes: null, tipo: null, data: '2026-12-02' }, 'data'), [
-    { chave: '2026-12-01', total: 0.3, quantidade: 2 },
-  ]);
+  assert.deepEqual(
+    agruparTransacoes(dados, { mes: null, tipo: null, data: '2026-12-02' }, 'data'),
+    [{ chave: '2026-12-01', total: 0.3, quantidade: 2 }],
+  );
 });
-
 
 test('seleção de cartão mantém ID válido e retorna ao primeiro após remoção', () => {
   const a = { id: 'a' };
@@ -102,7 +110,6 @@ test('seleção de cartão mantém ID válido e retorna ao primeiro após remoç
   assert.equal(resolverCartaoSelecionado([], 'b'), undefined);
   assert.equal(resolverCartaoSelecionado([a, b], null), a);
 });
-
 
 test('agrupa semanas na segunda-feira, inclusive na virada de ano', () => {
   assert.equal(chaveTemporal('2027-01-01', 'semana'), '2026-12-28');
@@ -123,7 +130,10 @@ test('seleção temporal intersecta período principal e preserva alternativas',
     { chave: '2026-12-28', total: 20, quantidade: 1 },
     { chave: '2027-01-04', total: 30, quantidade: 1 },
   ]);
-  assert.deepEqual(filtrarTransacoes(dados, { mes: null, tipo: null, data: '2027-01', agrupamento: 'mes' }), [dados[1], dados[2]]);
+  assert.deepEqual(
+    filtrarTransacoes(dados, { mes: null, tipo: null, data: '2027-01', agrupamento: 'mes' }),
+    [dados[1], dados[2]],
+  );
 });
 
 test('preferência de visualização aceita somente valores conhecidos', () => {
@@ -134,15 +144,22 @@ test('preferência de visualização aceita somente valores conhecidos', () => {
   assert.equal(interpretarModoVisualizacao(null), 'combinado');
 });
 
-
 test('combina origem fixa ou avulsa com categoria, pagamento e descrição', () => {
   const fixo = { ...criar('a', '2026-12-01', 50), origemFixoId: 'fixo-1', descricao: 'Internet' };
   const avulso = { ...criar('b', '2026-12-02', 25), descricao: 'Internet' };
   const dados = [fixo, avulso];
-  assert.deepEqual(filtrarTransacoes(dados, { mes: '2026-12', tipo: 'despesa', origem: 'fixo', pagamento: 'PIX', busca: 'internet' }), [fixo]);
+  assert.deepEqual(
+    filtrarTransacoes(dados, {
+      mes: '2026-12',
+      tipo: 'despesa',
+      origem: 'fixo',
+      pagamento: 'PIX',
+      busca: 'internet',
+    }),
+    [fixo],
+  );
   assert.deepEqual(filtrarTransacoes(dados, { mes: null, tipo: null, origem: 'avulso' }), [avulso]);
 });
-
 
 test('paginação mantém todos os registros em ordem e limita a apresentação', () => {
   const dados = Array.from({ length: 100001 }, (_, i) => i);
@@ -151,8 +168,9 @@ test('paginação mantém todos os registros em ordem e limita a apresentação'
   assert.equal(primeira.paginas, 2001);
   assert.equal(primeira.inicio, 1);
   assert.equal(primeira.fim, 50);
-  const reunidos = Array.from({ length: primeira.paginas }, (_, i) =>
-    paginarRegistros(dados, i + 1).registros,
+  const reunidos = Array.from(
+    { length: primeira.paginas },
+    (_, i) => paginarRegistros(dados, i + 1).registros,
   ).flat();
   assert.deepEqual(reunidos, dados);
   assert.deepEqual(paginarRegistros(dados, 2001).registros, [100000]);

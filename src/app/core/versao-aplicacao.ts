@@ -21,3 +21,18 @@ export const DATA_BUILD_APLICACAO = METADADOS_BUILD.compiladoEm
       timeZone: 'UTC',
     }).format(new Date(METADADOS_BUILD.compiladoEm))
   : null;
+
+/** O mesmo artefato é promovido entre ambientes: isDevMode não distingue homologação. */
+export function exibirMetadadosTecnicos(hostname: string): boolean {
+  return [
+    'localhost',
+    '127.0.0.1',
+    '[::1]',
+    '::1',
+    'csharp-cash-homologacao.baseweb.workers.dev',
+  ].includes(hostname.toLowerCase());
+}
+
+export const EXIBIR_METADADOS_TECNICOS = exibirMetadadosTecnicos(
+  globalThis.location?.hostname ?? '',
+);

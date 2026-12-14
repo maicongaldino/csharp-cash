@@ -3,9 +3,14 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
 @Component({
   selector: 'app-filtro-chip',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './filtro-chip.component.css',
   host: { class: 'cash-filtro-chip-host' },
   template: `
-    <button type="button" class="cash-filtro-chip" (click)="remover.emit()">
+    <button
+      type="button"
+      class="cash-filtro-chip"
+      (click)="remover.emit()"
+    >
       <span><ng-content /></span>
       <svg
         width="14"

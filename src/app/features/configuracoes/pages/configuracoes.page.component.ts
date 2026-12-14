@@ -1,10 +1,11 @@
-import { ServicoDeNotificacoes } from '../../../core/services/servico-de-notificacoes.service';
+import { NotificacoesService } from '../../../core/services/notificacoes.service';
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { TemaService } from '../../../core/services/tema.service';
 import { MovimentoService } from '../../../core/services/movimento.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   DATA_BUILD_APLICACAO,
+  EXIBIR_METADADOS_TECNICOS,
   METADADOS_BUILD,
   VERSAO_APLICACAO,
 } from '../../../core/versao-aplicacao';
@@ -55,12 +56,13 @@ interface BackupPreparado {
 export class ConfiguracoesPageComponent implements OnDestroy {
   readonly versao = VERSAO_APLICACAO;
   readonly build = METADADOS_BUILD;
+  readonly exibirMetadadosTecnicos = EXIBIR_METADADOS_TECNICOS;
   readonly dataBuild = DATA_BUILD_APLICACAO;
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
   readonly tema = inject(TemaService);
   readonly movimento = inject(MovimentoService);
-  readonly notificacoes = inject(ServicoDeNotificacoes);
+  readonly notificacoes = inject(NotificacoesService);
   readonly categoriasNotificacao = [
     { id: 'fixos', nome: 'Contas recorrentes', descricao: 'Vencimentos e pagamentos.' },
     { id: 'planejamento', nome: 'Objetivos', descricao: 'Progresso e conquistas das metas.' },

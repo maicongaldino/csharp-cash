@@ -1,4 +1,4 @@
-import { LIMITE_CENTAVOS } from '../../repositories/conversao-monetaria';
+import { LIMITE_CENTAVOS } from '../../../shared/utils/monetario.util';
 
 interface BancoConsultavel {
   selectValue(sql: string): unknown;

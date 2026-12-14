@@ -1,3 +1,10 @@
 node_modules/
 dist/
 .angular/
+.test-build/
+coverage/
+.cloudflare/
+**/package-lock.json
+brain/
+docs/
+*.log

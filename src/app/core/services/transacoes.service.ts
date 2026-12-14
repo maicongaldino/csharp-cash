@@ -1,10 +1,11 @@
+import { FilaOperacoes } from '../utils/fila-operacoes';
 import { competenciaDoPagamento } from '../../shared/utils/vigencia-fixo.util';
 import { CarteiraService } from './carteira.service';
 import { Injectable, signal } from '@angular/core';
 import { Transacao } from '../../shared/models/transacao.model';
 
 import { SqliteService } from '../persistence/sqlite/sqlite.service';
-import { normalizarValor } from '../repositories/conversao-monetaria';
+import { normalizarValor } from '../../shared/utils/monetario.util';
 
 @Injectable({ providedIn: 'root' })
 export class TransacoesService {
@@ -13,13 +14,13 @@ export class TransacoesService {
     private readonly carteira: CarteiraService,
   ) {}
 
-  private fila = Promise.resolve();
+  private readonly fila = new FilaOperacoes();
   private readonly _transacoes = signal<Transacao[]>([]);
 
   readonly transacoes = this._transacoes.asReadonly();
 
   adicionar(transacao: Omit<Transacao, 'id' | 'tipo'>): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       const registro: Transacao = {
         ...transacao,
         id: crypto.randomUUID(),
@@ -40,7 +41,7 @@ export class TransacoesService {
   }
 
   remover(id: string): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       await this.sqlite.obterRepositories().transacoes.remover(id);
       this._transacoes.update((lista) => lista.filter((registro) => registro.id !== id));
     });
@@ -51,7 +52,7 @@ export class TransacoesService {
   }
 
   atualizar(id: string, parcial: Partial<Omit<Transacao, 'id'>>): Promise<void> {
-    return this.executar(async () => {
+    return this.fila.executar(async () => {
       const atual = this._transacoes().find((registro) => registro.id === id);
       if (!atual) throw new Error('Registro não encontrado.');
       const atualizado = { ...atual, ...parcial, id };
@@ -90,12 +91,6 @@ export class TransacoesService {
   }
 
   aguardarPendencias(): Promise<void> {
-    return this.fila;
-  }
-
-  private executar(operacao: () => Promise<void>): Promise<void> {
-    const resultado = this.fila.then(operacao);
-    this.fila = resultado.catch(() => undefined);
-    return resultado;
+    return this.fila.aguardarPendencias();
   }
 }

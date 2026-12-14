@@ -1,4 +1,4 @@
-import { paraCentavos, paraReais } from '../../core/repositories/conversao-monetaria';
+import { paraCentavos, paraReais } from './monetario.util';
 
 export const LIMITE_TEXTO_FINANCEIRO = 500;
 

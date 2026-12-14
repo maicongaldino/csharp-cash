@@ -113,3 +113,30 @@ Usar dados fictícios, nunca apontar para a origem publicada. A recompilação d
 O proprietário executou o executor local v2 no Windows com Node v26.13.1, npm 11.20.0, ChromeDriver 158.0.8127.107 e GitHub CLI autenticado. As sete etapas (worktree, dependências, identidade local, build, cache, PWA e ensaio) reportaram OK, sem deploy. O código do executor foi conferido: fixa o SHA integrado acima, CDs 48716350901/48696191085 e exige os marcadores REVERSAO_ANTERIOR_OK, ROLLBACK_LOCAL_OK e COMPATIBILIDADE_OK antes de registrar status final aprovado. A saída informada não contém falha. Evidência positiva reportada para atualização, reversão e retorno local com fixture recuperada, reabertura offline e identidade. O JSON final e o log detalhado permanecem com o proprietário; não atribuir inspeção independente desses arquivos. Node local diferente da CI v24.22.2; ensaio operacional, não reprodução exata do ambiente CI. [Registro da execução](https://github.com/maicongaldino/csharp-cash/pull/50#issuecomment-7622904315).
 
 Não repetir o ensaio para alterações exclusivamente documentais sem impacto na aplicação. Preservar relatório local. H10: execução reportada aprovada; conferência final do resumo/log e revisão operacional permanecem separadas. Instalação real, gravação do arquivo de backup fora do navegador, seleção/revogação de pasta, Safari físico, revisão de acessibilidade e desempenho físico não são comprovados pelo ensaio. Sem rollback remoto, publicação de produção ou mudança de versão.
+
+## Mudança de schema v5 → v6 — lote CASH-0086–0091
+
+O [CI 49289230530](https://github.com/maicongaldino/csharp-cash/actions/runs/49289230530) bloqueou corretamente o ensaio genérico: a versão anterior do aplicativo (develop `4bd6f17`) não abre o banco com user_version 6. A proteção de triagem continua integral. Não restaurar automaticamente o snapshot antigo sobre o banco atual: ele não contém as alterações posteriores à migração. Não editar user_version, eliminar a coluna nova ou copiar arquivos sobre a origem ativa.
+
+Procedimento específico a validar em perfis descartáveis, com dados fictícios:
+
+1. Criar e verificar cópia v5 antes de migrar; manter cópia externa intacta e conferir a recuperação no build anterior em origem isolada.
+2. Atualizar para v6, conferir dados e nome de objetivo; gravar movimentações novas, exportar backup v6 cifrado e verificar restauração em perfil novo com build compatível.
+3. Confirmar que o build anterior rejeita v6 sem modificar os dados. Se houver defeito após atualização, preservar a base v6 e preparar correção para frente com código compatível com v6; validar o novo candidato e recuperação offline. Não usar o build v5 como reversão direta.
+4. Recuperação excepcional com snapshot v5 exige decisão explícita, preservação separada do banco/backup v6 e reconciliação das alterações posteriores. Não prometer conversão sem perda; não implementar downgrade automático.
+
+A regressão SQLite cobre snapshots e preservação de registros em nível de banco; não equivale a ensaio no navegador, download real, rollback de infraestrutura ou autorização de publicação. Ensaio genérico negativo preservado no artefato 16752906554. Gate operacional permanece aberto até evidência específica. Sem alteração de workflows ou publicação.
+
+### Validação complementar de recuperação no navegador
+
+CI 49324989210 comprovou a regressão SQLite específica de snapshots v5/v6. O smoke obrigatório existente foi ampliado para restaurar a fixture v5 cifrada com CASHBKP1 via Worker/OPFS, registrar dados em v6, recuperar a cópia cifrada mais recente e reabrir o banco, conferindo hashes e valores. Novo CI pendente. A fixture é construída com migrations até 5, não com o binário anterior; não se declara atualização in-place, downgrade, download real ou rollback de infraestrutura aprovado. O procedimento excepcional e a proteção de triagem permanecem inalterados.
+
+### Ensaio operacional de atualização e recuperação — 2026-12-14
+
+O proprietário autorizou a publicação da próxima versão e confirmou as etapas do ensaio local com dados fictícios. O pacote de ensaio foi preparado com os candidatos homologados originais: v5 build `89320df4ed26ad63e7948398f8367479bee0ef22` (CD 48906397590) e v6 build `9f63cf5e50ab45741b20e6f71d7c713ca2d57557` (CD 49365242756). A saída fornecida pelo proprietário confirmou ambos os manifestos e o servidor local nas portas 4391 (atualização) e 4392 (v5 isolada).
+
+Evidência humana reportada: preparação de registros e objetivo no v5, exportação e restauração do backup v5 na origem isolada; troca dos arquivos servidos na mesma origem 4391 para v6, migração com preservação dos registros e meta, edição do nome do objetivo, nova movimentação, recarga e exportação cifrada v6. O proprietário confirmou a conclusão e marcou os seis itens da última etapa: rejeição do backup v6 pelo build v5, preservação dos dados no v5, restauração do v6 em outro perfil descartável, conferência dos registros antigos e novos e do objetivo nomeado, e persistência após recarga. Evidência de execução reportada, não observação independente de cada ação; sem log detalhado ou versões exatas de navegador/SO.
+
+CI 49390680733 aprovado: recuperação cifrada v5/v6 em WASM/OPFS, smoke offline, 144 combinações, 112 cenários Axe sem violações automáticas. PR #69 integrada em `3bbc95f7f32bcd578d77c7dbc83997fe48a2dd73`, mesma árvore `97493b47601302aa30b9543ee96ebbd3aa2be2d2` do candidato ensaiado; CD 49394385896 aprovado e recibo 16809612777 gerado. A reconciliação de ancestralidade não alterou arquivos.
+
+Aceite operacional específico da atualização e recuperação v5/v6, conforme relato do proprietário e evidências automatizadas. O rollback direto v6 → v5 segue proibido; não editar o schema ou restaurar automaticamente uma cópia antiga. Correção para frente compatível com v6 é a estratégia de incidente. As verificações complementares físicas e manuais adiadas permanecem abertas. Não foi realizado rollback remoto nem publicação da v1.1.0.

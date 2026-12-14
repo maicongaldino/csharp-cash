@@ -21,5 +21,7 @@ test('Versao_QuandoFormatoOuLockInvalido_DeveRejeitar', () => {
 test('Versao_QuandoManifestosAtuais_DeveManterFonteUnica', () => {
   const pacote = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
-  assert.doesNotThrow(() => validarVersao(pacote.version, undefined, lock.version, lock.packages[''].version));
+  assert.doesNotThrow(() =>
+    validarVersao(pacote.version, undefined, lock.version, lock.packages[''].version),
+  );
 });

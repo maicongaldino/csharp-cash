@@ -3,16 +3,27 @@ import { readFileSync } from 'node:fs';
 
 const incrementos = ['nenhum', 'patch', 'minor', 'major'];
 const tipos = {
-  feat: 'minor', fix: 'patch', perf: 'patch', hotfix: 'patch', security: 'patch',
-  docs: 'nenhum', style: 'nenhum', refactor: 'nenhum', test: 'nenhum',
-  chore: 'nenhum', build: 'nenhum', ci: 'nenhum',
+  feat: 'minor',
+  fix: 'patch',
+  perf: 'patch',
+  hotfix: 'patch',
+  security: 'patch',
+  docs: 'nenhum',
+  style: 'nenhum',
+  refactor: 'nenhum',
+  test: 'nenhum',
+  chore: 'nenhum',
+  build: 'nenhum',
+  ci: 'nenhum',
 };
 
 export function sugerirIncremento(mensagens) {
   let maior = 0;
   for (const mensagem of mensagens) {
     const titulo = mensagem.split(/\r?\n/, 1)[0];
-    const formato = titulo.match(/^(?:\p{Extended_Pictographic}\uFE0F? )?([a-z]+)(?:\([a-z0-9-]+\))?(!)?: \S/u);
+    const formato = titulo.match(
+      /^(?:\p{Extended_Pictographic}\uFE0F? )?([a-z]+)(?:\([a-z0-9-]+\))?(!)?: \S/u,
+    );
     if (!formato || !Object.hasOwn(tipos, formato[1])) {
       throw new Error('Commit exige revisão manual: ' + titulo);
     }

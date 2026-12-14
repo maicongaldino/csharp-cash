@@ -24,7 +24,9 @@ export function validarVersao(versao, anterior, versaoLock, versaoRaizLock) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const pacote = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-  const lock = JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url), 'utf8'));
+  const lock = JSON.parse(
+    readFileSync(new URL('../../package-lock.json', import.meta.url), 'utf8'),
+  );
   const anterior = process.argv.includes('--release')
     ? JSON.parse(readFileSync(0, 'utf8')).version
     : undefined;

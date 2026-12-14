@@ -4,11 +4,11 @@
 
 **[Experimentar o C#ASH](https://csharp-cash.baseweb.workers.dev/)** · [Releases](https://github.com/maicongaldino/csharp-cash/releases) · [Homologação](https://csharp-cash-homologacao.baseweb.workers.dev/)
 
-O endereço principal fica disponível após a publicação da primeira versão estável. Use dados fictícios no ambiente público de homologação.
+A versão estável está disponível no endereço principal. Use dados fictícios no ambiente público de homologação. Os dados de cada origem permanecem separados.
 
 ## Capturas da versão estável
 
-A galeria usa dados fictícios e é atualizada quando uma versão estável é publicada. As imagens ficam disponíveis a partir da primeira release com galeria.
+A galeria usa dados fictícios e acompanha a última release estável publicada.
 
 ![Dashboard desktop em tema escuro, com despesas do período e transações recentes](https://github.com/maicongaldino/csharp-cash/releases/latest/download/dashboard-1440-escuro.png)
 
@@ -26,7 +26,7 @@ A galeria usa dados fictícios e é atualizada quando uma versão estável é pu
 
 ## Arquitetura local-first
 
-A interface usa Angular standalone, TypeScript, Signals, Tailwind CSS e ApexCharts. Um Web Worker executa SQLite WASM com migrações SQL, transações e valores inteiros em centavos. O arquivo do banco fica no [OPFS](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system), no perfil do navegador e vinculado à origem do site.
+A interface usa Angular standalone, TypeScript, Signals, CSS moderno, Tailwind CSS e ApexCharts. Em develop, o Tailwind 4.3.5 está homologado; estilos exclusivos ficam junto aos componentes e contratos compartilhados permanecem globais. A galeria acima continua sendo da release estável. Um Web Worker executa SQLite WASM com migrações SQL, transações e valores inteiros em centavos. O arquivo do banco fica no [OPFS](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system), no perfil do navegador e vinculado à origem do site.
 
 ```mermaid
 flowchart LR

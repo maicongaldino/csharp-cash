@@ -1,49 +1,72 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { somarValores } from '../../../../core/repositories/conversao-monetaria';
+import { RouterLink } from '@angular/router';
+import { somarValores } from '../../../../shared/utils/monetario.util';
 
 @Component({
   selector: 'app-objetivo-economia-card',
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="cash-panel space-y-4">
-      <h2 class="text-lg font-semibold text-white">Objetivo de economia</h2>
-      <div class="flex flex-wrap justify-between gap-2 text-sm text-slate-400">
-        <span>Meta mensal ({{ metaEconomiaPorcentagem }}%)</span>
-        <span class="break-all font-semibold text-white tabular-nums">
-          {{ valorParaGuardar | currency: 'BRL' }}
-        </span>
-      </div>
-      <div class="space-y-1 border-t border-slate-700 pt-4">
-        <p class="text-sm text-slate-400">Total guardado</p>
-        <p class="break-all text-2xl font-semibold text-purple-300 tabular-nums">
-          {{ dinheiroGuardadoAtual | currency: 'BRL' }}
-        </p>
-      </div>
-      @if (objetivoFinanceiro > 0) {
-        <div class="flex flex-wrap justify-between gap-2 text-sm text-slate-400">
-          <span>Objetivo: {{ objetivoFinanceiro | currency: 'BRL' }}</span>
-          <span>{{ progresso() | number: '1.0-1' }}%</span>
-        </div>
-        <progress
-          class="h-3 w-full accent-purple-500"
-          [value]="progresso()"
-          max="100"
-          aria-label="Progresso do objetivo de economia"
-        ></progress>
-        <p class="text-sm text-slate-400">
-          @if (valorRestante() > 0) {
-            Falta {{ valorRestante() | currency: 'BRL' }} para atingir o objetivo.
+    <section class="cash-panel cash-objetivo-destaque">
+      <header>
+        <p class="text-sm text-(--texto-secundario)">Meu objetivo financeiro</p>
+        <h2 class="mt-1 text-xl font-semibold wrap-break-word">
+          {{ nomeObjetivoFinanceiro || 'Objetivo de economia' }}
+        </h2>
+      </header>
+      <div class="cash-objetivo-destaque-corpo">
+        <div class="min-w-0 space-y-2">
+          <p class="text-sm text-(--texto-secundario)">Total guardado</p>
+          <p class="cash-objetivo-destaque-valor font-semibold tabular-nums">
+            {{ dinheiroGuardadoAtual | currency: 'BRL' }}
+          </p>
+          @if (objetivoFinanceiro > 0) {
+            <div class="flex flex-wrap justify-between gap-2 text-sm text-(--texto-secundario)">
+              <span>Objetivo: {{ objetivoFinanceiro | currency: 'BRL' }}</span>
+              <span>{{ progresso() | number: '1.0-1' }}%</span>
+            </div>
+            <progress
+              class="h-3 w-full accent-purple-500"
+              [value]="progresso()"
+              max="100"
+              aria-label="Progresso do objetivo de economia"
+            ></progress>
           } @else {
-            Objetivo alcançado!
+            <p class="text-sm text-(--texto-secundario)">
+              Defina um objetivo financeiro no planejamento para acompanhar seu progresso.
+            </p>
           }
-        </p>
-      } @else {
-        <p class="text-sm text-slate-400">
-          Defina um objetivo financeiro no planejamento para acompanhar seu progresso.
-        </p>
-      }
+        </div>
+        <dl class="cash-indicadores-metricas">
+          <div>
+            <dt>Meta mensal ({{ metaEconomiaPorcentagem }}%)</dt>
+            <dd>{{ valorParaGuardar | currency: 'BRL' }}</dd>
+          </div>
+          @if (objetivoFinanceiro > 0) {
+            <div>
+              <dt>Falta para conquistar</dt>
+              <dd>{{ valorRestante() | currency: 'BRL' }}</dd>
+            </div>
+            @if (valorRestante() === 0) {
+              <div class="cash-indicadores-fechamento">
+                <dt>Situação</dt>
+                <dd>Objetivo alcançado!</dd>
+              </div>
+            } @else if (meses !== null) {
+              <div class="cash-indicadores-fechamento">
+                <dt>Previsão com o aporte planejado</dt>
+                <dd>{{ meses }} {{ meses === 1 ? 'mês' : 'meses' }}</dd>
+              </div>
+            }
+          }
+        </dl>
+      </div>
+      <a
+        routerLink="/planejamento"
+        class="cash-resumo-link"
+        >Acompanhar no planejamento</a
+      >
     </section>
   `,
 })
@@ -52,6 +75,8 @@ export class ObjetivoEconomiaCardComponent {
   @Input() valorParaGuardar = 0;
   @Input() dinheiroGuardadoAtual = 0;
   @Input() objetivoFinanceiro = 0;
+  @Input() nomeObjetivoFinanceiro = '';
+  @Input() meses: number | null = null;
   @Input() porcentagemConquista = 0;
 
   progresso(): number {

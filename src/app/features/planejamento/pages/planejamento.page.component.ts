@@ -10,44 +10,55 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ServicoDeAvisos } from '../../../core/services/servico-de-avisos.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { ConfigService } from '../../../core/services/config.service';
 import {
-  calcularPercentualMonetario,
-  somarValores,
-} from '../../../core/repositories/conversao-monetaria';
+  calcularProjecaoObjetivo,
+  marcosCruzados,
+} from '../../../shared/utils/objetivo-financeiro.util';
+import { SimuladorObjetivoComponent } from '../components/simulador-objetivo/simulador-objetivo.component';
 import { criarFormularioPlanejamento } from '../forms/planejamento.form';
 import type { ConfigUsuario } from '../../../shared/models/config-usuario.model';
 import { criarProtecaoSaida } from '../../../core/utils/protecao-saida.util';
 import { AppStateService } from '../../../core/services/app-state.service';
 
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
+import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { PrivacidadeService } from '../../../core/services/privacidade.service';
 
 @Component({
   selector: 'app-planejamento-page',
   imports: [
     DialogoConfirmacaoComponent,
+    DialogoAdaptativoComponent,
     CabecalhoPaginaComponent,
     CommonModule,
     ReactiveFormsModule,
     InputMoedaComponent,
+    SimuladorObjetivoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planejamento.page.component.html',
+  styleUrl: './planejamento.page.component.css',
 })
 export class PlanejamentoPageComponent implements OnDestroy {
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   readonly privacidade = inject(PrivacidadeService);
   readonly config = inject(ConfigService);
   private readonly fb = inject(FormBuilder);
-  private readonly toast = inject(ServicoDeAvisos);
+  private readonly toast = inject(AvisosService);
   readonly planejamentoForm = criarFormularioPlanejamento(this.fb, this.config.config());
+  private ultimoConfirmado = this.config.config();
+  private readonly celebrados = new Set<number>();
+  readonly marco = signal<number | null>(null);
 
   readonly edicaoAberta = signal(false);
+  readonly simulacaoAberta = signal(false);
+  readonly simulacaoSolicitada = signal(false);
+  readonly fechandoEdicao = signal(false);
   readonly estadoGravacao = signal<
     'pronto' | 'pendente' | 'salvo' | 'salvando' | 'invalido' | 'erro'
   >('pronto');
@@ -59,20 +70,43 @@ export class PlanejamentoPageComponent implements OnDestroy {
   private pendente?: ConfigUsuario;
   private gravacao?: Promise<boolean>;
   private destruido = false;
-  readonly metaMensal = computed(() => {
+  readonly projecao = computed(() => {
     const atual = this.config.config();
-    return calcularPercentualMonetario(atual.rendaMensal, atual.metaEconomiaPorcentagem);
+    return calcularProjecaoObjetivo(
+      atual.rendaMensal,
+      atual.objetivoFinanceiro,
+      atual.dinheiroGuardadoAtual,
+      atual.metaEconomiaPorcentagem,
+    );
   });
-  readonly valorRestante = computed(() => {
-    const atual = this.config.config();
-    return Math.max(0, somarValores([atual.objetivoFinanceiro, -atual.dinheiroGuardadoAtual]));
-  });
-  readonly progresso = computed(() => {
-    const atual = this.config.config();
-    return atual.objetivoFinanceiro > 0
-      ? Math.min(100, (atual.dinheiroGuardadoAtual / atual.objetivoFinanceiro) * 100)
-      : 0;
-  });
+  readonly metaMensal = computed(() => this.projecao().aporteMensal);
+  readonly valorRestante = computed(() => this.projecao().restante);
+  readonly progresso = computed(() => this.projecao().progresso);
+  readonly podeAplicarSimulacao = computed(
+    () =>
+      this.estado.geracaoDados() === this.geracao &&
+      !this.edicaoAberta() &&
+      (this.estadoGravacao() === 'pronto' || this.estadoGravacao() === 'salvo'),
+  );
+
+  abrirSimulacao(): void {
+    if (this.edicaoAberta() || this.estadoGravacao() === 'salvando') return;
+    this.simulacaoSolicitada.set(false);
+    this.simulacaoAberta.set(true);
+  }
+
+  aplicarSimulacao(percentual: number): void {
+    if (
+      !this.simulacaoAberta() ||
+      !this.podeAplicarSimulacao() ||
+      this.privacidade.valoresOcultos()
+    ) {
+      return;
+    }
+    this.simulacaoSolicitada.set(true);
+    this.planejamentoForm.controls.metaEconomiaPorcentagem.setValue(percentual);
+    void this.gravarPendente();
+  }
 
   constructor() {
     this.planejamentoForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
@@ -89,9 +123,19 @@ export class PlanejamentoPageComponent implements OnDestroy {
     });
   }
 
-  alternarEdicao(): void {
-    if (this.edicaoAberta()) void this.gravarPendente();
-    this.edicaoAberta.update((aberta) => !aberta);
+  async fecharEdicao(): Promise<void> {
+    if (this.fechandoEdicao() || this.estadoGravacao() === 'salvando') return;
+    this.fechandoEdicao.set(true);
+    try {
+      if (!(await this.podeSair()) || this.destruido) return;
+      this.planejamentoForm.reset(this.config.config(), { emitEvent: false });
+      if (this.estadoGravacao() === 'invalido' || this.estadoGravacao() === 'erro') {
+        this.alterarEstado('pronto');
+      }
+      this.edicaoAberta.set(false);
+    } finally {
+      this.fechandoEdicao.set(false);
+    }
   }
 
   tentarNovamente(): void {
@@ -127,6 +171,25 @@ export class PlanejamentoPageComponent implements OnDestroy {
     this.protecao.destruir();
   }
 
+  private reconhecerMarcoConfirmado(): void {
+    const anterior = this.ultimoConfirmado;
+    const atual = this.config.config();
+    this.ultimoConfirmado = atual;
+    if (
+      anterior.nomeObjetivoFinanceiro !== atual.nomeObjetivoFinanceiro ||
+      anterior.objetivoFinanceiro !== atual.objetivoFinanceiro
+    ) {
+      this.celebrados.clear();
+      this.marco.set(null);
+      return;
+    }
+    if (atual.dinheiroGuardadoAtual < anterior.dinheiroGuardadoAtual) this.marco.set(null);
+    const novos = marcosCruzados(anterior, atual).filter((marco) => !this.celebrados.has(marco));
+    for (const marco of novos) this.celebrados.add(marco);
+    const maior = novos.at(-1);
+    if (maior !== undefined && !this.privacidade.valoresOcultos()) this.marco.set(maior);
+  }
+
   private cancelarTemporizador(): void {
     if (this.temporizador !== undefined) clearTimeout(this.temporizador);
     this.temporizador = undefined;
@@ -158,13 +221,18 @@ export class PlanejamentoPageComponent implements OnDestroy {
     const gravacao = this.config
       .atualizar(valor)
       .then(() => {
-        if (revisao === this.revisao) this.alterarEstado('salvo');
+        if (!this.destruido && this.estado.geracaoDados() === this.geracao) {
+          this.reconhecerMarcoConfirmado();
+          if (revisao === this.revisao) this.alterarEstado('salvo');
+        }
         return true;
       })
       .catch(() => {
         if (!this.destruido && revisao === this.revisao) {
           this.alterarEstado('erro');
-          this.toast.erro('Não foi possível salvar o planejamento.');
+          this.toast.erro(
+            'Não foi possível salvar o planejamento. Suas alterações continuam aqui.',
+          );
         }
         return false;
       });

@@ -5,7 +5,9 @@ async function chamar(comando, functionDeclaration, valores) {
     returnByValue: false,
   });
   if (contexto.exceptionDetails) {
-    throw new Error(contexto.exceptionDetails.exception?.description ?? contexto.exceptionDetails.text);
+    throw new Error(
+      contexto.exceptionDetails.exception?.description ?? contexto.exceptionDetails.text,
+    );
   }
   const objectId = contexto.result?.objectId;
   if (!objectId) throw new Error('Contexto do navegador indisponível.');
@@ -18,7 +20,9 @@ async function chamar(comando, functionDeclaration, valores) {
       awaitPromise: true,
     });
     if (resposta.exceptionDetails) {
-      throw new Error(resposta.exceptionDetails.exception?.description ?? resposta.exceptionDetails.text);
+      throw new Error(
+        resposta.exceptionDetails.exception?.description ?? resposta.exceptionDetails.text,
+      );
     }
     return resposta.result.value;
   } finally {

@@ -6,39 +6,64 @@ import { setTimeout as aguardar } from 'node:timers/promises';
 import { validarHeadersSeguranca } from './headers-seguranca.mjs';
 
 export function validarCache(valor, imutavel) {
-  const diretivas = (valor ?? '').toLowerCase().split(',').map((item) => item.trim()).filter(Boolean);
+  const diretivas = (valor ?? '')
+    .toLowerCase()
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
   const idades = diretivas.filter((item) => /^max-age\s*=/.test(item));
   const idade = imutavel ? 'max-age=31536000' : 'max-age=0';
-  if (!diretivas.includes('public') || diretivas.includes('private') || diretivas.includes('no-store') ||
-      idades.length !== 1 || idades[0] !== idade ||
-      diretivas.includes('immutable') !== imutavel ||
-      (!imutavel && !diretivas.includes('must-revalidate')) ||
-      (imutavel && ['no-cache', 'no-store', 'private', 'must-revalidate'].some((item) => diretivas.includes(item)))) {
+  if (
+    !diretivas.includes('public') ||
+    diretivas.includes('private') ||
+    diretivas.includes('no-store') ||
+    idades.length !== 1 ||
+    idades[0] !== idade ||
+    diretivas.includes('immutable') !== imutavel ||
+    (!imutavel && !diretivas.includes('must-revalidate')) ||
+    (imutavel &&
+      ['no-cache', 'no-store', 'private', 'must-revalidate'].some((item) =>
+        diretivas.includes(item),
+      ))
+  ) {
     throw new Error('Cache-Control incompatível: ' + (valor ?? '(ausente)'));
   }
 }
 
 export function listarBundles(headers) {
-  return headers.split(/\r?\n/).filter((linha) => /^\/[a-zA-Z][a-zA-Z0-9_-]*-[A-Z2-7]{8}\.(js|css)$/.test(linha)).map((linha) => linha.slice(1));
+  return headers
+    .split(/\r?\n/)
+    .filter((linha) => /^\/[a-zA-Z][a-zA-Z0-9_-]*-[A-Z2-7]{8}\.(js|css)$/.test(linha))
+    .map((linha) => linha.slice(1));
 }
 
 // Cloudflare trata navegação SPA de forma distinta de fetch de recurso.
 function obterNavegacao(url) {
   return new Promise((resolve, reject) => {
-    const req = get(url, {
-      headers: { 'Sec-Fetch-Mode': 'navigate', 'Cache-Control': 'no-cache', 'User-Agent': 'CASH-GitHub-Actions/1.0' },
-      signal: AbortSignal.timeout(10000),
-    }, res => {
-      const partes = [];
-      res.on('data', parte => partes.push(parte));
-      res.on('error', reject);
-      res.on('end', () => resolve({
-        ok: res.statusCode >= 200 && res.statusCode < 300,
-        status: res.statusCode,
-        bytes: Buffer.concat(partes),
-        headers: new Headers(res.headers),
-      }));
-    });
+    const req = get(
+      url,
+      {
+        headers: {
+          'Sec-Fetch-Mode': 'navigate',
+          'Cache-Control': 'no-cache',
+          'User-Agent': 'CASH-GitHub-Actions/1.0',
+        },
+        signal: AbortSignal.timeout(10000),
+      },
+      (res) => {
+        const partes = [];
+        res.on('data', (parte) => partes.push(parte));
+        res.on('error', reject);
+        res.on('end', () =>
+          resolve({
+            ok: res.statusCode >= 200 && res.statusCode < 300,
+            status: res.statusCode,
+            bytes: Buffer.concat(partes),
+            headers: new Headers(res.headers),
+          }),
+        );
+      },
+    );
     req.on('error', reject);
   });
 }
@@ -49,14 +74,28 @@ async function obterRecurso(url) {
     headers: { 'Cache-Control': 'no-cache', 'User-Agent': 'CASH-GitHub-Actions/1.0' },
     signal: AbortSignal.timeout(10000),
   });
-  return { ok: resposta.ok, status: resposta.status, bytes: Buffer.from(await resposta.arrayBuffer()), headers: resposta.headers };
+  return {
+    ok: resposta.ok,
+    status: resposta.status,
+    bytes: Buffer.from(await resposta.arrayBuffer()),
+    headers: resposta.headers,
+  };
 }
 
-export async function verificarCachePublicado(endereco, pasta, {
-  obter = obterRecurso, navegar = obterNavegacao, esperar = aguardar,
-} = {}) {
+export async function verificarCachePublicado(
+  endereco,
+  pasta,
+  { obter = obterRecurso, navegar = obterNavegacao, esperar = aguardar } = {},
+) {
   const origem = new URL(endereco);
-  if (origem.protocol !== 'https:' || origem.pathname !== '/' || origem.search || origem.hash || origem.username || origem.password) {
+  if (
+    origem.protocol !== 'https:' ||
+    origem.pathname !== '/' ||
+    origem.search ||
+    origem.hash ||
+    origem.username ||
+    origem.password
+  ) {
     throw new Error('Origem HTTPS inválida.');
   }
   const headers = await readFile(resolve(pasta, '_headers'), 'utf8');
@@ -83,7 +122,10 @@ export async function verificarCachePublicado(endereco, pasta, {
         validarHeadersSeguranca(resposta.headers);
         // A rota SPA verifica navegação e bytes; o cache do HTML é conferido na raiz.
         if (imutavel !== null) validarCache(resposta.headers.get('cache-control'), imutavel);
-        if (nome.endsWith('.wasm') && !/^application\/wasm(?:;|$)/i.test(resposta.headers.get('content-type') ?? '')) {
+        if (
+          nome.endsWith('.wasm') &&
+          !/^application\/wasm(?:;|$)/i.test(resposta.headers.get('content-type') ?? '')
+        ) {
           throw new Error('Content-Type WASM inválido.');
         }
         falha = undefined;
@@ -94,7 +136,11 @@ export async function verificarCachePublicado(endereco, pasta, {
       }
     }
     if (falha) throw new Error('Falha de verificação em ' + rota, { cause: falha });
-    console.log((imutavel === null ? 'Navegação SPA e conteúdo verificados: ' : 'Cache e conteúdo verificados: ') + rota);
+    console.log(
+      (imutavel === null
+        ? 'Navegação SPA e conteúdo verificados: '
+        : 'Cache e conteúdo verificados: ') + rota,
+    );
   }
 }
 

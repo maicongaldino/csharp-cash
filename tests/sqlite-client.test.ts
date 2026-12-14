@@ -29,7 +29,9 @@ test('SqliteClient_QuandoWorkerFalhar_DeveRejeitarPendenciasENotificar', async (
   const cliente = new SqliteClient(worker as unknown as Worker, '/sqlite.mjs', (texto) => {
     mensagem = texto;
   });
-  const operacao = cliente.executar([{ sql: 'UPDATE configuracoes SET renda_mensal_centavos = 1', parametros: [] }]);
+  const operacao = cliente.executar([
+    { sql: 'UPDATE configuracoes SET renda_mensal_centavos = 1', parametros: [] },
+  ]);
   const consulta = cliente.consultar({ sql: 'SELECT 1', parametros: [] });
   const rejeicoes = Promise.all([
     assert.rejects(operacao, /Worker/),
@@ -48,7 +50,12 @@ test('SqliteClient_QuandoComandoRejeitado_DeveManterConexao', async () => {
   const operacao = cliente.executar([{ sql: 'SQL inválido', parametros: [] }]);
   const rejeicao = assert.rejects(operacao, /Falha de escrita/);
   worker.onmessage?.({
-    data: { id: worker.requisicoes[0].id, sucesso: false, codigo: 'falha', mensagem: 'Falha de escrita' },
+    data: {
+      id: worker.requisicoes[0].id,
+      sucesso: false,
+      codigo: 'falha',
+      mensagem: 'Falha de escrita',
+    },
   });
   await rejeicao;
   assert.equal(worker.encerrado, false);
@@ -62,7 +69,6 @@ test('SqliteClient_QuandoComandoRejeitado_DeveManterConexao', async () => {
   await fim;
   assert.equal(worker.encerrado, true);
 });
-
 
 test('SqliteClient_QuandoRespostasForaDeOrdem_DeveCorrelacionarRequisicoes', async () => {
   const worker = new WorkerSimulado();
@@ -99,13 +105,14 @@ test('ConfiguracaoRepository_QuandoSalvar_DeveEnviarValoresEmCentavos', async ()
     metaEconomiaPorcentagem: 37,
     dinheiroGuardadoAtual: 0.35,
     objetivoFinanceiro: 2000.01,
+    nomeObjetivoFinanceiro: 'Minha R3',
   });
   const requisicao = worker.requisicoes[0];
   assert.equal(requisicao.tipo, 'executar');
   if (requisicao.tipo !== 'executar') throw new Error('Operação inesperada');
   assert.equal(requisicao.comandos.length, 1);
   assert.match(requisicao.comandos[0].sql, /UPDATE configuracoes/);
-  assert.deepEqual(requisicao.comandos[0].parametros, [123456, 37, 35, 200001]);
+  assert.deepEqual(requisicao.comandos[0].parametros, [123456, 37, 35, 200001, 'Minha R3']);
   worker.onmessage?.({ data: { id: requisicao.id, sucesso: true, linhas: [] } });
   await gravacao;
 });
@@ -115,12 +122,16 @@ test('ConfiguracaoRepository_QuandoMetaInvalida_DeveRejeitarSemEnviarComando', a
   const repository = new ConfiguracaoRepository(
     new SqliteClient(worker as unknown as Worker, '/sqlite.mjs'),
   );
-  await assert.rejects(repository.salvar({
-    rendaMensal: 1000,
-    metaEconomiaPorcentagem: 101,
-    dinheiroGuardadoAtual: 0,
-    objetivoFinanceiro: 2000,
-  }), /Meta de economia inválida/);
+  await assert.rejects(
+    repository.salvar({
+      rendaMensal: 1000,
+      metaEconomiaPorcentagem: 101,
+      dinheiroGuardadoAtual: 0,
+      objetivoFinanceiro: 2000,
+      nomeObjetivoFinanceiro: '',
+    }),
+    /Meta de economia inválida/,
+  );
   assert.equal(worker.requisicoes.length, 0);
 });
 
@@ -134,10 +145,16 @@ test('ConfiguracaoRepository_QuandoGravacaoFalhar_DevePropagarFalha', async () =
     metaEconomiaPorcentagem: 10,
     dinheiroGuardadoAtual: 0,
     objetivoFinanceiro: 2000,
+    nomeObjetivoFinanceiro: '',
   });
   const rejeicao = assert.rejects(gravacao, /Falha de gravação/);
   worker.onmessage?.({
-    data: { id: worker.requisicoes[0].id, sucesso: false, codigo: 'falha', mensagem: 'Falha de gravação' },
+    data: {
+      id: worker.requisicoes[0].id,
+      sucesso: false,
+      codigo: 'falha',
+      mensagem: 'Falha de gravação',
+    },
   });
   await rejeicao;
   assert.equal(worker.encerrado, false);

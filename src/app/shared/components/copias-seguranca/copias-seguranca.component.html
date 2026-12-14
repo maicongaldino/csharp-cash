@@ -1,15 +1,24 @@
 <section class="cash-panel space-y-4 text-left">
   <h2 class="text-lg font-semibold text-white">Cópias de segurança locais</h2>
   <p class="text-sm text-slate-300">
-    Cópias anteriores a restaurações e atualizações do banco. Baixe uma cópia para guardá-la fora
-    do navegador. Limpar os dados do site também elimina estas cópias.
+    Cópias anteriores a restaurações e atualizações do banco. Baixe uma cópia para guardá-la fora do
+    navegador. Limpar os dados do site também elimina estas cópias.
   </p>
-  <app-botao tipo="secundario" [carregando]="ocupado()" (aoClicar)="consultar()">
+  <app-botao
+    tipo="secundario"
+    [carregando]="ocupado()"
+    (aoClicar)="consultar()"
+  >
     Consultar cópias
   </app-botao>
   @if (consultado()) {
     @if (copias().length === 0) {
-      <p role="status" class="text-sm text-slate-300">Nenhuma cópia encontrada.</p>
+      <p
+        role="status"
+        class="text-sm text-slate-300"
+      >
+        Nenhuma cópia encontrada.
+      </p>
     } @else {
       <p class="text-sm">Escolha a cópia que deseja exportar. O arquivo será criptografado.</p>
       <ul class="divide-y divide-slate-700">
@@ -30,29 +39,51 @@
     }
   }
   @if (nomeSelecionado(); as nome) {
-    <app-senha-backup idSenha="senha-copia-local" idConfirmacao="confirmar-senha-copia-local"
-      titulo="Exportar cópia de segurança" acao="Gerar cópia criptografada"
-      [(senha)]="senha" [(confirmacao)]="confirmacao" [desabilitado]="ocupado()" [concluido]="!!download()" [erro]="erro()"
-      (confirmar)="preparar(nome)" (fechar)="fecharExportacao()">
+    <app-senha-backup
+      idSenha="senha-copia-local"
+      idConfirmacao="confirmar-senha-copia-local"
+      titulo="Exportar cópia de segurança"
+      acao="Gerar cópia criptografada"
+      [(senha)]="senha"
+      [(confirmacao)]="confirmacao"
+      [desabilitado]="ocupado()"
+      [concluido]="!!download()"
+      [erro]="erro()"
+      (confirmar)="preparar(nome)"
+      (fechar)="fecharExportacao()"
+    >
       @if (download(); as copia) {
-        <div resultado-backup class="grid gap-3">
+        <div
+          resultado-backup
+          class="grid gap-3"
+        >
           <p>Seu arquivo está pronto. Guarde a cópia fora do navegador.</p>
-          <a [href]="copia.url" [attr.download]="copia.nome" class="cash-acao-secundaria">Baixar cópia criptografada</a>
+          <a
+            [href]="copia.url"
+            [attr.download]="copia.nome"
+            class="cash-acao-secundaria"
+            >Baixar cópia criptografada</a
+          >
         </div>
       }
     </app-senha-backup>
   } @else {
     @if (download(); as copia) {
       <a
-      [href]="copia.url"
-      [attr.download]="copia.nome"
-      class="inline-flex min-h-11 items-center break-all text-sm font-semibold text-purple-200 underline focus-visible:ring-2"
-    >
+        [href]="copia.url"
+        [attr.download]="copia.nome"
+        class="inline-flex min-h-11 items-center break-all text-sm font-semibold text-purple-200 underline focus-visible:ring-2"
+      >
         Baixar cópia: {{ copia.nome }}
       </a>
     }
   }
   @if (erro() && !nomeSelecionado()) {
-    <p role="alert" class="text-sm text-red-300">{{ erro() }}</p>
+    <p
+      role="alert"
+      class="text-sm text-red-300"
+    >
+      {{ erro() }}
+    </p>
   }
 </section>

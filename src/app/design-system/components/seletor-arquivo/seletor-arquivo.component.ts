@@ -4,10 +4,18 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 @Component({
   selector: 'app-seletor-arquivo',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './seletor-arquivo.component.css',
   host: { class: 'cash-seletor-arquivo' },
   template: `
-    <span class="cash-arquivo-rotulo" [id]="idCampo() + '-rotulo'">{{ rotulo() }}</span>
-    <div class="cash-arquivo-controle" [attr.data-desabilitado]="desabilitado()">
+    <span
+      class="cash-arquivo-rotulo"
+      [id]="idCampo() + '-rotulo'"
+      >{{ rotulo() }}</span
+    >
+    <div
+      class="cash-arquivo-controle"
+      [attr.data-desabilitado]="desabilitado()"
+    >
       <input
         #campo
         type="file"
@@ -19,7 +27,11 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         [attr.aria-describedby]="idCampo() + '-nome'"
         (change)="selecionar(campo)"
       />
-      <label class="cash-arquivo-acao" [attr.for]="idCampo()" [id]="idCampo() + '-acao'">
+      <label
+        class="cash-arquivo-acao"
+        [attr.for]="idCampo()"
+        [id]="idCampo() + '-acao'"
+      >
         <svg
           width="18"
           height="18"
@@ -34,7 +46,11 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         </svg>
         Escolher arquivo
       </label>
-      <span class="cash-arquivo-nome" [id]="idCampo() + '-nome'" aria-live="polite">
+      <span
+        class="cash-arquivo-nome"
+        [id]="idCampo() + '-nome'"
+        aria-live="polite"
+      >
         {{ arquivo()?.name ?? 'Nenhum arquivo selecionado' }}
       </span>
       @if (arquivo()) {

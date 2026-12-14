@@ -6,8 +6,18 @@ import { ChangeDetectionStrategy, Component, output } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'cash-filtros-acoes' },
   template: `
-    <button type="button" class="cash-acao-secundaria" (click)="limpar.emit()">Limpar</button>
-    <button type="button" class="cash-acao-principal" (click)="aplicar.emit()">
+    <button
+      type="button"
+      class="cash-acao-secundaria"
+      (click)="limpar.emit()"
+    >
+      Limpar
+    </button>
+    <button
+      type="button"
+      class="cash-acao-principal"
+      (click)="aplicar.emit()"
+    >
       Aplicar filtros
     </button>
   `,

@@ -1,5 +1,6 @@
 import { PainelGraficoComponent } from '../../../../design-system/components/painel-grafico/painel-grafico.component';
 import { ChangeDetectionStrategy, Component, Input, OnChanges, inject } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
 import {
   CORES_APEX,
   GRID_APEX,
@@ -7,60 +8,81 @@ import {
   TOOLTIP_APEX,
   type OpcoesGrafico,
 } from '../../../../core/utils/graficos.util';
-import { ServicoDeAnalytics } from '../../../../core/services/servico-de-analytics.service';
+import { AnaliseFinanceiraService } from '../../../../core/services/analise-financeira.service';
 import { Transacao } from '../../../../shared/models/transacao.model';
 import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
 @Component({
   selector: 'app-grafico-saldo-acumulado-apex',
-  imports: [GraficoApexComponent, PainelGraficoComponent],
+  imports: [CurrencyPipe, GraficoApexComponent, PainelGraficoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-painel-grafico
-      class="flex h-full min-h-[320px] flex-col gap-3"
+      class="flex flex-col gap-3"
       [titulo]="titulo"
-      [descricao]="descricaoReferencia"
+      descricao="Receitas menos despesas registradas. Não representa saldo bancário."
     >
-      <app-grafico-apex [opcoes]="opcoes" [titulo]="titulo" />
+      @if (saldo !== null) {
+        <div>
+          <p class="text-sm text-(--texto-secundario)">Saldo registrado</p>
+          <strong
+            class="cash-analise-valor"
+            [style.color]="saldo < 0 ? 'var(--cor-erro)' : 'var(--cor-sucesso)'"
+          >
+            {{ saldo | currency: 'BRL' }}
+          </strong>
+        </div>
+        <app-grafico-apex
+          [opcoes]="opcoes"
+          [titulo]="titulo"
+        />
+      } @else {
+        <p class="text-sm text-(--texto-secundario)">Nenhuma movimentação neste recorte.</p>
+      }
     </app-painel-grafico>
   `,
 })
 export class GraficoSaldoAcumuladoApexComponent implements OnChanges {
-  private readonly analytics = inject(ServicoDeAnalytics);
+  private readonly analytics = inject(AnaliseFinanceiraService);
   @Input() transacoes: Transacao[] = [];
-  @Input() valorReferencia?: number;
   @Input() titulo = 'Saldo Acumulado no Mês';
   opcoes: OpcoesGrafico = {};
 
-  get descricaoReferencia(): string {
-    if (!this.valorReferencia) return '';
-    const valor = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
-      this.valorReferencia,
-    );
-    return 'A linha pontilhada indica a renda mensal cadastrada: ' + valor + '.';
-  }
+  saldo: number | null = null;
 
   ngOnChanges(): void {
     const dados = this.analytics.saldoAcumuladoMensal(this.transacoes);
-    const renda = this.valorReferencia ?? 0;
+    this.saldo = dados.at(-1)?.valor ?? null;
+    const minimo = dados.reduce((limite, item) => Math.min(limite, item.valor), 0);
+    const maximo = dados.reduce((limite, item) => Math.max(limite, item.valor), 0);
+    const moeda = new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    });
     this.opcoes = {
-      chart: { type: 'line', height: 250, toolbar: { show: false }, redrawOnParentResize: true },
+      chart: { type: 'line', height: 300, toolbar: { show: false }, redrawOnParentResize: true },
       series: [{ name: 'Saldo', data: dados.map((item) => item.valor) }],
       xaxis: {
         categories: dados.map((item) => item.label),
         tickAmount: 6,
         labels: { rotate: -45 },
       },
-      yaxis: { labels: { formatter: (valor) => Math.round(valor).toString() } },
+      yaxis: {
+        min: minimo,
+        max: minimo === maximo ? 1 : maximo,
+        forceNiceScale: true,
+        labels: { formatter: (valor) => moeda.format(valor) },
+      },
       stroke: { curve: 'straight', width: 3 },
       tooltip: TOOLTIP_APEX,
       grid: GRID_APEX,
       theme: TEMA_APEX,
-      colors: [CORES_APEX[1]],
+      colors: [CORES_APEX[0]],
+      markers: { size: 5, strokeWidth: 2 },
       annotations: {
-        yaxis: renda
-          ? [{ y: renda, borderColor: '#64748b', strokeDashArray: 4, label: { text: 'Renda' } }]
-          : [],
+        yaxis: [{ y: 0, borderColor: '#80808a', strokeDashArray: 0 }],
       },
       responsive: [
         {

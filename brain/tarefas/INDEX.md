@@ -93,3 +93,15 @@
 
 ## Governança do repositório público
 - [CASH-0084 — Preparar repositório público](CASH-0084.md)
+
+## Organização frontend
+- [CASH-0085 — Organização dos estilos, inventário e arquitetura frontend](CASH-0085.md)
+
+## Inteligência financeira
+- [CASH-0086 — Objetivo nomeado e simulador financeiro](CASH-0086.md)
+- [CASH-0087 — Evolução dos gráficos existentes](CASH-0087.md)
+- [CASH-0088 — Novos indicadores financeiros](CASH-0088.md)
+- [CASH-0089 — Insights financeiros inteligentes](CASH-0089.md)
+- [CASH-0090 — Animações e experiência visual](CASH-0090.md)
+- [CASH-0091 — Auditoria, performance e qualidade](CASH-0091.md)
+- [CASH-0092 — Unificar navegação do Dashboard com ícones](CASH-0092.md)

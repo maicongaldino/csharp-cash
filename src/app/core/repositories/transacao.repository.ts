@@ -1,7 +1,7 @@
 import type { Transacao } from '../../shared/models/transacao.model';
 import type { SqliteClient } from '../persistence/sqlite/sqlite-client';
 import type { LinhaSql } from '../persistence/sqlite/sqlite-protocol.model';
-import { paraCentavos, paraReais } from './conversao-monetaria';
+import { paraCentavos, paraReais } from '../../shared/utils/monetario.util';
 import { lerNumero, lerTexto } from './leitura-sql';
 import {
   competenciaValida,

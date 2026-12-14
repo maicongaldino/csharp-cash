@@ -36,7 +36,16 @@ test('Candidato_QuandoArquivoAlteradoOuAdicionado_DeveRejeitar', async (t) => {
 
 test('Candidato_QuandoContemDadosOuSegredo_DeveRejeitar', async (t) => {
   const { app, manifesto } = await criarCandidato(t);
-  for (const nome of ['backup.db', 'backup.db.bak', 'dados.sqlite3-wal', 'dados.sqlite.backup', '.env.local', '.envrc', 'private.pem', 'bundle.js.map']) {
+  for (const nome of [
+    'backup.db',
+    'backup.db.bak',
+    'dados.sqlite3-wal',
+    'dados.sqlite.backup',
+    '.env.local',
+    '.envrc',
+    'private.pem',
+    'bundle.js.map',
+  ]) {
     await writeFile(join(app, nome), 'fictício');
     await assert.rejects(gerarManifesto(app, manifesto), /não permitido/i);
     await rm(join(app, nome));

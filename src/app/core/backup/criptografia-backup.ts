@@ -12,7 +12,6 @@ const TAMANHO_CABECALHO = MAGIC.length + TAMANHO_SALT + TAMANHO_NONCE;
 const ITERACOES_PBKDF2 = 600_000;
 const VERIFICADOR = new TextEncoder().encode('CASH:verificador-de-backup:v1');
 
-export const EXTENSAO_BACKUP = '.cashbackup';
 export const LIMITE_BACKUP_CRIPTOGRAFADO =
   LIMITE_ARQUIVO_RESTAURACAO + TAMANHO_CABECALHO + TAMANHO_TAG;
 

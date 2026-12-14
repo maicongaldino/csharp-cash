@@ -78,7 +78,9 @@ if (homologado) {
     assert.deepEqual(anterior.identidade, par.anterior.metadados);
     validarRetornoHomologado(atual, anterior, retorno, par.atual.recibo.commit);
     console.log('Ensaio isolado dos CDs ' + idAtual + ' e ' + idAnterior + '.');
-    console.log('Builds originais: ' + atual.identidade.commit + ' / ' + anterior.identidade.commit);
+    console.log(
+      'Builds originais: ' + atual.identidade.commit + ' / ' + anterior.identidade.commit,
+    );
     console.log('Retorno LOCAL: ' + retorno.identidade.commit);
   });
 } else {
@@ -204,16 +206,16 @@ async function preencher(seletor, valor) {
 }
 
 async function conferirMeta(valor) {
-  await navegar('Planejamento', '#metaEconomiaPorcentagem');
+  await navegar('Planejamento', '#editar-planejamento');
   await esperar(
-    'return document.querySelector("#metaEconomiaPorcentagem")?.value === arguments[0] && document.querySelector("app-planejamento-page .cash-resumo-linha strong")?.innerText.includes(arguments[0] + "%");',
+    'return document.querySelector("app-planejamento-page .cash-resumo-linha strong")?.innerText.includes(arguments[0] + "%");',
     'Meta não persistiu: ' + valor,
     String(valor),
   );
 }
 
 async function gravarMeta(valor) {
-  await navegar('Planejamento', '#metaEconomiaPorcentagem');
+  await navegar('Planejamento', '#editar-planejamento');
   await avaliar('document.querySelector("#editar-planejamento[aria-expanded=false]")?.click();');
   await preencher('#metaEconomiaPorcentagem', String(valor));
   await esperar(
@@ -461,7 +463,7 @@ try {
   await comando('POST', '/timeouts', { script: 60_000, pageLoad: 90_000 });
   await comando('POST', '/url', { url: origem + '/planejamento' });
   await esperar(
-    'return !!document.querySelector("#metaEconomiaPorcentagem");',
+    'return !!document.querySelector("#editar-planejamento");',
     'SQLite/OPFS ou aplicação indisponível.',
   );
   await conferirIdentidade(candidato);
@@ -530,7 +532,11 @@ try {
       'Alternativa manual não apresentada.',
     );
   }
-  await testarOffline(candidato, homologado ? 42 : 20, homologado ? [...preservadas, ...novas] : []);
+  await testarOffline(
+    candidato,
+    homologado ? 42 : 20,
+    homologado ? [...preservadas, ...novas] : [],
+  );
   console.log(
     'COMPATIBILIDADE_OK: gravação, exclusividade, reload, cache, offline, restauração cifrada, senha inválida e preparação de exportação.',
   );
