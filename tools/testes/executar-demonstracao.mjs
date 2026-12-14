@@ -1267,7 +1267,11 @@ export async function executarDemonstracao({
           assert.ok(
             await avaliar(
               primeiro,
-              "!!document.querySelector('.cash-filtros-barra[role=group][aria-label=\"Filtros aplicados\"] app-filtro-chip')",
+              `(() => {
+                const grupo = document.querySelector('app-dashboard-page .cash-filtros-barra[role=group]');
+                return grupo?.getAttribute('aria-label') === 'Filtros aplicados' &&
+                  !!grupo.querySelector('app-filtro-chip');
+              })()`,
             ),
             'Filtros aplicados devem formar um grupo acessível com seus controles',
           );
