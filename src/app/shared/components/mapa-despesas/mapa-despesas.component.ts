@@ -63,9 +63,8 @@ export class MapaDespesasComponent {
   navegarDias(evento: KeyboardEvent): void {
     const botao = evento.currentTarget;
     if (!(botao instanceof HTMLButtonElement)) return;
-    const dias = Array.from(
-      botao.closest('.cash-mapa-mes')?.querySelectorAll<HTMLButtonElement>('button[data-data]') ?? [],
-    );
+    const mes = botao.closest('.cash-mapa-mes');
+    const dias = Array.from(mes?.querySelectorAll<HTMLButtonElement>('button[data-data]') ?? []);
     const indice = dias.indexOf(botao);
     const destinos: Record<string, number> = {
       ArrowLeft: indice - 1,
