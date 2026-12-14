@@ -979,9 +979,14 @@ export async function executarDemonstracao({
                 const caixas = principal.map(item => item.getBoundingClientRect());
                 const selecionados = principal.filter(item =>
                   item.getAttribute('aria-pressed') === 'true' || item.getAttribute('aria-current') === 'page');
+                const rotulos = innerWidth >= 768
+                  ? ['Movimentações', 'Visão geral', 'Gastos', 'Tendências', 'Indicadores']
+                  : ['Registros', 'Geral', 'Gastos', 'Tendências', 'Indicadores'];
                 return principal.length === 5 && selecionados.length === 1 &&
                   !document.querySelector('.cash-dashboard-analise .central-analises-grupos') &&
-                  principal.every(item => !!item.querySelector('svg[aria-hidden=true]')) &&
+                  principal.every((item, i) => item.innerText.trim() === rotulos[i] &&
+                    !item.hasAttribute('aria-label') && !item.hasAttribute('aria-labelledby') &&
+                    !!item.querySelector('svg[aria-hidden=true]')) &&
                   caixas.every(caixa => caixa.height >= 44 && Math.abs(caixa.top - caixas[0].top) <= 1);
               })()`,
             ),
