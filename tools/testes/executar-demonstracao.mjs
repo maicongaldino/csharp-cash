@@ -512,9 +512,12 @@ export async function executarDemonstracao({
                 return dias.length >= 28 && dias.every(dia => {
                   const visivel = dia.querySelector('.cash-mapa-dia-texto')?.textContent.trim();
                   const contexto = dia.querySelector('.sr-only')?.textContent.trim();
+                  const valor = dia.querySelector('.cash-mapa-dia-valor');
                   const temRegistro = dia.dataset.intensidade !== '0';
                   return !dia.hasAttribute('aria-label') && !dia.hasAttribute('aria-labelledby') &&
-                    !!visivel && !!contexto && (temRegistro ? visivel.includes('R$') : contexto.includes('Sem registros'));
+                    !!visivel && !!contexto && (temRegistro ? valor?.textContent.includes('R$') &&
+                      (innerWidth < 768 ? valor.getBoundingClientRect().width <= 1 :
+                        valor.scrollWidth <= dia.clientWidth) : contexto.includes('Sem registros'));
                 });
               })()`,
             ),

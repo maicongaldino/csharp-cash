@@ -377,8 +377,8 @@
 }
 
 .cash-mapa-dia[data-intensidade='4'] {
-  background: var(--foco);
-  color: var(--fundo);
+  background: var(--acao-primaria);
+  color: var(--texto-acao-primaria);
 }
 
 .cash-mapa-semanas button.cash-mapa-dia[aria-pressed='true'] {
@@ -407,7 +407,6 @@
 
 .cash-mapa-mes-cabecalho h4 {
   font-weight: 600;
-  text-transform: capitalize;
 }
 
 .cash-mapa-semanas {
@@ -429,11 +428,28 @@
 
 .cash-mapa-dia-texto {
   max-width: 100%;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
   text-align: center;
+}
+
+.cash-mapa-dia-valor {
+  max-width: 100%;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .cash-mapa-dia-valor {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .cash-mapa-dia-semana {
@@ -494,9 +510,13 @@
   .cash-mapa-visual:not(.cash-mapa-historico) .cash-mapa-semanas button {
     min-height: 64px;
   }
+
+  .cash-mapa-historico .cash-mapa-semanas button {
+    min-height: 36px;
+  }
 }
 
-@media (min-width: 1500px) {
+@media (min-width: 1280px) {
   .cash-mapa-historico {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

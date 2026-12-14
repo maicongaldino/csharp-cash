@@ -77,7 +77,10 @@
                 (keydown)="navegarDias($event)"
                 (click)="selecionarDia.emit(dia.data)"
               >
-                <span class="cash-mapa-dia-texto">{{ textoDia(dia.data, dia.total) }}</span>
+                <span class="cash-mapa-dia-texto">{{ numeroDia(dia.data) }}</span>
+                @if (visaoMapa() === 'mensal' && dia.total !== null) {
+                  <span class="cash-mapa-dia-valor">{{ formatarValorDia(dia.total) }}</span>
+                }
                 <span class="sr-only">{{ contextoDia(dia.data, dia.total) }}</span>
               </button>
             }

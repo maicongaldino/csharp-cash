@@ -33,22 +33,24 @@ export class MapaDespesasComponent {
   readonly meses = computed(() =>
     this.mapasExibidos().map((mes) => ({
       ...mes,
-      rotulo: this.competencia.format(new Date(mes.competencia + '-01T12:00:00')),
+      rotulo: this.rotuloMes(mes.competencia),
       total: somarValores(mes.dias.map((dia) => dia.total ?? 0)),
     })),
   );
   readonly totalRegistrado = computed(() => somarValores(this.dias().map((dia) => dia.total ?? 0)));
   readonly diasComDespesas = computed(() => this.dias().filter((dia) => dia.total !== null).length);
 
+  private rotuloMes(competencia: string): string {
+    const rotulo = this.competencia.format(new Date(competencia + '-01T12:00:00'));
+    return rotulo.charAt(0).toUpperCase() + rotulo.slice(1);
+  }
+
   formatarValorDia(total: number): string {
     return this.moeda.format(total);
   }
 
-  textoDia(data: string, total: number | null): string {
-    const dia = String(Number(data.slice(8)));
-    return this.visaoMapa() === 'mensal' && total !== null
-      ? dia + '\n' + this.formatarValorDia(total)
-      : dia;
+  numeroDia(data: string): number {
+    return Number(data.slice(8));
   }
 
   contextoDia(data: string, total: number | null): string {
