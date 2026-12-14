@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
 import { somarValores } from '../../utils/monetario.util';
 import type { intensidadeHistorica } from '../../utils/inteligencia-financeira.util';
@@ -44,10 +44,18 @@ export class MapaDespesasComponent {
     return this.moeda.format(total);
   }
 
-  rotuloDia(data: string, total: number | null): string {
-    const valor = total === null ? 'Sem registros' : this.formatarValorDia(total);
+  textoDia(data: string, total: number | null): string {
+    const dia = String(Number(data.slice(8)));
+    return this.visaoMapa() === 'mensal' && total !== null
+      ? dia + '\n' + this.formatarValorDia(total)
+      : dia;
+  }
+
+  contextoDia(data: string, total: number | null): string {
     const dataCompleta = this.data.format(new Date(data + 'T12:00:00'));
-    return Number(data.slice(8)) + ' ' + valor + ' — ' + dataCompleta;
+    if (total === null) return dataCompleta + ' — Sem registros';
+    if (this.visaoMapa() === 'mensal') return dataCompleta;
+    return dataCompleta + ' — ' + this.formatarValorDia(total);
   }
 
   diaFocavel(mes: string, data: string, primeiro: string | undefined): number {

@@ -509,12 +509,16 @@ export async function executarDemonstracao({
               primeiro,
               `(() => {
                 const dias = [...document.querySelectorAll('.cash-mapa-visual button[data-data]')];
-                const normalizar = texto => texto.replace(/\\s+/g, ' ').trim();
-                return dias.length >= 28 && dias.every(dia =>
-                  normalizar(dia.getAttribute('aria-label') ?? '').startsWith(normalizar(dia.innerText)));
+                return dias.length >= 28 && dias.every(dia => {
+                  const visivel = dia.querySelector('.cash-mapa-dia-texto')?.textContent.trim();
+                  const contexto = dia.querySelector('.sr-only')?.textContent.trim();
+                  const temRegistro = dia.dataset.intensidade !== '0';
+                  return !dia.hasAttribute('aria-label') && !dia.hasAttribute('aria-labelledby') &&
+                    !!visivel && !!contexto && (temRegistro ? visivel.includes('R$') : contexto.includes('Sem registros'));
+                });
               })()`,
             ),
-            'Nome acessível deve começar pelo dia e valor visíveis no calendário',
+            'Calendário deve preservar nome nativo, valor visível e contexto da data',
           );
           await auditoria?.auditar(primeiro, 'transacoes/calendario/' + largura + '/' + tema);
           await salvarCaptura('transacoes-calendario-' + largura + '-' + tema + '.png');
@@ -2916,7 +2920,7 @@ export async function executarDemonstracao({
           const meses = [...document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes')];
           return meses.length === 4 &&
             meses.every(mes => mes.querySelector('button.cash-mapa-dia:not([data-intensidade="0"])')) &&
-            meses.every(mes => [...mes.querySelectorAll('button[data-data]')].some(dia => dia.getAttribute('aria-label').includes('R$')));
+            meses.every(mes => [...mes.querySelectorAll('button[data-data]')].some(dia => dia.querySelector('.sr-only')?.textContent.includes('R$')));
         })()`,
         'O mapa não apresentou registros nos quatro meses',
       );

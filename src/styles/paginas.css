@@ -427,9 +427,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.cash-mapa-semanas button small {
+.cash-mapa-dia-texto {
   max-width: 100%;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: pre-line;
   overflow-wrap: anywhere;
   text-align: center;
 }

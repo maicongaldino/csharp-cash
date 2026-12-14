@@ -72,17 +72,13 @@
                 [attr.data-data]="dia.data"
                 [attr.data-intensidade]="dia.intensidade"
                 [attr.aria-pressed]="diaMapaSelecionado()?.data === dia.data"
-                [attr.aria-label]="rotuloDia(dia.data, dia.total)"
-                [attr.title]="rotuloDia(dia.data, dia.total)"
                 [attr.tabindex]="diaFocavel(mes.competencia, dia.data, mes.dias[0]?.data)"
                 (focus)="registrarFoco(mes.competencia, dia.data)"
                 (keydown)="navegarDias($event)"
                 (click)="selecionarDia.emit(dia.data)"
               >
-                <span>{{ dia.data.slice(8) | number: '1.0-0' }}</span>
-                @if (visaoMapa() === 'mensal' && dia.total !== null) {
-                  <small>{{ formatarValorDia(dia.total) }}</small>
-                }
+                <span class="cash-mapa-dia-texto">{{ textoDia(dia.data, dia.total) }}</span>
+                <span class="sr-only">{{ contextoDia(dia.data, dia.total) }}</span>
               </button>
             }
           </div>
