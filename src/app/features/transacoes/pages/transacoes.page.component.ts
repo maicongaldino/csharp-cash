@@ -1,3 +1,7 @@
+import { CentralAnalisesComponent } from '../../../design-system/components/central-analises/central-analises.component';
+import type { GrupoAnalises } from '../../../design-system/components/central-analises/navegacao-analises.util';
+import { AnaliseComparativaComponent } from '../../../shared/components/analise-comparativa/analise-comparativa.component';
+import { MapaDespesasComponent } from '../../../shared/components/mapa-despesas/mapa-despesas.component';
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
@@ -33,6 +37,12 @@ import {
   paginarRegistros,
 } from '../../../shared/utils/analise-transacoes.util';
 import { somarValores } from '../../../shared/utils/monetario.util';
+import { dataCivilValida } from '../../../shared/utils/validacao-financeira.util';
+import {
+  compararJanelasDespesas,
+  intensidadeDiaria,
+  intensidadeHistorica,
+} from '../../../shared/utils/inteligencia-financeira.util';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';
@@ -49,6 +59,10 @@ import { CategoriaSelectComponent } from '../../../shared/components/categoria-s
 import { PagamentoSelectComponent } from '../../../shared/components/pagamento-select/pagamento-select.component';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
+import {
+  MenuAcoesComponent,
+  type AcaoContextual,
+} from '../../../design-system/components/menu-acoes/menu-acoes.component';
 import { RascunhoTransacaoService } from '../forms/rascunho-transacao.service';
 import { AppStateService } from '../../../core/services/app-state.service';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
@@ -60,6 +74,9 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
 @Component({
   selector: 'app-transacoes-page',
   imports: [
+    CentralAnalisesComponent,
+    AnaliseComparativaComponent,
+    MapaDespesasComponent,
     PainelGraficoComponent,
     BotaoFiltrosComponent,
     FiltroChipComponent,
@@ -78,6 +95,7 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
     PagamentoSelectComponent,
     InputDataComponent,
     BotaoComponent,
+    MenuAcoesComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transacoes.page.component.html',
@@ -93,10 +111,38 @@ export class TransacoesPageComponent {
   );
   readonly salvando = this.edicao.salvando;
   readonly removendo = this.edicao.removendo;
+  readonly acoesTransacao: readonly AcaoContextual[] = [
+    { id: 'editar', rotulo: 'Editar' },
+    { id: 'excluir', rotulo: 'Excluir', perigo: true },
+  ];
 
   private readonly rota = inject(ActivatedRoute);
   private readonly chaveModo = 'cash.ui.transacoes.modo';
   readonly modoVisualizacao = signal<ModoVisualizacao>(this.lerModo());
+  readonly paginaAnalise = signal('categoria');
+  readonly gruposAnalises: readonly GrupoAnalises[] = [
+    {
+      id: 'geral',
+      rotulo: 'Visão geral',
+      paginas: [{ id: 'data', rotulo: 'Evolução' }],
+    },
+    {
+      id: 'gastos',
+      rotulo: 'Gastos',
+      paginas: [
+        { id: 'categoria', rotulo: 'Categorias' },
+        { id: 'pagamento', rotulo: 'Pagamento' },
+      ],
+    },
+    {
+      id: 'tendencias',
+      rotulo: 'Tendências',
+      paginas: [
+        { id: 'comparacao', rotulo: 'Comparação' },
+        { id: 'intensidade', rotulo: 'Intensidade' },
+      ],
+    },
+  ];
   readonly agrupamento = signal<AgrupamentoTemporal>('dia');
   readonly opcoesAgrupamento: readonly { chave: AgrupamentoTemporal; rotulo: string }[] = [
     { chave: 'dia', rotulo: 'Diário' },
@@ -158,13 +204,17 @@ export class TransacoesPageComponent {
       );
       this.filtroTodoPeriodo.set(filtro.mes === null);
       this.filtroMes.set(filtro.mes ?? obterAnoMesLocal());
+      this.referenciaMapa.set(null);
       this.filtroTipo.set(filtro.tipo);
       this.filtroCategoria.set(parametros.get('categoria')?.trim() || null);
       const origem = parametros.get('origem');
       this.filtroOrigem.set(origem === 'fixo' || origem === 'avulso' ? origem : null);
       const pagamento = parametros.get('pagamento');
       this.filtroPagamento.set(pagamento?.trim() || null);
-      this.filtroData.set(null);
+      const data = parametros.get('data');
+      this.filtroData.set(dataCivilValida(data) && data.slice(0, 7) === filtro.mes ? data : null);
+      if (this.filtroData()) this.agrupamento.set('dia');
+      if (parametros.get('modo') === 'lista') this.modoVisualizacao.set('lista');
       this.busca.set(parametros.get('busca') ?? '');
     });
   }
@@ -264,6 +314,7 @@ export class TransacoesPageComponent {
       (!this.historicoRascunho() && this.filtroMes() !== this.mesRascunho.value);
     this.filtroTodoPeriodo.set(this.historicoRascunho());
     this.filtroMes.set(this.mesRascunho.value);
+    if (periodoMudou) this.referenciaMapa.set(null);
     this.filtroData.set(periodoMudou ? null : filtro.data || null);
     this.filtroCategoria.set(filtro.categoria || null);
     this.filtroPagamento.set(filtro.pagamento || null);
@@ -333,6 +384,85 @@ export class TransacoesPageComponent {
     { chave: 'data', titulo: 'Evolução das movimentações' },
   ];
 
+  readonly comparativo = computed(() => {
+    if (this.filtroTodoPeriodo() || this.filtroTipo() === 'receita') return null;
+    const registros = filtrarTransacoes(this.transacoes.transacoes(), {
+      ...this.filtroAtual(),
+      mes: null,
+      categoria: null,
+      data: null,
+    });
+    return compararJanelasDespesas(registros, this.filtroMes(), new Date());
+  });
+  readonly visaoMapa = signal<'mensal' | 'historico'>('mensal');
+  private readonly referenciaMapa = signal<string | null>(null);
+  readonly mapaHistorico = computed(() => {
+    const registros = filtrarTransacoes(this.transacoes.transacoes(), {
+      ...this.filtroAtual(),
+      mes: null,
+      data: null,
+      tipo: 'despesa',
+    });
+    return intensidadeHistorica(registros, this.referenciaMapa() ?? this.filtroMes());
+  });
+
+  alterarVisaoMapa(visao: 'mensal' | 'historico'): void {
+    if (visao === this.visaoMapa()) return;
+    if (visao === 'historico') this.referenciaMapa.set(this.filtroMes());
+    this.visaoMapa.set(visao);
+  }
+
+  readonly mapaGastos = computed(() => {
+    if (this.filtroTodoPeriodo() || this.filtroTipo() === 'receita') return null;
+    const registros = filtrarTransacoes(this.transacoes.transacoes(), {
+      ...this.filtroAtual(),
+      data: null,
+      tipo: 'despesa',
+    });
+    return intensidadeDiaria(registros, this.filtroMes());
+  });
+  readonly mapasExibidos = computed(() => {
+    const mapa = this.mapaGastos();
+    if (!mapa) return [];
+    return this.visaoMapa() === 'historico'
+      ? this.mapaHistorico()
+      : [{ competencia: this.filtroMes(), ...mapa }];
+  });
+  readonly diasMapa = computed(() => this.mapasExibidos().flatMap((mes) => mes.dias));
+  readonly diaMapaSelecionado = computed(() =>
+    this.agrupamento() === 'dia'
+      ? this.diasMapa().find((dia) => dia.data === this.filtroData())
+      : undefined,
+  );
+
+  consultarDiaMapa(data: string): void {
+    if (!data) {
+      if (this.agrupamento() === 'dia') this.filtroData.set(null);
+      return;
+    }
+    if (this.diaMapaSelecionado()?.data === data) return;
+    if (this.diasMapa().some((dia) => dia.data === data)) this.selecionarDia(data);
+  }
+
+  selecionarCategoriaDespesa(categoria: string): void {
+    const selecionada = this.filtroCategoria() === categoria;
+    if (!selecionada) this.filtroTipo.set('despesa');
+    this.filtroCategoria.set(selecionada ? null : categoria);
+  }
+
+  selecionarDia(data: string): void {
+    const selecionado = this.agrupamento() === 'dia' && this.filtroData() === data;
+    this.agrupamento.set('dia');
+    if (!selecionado) {
+      if (this.visaoMapa() === 'historico' && this.referenciaMapa() === null) {
+        this.referenciaMapa.set(this.filtroMes());
+      }
+      this.filtroTipo.set('despesa');
+      this.filtroMes.set(data.slice(0, 7));
+    }
+    this.filtroData.set(selecionado ? null : data);
+  }
+
   readonly graficos = computed(() =>
     this.dimensoes.map((dimensao) => {
       const grupos = agruparTransacoes(
@@ -364,6 +494,8 @@ export class TransacoesPageComponent {
   }
 
   limparFiltros(): void {
+    this.referenciaMapa.set(null);
+    this.visaoMapa.set('mensal');
     this.filtroOrigem.set(null);
     this.filtroTipo.set(null);
     this.filtroCategoria.set(null);
@@ -467,6 +599,11 @@ export class TransacoesPageComponent {
   getNomeMetodo(m: string) {
     return this.carteira.getNomeMetodo(m);
   }
+  executarAcaoTransacao(acao: string, transacao: Transacao): void {
+    if (acao === 'editar') this.iniciarEdicaoTransacao(transacao);
+    if (acao === 'excluir') this.removerTransacao(transacao.id);
+  }
+
   iniciarEdicaoTransacao(t: Transacao) {
     if (this.salvando() || this.removendo()) return;
     if (this.transacaoForm.dirty) {

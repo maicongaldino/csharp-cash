@@ -64,6 +64,7 @@ const TABELAS = [
       'meta_economia_porcentagem',
       'dinheiro_guardado_centavos',
       'objetivo_financeiro_centavos',
+      'nome_objetivo_financeiro',
     ],
   },
 ] as const;

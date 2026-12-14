@@ -11,6 +11,7 @@ import {
   esperar,
   recarregar,
   verificarCache,
+  selecionarAnalise,
 } from './cdp.mjs';
 
 const verificarCabecalho = `(() => {
@@ -47,22 +48,24 @@ export async function executarJornadas({
   versaoEsperada,
   buildEsperado,
 }) {
-  const pronto = "!!document.querySelector('app-planejamento-page input[type=range]')";
-  const meta = "document.querySelector('app-planejamento-page input[type=range]')?.value === '37'";
+  const pronto = "!!document.querySelector('#editar-planejamento')";
+  const meta =
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '37% da renda'";
   const confirmada =
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('37%')";
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '37% da renda'";
   await esperar(primeiro, pronto, 'Planejamento não abriu');
   await verificarCsp(primeiro);
+  const fecharMetas = "document.querySelector('#edicao-planejamento .cash-dialogo-fechar').click()";
   const abrirMetas = "document.querySelector('#editar-planejamento[aria-expanded=false]')?.click()";
   await esperar(
     primeiro,
-    "!!document.querySelector('#editar-planejamento[aria-expanded=false][aria-controls=edicao-planejamento]') && !document.querySelector('#edicao-planejamento')?.checkVisibility()",
+    "!!document.querySelector('#editar-planejamento[aria-expanded=false][aria-haspopup=dialog]') && !document.querySelector('#edicao-planejamento dialog')?.open",
     'Edição de metas deveria iniciar recolhida',
   );
   await avaliar(primeiro, abrirMetas);
   await esperar(
     primeiro,
-    "!!document.querySelector('#editar-planejamento[aria-expanded=true]') && document.querySelector('#edicao-planejamento')?.checkVisibility()",
+    "!!document.querySelector('#editar-planejamento[aria-expanded=true]') && document.querySelector('#edicao-planejamento dialog')?.open",
     'Botão não abriu a edição de metas',
   );
   const arvorePlanejamento = await primeiro('Accessibility.getFullAXTree');
@@ -74,6 +77,7 @@ export async function executarJornadas({
       'Campo monetário sem nome acessível: ' + rotulo,
     );
   }
+  await avaliar(primeiro, fecharMetas);
   const manifestoPwa = await avaliar(
     primeiro,
     "(async () => { const link = document.querySelector('link[rel=manifest]'); const resposta = await fetch(link.href); if (!resposta.ok) throw new Error('Manifesto indisponível'); const manifesto = await resposta.json(); return { nome: manifesto.short_name, idioma: manifesto.lang, modo: manifesto.display, inicio: new URL(manifesto.start_url, link.href).pathname, escopo: new URL(manifesto.scope, link.href).pathname, icones: await Promise.all(manifesto.icons.map(async i => { const r = await fetch(new URL(i.src, link.href)); return { status: r.status, tipo: r.headers.get('content-type'), tamanho: (await r.arrayBuffer()).byteLength }; })) }; })()",
@@ -206,7 +210,7 @@ export async function executarJornadas({
   await avaliar(primeiro, abrirMetas);
   await avaliar(
     primeiro,
-    "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); for (const valor of ['35', '36', '37']) { campo.value = valor; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); } return true; })()",
+    "(() => { const campo = document.querySelector('#metaEconomiaPorcentagem'); for (const valor of ['35', '36', '37']) { campo.value = valor; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); } return true; })()",
   );
   await avaliar(primeiro, "document.querySelector('nav a[aria-label=Carteira]').click()");
   await esperar(
@@ -226,6 +230,140 @@ export async function executarJornadas({
     'Gravação concluída não deve bloquear recarga',
   );
   console.log('Gravação da configuração confirmada pela interface.');
+
+  // O cenário hipotético não deve compartilhar o formulário persistido.
+  const lerPlano = `JSON.stringify(['rendaMensal', 'objetivoFinanceiro', 'dinheiroGuardadoAtual', 'metaEconomiaPorcentagem', 'nomeObjetivoFinanceiro'].map(id => document.getElementById(id)?.value))`;
+  await avaliar(primeiro, abrirMetas);
+  const planoAntes = await avaliar(primeiro, lerPlano);
+  await avaliar(primeiro, fecharMetas);
+  await esperar(
+    primeiro,
+    "!document.querySelector('#edicao-planejamento dialog[open]')",
+    'Modal não fechou antes de simular',
+  );
+  await esperar(
+    primeiro,
+    "!!document.querySelector('#painel-objetivo') && document.querySelector('#abrir-simulador')?.checkVisibility() && !document.querySelector('app-simulador-objetivo')",
+    'Simulador deve estar disponível sob demanda',
+  );
+  const abrirSimulador = "document.querySelector('#abrir-simulador')";
+  const dialogoSimulador = "document.querySelector('#painel-simulador > dialog[open]')";
+  const fecharSimulador = dialogoSimulador + ".querySelector('.cash-dialogo-fechar').click()";
+  await avaliar(primeiro, abrirSimulador + '.focus(); ' + abrirSimulador + '.click()');
+  await esperar(
+    primeiro,
+    '!!' +
+      dialogoSimulador +
+      "?.querySelector('#percentual-exato') && document.querySelector('#abrir-simulador').getAttribute('aria-expanded') === 'true'",
+    'Simulador não abriu no diálogo',
+  );
+  await avaliar(
+    primeiro,
+    "document.querySelector('#personalizar-cenario').focus(); document.querySelector('#personalizar-cenario').click()",
+  );
+  await esperar(
+    primeiro,
+    "!!document.querySelector('app-simulador-objetivo dialog[open] #renda-simulada')",
+    'Personalização do cenário não abriu',
+  );
+  await avaliar(primeiro, "document.querySelector('#renda-simulada').focus()");
+  await esperar(
+    primeiro,
+    "document.activeElement.id === 'renda-simulada'",
+    'Simulador não está acessível pelo teclado',
+  );
+  await avaliar(
+    primeiro,
+    `(() => {
+      for (const [id, valor] of [['renda-simulada', '500000'], ['alvo-simulado', '1000000'], ['saldo-simulado', '0']]) {
+        const campo = document.querySelector('input#' + id);
+        if (!campo) throw new Error('Campo de simulação ausente: ' + id);
+        campo.value = valor;
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    })()`,
+  );
+  await avaliar(
+    primeiro,
+    "[...document.querySelectorAll('app-simulador-objetivo dialog button')].find(b => b.textContent.trim() === 'Concluir personalização').click()",
+  );
+  await esperar(
+    primeiro,
+    "!document.querySelector('app-simulador-objetivo dialog[open]') && document.activeElement.id === 'personalizar-cenario'",
+    'Personalização não restaurou o foco',
+  );
+  await avaliar(
+    primeiro,
+    "document.querySelector('#percentual-exato').value = '101'; document.querySelector('#percentual-exato').dispatchEvent(new Event('input', { bubbles: true }))",
+  );
+  await esperar(
+    primeiro,
+    "document.querySelector('#percentual-exato').getAttribute('aria-invalid') === 'true' && !document.querySelector('[data-simulador-prazo]')",
+    'Percentual inválido não bloqueou a projeção',
+  );
+  await avaliar(
+    primeiro,
+    "document.querySelector('#percentual-exato').value = '20'; document.querySelector('#percentual-exato').dispatchEvent(new Event('input', { bubbles: true }))",
+  );
+  await esperar(
+    primeiro,
+    "document.querySelector('[data-simulador-prazo]')?.innerText.includes('10 meses') && Number(document.querySelector('#percentual-simulado').value) === 20",
+    'Simulação de 20% não calculou dez meses',
+  );
+  await avaliar(primeiro, fecharSimulador);
+  await esperar(
+    primeiro,
+    '!' +
+      dialogoSimulador +
+      ' && !document.querySelector("app-simulador-objetivo") && document.activeElement === ' +
+      abrirSimulador,
+    'Simulador não fechou restaurando o foco',
+  );
+  await avaliar(primeiro, abrirMetas);
+  assert.equal(
+    await avaliar(primeiro, lerPlano),
+    planoAntes,
+    'Simulação alterou o formulário real',
+  );
+  await avaliar(primeiro, fecharMetas);
+  await esperar(
+    primeiro,
+    "!document.querySelector('#edicao-planejamento dialog[open]')",
+    'Modal não fechou após conferência',
+  );
+  assert.equal(await avaliar(primeiro, confirmada), true);
+  assert.equal(await avaliar(primeiro, "document.querySelector('.cash-conquista') === null"), true);
+  assert.equal(
+    await avaliar(
+      primeiro,
+      "window.dispatchEvent(new Event('beforeunload', { cancelable: true }))",
+    ),
+    true,
+  );
+  await recarregar(primeiro);
+  await esperar(primeiro, confirmada, 'Simulação alterou a meta persistida após recarga');
+  await esperar(
+    primeiro,
+    abrirSimulador + '?.checkVisibility() && !document.querySelector("app-simulador-objetivo")',
+    'Simulador foi aberto indevidamente após recarga',
+  );
+  await avaliar(primeiro, abrirSimulador + '.focus(); ' + abrirSimulador + '.click()');
+  await esperar(
+    primeiro,
+    '!!' +
+      dialogoSimulador +
+      "?.querySelector('#percentual-exato') && !document.querySelector('app-simulador-objetivo dialog[open]')",
+    'Simulador não reabriu a partir do plano salvo',
+  );
+  await avaliar(primeiro, fecharSimulador);
+  await esperar(primeiro, '!' + dialogoSimulador, 'Simulador não fechou após recarga');
+  await avaliar(primeiro, abrirMetas);
+  assert.equal(
+    await avaliar(primeiro, lerPlano),
+    planoAntes,
+    'Simulação persistiu dados hipotéticos',
+  );
+  console.log('Simulador isolado da gravação, do progresso real e da recarga.');
 
   const nova = await primeiro('Target.createTarget', { url });
   const alvoSegundo = (await listar()).find((item) => item.id === nova.targetId);
@@ -297,11 +435,11 @@ export async function executarJornadas({
   await avaliar(segundo, abrirMetas);
   await avaliar(
     segundo,
-    "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()",
+    "(() => { const campo = document.querySelector('#metaEconomiaPorcentagem'); campo.value = '42'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()",
   );
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%') && !!document.querySelector('app-planejamento-page .cash-gravacao[data-estado=salvo]')",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda' && !!document.querySelector('app-planejamento-page .cash-gravacao[data-estado=salvo]')",
     'Gravação offline não confirmada',
   );
   assert.equal(
@@ -322,7 +460,7 @@ export async function executarJornadas({
     }
     await esperar(
       segundo,
-      "document.querySelector('app-planejamento-page input[type=range]')?.value === '42' && document.querySelector('app-planejamento-page .cash-resumo-linha strong')?.innerText.includes('42%')",
+      "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
       'Gravação offline perdida após reload ' + ciclo,
     );
     const locksOffline = await avaliar(segundo, consultarLocks);
@@ -549,7 +687,16 @@ export async function executarJornadas({
 
   await avaliar(
     segundo,
-    "(() => { const excluir = [...document.querySelectorAll('.cash-lista-item button')].find(b => b.textContent.trim() === 'Excluir'); excluir.focus(); excluir.click(); })()",
+    "document.querySelector('.cash-transacao-linha app-menu-acoes .cash-menu-gatilho').focus(); document.querySelector('.cash-transacao-linha app-menu-acoes .cash-menu-gatilho').click()",
+  );
+  await esperar(
+    segundo,
+    "!!document.querySelector('.cash-transacao-linha .cash-menu-acoes:popover-open [data-acao=excluir]')",
+    'Menu da transação não abriu',
+  );
+  await avaliar(
+    segundo,
+    "document.querySelector('.cash-transacao-linha .cash-menu-acoes:popover-open [data-acao=excluir]').click()",
   );
   const confirmacaoExclusao = 'app-dialogo-confirmacao dialog[open]';
   await esperar(
@@ -563,7 +710,7 @@ export async function executarJornadas({
   );
   await esperar(
     segundo,
-    `!document.querySelector('${confirmacaoExclusao}') && document.activeElement.textContent.trim() === 'Excluir' && document.body.innerText.includes('Compra fictícia smoke')`,
+    `!document.querySelector('${confirmacaoExclusao}') && document.activeElement.matches('.cash-transacao-linha .cash-menu-gatilho') && document.body.innerText.includes('Compra fictícia smoke')`,
     'Cancelar a exclusão deve preservar a transação e devolver o foco',
   );
   await avaliar(segundo, "document.querySelector('#abrir-transacao').click()");
@@ -1111,7 +1258,7 @@ export async function executarJornadas({
   await avaliar(segundo, abrirMetas);
   await avaliar(
     segundo,
-    "(() => { const campo = document.querySelector('app-planejamento-page input[type=range]'); campo.value = '58'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()",
+    "(() => { const campo = document.querySelector('#metaEconomiaPorcentagem'); campo.value = '58'; campo.dispatchEvent(new Event('input', { bubbles: true })); campo.dispatchEvent(new Event('change', { bubbles: true })); return true; })()",
   );
   await esperar(
     segundo,
@@ -1138,6 +1285,7 @@ export async function executarJornadas({
     "document.querySelector('app-planejamento-page progress')?.value === 100",
     'Objetivo fictício não foi gravado integralmente',
   );
+  await avaliar(segundo, fecharMetas);
   const abrirCentral = async () => {
     await avaliar(segundo, "document.querySelector('.cash-notificacoes-abrir').click()");
     await esperar(segundo, "document.querySelector('.cash-central').open", 'Central indisponível');
@@ -1255,7 +1403,7 @@ export async function executarJornadas({
   await navegar('Planejamento');
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '58'",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '58% da renda'",
     'Restauração inválida alterou dados',
   );
   await navegar('Configurações');
@@ -1335,13 +1483,13 @@ export async function executarJornadas({
   await navegar('Planejamento');
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
     'Signals não reidratados',
   );
   await recarregar(segundo);
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
     'Restauração não persistiu após reload',
   );
   assert.ok(
@@ -1376,37 +1524,66 @@ export async function executarJornadas({
     'Análise não substituiu a lista',
   );
   const graficos = [
-    'app-grafico-fluxo-diario-apex',
-    'app-top-categorias-apex',
-    'app-grafico-donut-apex',
-    'app-grafico-saldo-acumulado-apex',
+    ['geral', 'evolucao', 'app-grafico-evolucao-financeira'],
+    ['geral', 'saldo', 'app-grafico-saldo-acumulado-apex'],
+    ['gastos', 'categorias', 'app-grafico-donut-apex'],
+    ['gastos', 'frequencia', 'app-grafico-fluxo-diario-apex'],
+    ['gastos', 'composicao', '.cash-analise-composicao'],
+    ['tendencias', 'comparacao', 'app-analise-comparativa'],
+    ['tendencias', 'intensidade', 'app-mapa-despesas'],
   ];
-  for (const seletor of graficos) {
+  for (const [grupo, pagina, seletor] of graficos) {
+    await selecionarAnalise(segundo, grupo, pagina);
     await esperar(
       segundo,
       `(() => {
-      const elemento = document.querySelector('${seletor}');
-      if (elemento) {
-        elemento.scrollIntoView({ block: 'center' });
-        return !!elemento.querySelector('.apexcharts-svg');
-      }
-      document.querySelector('[data-grafico-pendente="${seletor}"]')?.scrollIntoView({ block: 'center' });
-      return false;
-    })()`,
-      'Gráfico não renderizou: ' + seletor,
+        const elemento = document.querySelector(${JSON.stringify(seletor)});
+        if (!elemento) return false;
+        const svg = elemento.querySelector('.apexcharts-svg');
+        const resumo = elemento.querySelector('.cash-donut-unica');
+        if (['evolucao', 'saldo', 'frequencia'].includes(${JSON.stringify(pagina)})) return !!svg;
+        if (${JSON.stringify(pagina)} === 'categorias') return !!svg || !!resumo;
+        return elemento.checkVisibility();
+      })()`,
+      'Análise não renderizou offline: ' + pagina,
+    );
+    assert.equal(
+      await avaliar(segundo, "document.querySelectorAll('[data-analise-ativa]').length"),
+      1,
+      'Mais de uma página de análise foi montada',
+    );
+    assert.equal(
+      await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"),
+      0,
     );
   }
-  assert.equal(
+  await selecionarAnalise(segundo, 'gastos', 'categorias');
+  const ranking = "document.querySelector('[data-analise-ranking]')";
+  if (await avaliar(segundo, '!!' + ranking)) {
+    await avaliar(segundo, ranking + '.focus(); ' + ranking + '.click()');
+    await esperar(
+      segundo,
+      "!!document.querySelector('app-top-categorias-apex .apexcharts-svg')",
+      'Ranking de categorias não renderizou offline',
+    );
     await avaliar(
       segundo,
-      "document.querySelectorAll('app-dashboard-page .apexcharts-svg').length",
-    ),
-    4,
-  );
-  assert.equal(
-    await avaliar(segundo, "document.querySelectorAll('app-grafico-apex [role=alert]').length"),
-    0,
-  );
+      "document.querySelector('app-top-categorias-apex').closest('dialog').querySelector('.cash-dialogo-fechar').click()",
+    );
+    await esperar(
+      segundo,
+      "!document.querySelector('app-top-categorias-apex') && document.activeElement === " + ranking,
+      'Ranking não restaurou o foco',
+    );
+  } else {
+    assert.ok(
+      await avaliar(
+        segundo,
+        "!!document.querySelector('app-grafico-donut-apex .cash-donut-unica')",
+      ),
+      'Distribuição de uma categoria não foi simplificada',
+    );
+  }
   assert.equal(
     await avaliar(
       segundo,
@@ -1420,7 +1597,7 @@ export async function executarJornadas({
     "!!document.querySelector('.cash-recentes') && !document.querySelector('.cash-dashboard-analise')",
     'Movimentações não substituíram a análise',
   );
-  console.log('Quatro gráficos reais renderizados offline.');
+  console.log(`${graficos.length} páginas de análise verificadas offline, com uma ativa por vez.`);
   // Busca global: teclado, sinônimos, foco e navegação offline.
   await segundo('Page.bringToFront');
   await avaliar(segundo, "document.querySelector('.cash-marca-link').focus()");
@@ -1744,22 +1921,28 @@ export async function executarJornadas({
   await avaliar(segundo, "document.querySelector('[data-dashboard-modo=analise]').click()");
   await esperar(
     segundo,
-    "!!document.querySelector('.cash-dashboard-analise a[href*=indicadores]')",
+    "!!document.querySelector('[data-dashboard-modo=indicadores]')",
     'Atalho de indicadores indisponível',
   );
   await avaliar(
     segundo,
-    "document.querySelector('.cash-dashboard-analise a[href*=indicadores]').click()",
+    "document.querySelector('[data-dashboard-modo=indicadores]').focus(); document.querySelector('[data-dashboard-modo=indicadores]').click()",
   );
   await esperar(
     segundo,
-    "new URLSearchParams(location.search).get('visao') === 'indicadores' && !document.querySelector('.cash-dashboard-modos')",
+    "new URLSearchParams(location.search).get('visao') === 'indicadores' && document.querySelector('[data-dashboard-modo=indicadores]').getAttribute('aria-current') === 'page' && !document.querySelector('.cash-dashboard-analise')",
     'Indicadores não abriram em vista separada',
   );
   await esperar(
     segundo,
     "document.querySelector('app-objetivo-economia-card')?.innerText.includes('Defina um objetivo financeiro')",
     'Estado sem objetivo incorreto',
+  );
+  await avaliar(segundo, "document.querySelector('[data-dashboard-modo=lista]').click()");
+  await esperar(
+    segundo,
+    "!new URLSearchParams(location.search).has('visao') && document.querySelector('[data-dashboard-modo=lista]').getAttribute('aria-pressed') === 'true' && !!document.querySelector('.cash-dashboard-lista')",
+    'Indicadores não retornaram para as movimentações',
   );
 
   // Simula somente o evento do navegador; não instala aplicativo no sistema.
@@ -2122,7 +2305,7 @@ export async function executarJornadas({
   await navegar('Planejamento');
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
     'Atualização perdeu configuração persistida',
   );
   console.log(
@@ -2197,13 +2380,13 @@ export async function executarJornadas({
   );
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
     'Recuperação pelo formulário não restaurou os dados',
   );
   await recarregar(segundo);
   await esperar(
     segundo,
-    "document.querySelector('app-planejamento-page input[type=range]')?.value === '42'",
+    "document.querySelector('#painel-objetivo [data-meta-economia]')?.innerText.trim() === '42% da renda'",
     'Banco recuperado não persistiu após recarga',
   );
   console.log('RECUPERACAO_OK: restauração cifrada na tela de falha e reabertura confirmadas.');

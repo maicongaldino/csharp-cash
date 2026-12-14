@@ -25,9 +25,6 @@ app-top-categorias-apex .apexcharts-datalabels rect {
   .cash-resumo-item + .cash-resumo-item {
     border-inline-start: 1px solid var(--borda-superficie);
   }
-  .cash-dashboard-graficos {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  }
 }
 
 .cash-formulario-intro {
@@ -132,9 +129,6 @@ app-top-categorias-apex .apexcharts-datalabels rect {
 }
 .cash-botao-texto {
   color: var(--texto-secundario);
-}
-.cash-transacao-acoes .cash-botao-texto {
-  min-block-size: 44px;
 }
 .cash-botao-texto:hover:not(:disabled) {
   background: var(--fundo-selecao);
@@ -260,9 +254,6 @@ app-objetivo-economia-card progress::-moz-progress-bar {
     max-width: var(--largura-conteudo);
     margin-inline: auto;
     padding-inline: 32px;
-  }
-  .cash-dashboard-graficos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -482,9 +473,6 @@ app-objetivo-economia-card progress::-moz-progress-bar {
 @media (min-width: 2560px) {
   .cash-container {
     max-width: var(--largura-conteudo);
-  }
-  .cash-dashboard-graficos {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   }
 }
 

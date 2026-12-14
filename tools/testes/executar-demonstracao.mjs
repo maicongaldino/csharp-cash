@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { setTimeout as aguardar } from 'node:timers/promises';
-import { avaliar, clicarFundoDialogo, esperar, aguardarLayoutEstavel, recarregar } from './cdp.mjs';
+import {
+  avaliar,
+  clicarFundoDialogo,
+  esperar,
+  aguardarLayoutEstavel,
+  recarregar,
+  selecionarAnalise,
+} from './cdp.mjs';
 import { preencherRascunho, rascunhoPreservado } from './rascunho-navegador.mjs';
 import {
   capturasRelease,
@@ -17,6 +24,7 @@ export async function executarDemonstracao({
   base,
   gerarCapturas,
   pastaCapturasRelease,
+  restaurarHistorico,
   auditoria,
   versaoEsperada,
   buildEsperado,
@@ -253,7 +261,7 @@ export async function executarDemonstracao({
           'document.querySelector("main")?.innerText.includes(' + JSON.stringify(evidencia) + ')',
           'Dados fictícios ausentes: ' + rota,
         );
-      for (const largura of [320, 390, 768, 1440, 3440]) {
+      for (const largura of [320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920, 2560, 3440]) {
         await primeiro('Emulation.setDeviceMetricsOverride', {
           width: largura,
           height: 900,
@@ -449,6 +457,154 @@ export async function executarDemonstracao({
         if (auditoria && [390, 1440].includes(largura)) {
           await auditoria.auditar(primeiro, rota + '/' + largura + '/' + tema);
         }
+        if (rota === 'transacoes' && [390, 1440].includes(largura)) {
+          const botaoModo = (modo) =>
+            `[...document.querySelectorAll('app-transacoes-page button')].find(botao => botao.textContent.trim() === ${JSON.stringify(modo)})`;
+          const dia = "document.querySelector('.cash-mapa-consulta button')";
+          await avaliar(primeiro, `${botaoModo('Combinado')}.click()`);
+          await selecionarAnalise(primeiro, 'tendencias', 'intensidade');
+          await esperar(primeiro, `!!${dia}`, 'O calendário não mostrou o dia com despesas');
+          const ponto = await avaliar(
+            primeiro,
+            `(() => {
+              const dia = ${dia};
+              dia.scrollIntoView({ block: 'center', behavior: 'instant' });
+              dia.focus({ preventScroll: true });
+              const caixa = dia.getBoundingClientRect();
+              return { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 };
+            })()`,
+          );
+          const pressionarEnter = async () => {
+            await primeiro('Input.dispatchKeyEvent', {
+              type: 'keyDown',
+              key: 'Enter',
+              code: 'Enter',
+              text: '\r',
+              windowsVirtualKeyCode: 13,
+              nativeVirtualKeyCode: 13,
+            });
+            await primeiro('Input.dispatchKeyEvent', {
+              type: 'keyUp',
+              key: 'Enter',
+              code: 'Enter',
+              windowsVirtualKeyCode: 13,
+            });
+          };
+          if (largura === 390) {
+            await primeiro('Input.dispatchTouchEvent', {
+              type: 'touchStart',
+              touchPoints: [ponto],
+            });
+            await primeiro('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          } else {
+            await pressionarEnter();
+          }
+          await esperar(
+            primeiro,
+            `${dia}?.getAttribute('aria-pressed') === 'true'`,
+            'O calendário não aplicou o dia selecionado',
+          );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const dias = [...document.querySelectorAll('.cash-mapa-visual button[data-data]')];
+                return dias.length >= 28 && dias.every(dia => {
+                  const visivel = dia.querySelector('.cash-mapa-dia-texto')?.textContent.trim();
+                  const contexto = dia.querySelector('.sr-only')?.textContent.trim();
+                  const valor = dia.querySelector('.cash-mapa-dia-valor');
+                  const temRegistro = dia.dataset.intensidade !== '0';
+                  return !dia.hasAttribute('aria-label') && !dia.hasAttribute('aria-labelledby') &&
+                    !!visivel && !!contexto && (temRegistro ? valor?.textContent.includes('R$') &&
+                      (innerWidth < 768 ? valor.getBoundingClientRect().width <= 1 :
+                        valor.scrollWidth <= dia.clientWidth) : contexto.includes('Sem registros'));
+                });
+              })()`,
+            ),
+            'Calendário deve preservar nome nativo, valor visível e contexto da data',
+          );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const luminancia = cor => {
+                  ctx.clearRect(0, 0, 1, 1);
+                  ctx.fillStyle = cor;
+                  ctx.fillRect(0, 0, 1, 1);
+                  const canais = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
+                    .map(canal => canal / 255)
+                    .map(canal => canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4);
+                  return canais[0] * 0.2126 + canais[1] * 0.7152 + canais[2] * 0.0722;
+                };
+                const dias = [...document.querySelectorAll('.cash-mapa-visual button[data-data]')];
+                if (!ctx || !dias.some(dia => dia.getAttribute('aria-pressed') === 'true')) return false;
+                return dias.every(dia => {
+                  const fundo = luminancia(getComputedStyle(dia).backgroundColor);
+                  return [...dia.querySelectorAll('.cash-mapa-dia-texto, .cash-mapa-dia-valor')].every(texto => {
+                    const frente = luminancia(getComputedStyle(texto).color);
+                    return (Math.max(fundo, frente) + 0.05) / (Math.min(fundo, frente) + 0.05) >= 4.5;
+                  });
+                });
+              })()`,
+            ),
+            'Contraste insuficiente nos dias do calendário, incluindo o dia selecionado',
+          );
+          await auditoria?.auditar(primeiro, 'transacoes/calendario/' + largura + '/' + tema);
+          await salvarCaptura('transacoes-calendario-' + largura + '-' + tema + '.png');
+          await avaliar(primeiro, `${dia}.focus({ preventScroll: true })`);
+          await pressionarEnter();
+          await esperar(
+            primeiro,
+            `${dia}?.getAttribute('aria-pressed') === 'false' && document.activeElement === ${dia}`,
+            'O calendário não removeu a seleção com foco preservado',
+          );
+          await avaliar(primeiro, `${botaoModo('Últimos 4 meses')}.click()`);
+          await esperar(
+            primeiro,
+            "document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes').length === 4",
+            'Mapa histórico não exibiu os quatro meses',
+          );
+          const seletorDia = "document.querySelector('.cash-mapa-historico button[data-data]')";
+          const dataHistorica = await avaliar(primeiro, seletorDia + '.dataset.data');
+          assert.ok(dataHistorica, 'Mapa histórico não oferece um dia consultável');
+          await avaliar(primeiro, seletorDia + '.focus()');
+          await pressionarEnter();
+          await esperar(
+            primeiro,
+            `${seletorDia}.getAttribute('aria-pressed') === 'true' && document.activeElement === ${seletorDia} && document.querySelector('[data-dia-consultado]')?.dataset.diaConsultado === ${JSON.stringify(dataHistorica)} && document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes').length === 4`,
+            'Mapa histórico perdeu contexto ao selecionar outro mês',
+          );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const meses = [...document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes')];
+                const mapa = document.querySelector('.cash-mapa-visual');
+                return meses.every(mes => mes.querySelectorAll('button[tabindex="0"]').length === 1) &&
+                  mapa.scrollWidth <= mapa.clientWidth + 1 && !document.querySelector('#dia-mapa');
+              })()`,
+            ),
+            'Mapa histórico criou paradas de teclado excessivas ou overflow',
+          );
+          await auditoria?.auditar(primeiro, 'transacoes/mapa-historico/' + largura + '/' + tema);
+          await avaliar(
+            primeiro,
+            "document.querySelector('.cash-mapa-visual').scrollIntoView({ block: 'center', behavior: 'instant' })",
+          );
+          await salvarCaptura('transacoes-mapa-historico-' + largura + '-' + tema + '.png');
+          await pressionarEnter();
+          await esperar(
+            primeiro,
+            `${seletorDia}.getAttribute('aria-pressed') === 'false' && document.activeElement === ${seletorDia} && !document.querySelector('[data-dia-consultado]')`,
+            'Mapa histórico não removeu a seleção com foco preservado',
+          );
+          await avaliar(
+            primeiro,
+            `${botaoModo('Limpar filtros')}?.click(); ${botaoModo('Lista')}.click(); scrollTo(0, 0)`,
+          );
+        }
         if (rota === 'transacoes') {
           assert.ok(
             await avaliar(
@@ -462,28 +618,137 @@ export async function executarDemonstracao({
           );
         }
         await salvarCaptura(rota + '-' + largura + '-' + tema + '.png');
+        if (rota === 'planejamento' && [390, 1440].includes(largura)) {
+          await esperar(
+            primeiro,
+            "document.querySelector('#abrir-simulador')?.checkVisibility() && !document.querySelector('app-simulador-objetivo')",
+            'Simulador deve estar disponível sem ocupar a página',
+          );
+          const abrirSimulador = "document.querySelector('#abrir-simulador')";
+          const dialogoSimulador = "document.querySelector('#painel-simulador > dialog[open]')";
+          await avaliar(primeiro, abrirSimulador + '.focus(); ' + abrirSimulador + '.click()');
+          await esperar(
+            primeiro,
+            '!!' + dialogoSimulador + "?.querySelector('#percentual-simulado')",
+            'Simulador não abriu no diálogo',
+          );
+          await aguardarLayoutEstavel(primeiro, 'planejamento/simulador/' + largura + '/' + tema);
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const caixa = ${dialogoSimulador}.getBoundingClientRect();
+                return caixa.left >= -1 && caixa.right <= innerWidth + 1 &&
+                  caixa.top >= -1 && caixa.bottom <= innerHeight + 1;
+              })()`,
+            ),
+            'Diálogo do simulador excedeu a área visível',
+          );
+          await auditoria?.auditar(primeiro, 'planejamento/simulador/' + largura + '/' + tema);
+          const faixa = "document.querySelector('#percentual-simulado')";
+          const curva = "document.querySelector('.simulador-projecao')";
+          const ajustar = (valor) =>
+            `${faixa}.value = ${valor}; ${faixa}.dispatchEvent(new Event('input', { bubbles: true }))`;
+          const capturarMovimento = (etapa) =>
+            salvarCaptura(`simulador-${etapa}-${largura}-${tema}.png`);
+          const movimento = (value) =>
+            primeiro('Emulation.setEmulatedMedia', {
+              features: [{ name: 'prefers-reduced-motion', value }],
+            });
+          await movimento('no-preference');
+          await esperar(
+            primeiro,
+            "document.documentElement.dataset.movimento === 'completo'",
+            'Movimento completo indisponível',
+          );
+          await avaliar(
+            primeiro,
+            `${faixa}.focus({ preventScroll: true }); ${curva}.scrollIntoView({ block: 'center', behavior: 'instant' })`,
+          );
+          await capturarMovimento('antes');
+          await avaliar(primeiro, ajustar(30));
+          await esperar(
+            primeiro,
+            `${curva}.getAnimations().length > 0`,
+            'A curva não animou ao mudar o aporte',
+          );
+          await avaliar(
+            primeiro,
+            `for (const transicao of ${curva}.parentElement.getAnimations({ subtree: true })) { transicao.pause(); transicao.currentTime = 80; }`,
+          );
+          await capturarMovimento('durante');
+          await avaliar(primeiro, `${ajustar(40)}; ${ajustar(50)}`);
+          await esperar(
+            primeiro,
+            "document.querySelector('[data-simulador-prazo]').innerText.includes('4 meses')",
+            'A curva não respondeu aos ajustes consecutivos',
+          );
+          await esperar(
+            primeiro,
+            `${curva}.getAnimations().length === 0 && document.activeElement === ${faixa}`,
+            'O movimento não terminou com foco preservado',
+          );
+          await capturarMovimento('depois');
+          await movimento('reduce');
+          await esperar(
+            primeiro,
+            "document.documentElement.dataset.movimento === 'reduzido'",
+            'Movimento reduzido indisponível',
+          );
+          await avaliar(primeiro, ajustar(70));
+          await esperar(
+            primeiro,
+            "document.querySelector('[data-simulador-prazo]').innerText.includes('3 meses')",
+            'Resultado indisponível com movimento reduzido',
+          );
+          assert.equal(await avaliar(primeiro, `${curva}.getAnimations().length`), 0);
+          await capturarMovimento('reduzido');
+          await avaliar(
+            primeiro,
+            "[...document.querySelectorAll('app-simulador-objetivo button')].find(botao => botao.textContent.includes('Restaurar simulação')).click(); scrollTo(0, 0)",
+          );
+          await movimento('no-preference');
+          await clicarFundoDialogo(primeiro, dialogoSimulador, largura === 390);
+          await esperar(
+            primeiro,
+            '!' +
+              dialogoSimulador +
+              ' && !document.querySelector("app-simulador-objetivo") && document.activeElement === ' +
+              abrirSimulador,
+            'Simulador não restaurou o foco ao fechar pelo fundo',
+          );
+          await avaliar(
+            primeiro,
+            "document.querySelector('#painel-objetivo').scrollIntoView({ block: 'start', behavior: 'instant' })",
+          );
+        }
         if (rota === 'planejamento' && largura === 390) {
           await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
           await esperar(
             primeiro,
-            "document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'true'",
+            "document.querySelector('#edicao-planejamento dialog')?.open && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'true'",
             'Edição de metas não foi exibida',
           );
           assert.equal(
             await avaliar(
               primeiro,
-              "getComputedStyle(document.querySelector('app-planejamento-page input[type=range]')).accentColor",
+              "getComputedStyle(document.querySelector('#metaEconomiaPorcentagem')).accentColor",
             ),
             'rgb(168, 85, 247)',
             'Cor do controle de percentual divergente em ' + tema,
           );
+          await aguardarLayoutEstavel(primeiro, 'planejamento/edicao/390/' + tema);
           await auditoria?.auditar(primeiro, 'planejamento/edicao/390/' + tema);
           await salvarCaptura('planejamento-edicao-390-' + tema + '.png');
-          await avaliar(primeiro, "document.querySelector('#editar-planejamento').click()");
+          await clicarFundoDialogo(
+            primeiro,
+            "document.querySelector('#edicao-planejamento dialog[open]')",
+            true,
+          );
           await esperar(
             primeiro,
-            "!document.querySelector('#edicao-planejamento')?.checkVisibility() && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'false'",
-            'Edição de metas não recolheu',
+            "!document.querySelector('#edicao-planejamento dialog')?.open && document.querySelector('#editar-planejamento')?.getAttribute('aria-expanded') === 'false'",
+            'Modal de metas não fechou pelo fundo',
           );
         }
         if (largura === 390 && ['transacoes', 'fixos'].includes(rota)) {
@@ -683,6 +948,53 @@ export async function executarDemonstracao({
             "!!document.querySelector('.cash-dashboard-analise .apexcharts-svg') && !document.querySelector('.cash-recentes')",
             'Análise não apareceu no lugar das movimentações',
           );
+          await aguardarLayoutEstavel(primeiro, 'dashboard/analise/' + largura + '/' + tema);
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const principal = [...document.querySelectorAll('.cash-dashboard-modos > :is(button, a)')];
+                const grupos = [...document.querySelectorAll('.central-analises-grupos > button')];
+                return principal.length === 3 && grupos.length === 3 && principal.every((item, i) => {
+                  const a = item.getBoundingClientRect();
+                  const b = grupos[i].getBoundingClientRect();
+                  return Math.abs(a.left - b.left) <= 1 && Math.abs(a.width - b.width) <= 1;
+                });
+              })()`,
+            ),
+            'Colunas das navegações desalinhadas em ' + largura + '/' + tema,
+          );
+          const mesAnalise = "document.querySelector('#evolucao-mes')";
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const controle = ${mesAnalise};
+                const caixa = controle.getBoundingClientRect();
+                const seta = controle.querySelector('svg').getBoundingClientRect();
+                return caixa.width <= 193 && caixa.height >= 44 &&
+                  seta.left > caixa.left + caixa.width / 2 &&
+                  Math.abs(seta.top + seta.height / 2 - caixa.top - caixa.height / 2) <= 2;
+              })()`,
+            ),
+            'Seletor do mês não está compacto e alinhado',
+          );
+          await avaliar(primeiro, mesAnalise + '.focus(); ' + mesAnalise + '.click()');
+          await esperar(
+            primeiro,
+            "document.querySelectorAll('#evolucao-mes-opcoes[open] button[data-valor]').length === 6",
+            'Seletor não apresentou as seis competências',
+          );
+          await avaliar(
+            primeiro,
+            "document.querySelector('#evolucao-mes-opcoes[open]').dispatchEvent(new Event('cancel', { cancelable: true }))",
+          );
+          await esperar(
+            primeiro,
+            "!document.querySelector('#evolucao-mes-opcoes[open]') && document.activeElement === " +
+              mesAnalise,
+            'Seletor não restaurou o foco',
+          );
           assert.ok(
             await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'),
             'Análise excedeu a largura em ' + largura,
@@ -691,18 +1003,28 @@ export async function executarDemonstracao({
             await avaliar(
               primeiro,
               `(() => {
-              const trilho = document.querySelector('.cash-trilho-graficos');
-              const larguraEsperada = innerWidth < 1200 ? trilho.clientWidth : (trilho.clientWidth - 16) / 2;
-              return Math.abs(trilho.firstElementChild.getBoundingClientRect().width - larguraEsperada) <= 2;
+              const central = document.querySelector('.cash-dashboard-graficos');
+              const painel = central.querySelector('[data-analise-ativa]');
+              const composicao = painel.querySelector('.cash-evolucao-composicao');
+              const [grafico, resumo] = [...composicao.children].map(item => item.getBoundingClientRect());
+              const semOverflow = central.scrollWidth <= central.clientWidth + 1;
+              const layout = innerWidth < 900 ? resumo.top >= grafico.bottom : resumo.left >= grafico.right;
+              return semOverflow && layout && central.querySelectorAll('[data-analise-ativa]').length === 1 &&
+                !central.querySelector('app-grafico-donut-apex, app-grafico-saldo-acumulado-apex');
             })()`,
             ),
-            'Gráfico comprimido no trilho em ' + largura,
+            'Composição da análise ou isolamento da página incorretos em ' + largura,
           );
           await auditoria?.auditar(primeiro, 'dashboard/analise/' + largura + '/' + tema);
+          await esperar(
+            primeiro,
+            "[...document.querySelectorAll('app-grafico-evolucao-financeira .apexcharts-marker')].some(marcador => marcador.getBBox().height > 0 && marcador.getBBox().width > 0)",
+            'As movimentações de um mês isolado devem aparecer no gráfico de evolução',
+          );
           const seletorDados =
-            "document.querySelector('app-grafico-apex .cash-grafico-dados app-botao button')";
+            "document.querySelector('app-grafico-evolucao-financeira .cash-grafico-dados app-botao button')";
           const dialogoDados =
-            "document.querySelector('app-grafico-apex app-dialogo-adaptativo dialog[open]')";
+            "document.querySelector('app-grafico-evolucao-financeira app-dialogo-adaptativo dialog[open]')";
           await esperar(primeiro, '!!' + seletorDados, 'Alternativa textual ausente');
           await avaliar(primeiro, seletorDados + '.focus(); ' + seletorDados + '.click()');
           await esperar(
@@ -722,8 +1044,13 @@ export async function executarDemonstracao({
               const dialogo = ${dialogoDados};
               const tabela = dialogo.querySelector('table');
               const caixa = dialogo.getBoundingClientRect();
+              const linhas = [...tabela.querySelectorAll('tbody tr')];
+              const valores = linhas.map(linha => linha.querySelector('td')?.textContent.trim());
               return !!tabela.querySelector('caption') && tabela.querySelectorAll('thead th[scope=col]').length === 2 &&
-                [...tabela.querySelectorAll('tbody tr')].every(linha => linha.querySelector('th[scope=row]')?.textContent.trim() && linha.querySelector('td')?.textContent.includes('R$')) &&
+                linhas.length === 12 && linhas.every((linha, indice) =>
+                  linha.querySelector('th[scope=row]')?.textContent.trim().startsWith(indice < 6 ? 'Receitas — ' : 'Despesas — ')) &&
+                valores.every(valor => valor === 'Sem registros' || valor?.includes('R$')) &&
+                valores.some(valor => valor?.includes('R$')) && valores.includes('Sem registros') &&
                 caixa.left >= -1 && caixa.right <= innerWidth + 1 && caixa.top >= -1 && caixa.bottom <= innerHeight + 1;
             })()`,
             ),
@@ -749,19 +1076,83 @@ export async function executarDemonstracao({
             'Diálogo de dados não restaurou foco',
           );
           await salvarCaptura('dashboard-analise-' + largura + '-' + tema + '.png');
-          // O gráfico de categorias usa @defer (on viewport) dentro do trilho horizontal.
-          // Trazer o placeholder à área visível, como no smoke dos gráficos offline.
-          const categoria = 'app-top-categorias-apex';
+          const proxima = 'document.querySelector(\'[aria-label="Próxima análise"]\')';
+          await avaliar(primeiro, proxima + '.focus()');
+          await primeiro('Input.dispatchKeyEvent', {
+            type: 'keyDown',
+            key: 'ArrowRight',
+            code: 'ArrowRight',
+            windowsVirtualKeyCode: 39,
+          });
+          await primeiro('Input.dispatchKeyEvent', {
+            type: 'keyUp',
+            key: 'ArrowRight',
+            code: 'ArrowRight',
+            windowsVirtualKeyCode: 39,
+          });
           await esperar(
             primeiro,
-            `(() => {
-              const elemento = document.querySelector('${categoria}');
-              const alvo = elemento ?? document.querySelector('[data-grafico-pendente="${categoria}"]');
-              if (!alvo) return false;
-              alvo.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-              return !!elemento?.querySelector('.apexcharts-svg');
-            })()`,
-            'Gráfico de categorias deferido não renderizou em ' + largura + '/' + tema,
+            "!!document.querySelector('[data-analise-ativa=saldo]') && document.activeElement === " +
+              proxima,
+            'Seta do teclado não trocou a análise com foco preservado',
+          );
+          await esperar(
+            primeiro,
+            "!!document.querySelector('app-grafico-saldo-acumulado-apex .apexcharts-svg')",
+            'Saldo não renderizou após navegação',
+          );
+          await selecionarAnalise(primeiro, 'geral', 'evolucao');
+          if (largura === 390) {
+            await aguardarLayoutEstavel(primeiro, 'gesto de análise/' + tema);
+            const ponto = await avaliar(
+              primeiro,
+              `(() => {
+                const resumo = document.querySelector('.cash-evolucao-resumo');
+                resumo.scrollIntoView({ block: 'center', behavior: 'instant' });
+                const caixa = resumo.getBoundingClientRect();
+                return { x: caixa.left + caixa.width * 0.75, y: caixa.top + 20 };
+              })()`,
+            );
+            await primeiro('Input.dispatchTouchEvent', {
+              type: 'touchStart',
+              touchPoints: [ponto],
+            });
+            await primeiro('Input.dispatchTouchEvent', {
+              type: 'touchMove',
+              touchPoints: [{ x: ponto.x - 90, y: ponto.y }],
+            });
+            await primeiro('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            await esperar(
+              primeiro,
+              "!!document.querySelector('[data-analise-ativa=saldo]')",
+              'Deslize horizontal não mudou a análise',
+            );
+          }
+          await selecionarAnalise(primeiro, 'tendencias', 'comparacao');
+          await aguardarLayoutEstavel(primeiro, 'dashboard/comparacao/' + largura + '/' + tema);
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const painel = document.querySelector('app-analise-comparativa app-painel-grafico');
+                if (!painel) return false;
+                const caixa = painel.getBoundingClientRect();
+                const pai = painel.parentElement.getBoundingClientRect();
+                return getComputedStyle(painel).display !== 'inline' &&
+                  painel.getClientRects().length === 1 &&
+                  Math.abs(caixa.left - pai.left) <= 1 && Math.abs(caixa.width - pai.width) <= 1;
+              })()`,
+            ),
+            'Painel de comparação não formou uma superfície única',
+          );
+          await selecionarAnalise(primeiro, 'gastos', 'categorias');
+          const ranking = "document.querySelector('[data-analise-ranking]')";
+          await esperar(primeiro, ranking + '?.checkVisibility()', 'Ranking indisponível');
+          await avaliar(primeiro, ranking + '.focus(); ' + ranking + '.click()');
+          await esperar(
+            primeiro,
+            "!!document.querySelector('app-top-categorias-apex .apexcharts-svg')",
+            'Ranking de categorias não renderizou em ' + largura + '/' + tema,
           );
           await aguardarLayoutEstavel(
             primeiro,
@@ -824,6 +1215,79 @@ export async function executarDemonstracao({
             assert.ok(rotulo.cobertura, 'Fundo não cobre o texto: ' + JSON.stringify(rotulo));
           }
           await salvarCaptura('dashboard-categorias-' + largura + '-' + tema + '.png');
+          await avaliar(
+            primeiro,
+            "document.querySelector('app-top-categorias-apex').closest('dialog').querySelector('.cash-dialogo-fechar').click()",
+          );
+          await esperar(
+            primeiro,
+            "!document.querySelector('app-top-categorias-apex') && document.activeElement === " +
+              ranking,
+            'Ranking não devolveu o foco',
+          );
+          const filtroAnalise =
+            "document.querySelector('app-dashboard-page app-botao-filtros button')";
+          const dialogoAnalise =
+            "document.querySelector('app-dashboard-page .cash-dialogo-lateral[open]')";
+          await avaliar(primeiro, filtroAnalise + '.click()');
+          await esperar(primeiro, '!!' + dialogoAnalise, 'Filtros da análise indisponíveis');
+          await avaliar(
+            primeiro,
+            `(() => {
+              const busca = ${dialogoAnalise}.querySelector('input[type=search]');
+              busca.value = 'Mercado exemplo';
+              busca.dispatchEvent(new Event('input', { bubbles: true }));
+              [...${dialogoAnalise}.querySelectorAll('app-acoes-filtros button')].find(b => b.textContent.trim() === 'Aplicar filtros').click();
+            })()`,
+          );
+          await esperar(
+            primeiro,
+            "!!document.querySelector('app-grafico-donut-apex .cash-donut-unica') && !document.querySelector('app-grafico-donut-apex .apexcharts-svg') && !document.querySelector('[data-analise-ranking]')",
+            'Uma categoria não apresentou a distribuição compacta',
+          );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              "document.querySelector('.cash-donut-unica').innerText.includes('Alimentação') && document.querySelector('.cash-donut-unica').innerText.includes('285,70')",
+            ),
+            'Resumo compacto não preservou o valor da categoria',
+          );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const botao = document.querySelector('app-botao-filtros button');
+                const nome = botao?.getAttribute('aria-label') ?? botao?.innerText;
+                const texto = botao?.innerText.replace(/\\s+/g, ' ').trim();
+                return !!texto && nome?.replace(/\\s+/g, ' ').includes(texto);
+              })()`,
+            ),
+            'Nome acessível dos filtros não contém o rótulo e a contagem visíveis',
+          );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const grupo = document.querySelector('app-dashboard-page .cash-filtros-barra[role=group]');
+                return grupo?.getAttribute('aria-label') === 'Filtros aplicados' &&
+                  !!grupo.querySelector('app-filtro-chip');
+              })()`,
+            ),
+            'Filtros aplicados devem formar um grupo acessível com seus controles',
+          );
+          await auditoria?.auditar(primeiro, 'dashboard/categoria-unica/' + largura + '/' + tema);
+          await salvarCaptura('dashboard-categoria-unica-' + largura + '-' + tema + '.png');
+          await avaliar(primeiro, filtroAnalise + '.click()');
+          await esperar(primeiro, '!!' + dialogoAnalise, 'Filtros não reabriram');
+          await avaliar(
+            primeiro,
+            `[...${dialogoAnalise}.querySelectorAll('app-acoes-filtros button')].find(b => b.textContent.trim() === 'Limpar').click(); [...${dialogoAnalise}.querySelectorAll('app-acoes-filtros button')].find(b => b.textContent.trim() === 'Aplicar filtros').click()`,
+          );
+          await esperar(
+            primeiro,
+            "!!document.querySelector('app-grafico-donut-apex .apexcharts-svg') && !document.querySelector('.cash-donut-unica')",
+            'Distribuição completa não retornou ao limpar filtros',
+          );
           await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=lista]').click()");
           await esperar(
             primeiro,
@@ -857,7 +1321,16 @@ export async function executarDemonstracao({
           };
           await avaliar(
             primeiro,
-            "[...document.querySelectorAll('.cash-lista-item button')].find(b => b.textContent.trim() === 'Excluir').click()",
+            "document.querySelector('.cash-transacao-linha .cash-menu-gatilho').focus(); document.querySelector('.cash-transacao-linha .cash-menu-gatilho').click()",
+          );
+          await esperar(
+            primeiro,
+            "!!document.querySelector('.cash-transacao-linha .cash-menu-acoes:popover-open [data-acao=excluir]')",
+            'Menu de transações não abriu',
+          );
+          await avaliar(
+            primeiro,
+            "document.querySelector('.cash-transacao-linha .cash-menu-acoes:popover-open [data-acao=excluir]').click()",
           );
           await capturar('confirmacao-exclusao', 'app-dialogo-confirmacao dialog[open]');
           const botaoFiltros = 'document.querySelector("app-botao-filtros button")';
@@ -970,7 +1443,7 @@ export async function executarDemonstracao({
       }
     }
   }
-  assert.equal(combinacoesDemonstracao, 60, 'Matriz de demonstração incompleta.');
+  assert.equal(combinacoesDemonstracao, 144, 'Matriz de demonstração incompleta.');
   console.log('Matriz com dados fictícios: ' + combinacoesDemonstracao + ' combinações aprovadas.');
   // Interações premium no banco fictício, depois das capturas canônicas.
   await primeiro('Emulation.setDeviceMetricsOverride', {
@@ -1055,7 +1528,7 @@ export async function executarDemonstracao({
   await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=analise]').click()");
   await esperar(
     primeiro,
-    "!!document.querySelector('.cash-dashboard-analise .cash-trilho-graficos')",
+    "!!document.querySelector('.cash-dashboard-analise .cash-dashboard-graficos')",
     'Gráficos indisponíveis antes do teste de privacidade',
   );
   await avaliar(
@@ -1143,6 +1616,7 @@ export async function executarDemonstracao({
     primeiro,
     "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Combinado').click()",
   );
+  await selecionarAnalise(primeiro, 'gastos', 'categoria');
   await esperar(
     primeiro,
     "!!Array.from(document.querySelectorAll('app-transacoes-page button[aria-pressed]')).find(b => b.textContent.includes('Alimentação'))",
@@ -1166,6 +1640,7 @@ export async function executarDemonstracao({
     "document.querySelectorAll('app-transacoes-page .cash-lista-item').length === 4",
     'Remoção da categoria não preservou filtro de despesas',
   );
+  await selecionarAnalise(primeiro, 'geral', 'data');
   await avaliar(
     primeiro,
     "Array.from(document.querySelectorAll('app-transacoes-page button')).find(b => b.textContent.trim() === 'Semanal').click()",
@@ -2026,6 +2501,8 @@ export async function executarDemonstracao({
       deviceScaleFactor: 1,
       mobile: false,
     });
+    await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport do aviso não aplicado');
+    // O aviso fixo usa a largura útil, que exclui a barra de rolagem vertical.
     const tamanho = await avaliar(
       primeiro,
       `(() => {
@@ -2034,7 +2511,7 @@ export async function executarDemonstracao({
         const host = aviso.closest('app-aviso-recolhivel');
         const sino = document.querySelector('.cash-notificacoes-abrir').getBoundingClientRect();
         const nav = document.querySelector('.cash-nav').getBoundingClientRect();
-        return { altura: caixa.height, largura: caixa.width, esquerda: caixa.left, direita: caixa.right, topo: caixa.top, fundo: caixa.bottom, fixo: getComputedStyle(host).position, sinoFundo: sino.bottom, navTopo: nav.top, controles: [...aviso.querySelectorAll('a, button')].map(item => item.getBoundingClientRect().height) };
+        return { larguraUtil: document.documentElement.clientWidth, altura: caixa.height, largura: caixa.width, esquerda: caixa.left, direita: caixa.right, topo: caixa.top, fundo: caixa.bottom, fixo: getComputedStyle(host).position, sinoFundo: sino.bottom, navTopo: nav.top, controles: [...aviso.querySelectorAll('a, button')].map(item => item.getBoundingClientRect().height) };
       })()`,
     );
     assert.equal(tamanho.fixo, 'fixed', 'Aviso não flutua sobre a página');
@@ -2046,20 +2523,22 @@ export async function executarDemonstracao({
       'Tamanho do aviso inadequado: ' + largura,
     );
     assert.ok(
-      tamanho.esquerda >= 8 && tamanho.direita <= largura - 8 && tamanho.topo > tamanho.sinoFundo,
+      tamanho.esquerda >= 8 &&
+        tamanho.direita <= tamanho.larguraUtil - 8 &&
+        tamanho.topo > tamanho.sinoFundo,
       'Aviso fora da área útil: ' + largura,
     );
     if (largura < 768) {
       assert.ok(tamanho.fundo <= tamanho.navTopo - 8, 'Aviso encobre navegação mobile');
       assert.ok(
-        Math.abs(tamanho.esquerda - (largura - tamanho.direita)) <= 1,
-        'Aviso descentralizado no mobile: ' + largura,
+        Math.abs(tamanho.esquerda - (tamanho.larguraUtil - tamanho.direita)) <= 1,
+        'Aviso descentralizado no mobile: ' + largura + ' ' + JSON.stringify(tamanho),
       );
     } else {
       const margemEsperada = Math.max(12, Math.min(largura * 0.02, 28));
       assert.ok(
-        Math.abs(largura - tamanho.direita - margemEsperada) <= 1,
-        'Aviso perdeu alinhamento à direita no desktop: ' + largura,
+        Math.abs(tamanho.larguraUtil - tamanho.direita - margemEsperada) <= 1,
+        'Aviso perdeu alinhamento à direita no desktop: ' + largura + ' ' + JSON.stringify(tamanho),
       );
     }
     assert.ok(
@@ -2301,6 +2780,228 @@ export async function executarDemonstracao({
   await escolherMovimento('sistema', 'completo');
   console.log(
     'Lembrete de backup: trajetória com opção completa, ausência de trajetória com opção reduzida, foco e dispensa persistente confirmados.',
+  );
+  // Manter a base mínima das regressões anteriores; esta segunda base exercita séries preenchidas.
+  await restaurarHistorico();
+  for (const tema of ['escuro', 'claro']) {
+    await avaliar(
+      primeiro,
+      `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) { document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click(); }`,
+    );
+    await esperar(
+      primeiro,
+      `document.documentElement.dataset.tema === ${JSON.stringify(tema)}`,
+      'Tema da demonstração histórica não aplicado',
+    );
+    for (const largura of [390, 1440, 3440]) {
+      await primeiro('Emulation.setDeviceMetricsOverride', {
+        width: largura,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport histórico não aplicado');
+      await navegar('Dashboard');
+      await esperar(
+        primeiro,
+        "!!document.querySelector('[data-dashboard-modo=analise]') && !!document.querySelector('[data-indicador=despesas]')",
+        'Resumo histórico indisponível',
+      );
+      await avaliar(primeiro, "document.querySelector('[data-dashboard-modo=analise]').click()");
+      const dadosEvolucao =
+        "document.querySelector('app-grafico-evolucao-financeira .cash-grafico-dados app-botao button')";
+      await esperar(primeiro, '!!' + dadosEvolucao, 'Evolução histórica indisponível');
+      await aguardarLayoutEstavel(primeiro, 'historico/evolucao/' + largura + '/' + tema);
+      await esperar(
+        primeiro,
+        "[...document.querySelectorAll('app-grafico-evolucao-financeira .apexcharts-marker')].filter(m => m.getBBox().height > 0 && m.getBBox().width > 0).length >= 12",
+        'Evolução não apresentou os seis meses de receitas e despesas',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('app-grafico-evolucao-financeira').scrollIntoView({ block: 'center', behavior: 'instant' })",
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/linhas/' + largura + '/' + tema);
+      if (largura !== 3440) {
+        await auditoria?.auditar(primeiro, 'historico/evolucao/' + largura + '/' + tema);
+      }
+      await salvarCaptura('historico-evolucao-' + largura + '-' + tema + '.png');
+      await avaliar(primeiro, dadosEvolucao + '.focus(); ' + dadosEvolucao + '.click()');
+      const tabelaHistorica =
+        "document.querySelector('app-grafico-evolucao-financeira dialog[open]')";
+      await esperar(
+        primeiro,
+        `(() => {
+          const linhas = [...(${tabelaHistorica}?.querySelectorAll('tbody tr') ?? [])];
+          return linhas.length === 12 && linhas.every(linha => linha.querySelector('td')?.textContent.includes('R$'));
+        })()`,
+        'Alternativa textual do histórico não contém os doze valores registrados',
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/dados/' + largura + '/' + tema);
+      await clicarFundoDialogo(primeiro, tabelaHistorica, largura === 390);
+      await esperar(
+        primeiro,
+        '!' + tabelaHistorica + ' && document.activeElement === ' + dadosEvolucao,
+        'Tabela histórica não devolveu o foco',
+      );
+      await selecionarAnalise(primeiro, 'gastos', 'categorias');
+      await esperar(
+        primeiro,
+        "!!document.querySelector('app-grafico-donut-apex .apexcharts-svg')",
+        'Distribuição histórica indisponível',
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/distribuicao/' + largura + '/' + tema);
+      await salvarCaptura('historico-distribuicao-' + largura + '-' + tema + '.png');
+      for (const [grupo, pagina] of [
+        ['geral', 'saldo'],
+        ['gastos', 'frequencia'],
+        ['gastos', 'composicao'],
+        ['tendencias', 'comparacao'],
+        ['tendencias', 'intensidade'],
+      ]) {
+        await selecionarAnalise(primeiro, grupo, pagina);
+        await aguardarLayoutEstavel(primeiro, 'historico/' + pagina + '/' + largura + '/' + tema);
+        assert.ok(
+          await avaliar(
+            primeiro,
+            "document.querySelectorAll('[data-analise-ativa]').length === 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1",
+          ),
+          'Análise fora da largura ou mais de uma página montada: ' + pagina,
+        );
+        if (pagina === 'saldo' || pagina === 'frequencia') {
+          await esperar(
+            primeiro,
+            "!!document.querySelector('[data-analise-ativa] .apexcharts-svg')",
+            'Gráfico histórico não renderizou: ' + pagina,
+          );
+        }
+        if (largura !== 3440) {
+          await auditoria?.auditar(primeiro, 'historico/' + pagina + '/' + largura + '/' + tema);
+        }
+        await avaliar(
+          primeiro,
+          "document.querySelector('[data-analise-ativa]').scrollIntoView({ block: 'center', behavior: 'instant' })",
+        );
+        await salvarCaptura('historico-' + pagina + '-' + largura + '-' + tema + '.png');
+      }
+      await avaliar(
+        primeiro,
+        "document.querySelector('[data-dashboard-modo=indicadores]').click()",
+      );
+      await esperar(
+        primeiro,
+        "!!document.querySelector('.cash-compromisso-barra') && document.querySelector('[data-dashboard-modo=indicadores]').getAttribute('aria-current') === 'page'",
+        'Indicadores históricos indisponíveis',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('.cash-compromisso-destaque').scrollIntoView({ block: 'center', behavior: 'instant' })",
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/indicadores/' + largura + '/' + tema);
+      assert.ok(
+        await avaliar(
+          primeiro,
+          `(() => {
+            const detalhes = document.querySelector('.cash-dashboard-indicadores > .cash-dashboard-detalhes');
+            const objetivo = detalhes?.querySelector('app-objetivo-economia-card');
+            const grupo = document.querySelector('.cash-dashboard-indicadores > .cash-resumo');
+            if (!detalhes || !objetivo || !grupo) return false;
+            const painel = grupo.parentElement;
+            const cartoes = [...grupo.children].map(item => item.getBoundingClientRect());
+            const gap = parseFloat(getComputedStyle(painel).rowGap);
+            const gapCartoes = parseFloat(getComputedStyle(grupo).rowGap);
+            const compromissos = painel.querySelector('.cash-indicadores-compromissos');
+            if (!compromissos) return false;
+            const area = painel.getBoundingClientRect();
+            const meta = objetivo.getBoundingClientRect();
+            const renda = compromissos.getBoundingClientRect();
+            const larguraIntegral = [meta, renda].every(caixa =>
+              Math.abs(caixa.left - area.left) <= 1 && Math.abs(caixa.width - area.width) <= 1);
+            return larguraIntegral && renda.top - meta.bottom >= 15 &&
+              gap >= 16 && gapCartoes >= 12 && cartoes.length === 3 &&
+              Math.abs(objetivo.getBoundingClientRect().width - detalhes.clientWidth) <= 1 &&
+              grupo.getAttribute('role') === 'group' &&
+              grupo.getAttribute('aria-label') === 'Outros indicadores financeiros';
+          })()`,
+        ),
+        'Objetivo comprimido ou indicadores sem agrupamento acessível em ' + largura + '/' + tema,
+      );
+      if (largura !== 3440) {
+        await auditoria?.auditar(primeiro, 'historico/indicadores/' + largura + '/' + tema);
+      }
+      await salvarCaptura('historico-indicadores-' + largura + '-' + tema + '.png');
+      await navegar('Transações');
+      const combinado = "document.querySelector('[data-modo-transacoes=combinado]')";
+      const mapaHistorico = "document.querySelector('[data-modo-mapa=historico]')";
+      await esperar(
+        primeiro,
+        combinado + '?.checkVisibility() && !' + combinado + '.disabled',
+        'Modo combinado indisponível nas transações históricas',
+      );
+      await avaliar(primeiro, combinado + '.click()');
+      await esperar(
+        primeiro,
+        combinado + "?.getAttribute('aria-pressed') === 'true'",
+        'Modo combinado não foi ativado',
+      );
+      await selecionarAnalise(primeiro, 'tendencias', 'intensidade');
+      await esperar(
+        primeiro,
+        mapaHistorico + '?.checkVisibility() && !' + mapaHistorico + '.disabled',
+        'Mapa de despesas indisponível',
+      );
+      await avaliar(primeiro, mapaHistorico + '.click()');
+      await esperar(
+        primeiro,
+        mapaHistorico + "?.getAttribute('aria-pressed') === 'true'",
+        'Modo histórico do mapa não foi ativado',
+      );
+      await esperar(
+        primeiro,
+        `(() => {
+          const meses = [...document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes')];
+          return meses.length === 4 &&
+            meses.every(mes => mes.querySelector('button.cash-mapa-dia:not([data-intensidade="0"])')) &&
+            meses.every(mes => [...mes.querySelectorAll('button[data-data]')].some(dia => dia.querySelector('.sr-only')?.textContent.includes('R$')));
+        })()`,
+        'O mapa não apresentou registros nos quatro meses',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('.cash-mapa-visual').scrollIntoView({ block: 'center', behavior: 'instant' })",
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/mapa/' + largura + '/' + tema);
+      assert.ok(
+        await avaliar(
+          primeiro,
+          "document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.cash-mapa-visual').scrollWidth <= document.querySelector('.cash-mapa-visual').clientWidth + 1",
+        ),
+        'Overflow no mapa preenchido',
+      );
+      if (largura !== 3440) {
+        await auditoria?.auditar(primeiro, 'historico/mapa/' + largura + '/' + tema);
+      }
+      await salvarCaptura('historico-mapa-' + largura + '-' + tema + '.png');
+      await navegar('Planejamento');
+      await esperar(
+        primeiro,
+        "document.querySelector('#titulo-objetivo')?.innerText.includes('Yamaha R3')",
+        'Objetivo fictício nomeado indisponível',
+      );
+      await aguardarLayoutEstavel(primeiro, 'historico/objetivo/' + largura + '/' + tema);
+      assert.ok(
+        await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'),
+        'Nome longo do objetivo causou overflow',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('#painel-objetivo').scrollIntoView({ block: 'start', behavior: 'instant' })",
+      );
+      await salvarCaptura('historico-planejamento-' + largura + '-' + tema + '.png');
+    }
+  }
+  console.log(
+    'Histórico fictício: seis meses de evolução e quatro meses de intensidade preenchidos.',
   );
   auditoria?.finalizar();
   if (pastaCapturasRelease) validarCapturasRelease(capturas);

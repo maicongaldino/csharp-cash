@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { open } from 'node:fs/promises';
 
 /** Gera exclusivamente um banco fictício novo dentro do perfil descartável. */
-export async function criarBancoDemonstracao(perfil, totalBenchmark = null) {
+export async function criarBancoDemonstracao(perfil, totalBenchmark = null, comHistorico = false) {
+  if (comHistorico && totalBenchmark !== null) {
+    throw new Error('A demonstração histórica não é um benchmark.');
+  }
   if (totalBenchmark !== null && ![1000, 10000, 50000, 100000].includes(totalBenchmark)) {
     throw new Error('Volume inválido para o benchmark fictício.');
   }
@@ -19,7 +22,10 @@ export async function criarBancoDemonstracao(perfil, totalBenchmark = null) {
   const { aplicarMigrations } = await import(
     'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
   );
-  const caminho = join(perfil, 'demonstracao-ficticia.db');
+  const caminho = join(
+    perfil,
+    comHistorico ? 'demonstracao-historico.db' : 'demonstracao-ficticia.db',
+  );
   // Criação exclusiva: nunca abrir um arquivo de banco preexistente.
   const arquivo = await open(caminho, 'wx', 0o600);
   await arquivo.close();
@@ -92,6 +98,56 @@ export async function criarBancoDemonstracao(perfil, totalBenchmark = null) {
       'PIX',
       null,
     );
+    if (comHistorico) {
+      db.prepare('UPDATE configuracoes SET nome_objetivo_financeiro = ?').run(
+        'Minha próxima conquista: realizar o sonho de uma Yamaha R3',
+      );
+      const despesas = [
+        [2, 'Moradia', 145000, 'Casa'],
+        [4, 'Mercado', 28400, 'Alimentação'],
+        [6, 'Combustível', 13500, 'Transporte'],
+        [8, 'Restaurante', 9800, 'Alimentação'],
+        [10, 'Farmácia', 6200, 'Saúde'],
+        [12, 'Mercado', 21800, 'Alimentação'],
+        [14, 'Cinema', 7500, 'Lazer'],
+        [15, 'Internet', 10990, 'Casa'],
+        [18, 'Combustível', 12000, 'Transporte'],
+        [21, 'Mercado', 24600, 'Alimentação'],
+        [24, 'Passeio', 16500, 'Lazer'],
+        [27, 'Compras', 12600, 'Outros'],
+      ];
+      for (let atraso = 5; atraso >= 0; atraso--) {
+        const referencia = new Date(agora.getFullYear(), agora.getMonth() - atraso, 1);
+        const competencia =
+          referencia.getFullYear() + '-' + String(referencia.getMonth() + 1).padStart(2, '0');
+        const dataHistorica = (dia) =>
+          competencia +
+          '-' +
+          String(atraso === 0 ? Math.min(dia, agora.getDate()) : dia).padStart(2, '0');
+        transacao.run(
+          'demo-historico-renda-' + atraso,
+          'Receita mensal fictícia',
+          620000 - atraso * 12000,
+          dataHistorica(1),
+          'receita',
+          'Outros',
+          'PIX',
+          null,
+        );
+        for (const [indice, [dia, descricao, valor, categoria]] of despesas.entries()) {
+          transacao.run(
+            'demo-historico-' + atraso + '-' + indice,
+            descricao + ' fictício',
+            valor + ((atraso + indice) % 5) * 1500,
+            dataHistorica(dia),
+            'despesa',
+            categoria,
+            'PIX',
+            null,
+          );
+        }
+      }
+    }
     if (totalBenchmark !== null) {
       db.exec('DELETE FROM transacoes');
       // Mesma distribuição, centavos e descrições do benchmark WASM.
@@ -107,7 +163,7 @@ export async function criarBancoDemonstracao(perfil, totalBenchmark = null) {
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
     assert.equal(
       db.prepare('SELECT COUNT(*) AS total FROM transacoes').get().total,
-      totalBenchmark ?? 5,
+      totalBenchmark ?? (comHistorico ? 83 : 5),
     );
   } finally {
     db.close();

@@ -150,6 +150,7 @@
               </button>
               <button
                 type="button"
+                data-modo-transacoes="combinado"
                 [attr.aria-pressed]="modoVisualizacao() === 'combinado'"
                 (click)="alterarModo('combinado')"
               >
@@ -341,69 +342,108 @@
         </section>
 
         @if (modoVisualizacao() !== 'lista') {
-          <div class="cash-transacoes-graficos mb-4 grid min-w-0 gap-4">
-            @for (grafico of graficos(); track grafico.chave) {
-              <app-painel-grafico
-                class="block space-y-3"
-                [titulo]="grafico.titulo"
-                descricao="Selecione uma barra para filtrar. Selecione novamente para remover."
+          <div class="cash-transacoes-graficos mb-4 min-w-0">
+            <app-central-analises
+              [grupos]="gruposAnalises"
+              [pagina]="paginaAnalise()"
+              (paginaAlterada)="paginaAnalise.set($event)"
+            >
+              <div
+                class="cash-analise-pagina"
+                [attr.data-analise-ativa]="paginaAnalise()"
               >
-                @if (grafico.chave === 'data') {
-                  <div
-                    class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1"
-                    role="group"
-                    aria-label="Agrupamento temporal"
-                  >
-                    @for (opcao of opcoesAgrupamento; track opcao.chave) {
-                      <button
-                        type="button"
-                        class="min-h-11 rounded-lg px-3 text-sm"
-                        [attr.aria-pressed]="agrupamento() === opcao.chave"
-                        (click)="alterarAgrupamento(opcao.chave)"
-                      >
-                        {{ opcao.rotulo }}
-                      </button>
-                    }
-                  </div>
-                  <p class="text-xs text-(--texto-secundario)">
-                    Somente registros do período selecionado; semanas começam na segunda-feira.
-                  </p>
-                }
-                @if (!grafico.grupos.length) {
-                  <p class="text-sm text-(--texto-secundario)">Nenhum registro neste recorte.</p>
-                }
-                <div class="max-h-80 space-y-1 overflow-y-auto">
-                  @for (grupo of grafico.grupos; track grupo.chave) {
-                    <button
-                      type="button"
-                      class="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-slate-800"
-                      [attr.aria-pressed]="filtroAtual()[grafico.chave] === grupo.chave"
-                      (click)="selecionarGrupo(grafico.chave, grupo.chave)"
-                    >
-                      <span class="flex flex-wrap justify-between gap-x-2 text-sm">
-                        <span class="min-w-0 wrap-break-word">{{
-                          grafico.chave === 'pagamento'
-                            ? getNomeMetodo(grupo.chave)
-                            : grafico.chave === 'data'
-                              ? rotuloTemporal(grupo.chave)
-                              : grupo.chave
-                        }}</span>
-                        <span class="tabular-nums">{{ grupo.total | currency: 'BRL' }}</span>
-                      </span>
-                      <span
-                        class="mt-2 block h-2 overflow-hidden rounded-sm bg-slate-800"
-                        aria-hidden="true"
-                      >
-                        <span
-                          class="block h-full rounded-sm bg-(--foco) transition-[width] duration-200"
-                          [style.width.%]="(grupo.total / grafico.maximo) * 100"
-                        ></span>
-                      </span>
-                    </button>
+                @switch (paginaAnalise()) {
+                  @case ('comparacao') {
+                    <app-analise-comparativa
+                      [comparativo]="comparativo()"
+                      [categoriaSelecionada]="filtroCategoria()"
+                      (selecionarCategoria)="selecionarCategoriaDespesa($event)"
+                    />
                   }
-                </div>
-              </app-painel-grafico>
-            }
+                  @case ('intensidade') {
+                    <app-mapa-despesas
+                      [mapasExibidos]="mapasExibidos()"
+                      [visaoMapa]="visaoMapa()"
+                      [dataSelecionada]="diaMapaSelecionado()?.data ?? null"
+                      (alterarVisao)="alterarVisaoMapa($event)"
+                      (selecionarDia)="selecionarDia($event)"
+                      (consultarDia)="consultarDiaMapa($event)"
+                    />
+                  }
+                  @default {
+                    @for (grafico of graficos(); track grafico.chave) {
+                      @if (grafico.chave === paginaAnalise()) {
+                        <app-painel-grafico
+                          class="block space-y-3"
+                          [titulo]="grafico.titulo"
+                          descricao="Selecione uma barra para filtrar. Selecione novamente para remover."
+                        >
+                          @if (grafico.chave === 'data') {
+                            <div
+                              class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1"
+                              role="group"
+                              aria-label="Agrupamento temporal"
+                            >
+                              @for (opcao of opcoesAgrupamento; track opcao.chave) {
+                                <button
+                                  type="button"
+                                  class="min-h-11 rounded-lg px-3 text-sm"
+                                  [attr.aria-pressed]="agrupamento() === opcao.chave"
+                                  (click)="alterarAgrupamento(opcao.chave)"
+                                >
+                                  {{ opcao.rotulo }}
+                                </button>
+                              }
+                            </div>
+                            <p class="text-xs text-(--texto-secundario)">
+                              Somente registros do período selecionado; semanas começam na
+                              segunda-feira.
+                            </p>
+                          }
+                          @if (!grafico.grupos.length) {
+                            <p class="text-sm text-(--texto-secundario)">
+                              Nenhum registro neste recorte.
+                            </p>
+                          }
+                          <div class="space-y-1">
+                            @for (grupo of grafico.grupos; track grupo.chave) {
+                              <button
+                                type="button"
+                                class="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-slate-800"
+                                [attr.aria-pressed]="filtroAtual()[grafico.chave] === grupo.chave"
+                                (click)="selecionarGrupo(grafico.chave, grupo.chave)"
+                              >
+                                <span class="flex flex-wrap justify-between gap-x-2 text-sm">
+                                  <span class="min-w-0 wrap-break-word">{{
+                                    grafico.chave === 'pagamento'
+                                      ? getNomeMetodo(grupo.chave)
+                                      : grafico.chave === 'data'
+                                        ? rotuloTemporal(grupo.chave)
+                                        : grupo.chave
+                                  }}</span>
+                                  <span class="tabular-nums">{{
+                                    grupo.total | currency: 'BRL'
+                                  }}</span>
+                                </span>
+                                <span
+                                  class="mt-2 block h-2 overflow-hidden rounded-sm bg-slate-800"
+                                  aria-hidden="true"
+                                >
+                                  <span
+                                    class="block h-full rounded-sm bg-(--foco) transition-[width] duration-200"
+                                    [style.width.%]="(grupo.total / grafico.maximo) * 100"
+                                  ></span>
+                                </span>
+                              </button>
+                            }
+                          </div>
+                        </app-painel-grafico>
+                      }
+                    }
+                  }
+                }
+              </div>
+            </app-central-analises>
           </div>
           @if (modoVisualizacao() === 'graficos') {
             <button
@@ -458,52 +498,36 @@
                       <path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" />
                     </svg>
                   </div>
-                  <div>
+                  <div class="min-w-0">
                     <p class="wrap-break-word font-medium text-white">{{ t.descricao }}</p>
                     <p
                       class="cash-transacao-metadados text-(--texto-secundario) flex flex-wrap items-center gap-x-2 gap-y-1"
                     >
                       <span>{{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}</span>
-                      <span
-                        class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] uppercase font-bold tracking-wide"
-                        >{{ getNomeMetodo(t.metodoPagamento) }}</span
-                      >
+                      <span>{{ getNomeMetodo(t.metodoPagamento) }}</span>
                       @if (t.competenciaFixo) {
                         <span>Competência {{ t.competenciaFixo }}</span>
                       }
                       @if (t.origemFixoId) {
-                        <span
-                          class="px-2 py-0.5 rounded-full bg-purple-900/50 text-purple-300 text-[9px] border border-purple-500/30"
-                          >FIXO</span
-                        >
+                        <span class="font-medium text-(--foco)">Fixo</span>
                       }
                     </p>
                   </div>
                 </div>
-                <div class="cash-transacao-detalhes text-right w-full sm:w-auto">
+                <div class="cash-transacao-detalhes">
                   <p
                     class="cash-transacao-valor wrap-break-word font-bold tabular-nums"
-                    [class.text-red-400]="t.tipo === 'despesa'"
-                    [class.text-green-400]="t.tipo !== 'despesa'"
+                    [style.color]="t.tipo === 'despesa' ? 'var(--cor-erro)' : 'var(--cor-sucesso)'"
                   >
                     {{ t.tipo === 'despesa' ? '-' : '+' }} {{ t.valor | currency: 'BRL' }}
                   </p>
-                  <div class="cash-transacao-acoes flex items-center justify-end gap-2 mt-2">
-                    <app-botao
-                      [tipo]="TipoBotaoEnum.Texto"
-                      [desabilitado]="salvando() || removendo()"
-                      (aoClicar)="iniciarEdicaoTransacao(t)"
-                      [classeExtra]="'text-slate-400 hover:text-yellow-500'"
-                      >Editar</app-botao
-                    >
-                    <app-botao
-                      [tipo]="TipoBotaoEnum.Texto"
-                      [desabilitado]="salvando() || removendo()"
-                      (aoClicar)="removerTransacao(t.id)"
-                      [classeExtra]="'text-slate-400 hover:text-red-500'"
-                      >Excluir</app-botao
-                    >
-                  </div>
+                  <app-menu-acoes
+                    [id]="'acoes-transacao-' + t.id"
+                    [rotulo]="'Opções de ' + t.descricao"
+                    [acoes]="acoesTransacao"
+                    [desabilitado]="salvando() || removendo()"
+                    (selecionado)="executarAcaoTransacao($event, t)"
+                  />
                 </div>
               </div>
             }

@@ -3,4 +3,5 @@ export interface ConfigUsuario {
   metaEconomiaPorcentagem: number;
   dinheiroGuardadoAtual: number;
   objetivoFinanceiro: number;
+  nomeObjetivoFinanceiro: string;
 }

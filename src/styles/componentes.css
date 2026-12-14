@@ -125,7 +125,7 @@
     background-color 160ms ease,
     color 160ms ease;
 }
-.cash-modo-periodo button[aria-pressed='true'] {
+.cash-modo-periodo button:is([aria-pressed='true'], [aria-selected='true']) {
   background: var(--fundo-selecao);
   color: var(--foco);
   font-weight: 650;
@@ -139,11 +139,5 @@
 @media (min-width: 768px) {
   .cash-dialogo.cash-dialogo-confirmacao {
     width: min(28rem, calc(100% - 32px));
-  }
-}
-
-@media (min-width: 1200px) {
-  .cash-transacoes-graficos > app-painel-grafico:last-child {
-    grid-column: 1 / -1;
   }
 }

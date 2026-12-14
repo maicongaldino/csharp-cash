@@ -33,6 +33,7 @@ import {
     <div
       #grafico
       class="w-full min-w-0 contain-[inline-size]"
+      [class.hidden]="somenteDados"
       [attr.aria-label]="titulo"
       role="img"
     ></div>
@@ -97,6 +98,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   private readonly movimento = inject(MovimentoService);
   @Input({ required: true }) opcoes: OpcoesGrafico = {};
   @Input({ required: true }) titulo = '';
+  @Input() somenteDados = false;
   @ViewChild('grafico', { static: true }) private elemento?: ElementRef<HTMLDivElement>;
 
   readonly erro = signal(false);
@@ -118,10 +120,13 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
         dados.push({ rotulo: String(rotulos[i] ?? i + 1), valor: moeda.format(item) });
       } else if (item && Array.isArray(item.data)) {
         for (const [j, valor] of item.data.entries()) {
-          if (typeof valor !== 'number' || !Number.isFinite(valor)) continue;
+          if (valor !== null && (typeof valor !== 'number' || !Number.isFinite(valor))) continue;
           const rotulo = String(rotulos[j] ?? j + 1);
           const serie = series.length > 1 && item.name ? item.name + ' — ' : '';
-          dados.push({ rotulo: serie + rotulo, valor: moeda.format(valor) });
+          dados.push({
+            rotulo: serie + rotulo,
+            valor: valor === null ? 'Sem registros' : moeda.format(valor),
+          });
         }
       }
     }
@@ -174,7 +179,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
   /** Serializa renderização e atualização, descartando configurações obsoletas. */
   private atualizar(): void {
     const largura = this.elemento?.nativeElement.clientWidth ?? 0;
-    if (this.destruido || largura <= 0) return;
+    if (this.destruido || this.somenteDados || largura <= 0) return;
     this.larguraGrafico = largura;
     const revisao = ++this.revisao;
     const reduzir = this.movimento.reduzido();

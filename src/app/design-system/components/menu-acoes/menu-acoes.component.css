@@ -37,3 +37,14 @@
 .cash-menu-acoes .cash-menu-perigo {
   color: var(--cor-erro);
 }
+
+@media (max-width: 767px) {
+  .cash-menu-gatilho {
+    min-inline-size: 48px;
+    min-block-size: 48px;
+  }
+
+  .cash-menu-acoes button {
+    min-height: 48px;
+  }
+}

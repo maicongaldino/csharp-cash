@@ -9,6 +9,8 @@ import { ErroSqlite, SqliteClient } from '../src/app/core/persistence/sqlite/sql
 import { VERSAO_BANCO } from '../src/app/core/persistence/sqlite/migrations/migrations';
 import {
   criptografarBackup,
+  descriptografarBackup,
+  hashBackup,
   importarSenhaBackup,
 } from '../src/app/core/backup/criptografia-backup';
 
@@ -79,8 +81,16 @@ async function testarRepositories(cliente: SqliteClient): Promise<void> {
   await transacoes.remover('transacao');
   exigir((await transacoes.listar()).length === 0, 'Transação não removida.');
   const config = await configuracao.obter();
-  await configuracao.salvar({ ...config, objetivoFinanceiro: 99.99 });
+  await configuracao.salvar({
+    ...config,
+    objetivoFinanceiro: 99.99,
+    nomeObjetivoFinanceiro: 'Minha R3',
+  });
   exigir((await configuracao.obter()).objetivoFinanceiro === 99.99, 'Configuração divergente.');
+  exigir(
+    (await configuracao.obter()).nomeObjetivoFinanceiro === 'Minha R3',
+    'Nome do objetivo divergente.',
+  );
 }
 
 function exigir(condicao: boolean, mensagem: string): void {
@@ -374,6 +384,87 @@ async function executar(): Promise<void> {
   }
   if (!copiaParaRecuperar) throw new Error('Backup para testar recuperação ausente.');
   await testarRecuperacao(copiaParaRecuperar);
+  await testarBackupMigration6();
+}
+
+/** Recupera backups de duas versões sem substituir o schema por um anterior. */
+async function testarBackupMigration6(): Promise<void> {
+  const cliente = criarCliente();
+  const chave = await importarSenhaBackup('senha fictícia migration seis');
+  const repo = new DadosFinanceirosRepository(cliente);
+  const nomeObjetivo = 'Objetivo fictício v6';
+  const conferir = async (nome: string, quantidade: number) => {
+    const dados = await repo.obter();
+    exigir(dados.config.rendaMensal === 345.67, 'Renda da fixture v5 perdida.');
+    exigir(dados.config.nomeObjetivoFinanceiro === nome, 'Nome do objetivo divergente.');
+    exigir(dados.transacoes.length === quantidade, 'Quantidade de transações divergente.');
+    const anterior = dados.transacoes.find((t) => t.id === 'legado');
+    exigir(anterior?.valor === 3.21, 'Transação anterior à migração perdida.');
+    if (quantidade === 2) {
+      const posterior = dados.transacoes.find((t) => t.id === 'apos-migration6');
+      exigir(posterior?.valor === 56.78, 'Transação posterior à migração perdida.');
+    }
+    const versoes = await cliente.consultar({ sql: 'PRAGMA user_version', parametros: [] });
+    exigir(versoes[0]?.['user_version'] === VERSAO_BANCO, 'Schema atual não preservado.');
+  };
+  try {
+    await cliente.inicializar();
+    const resposta = await fetch('/sqlite/backup-v5.db');
+    exigir(resposta.ok, 'Fixture v5 indisponível.');
+    const anterior = await resposta.arrayBuffer();
+    const hashAnterior = await hashBackup(anterior);
+    const cifradoV5 = await criptografarBackup(anterior, chave);
+    const hashV5 = await hashBackup(cifradoV5);
+    await cliente.restaurar(await descriptografarBackup(cifradoV5, chave));
+    await conferir('', 1);
+
+    await cliente.executar([
+      {
+        sql: 'UPDATE configuracoes SET nome_objetivo_financeiro = ?',
+        parametros: [nomeObjetivo],
+      },
+    ]);
+    await new TransacaoRepository(cliente).salvar({
+      id: 'apos-migration6',
+      descricao: 'Compra posterior fictícia',
+      valor: 56.78,
+      data: '2026-12-02',
+      tipo: 'despesa',
+      categoria: 'Casa',
+      metodoPagamento: 'PIX',
+    });
+    await conferir(nomeObjetivo, 2);
+    const cifradoV6 = await criptografarBackup(await cliente.exportarBackup(), chave);
+    const hashV6 = await hashBackup(cifradoV6);
+
+    // Reconstitui o estado anterior e recupera o estado mais recente de uma cópia.
+    await cliente.restaurar(await descriptografarBackup(cifradoV5, chave));
+    await conferir('', 1);
+    await cliente.restaurar(await descriptografarBackup(cifradoV6, chave));
+    await conferir(nomeObjetivo, 2);
+    const hashAnteriorFinal = await hashBackup(anterior);
+    const hashV5Final = await hashBackup(cifradoV5);
+    const hashV6Final = await hashBackup(cifradoV6);
+    exigir(hashAnteriorFinal === hashAnterior, 'Snapshot v5 original alterado.');
+    exigir(hashV5Final === hashV5, 'Backup cifrado v5 alterado.');
+    exigir(hashV6Final === hashV6, 'Backup cifrado v6 alterado.');
+  } finally {
+    await cliente.encerrar();
+  }
+
+  const reaberto = criarCliente();
+  try {
+    await reaberto.inicializar();
+    const dados = await new DadosFinanceirosRepository(reaberto).obter();
+    exigir(dados.config.nomeObjetivoFinanceiro === nomeObjetivo, 'Nome não persistiu.');
+    exigir(dados.transacoes.length === 2, 'Registros perdidos ao reabrir.');
+    const anterior = dados.transacoes.find((t) => t.id === 'legado');
+    const posterior = dados.transacoes.find((t) => t.id === 'apos-migration6');
+    exigir(anterior?.valor === 3.21, 'Valor anterior divergente após reabrir.');
+    exigir(posterior?.valor === 56.78, 'Valor posterior divergente após reabrir.');
+  } finally {
+    await reaberto.encerrar();
+  }
 }
 
 async function medirBanco(): Promise<void> {

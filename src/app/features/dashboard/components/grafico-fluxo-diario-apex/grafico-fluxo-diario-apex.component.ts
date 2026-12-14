@@ -17,7 +17,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-painel-grafico
-      class="flex h-full min-h-[320px] flex-col gap-3"
+      class="flex flex-col gap-3"
       [titulo]="titulo"
     >
       <app-grafico-apex
@@ -50,14 +50,25 @@ export class GraficoFluxoDiarioApexComponent implements OnChanges {
       this.titulo = `Despesas por dia (${formatado})`;
     }
     this.opcoes = {
-      chart: { type: 'bar', height: 250, toolbar: { show: false }, redrawOnParentResize: true },
+      chart: { type: 'bar', height: 300, toolbar: { show: false }, redrawOnParentResize: true },
       series: [{ name: 'Despesas', data: dados.map((item) => item.valor) }],
       xaxis: {
         categories: dados.map((item) => item.label),
         tickAmount: 6,
         labels: { rotate: -45 },
       },
-      yaxis: { labels: { formatter: (valor) => Math.round(valor).toString() } },
+      yaxis: {
+        min: 0,
+        labels: {
+          formatter: (valor) =>
+            new Intl.NumberFormat('pt-BR', {
+              style: 'currency',
+              currency: 'BRL',
+              notation: 'compact',
+              maximumFractionDigits: 1,
+            }).format(valor),
+        },
+      },
       plotOptions: { bar: { borderRadius: 6, columnWidth: '55%' } },
       dataLabels: { enabled: false },
       tooltip: TOOLTIP_APEX,

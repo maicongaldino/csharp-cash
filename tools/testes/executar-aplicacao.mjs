@@ -166,51 +166,54 @@ try {
         `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`,
       );
     };
-    await navegar('Configurações');
-    await esperar(
-      primeiro,
-      "!!document.querySelector('.cash-configuracoes-abas')",
-      'Ajustes indisponível',
-    );
-    await avaliar(
-      primeiro,
-      "document.querySelector('.cash-configuracoes-abas a[href$=restaurar-dados]').click()",
-    );
-    await esperar(
-      primeiro,
-      "document.querySelector('#arquivo-restauracao')?.checkVisibility()",
-      'Restauração indisponível',
-    );
-    const documento = await primeiro('DOM.getDocument', { depth: 0 });
-    const campo = await primeiro('DOM.querySelector', {
-      nodeId: documento.root.nodeId,
-      selector: '#arquivo-restauracao',
-    });
-    assert.ok(campo.nodeId);
-    await primeiro('DOM.setFileInputFiles', { nodeId: campo.nodeId, files: [arquivo] });
-    await esperar(
-      primeiro,
-      "!!document.querySelector('#restaurar-dados input[type=checkbox]')",
-      'Confirmação ausente',
-    );
-    await avaliar(
-      primeiro,
-      "document.querySelector('#restaurar-dados input[type=checkbox]').click()",
-    );
-    await esperar(
-      primeiro,
-      "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)",
-      'Botão restaurar indisponível',
-    );
-    await avaliar(
-      primeiro,
-      "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()",
-    );
-    await esperar(
-      primeiro,
-      "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')",
-      'Demonstração não restaurada',
-    );
+    const restaurarDemonstracao = async (arquivo) => {
+      await navegar('Configurações');
+      await esperar(
+        primeiro,
+        "!!document.querySelector('.cash-configuracoes-abas')",
+        'Ajustes indisponível',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('.cash-configuracoes-abas a[href$=restaurar-dados]').click()",
+      );
+      await esperar(
+        primeiro,
+        "document.querySelector('#arquivo-restauracao')?.checkVisibility()",
+        'Restauração indisponível',
+      );
+      const documento = await primeiro('DOM.getDocument', { depth: 0 });
+      const campo = await primeiro('DOM.querySelector', {
+        nodeId: documento.root.nodeId,
+        selector: '#arquivo-restauracao',
+      });
+      assert.ok(campo.nodeId);
+      await primeiro('DOM.setFileInputFiles', { nodeId: campo.nodeId, files: [arquivo] });
+      await esperar(
+        primeiro,
+        "!!document.querySelector('#restaurar-dados input[type=checkbox]')",
+        'Confirmação ausente',
+      );
+      await avaliar(
+        primeiro,
+        "document.querySelector('#restaurar-dados input[type=checkbox]').click()",
+      );
+      await esperar(
+        primeiro,
+        "Array.from(document.querySelectorAll('app-configuracoes-page button')).some(b => b.textContent.trim() === 'Restaurar backup' && !b.disabled)",
+        'Botão restaurar indisponível',
+      );
+      await avaliar(
+        primeiro,
+        "Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.trim() === 'Restaurar backup').click()",
+      );
+      await esperar(
+        primeiro,
+        "document.querySelector('app-configuracoes-page')?.innerText.includes('Banco restaurado. Cópia de segurança:')",
+        'Demonstração não restaurada',
+      );
+    };
+    await restaurarDemonstracao(arquivo);
     if (benchmarkHistorico) {
       const bytes = (await readFile(arquivo)).byteLength;
       assert.ok(bytes <= 32 * 1024 * 1024, 'Fixture excede limite de restauração.');
@@ -230,6 +233,9 @@ try {
         base,
         gerarCapturas,
         pastaCapturasRelease,
+        restaurarHistorico: async () => {
+          await restaurarDemonstracao(await criarBancoDemonstracao(perfil, null, true));
+        },
         auditoria,
         versaoEsperada,
         buildEsperado,

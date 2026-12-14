@@ -1,0 +1,106 @@
+<div
+  class="central-analises-grupos"
+  role="group"
+  aria-label="Tipo de análise"
+>
+  @for (grupo of grupos(); track grupo.id) {
+    <button
+      type="button"
+      [attr.data-analise-grupo]="grupo.id"
+      [attr.aria-pressed]="grupoAtivo()?.id === grupo.id"
+      (click)="selecionar(grupo.paginas[0].id)"
+    >
+      {{ grupo.rotulo }}
+    </button>
+  }
+</div>
+<ng-content select="[resumo-analises]" />
+<div
+  #conteudo
+  class="central-analises-conteudo"
+  role="group"
+  [attr.aria-label]="atual()?.rotulo"
+  (pointerdown)="iniciarGesto($event)"
+  (pointerup)="concluirGesto($event)"
+  (pointercancel)="cancelarGesto()"
+>
+  <ng-content />
+</div>
+<div
+  class="central-analises-navegacao"
+  role="group"
+  aria-label="Navegação entre análises"
+>
+  <button
+    #focoNavegacao
+    type="button"
+    class="central-analises-seta"
+    aria-label="Análise anterior"
+    [attr.aria-disabled]="indice() <= 0"
+    (click)="navegar(-1)"
+    (keydown)="navegarTeclado($event)"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m15 18-6-6 6-6" />
+    </svg>
+  </button>
+  <div class="central-analises-posicao">
+    <div
+      class="central-analises-pontos"
+      role="group"
+      aria-label="Escolher análise"
+    >
+      @for (item of paginas(); track item.id) {
+        <button
+          type="button"
+          [attr.data-analise-pagina]="item.id"
+          [attr.aria-label]="item.rotulo"
+          [attr.aria-pressed]="pagina() === item.id"
+          (click)="selecionar(item.id)"
+          (keydown)="navegarTeclado($event)"
+        >
+          <span aria-hidden="true"></span>
+        </button>
+      }
+    </div>
+    <p
+      class="central-analises-contagem"
+      role="status"
+      aria-live="polite"
+    >
+      {{ atual()?.rotulo }} · {{ indice() + 1 }} de {{ paginas().length }}
+    </p>
+  </div>
+  <button
+    type="button"
+    class="central-analises-seta"
+    aria-label="Próxima análise"
+    [attr.aria-disabled]="indice() >= paginas().length - 1"
+    (click)="navegar(1)"
+    (keydown)="navegarTeclado($event)"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  </button>
+</div>

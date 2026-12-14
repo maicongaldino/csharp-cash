@@ -15,6 +15,12 @@ function decomporDecimal(valor: number): { coeficiente: bigint; expoente: number
 /** Arredondamento decimal explícito: meio centavo arredonda para cima. */
 export function paraCentavos(valor: number): number {
   if (!Number.isFinite(valor) || valor < 0) throw new Error('Valor monetário inválido.');
+  // Valores já normalizados são comuns na leitura do banco. A ida e volta exata
+  // e o teto conservador garantem que o caminho rápido não altera o arredondamento.
+  if (valor <= 1_000_000_000) {
+    const direto = Math.round(valor * 100);
+    if (valor === direto / 100) return direto || 0;
+  }
   const { coeficiente, expoente } = decomporDecimal(valor);
   const deslocamento = expoente + 2;
   let centavos: bigint;

@@ -7,7 +7,8 @@ A v1.0.0 está publicada. Não reabrir migração Dexie, Pages ou itens de prepa
 - [x] Concluir lote estrutural [CASH-0074](tarefas/CASH-0074.md). [PR #62](https://github.com/maicongaldino/csharp-cash/pull/62) integrada em `a0621ab` e homologada.
 - [x] Validar o piloto de estilos locais: [PR #63](https://github.com/maicongaldino/csharp-cash/pull/63) integrada em `e14e341` e homologada.
 - [x] Migração CSS moderno + Tailwind 4.3.5 homologada em `a63cb96` conforme [CASH-0080](tarefas/CASH-0080.md).
-- [ ] Lote [CASH-0085](tarefas/CASH-0085.md): descentralizar estilos exclusivos, revisar arquitetura, inventário e documentação; comparar capturas com o candidato do CI #315.
+- [x] PR #65 do lote [CASH-0085](tarefas/CASH-0085.md) integrada em `4bd6f17`; CD homologado. Verificações complementares continuam abaixo.
+- [ ] [CASH-0086–0091](roadmap/lote-inteligencia-financeira.md): implementação, auditoria e CI final da inteligência financeira.
 - [ ] Verificações complementares adiadas pelo proprietário: Safari macOS/iOS, Firefox/Edge, PWA instalada e reabertura offline no iPhone, leitor de tela/contraste e desempenho/memória em aparelho físico. Registrar evidências reais; não declarar aceite universal.
 - [ ] Pasta física de backup: seleção/recusa/revogação de acesso e retenção de cinco cópias verificadas. Testes simulados não substituem hardware real.
 - [x] Reconciliar PRs Dependabot #44 e #45 na master e revisar #58–#61 em develop. [Registro e decisões](tarefas/CASH-0084.md#reconciliação-do-dependabot--2026-12-11).

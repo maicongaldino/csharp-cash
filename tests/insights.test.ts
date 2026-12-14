@@ -14,6 +14,7 @@ const dados = (): AppData => ({
     metaEconomiaPorcentagem: 0,
     dinheiroGuardadoAtual: 0,
     objetivoFinanceiro: 0,
+    nomeObjetivoFinanceiro: '',
   },
 });
 
@@ -156,4 +157,121 @@ test('Insights_QuandoReajusteFuturo_DeveUsarVencimentoAnterior', () => {
   });
   assert.equal(calcularInsights(entrada, new Date(2026, 11, 2))[0]?.rota, 'fixos');
   assert.deepEqual(calcularInsights(entrada, new Date(2027, 0, 2)), []);
+});
+
+test('Insights_QuandoDespesasDiminuemEmPeriodoEquivalente_DeveExplicarReducao', () => {
+  const entrada = dados();
+  entrada.transacoes.push(
+    {
+      id: 'a',
+      descricao: 'Mercado',
+      valor: 1000,
+      data: '2026-11-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+    {
+      id: 'b',
+      descricao: 'Mercado',
+      valor: 800,
+      data: '2026-12-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+    {
+      id: 'c',
+      descricao: 'Mercado',
+      valor: 1000,
+      data: '2026-12-30',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+  );
+  const insight = calcularInsights(entrada, new Date(2026, 11, 2))[0];
+  assert.equal(insight?.tipo, 'sucesso');
+  assert.match(insight?.descricao ?? '', /20% a menos/);
+});
+
+test('Insights_QuandoVariacaoImaterial_DeveOmitirAviso', () => {
+  const entrada = dados();
+  entrada.transacoes.push(
+    {
+      id: 'a',
+      descricao: 'Mercado',
+      valor: 1,
+      data: '2026-11-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+    {
+      id: 'b',
+      descricao: 'Mercado',
+      valor: 2,
+      data: '2026-12-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+  );
+  assert.deepEqual(calcularInsights(entrada, new Date(2026, 11, 2)), []);
+});
+
+test('Insights_QuandoDirecaoMuda_DeveDistinguirAvisos', () => {
+  const entrada = dados();
+  entrada.transacoes.push(
+    {
+      id: 'a',
+      descricao: 'Mercado',
+      valor: 1000,
+      data: '2026-11-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+    {
+      id: 'b',
+      descricao: 'Mercado',
+      valor: 800,
+      data: '2026-12-01',
+      tipo: 'despesa',
+      categoria: 'Alimentação',
+      metodoPagamento: 'PIX',
+    },
+  );
+  const hoje = new Date(2026, 11, 2);
+  const reducao = calcularInsights(entrada, hoje)[0];
+  entrada.transacoes[1].valor = 1200;
+  const aumento = calcularInsights(entrada, hoje)[0];
+  assert.notEqual(reducao?.id, aumento?.id);
+  assert.deepEqual(aumento?.parametros, { periodo: '2026-12', tipo: 'despesa' });
+});
+
+test('Insights_QuandoObjetivoProximo_DeveExplicarPrevisaoSemInventarAporteReal', () => {
+  const entrada = dados();
+  entrada.config = {
+    nomeObjetivoFinanceiro: 'R3',
+    objetivoFinanceiro: 10000,
+    dinheiroGuardadoAtual: 7500,
+    rendaMensal: 5000,
+    metaEconomiaPorcentagem: 10,
+  };
+  const insight = calcularInsights(entrada, new Date(2026, 11, 2))[0];
+  assert.match(insight?.titulo ?? '', /R3/);
+  assert.match(insight?.descricao ?? '', /aporte planejado.*5 meses/);
+});
+
+test('Notificacoes_QuandoRecebemCamposExtras_DevePersistirApenasMetadados', () => {
+  const atual = [{ chave: 'a', categoria: 'planejamento', id: 'meta:valor-ficticio' }];
+  const [ativa] = reconciliarNotificacoes([], atual, 1000);
+  const anterior = { ...ativa, id: 'meta:valor-ficticio', descricao: 'Dado fictício' };
+  const historico = reconciliarNotificacoes([anterior], [], 2000);
+  const campos = ['ativa', 'categoria', 'chave', 'lida', 'ultimaOcorrencia'];
+  assert.ok(ativa);
+  assert.ok(historico[0]);
+  assert.deepEqual(Object.keys(ativa).sort(), campos);
+  assert.deepEqual(Object.keys(historico[0]).sort(), campos);
 });

@@ -151,6 +151,7 @@ const configuracaoBase = {
   metaEconomiaPorcentagem: 10,
   dinheiroGuardadoAtual: 0,
   objetivoFinanceiro: 5000,
+  nomeObjetivoFinanceiro: '',
 };
 
 test('prepararAlteracaoConfiguracao_QuandoSemMudanca_DeveDispensarGravacao', () => {
@@ -359,4 +360,31 @@ test('ProtecaoSaida_QuandoHaRascunho_DevePedirConfirmacaoAteLiberar', () => {
   protecao.atualizar(true);
   protecao.destruir();
   assert.equal(disparar(), true);
+});
+
+test('prepararAlteracaoConfiguracao_QuandoNomeAlterado_DeveNormalizarEPreservarValores', () => {
+  assert.deepEqual(
+    prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: ' Minha R3 ' }),
+    { ...configuracaoBase, nomeObjetivoFinanceiro: 'Minha R3' },
+  );
+  assert.equal(
+    prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: ' ' }),
+    null,
+  );
+  assert.throws(() =>
+    prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: 'a'.repeat(81) }),
+  );
+  assert.throws(() =>
+    prepararAlteracaoConfiguracao(configuracaoBase, { nomeObjetivoFinanceiro: 'a\tb' }),
+  );
+});
+
+test('paraCentavos_QuandoValorNormalizado_DevePreservarCadaCentavo', () => {
+  for (let centavos = 0; centavos <= 100000; centavos++) {
+    assert.equal(paraCentavos(centavos / 100), centavos);
+  }
+  assert.equal(paraCentavos(-0), 0);
+  assert.equal(paraCentavos(1_000_000_000), 100_000_000_000);
+  assert.equal(paraCentavos(1_000_000_000.01), 100_000_000_001);
+  assert.equal(paraCentavos(1_000_000_000.005), 100_000_000_001);
 });

@@ -856,3 +856,15 @@ dialog.cash-busca::backdrop {
 .apexcharts-svg {
   background: transparent !important;
 }
+
+/* Manter controles focados fora das barras fixas em viewports estreitos. */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-block-start: 76px;
+    scroll-padding-block-end: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cash-rolagem :is(a, button, input, select, textarea, [tabindex]) {
+    scroll-margin-block: 8px;
+  }
+}
