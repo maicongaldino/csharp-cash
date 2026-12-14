@@ -504,6 +504,18 @@ export async function executarDemonstracao({
             `${dia}?.getAttribute('aria-pressed') === 'true'`,
             'O calendário não aplicou o dia selecionado',
           );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const dias = [...document.querySelectorAll('.cash-mapa-visual button[data-data]')];
+                const normalizar = texto => texto.replace(/\\s+/g, ' ').trim();
+                return dias.length >= 28 && dias.every(dia =>
+                  normalizar(dia.getAttribute('aria-label') ?? '').startsWith(normalizar(dia.innerText)));
+              })()`,
+            ),
+            'Nome acessível deve começar pelo dia e valor visíveis no calendário',
+          );
           await auditoria?.auditar(primeiro, 'transacoes/calendario/' + largura + '/' + tema);
           await salvarCaptura('transacoes-calendario-' + largura + '-' + tema + '.png');
           await avaliar(primeiro, `${dia}.focus({ preventScroll: true })`);

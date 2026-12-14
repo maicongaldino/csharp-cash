@@ -40,14 +40,14 @@ export class MapaDespesasComponent {
   readonly totalRegistrado = computed(() => somarValores(this.dias().map((dia) => dia.total ?? 0)));
   readonly diasComDespesas = computed(() => this.dias().filter((dia) => dia.total !== null).length);
 
+  formatarValorDia(total: number): string {
+    return this.moeda.format(total);
+  }
+
   rotuloDia(data: string, total: number | null): string {
-    return (
-      Number(data.slice(8)) +
-      ' — ' +
-      this.data.format(new Date(data + 'T12:00:00')) +
-      ' — ' +
-      (total === null ? 'Sem registros' : this.moeda.format(total))
-    );
+    const valor = total === null ? 'Sem registros' : this.formatarValorDia(total);
+    const dataCompleta = this.data.format(new Date(data + 'T12:00:00'));
+    return Number(data.slice(8)) + ' ' + valor + ' — ' + dataCompleta;
   }
 
   diaFocavel(mes: string, data: string, primeiro: string | undefined): number {

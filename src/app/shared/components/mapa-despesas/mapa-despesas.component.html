@@ -81,7 +81,7 @@
               >
                 <span>{{ dia.data.slice(8) | number: '1.0-0' }}</span>
                 @if (visaoMapa() === 'mensal' && dia.total !== null) {
-                  <small>{{ dia.total | currency: 'BRL' }}</small>
+                  <small>{{ formatarValorDia(dia.total) }}</small>
                 }
               </button>
             }
