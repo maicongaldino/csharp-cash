@@ -235,25 +235,125 @@
         </article>
       }
       <div
-        class="cash-modo-periodo cash-dashboard-modos"
+        #navegacaoDashboard
+        class="cash-dashboard-modos"
         role="group"
         aria-label="Visualização do resumo"
+        (focusin)="revelarNavegacaoDashboard()"
       >
         <button
           type="button"
           data-dashboard-modo="lista"
-          [attr.aria-pressed]="!mostrandoIndicadores() && visualizacao() === 'lista'"
-          (click)="alterarVisualizacao('lista')"
+          [attr.aria-pressed]="visaoDashboard() === 'lista'"
+          (click)="selecionarVisaoDashboard('lista')"
         >
-          Movimentações
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span class="cash-dashboard-rotulo-amplo">Movimentações</span>
+          <span class="cash-dashboard-rotulo-curto">Registros</span>
         </button>
         <button
           type="button"
           data-dashboard-modo="analise"
-          [attr.aria-pressed]="!mostrandoIndicadores() && visualizacao() === 'analise'"
-          (click)="alterarVisualizacao('analise')"
+          data-analise-grupo="geral"
+          [attr.aria-pressed]="visaoDashboard() === 'geral'"
+          (click)="selecionarVisaoDashboard('geral')"
         >
-          Análises
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect
+              x="3"
+              y="3"
+              width="7"
+              height="7"
+              rx="1"
+            />
+            <rect
+              x="14"
+              y="3"
+              width="7"
+              height="7"
+              rx="1"
+            />
+            <rect
+              x="3"
+              y="14"
+              width="7"
+              height="7"
+              rx="1"
+            />
+            <rect
+              x="14"
+              y="14"
+              width="7"
+              height="7"
+              rx="1"
+            />
+          </svg>
+          <span class="cash-dashboard-rotulo-amplo">Visão geral</span>
+          <span class="cash-dashboard-rotulo-curto">Geral</span>
+        </button>
+        <button
+          type="button"
+          data-analise-grupo="gastos"
+          [attr.aria-pressed]="visaoDashboard() === 'gastos'"
+          (click)="selecionarVisaoDashboard('gastos')"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21.21 15.89A10 10 0 1 1 8.11 2.79M22 12A10 10 0 0 0 12 2v10Z" />
+          </svg>
+          <span>Gastos</span>
+        </button>
+        <button
+          type="button"
+          data-analise-grupo="tendencias"
+          [attr.aria-pressed]="visaoDashboard() === 'tendencias'"
+          (click)="selecionarVisaoDashboard('tendencias')"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m3 17 6-6 4 4 8-8M15 7h6v6" />
+          </svg>
+          <span>Tendências</span>
         </button>
         <a
           routerLink="/dashboard"
@@ -261,8 +361,36 @@
           [queryParams]="{ visao: 'indicadores' }"
           [attr.aria-current]="mostrandoIndicadores() ? 'page' : null"
         >
-          Indicadores
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 20V10M9 20V4M14 20v-7M19 20V7" />
+          </svg>
+          <span>Indicadores</span>
         </a>
+        <div class="cash-dashboard-modo-compacto">
+          <select
+            #visaoCompacta
+            id="dashboard-visao-compacta"
+            aria-label="Visualização do resumo"
+            [value]="visaoDashboard()"
+            (change)="selecionarVisaoDashboard(visaoCompacta.value)"
+          >
+            <option value="lista">Movimentações</option>
+            <option value="geral">Visão geral</option>
+            <option value="gastos">Gastos</option>
+            <option value="tendencias">Tendências</option>
+            <option value="indicadores">Indicadores</option>
+          </select>
+        </div>
       </div>
       @if (mostrandoIndicadores()) {
         <section
@@ -513,6 +641,7 @@
             <app-central-analises
               class="cash-dashboard-graficos"
               [grupos]="gruposAnalises"
+              [mostrarGrupos]="false"
               [pagina]="paginaAnalise()"
               (paginaAlterada)="paginaAnalise.set($event)"
             >

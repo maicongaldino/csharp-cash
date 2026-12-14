@@ -22,6 +22,7 @@ import { direcaoDeslize, paginaAdjacente, type GrupoAnalises } from './navegacao
 export class CentralAnalisesComponent {
   readonly grupos = input.required<readonly GrupoAnalises[]>();
   readonly pagina = input.required<string>();
+  readonly mostrarGrupos = input(true);
   readonly paginaAlterada = output<string>();
   readonly direcao = signal<'anterior' | 'proxima'>('proxima');
   readonly grupoAtivo = computed(() =>

@@ -381,6 +381,50 @@ export async function executarDemonstracao({
               tema,
           );
         }
+        if (rota === 'dashboard' && largura < 390) {
+          const seletor = "document.querySelector('#dashboard-visao-compacta')";
+          await esperar(primeiro, seletor + '?.checkVisibility()', 'Seletor compacto ausente');
+          await avaliar(
+            primeiro,
+            seletor + ".value = 'gastos'; " + seletor + ".dispatchEvent(new Event('change'))",
+          );
+          await esperar(
+            primeiro,
+            "document.querySelector('[data-analise-ativa]')?.dataset.analiseAtiva === 'categorias'",
+            'Seletor compacto não abriu Gastos',
+          );
+          await avaliar(
+            primeiro,
+            seletor + ".value = 'lista'; " + seletor + ".dispatchEvent(new Event('change'))",
+          );
+          await esperar(
+            primeiro,
+            "!!document.querySelector('.cash-dashboard-lista')",
+            'Seletor compacto não retornou às movimentações',
+          );
+        }
+        if (rota === 'dashboard' && largura >= 390) {
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const barra = document.querySelector('.cash-dashboard-modos');
+                const botoes = [...barra.querySelectorAll(':scope > :is(button, a)')];
+                return barra.scrollWidth <= barra.clientWidth + 1 && botoes.every(botao => {
+                  const texto = [...botao.querySelectorAll('span')].find(item => item.checkVisibility());
+                  if (!texto) return false;
+                  const faixa = document.createRange();
+                  faixa.selectNodeContents(texto);
+                  const caixa = botao.getBoundingClientRect();
+                  const partes = [...faixa.getClientRects()];
+                  return partes.length === 1 && partes.every(parte =>
+                    parte.left >= caixa.left && parte.right <= caixa.right);
+                });
+              })()`,
+            ),
+            'Rótulos da navegação devem caber em uma linha: ' + largura + '/' + tema,
+          );
+        }
         if (largura <= 390) {
           if (['transacoes', 'carteira', 'fixos', 'planejamento'].includes(rota)) {
             assert.ok(
@@ -954,15 +998,21 @@ export async function executarDemonstracao({
               primeiro,
               `(() => {
                 const principal = [...document.querySelectorAll('.cash-dashboard-modos > :is(button, a)')];
-                const grupos = [...document.querySelectorAll('.central-analises-grupos > button')];
-                return principal.length === 3 && grupos.length === 3 && principal.every((item, i) => {
-                  const a = item.getBoundingClientRect();
-                  const b = grupos[i].getBoundingClientRect();
-                  return Math.abs(a.left - b.left) <= 1 && Math.abs(a.width - b.width) <= 1;
-                });
+                const caixas = principal.map(item => item.getBoundingClientRect());
+                const selecionados = principal.filter(item =>
+                  item.getAttribute('aria-pressed') === 'true' || item.getAttribute('aria-current') === 'page');
+                const rotulos = innerWidth >= 768
+                  ? ['Movimentações', 'Visão geral', 'Gastos', 'Tendências', 'Indicadores']
+                  : ['Registros', 'Geral', 'Gastos', 'Tendências', 'Indicadores'];
+                return principal.length === 5 && selecionados.length === 1 &&
+                  !document.querySelector('.cash-dashboard-analise .central-analises-grupos') &&
+                  principal.every((item, i) => item.innerText.trim() === rotulos[i] &&
+                    !item.hasAttribute('aria-label') && !item.hasAttribute('aria-labelledby') &&
+                    !!item.querySelector('svg[aria-hidden=true]')) &&
+                  caixas.every(caixa => caixa.height >= 44 && Math.abs(caixa.top - caixas[0].top) <= 1);
               })()`,
             ),
-            'Colunas das navegações desalinhadas em ' + largura + '/' + tema,
+            'Navegação unificada inválida em ' + largura + '/' + tema,
           );
           const mesAnalise = "document.querySelector('#evolucao-mes')";
           assert.ok(
@@ -2873,6 +2923,27 @@ export async function executarDemonstracao({
             primeiro,
             "!!document.querySelector('[data-analise-ativa] .apexcharts-svg')",
             'Gráfico histórico não renderizou: ' + pagina,
+          );
+        }
+        if (largura < 768) {
+          await avaliar(
+            primeiro,
+            "document.querySelector('.cash-dashboard-modos button[aria-pressed=true]').focus({ preventScroll: true })",
+          );
+          await esperar(
+            primeiro,
+            `(() => {
+              const barra = document.querySelector('.cash-dashboard-modos');
+              const caixa = barra.getBoundingClientRect();
+              const cabecalho = document.querySelector('.cash-header').getBoundingClientRect();
+              const dock = document.querySelector('.cash-nav').getBoundingClientRect();
+              const foco = document.activeElement;
+              const alvo = foco.getBoundingClientRect();
+              return barra.contains(foco) && caixa.top >= cabecalho.bottom - 1 &&
+                caixa.bottom <= dock.top + 1 &&
+                foco.contains(document.elementFromPoint(alvo.left + alvo.width / 2, alvo.top + alvo.height / 2));
+            })()`,
+            'Navegação focada encoberta após alternar análise: ' + pagina,
           );
         }
         if (largura !== 3440) {

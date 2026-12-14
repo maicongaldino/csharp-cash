@@ -13,3 +13,4 @@ A v1.0.0 está publicada. Não reabrir migração Dexie, Pages ou itens de prepa
 - [ ] Pasta física de backup: seleção/recusa/revogação de acesso e retenção de cinco cópias verificadas. Testes simulados não substituem hardware real.
 - [x] Reconciliar PRs Dependabot #44 e #45 na master e revisar #58–#61 em develop. [Registro e decisões](tarefas/CASH-0084.md#reconciliação-do-dependabot--2026-12-11).
 - [ ] Após lote homologado, decidir preparação da próxima versão SemVer e promoção; não sobrescrever v1.0.0.
+- [ ] [CASH-0092](tarefas/CASH-0092.md): validar navegação unificada com ícones em homologação antes da próxima release.

@@ -104,3 +104,4 @@
 - [CASH-0089 — Insights financeiros inteligentes](CASH-0089.md)
 - [CASH-0090 — Animações e experiência visual](CASH-0090.md)
 - [CASH-0091 — Auditoria, performance e qualidade](CASH-0091.md)
+- [CASH-0092 — Unificar navegação do Dashboard com ícones](CASH-0092.md)
