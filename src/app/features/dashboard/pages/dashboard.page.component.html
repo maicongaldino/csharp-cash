@@ -324,6 +324,19 @@
             </section>
           }
 
+          <div class="cash-dashboard-detalhes">
+            <app-objetivo-economia-card
+              class="block min-w-0"
+              [metaEconomiaPorcentagem]="config.config().metaEconomiaPorcentagem"
+              [valorParaGuardar]="valorParaGuardar()"
+              [dinheiroGuardadoAtual]="config.config().dinheiroGuardadoAtual"
+              [objetivoFinanceiro]="config.config().objetivoFinanceiro"
+              [nomeObjetivoFinanceiro]="config.config().nomeObjetivoFinanceiro"
+              [meses]="projecaoObjetivo().meses"
+              [porcentagemConquista]="porcentagemConquista()"
+            ></app-objetivo-economia-card>
+          </div>
+
           <app-painel-grafico
             class="block cash-indicadores-compromissos"
             titulo="Quanto da minha renda está comprometido?"
@@ -434,18 +447,6 @@
               </p>
             </div>
           </app-painel-grafico>
-          <div class="cash-dashboard-detalhes">
-            <app-objetivo-economia-card
-              class="block min-w-0"
-              [metaEconomiaPorcentagem]="config.config().metaEconomiaPorcentagem"
-              [valorParaGuardar]="valorParaGuardar()"
-              [dinheiroGuardadoAtual]="config.config().dinheiroGuardadoAtual"
-              [objetivoFinanceiro]="config.config().objetivoFinanceiro"
-              [nomeObjetivoFinanceiro]="config.config().nomeObjetivoFinanceiro"
-              [meses]="projecaoObjetivo().meses"
-              [porcentagemConquista]="porcentagemConquista()"
-            ></app-objetivo-economia-card>
-          </div>
         </section>
       } @else {
         @if (visualizacao() === 'lista') {

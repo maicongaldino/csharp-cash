@@ -453,6 +453,30 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.cash-objetivo-destaque {
+  display: grid;
+  gap: 16px;
+}
+
+.cash-objetivo-destaque-corpo {
+  display: grid;
+  align-items: start;
+  gap: 20px;
+}
+
+.cash-objetivo-destaque-valor {
+  color: var(--foco);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .cash-objetivo-destaque-corpo {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
 .cash-indicadores-compromissos {
   display: grid;
   gap: 16px;
@@ -460,7 +484,7 @@
 
 .cash-indicadores-metricas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
 }
@@ -508,23 +532,23 @@
   grid-column: 1 / -1;
 }
 
+@media (max-width: 479px) {
+  .cash-indicadores-metricas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (min-width: 768px) {
+  .cash-indicadores-compromissos > .cash-indicadores-metricas:not(.cash-indicadores-totais) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .cash-dashboard-indicadores > .cash-resumo {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1200px) {
-  .cash-dashboard-indicadores {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .cash-dashboard-indicadores > :is(.cash-resumo, .cash-referencia-financeira) {
-    grid-column: 1 / -1;
-  }
-
   .cash-momento {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     align-items: start;

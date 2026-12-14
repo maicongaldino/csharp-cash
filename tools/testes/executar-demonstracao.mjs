@@ -2855,7 +2855,15 @@ export async function executarDemonstracao({
             const cartoes = [...grupo.children].map(item => item.getBoundingClientRect());
             const gap = parseFloat(getComputedStyle(painel).rowGap);
             const gapCartoes = parseFloat(getComputedStyle(grupo).rowGap);
-            return gap >= 16 && gapCartoes >= 12 && cartoes.length === 3 &&
+            const compromissos = painel.querySelector('.cash-indicadores-compromissos');
+            if (!compromissos) return false;
+            const area = painel.getBoundingClientRect();
+            const meta = objetivo.getBoundingClientRect();
+            const renda = compromissos.getBoundingClientRect();
+            const larguraIntegral = [meta, renda].every(caixa =>
+              Math.abs(caixa.left - area.left) <= 1 && Math.abs(caixa.width - area.width) <= 1);
+            return larguraIntegral && renda.top - meta.bottom >= 15 &&
+              gap >= 16 && gapCartoes >= 12 && cartoes.length === 3 &&
               Math.abs(objetivo.getBoundingClientRect().width - detalhes.clientWidth) <= 1 &&
               grupo.getAttribute('role') === 'group' &&
               grupo.getAttribute('aria-label') === 'Outros indicadores financeiros';
