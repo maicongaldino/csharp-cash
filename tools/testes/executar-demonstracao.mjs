@@ -1264,6 +1264,13 @@ export async function executarDemonstracao({
             ),
             'Nome acessível dos filtros não contém o rótulo e a contagem visíveis',
           );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              "!!document.querySelector('.cash-filtros-barra[role=group][aria-label=\"Filtros aplicados\"] app-filtro-chip')",
+            ),
+            'Filtros aplicados devem formar um grupo acessível com seus controles',
+          );
           await auditoria?.auditar(primeiro, 'dashboard/categoria-unica/' + largura + '/' + tema);
           await salvarCaptura('dashboard-categoria-unica-' + largura + '-' + tema + '.png');
           await avaliar(primeiro, filtroAnalise + '.click()');
