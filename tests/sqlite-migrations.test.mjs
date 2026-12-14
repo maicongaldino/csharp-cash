@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { build } from 'esbuild';
 
 const { outputFiles } = await build({
@@ -14,8 +17,8 @@ const { aplicarMigrations, IDENTIFICADOR_BANCO, VERSAO_BANCO } = await import(
   'data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64')
 );
 
-function criarBanco() {
-  const db = new DatabaseSync(':memory:');
+function criarBanco(caminho = ':memory:') {
+  const db = new DatabaseSync(caminho);
   return {
     db,
     close: () => db.close(),
@@ -644,5 +647,82 @@ test('restauracao_QuandoObjetivoNomeado_DevePreservarNomeEValor', () => {
   } finally {
     origem.close();
     ativo.close();
+  }
+});
+
+test('Migration6_QuandoRollbackDiretoForIncompativel_DevePreservarCopiasEDadosNovos', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'cash-migration6-'));
+  const caminhoV5 = join(pasta, 'antes.db');
+  const caminhoV6 = join(pasta, 'depois.db');
+  const caminhoCopia = join(pasta, 'recuperacao.db');
+  const ativo = criarBanco();
+  const recuperado = criarBanco();
+  try {
+    aplicarMigrations(ativo, undefined, 5);
+    ativo.exec('UPDATE configuracoes SET objetivo_financeiro_centavos = 1000000');
+    ativo.exec(
+      "INSERT INTO transacoes (id,descricao,valor_centavos,data,tipo,categoria,metodo_pagamento) VALUES ('a','Antes',1234,'2026-12-01','despesa','Casa','PIX')",
+    );
+    ativo.db.prepare('VACUUM INTO ?').run(caminhoV5);
+    const antes = readFileSync(caminhoV5);
+    assert.throws(() => aplicarMigrations(ativo), /cópia de segurança/);
+    aplicarMigrations(ativo, 5);
+    ativo.exec("UPDATE configuracoes SET nome_objetivo_financeiro = 'Minha R3'");
+    ativo.exec(
+      "INSERT INTO transacoes (id,descricao,valor_centavos,data,tipo,categoria,metodo_pagamento) VALUES ('b','Depois',5678,'2026-12-02','despesa','Casa','PIX')",
+    );
+
+    const conferir = (banco) => {
+      assert.equal(banco.selectValue('PRAGMA user_version'), 6);
+      assert.equal(banco.selectValue('PRAGMA integrity_check'), 'ok');
+      assert.equal(
+        banco.selectValue('SELECT nome_objetivo_financeiro FROM configuracoes'),
+        'Minha R3',
+      );
+      assert.equal(
+        banco.selectValue('SELECT objetivo_financeiro_centavos FROM configuracoes'),
+        1000000,
+      );
+      assert.deepEqual(
+        banco.db
+          .prepare('SELECT valor_centavos FROM transacoes ORDER BY id')
+          .all()
+          .map((linha) => linha.valor_centavos),
+        [1234, 5678],
+      );
+    };
+
+    // O limite de versão 5 representa o contrato de abertura do ancestral.
+    assert.throws(() => aplicarMigrations(ativo, undefined, 5), /mais recente/);
+    conferir(ativo);
+    ativo.db.prepare('VACUUM INTO ?').run(caminhoV6);
+    const depois = readFileSync(caminhoV6);
+
+    // Recuperação em uma base nova compatível com v6, sem tocar no snapshot.
+    copyFileSync(caminhoV6, caminhoCopia);
+    const copia = criarBanco(caminhoCopia);
+    try {
+      aplicarMigrations(recuperado);
+      validarBancoRestauracao(copia, recuperado);
+      restaurarRegistros(prepararRestauracao(copia), recuperado);
+      conferir(recuperado);
+    } finally {
+      copia.close();
+    }
+
+    const anterior = new DatabaseSync(caminhoV5, { readOnly: true });
+    try {
+      assert.equal(anterior.prepare('PRAGMA user_version').get().user_version, 5);
+      assert.equal(anterior.prepare('SELECT COUNT(*) AS total FROM transacoes').get().total, 1);
+    } finally {
+      anterior.close();
+    }
+    assert.deepEqual(readFileSync(caminhoV5), antes);
+    assert.deepEqual(readFileSync(caminhoV6), depois);
+    conferir(ativo);
+  } finally {
+    ativo.close();
+    recuperado.close();
+    rmSync(pasta, { recursive: true, force: true });
   }
 });
