@@ -235,9 +235,11 @@
         </article>
       }
       <div
+        #navegacaoDashboard
         class="cash-dashboard-modos"
         role="group"
         aria-label="Visualização do resumo"
+        (focusin)="revelarNavegacaoDashboard()"
       >
         <button
           type="button"

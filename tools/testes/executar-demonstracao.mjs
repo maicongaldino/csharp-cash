@@ -2925,6 +2925,27 @@ export async function executarDemonstracao({
             'Gráfico histórico não renderizou: ' + pagina,
           );
         }
+        if (largura < 768) {
+          await avaliar(
+            primeiro,
+            "document.querySelector('.cash-dashboard-modos button[aria-pressed=true]').focus({ preventScroll: true })",
+          );
+          await esperar(
+            primeiro,
+            `(() => {
+              const barra = document.querySelector('.cash-dashboard-modos');
+              const caixa = barra.getBoundingClientRect();
+              const cabecalho = document.querySelector('.cash-header').getBoundingClientRect();
+              const dock = document.querySelector('.cash-nav').getBoundingClientRect();
+              const foco = document.activeElement;
+              const alvo = foco.getBoundingClientRect();
+              return barra.contains(foco) && caixa.top >= cabecalho.bottom - 1 &&
+                caixa.bottom <= dock.top + 1 &&
+                foco.contains(document.elementFromPoint(alvo.left + alvo.width / 2, alvo.top + alvo.height / 2));
+            })()`,
+            'Navegação focada encoberta após alternar análise: ' + pagina,
+          );
+        }
         if (largura !== 3440) {
           await auditoria?.auditar(primeiro, 'historico/' + pagina + '/' + largura + '/' + tema);
         }

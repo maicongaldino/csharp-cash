@@ -152,7 +152,10 @@ export async function selecionarAnalise(comando, grupo, pagina) {
   const grupoSeletor = `document.querySelector('[data-analise-grupo="${grupo}"]')`;
   const paginaSeletor = `document.querySelector('[data-analise-pagina="${pagina}"]')`;
   await esperar(comando, grupoSeletor + '?.checkVisibility()', 'Grupo indisponível: ' + grupo);
-  await avaliar(comando, grupoSeletor + '.click()');
+  await avaliar(
+    comando,
+    `${grupoSeletor}.scrollIntoView({ block: 'center', behavior: 'instant' }); ${grupoSeletor}.focus({ preventScroll: true }); ${grupoSeletor}.click()`,
+  );
   await esperar(comando, paginaSeletor + '?.checkVisibility()', 'Página indisponível: ' + pagina);
   await avaliar(comando, paginaSeletor + '.click()');
   await esperar(
