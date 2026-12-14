@@ -381,6 +381,28 @@ export async function executarDemonstracao({
               tema,
           );
         }
+        if (rota === 'dashboard' && largura === 320) {
+          const seletor = "document.querySelector('#dashboard-visao-compacta')";
+          await esperar(primeiro, seletor + '?.checkVisibility()', 'Seletor compacto ausente');
+          await avaliar(
+            primeiro,
+            seletor + ".value = 'gastos'; " + seletor + ".dispatchEvent(new Event('change'))",
+          );
+          await esperar(
+            primeiro,
+            "document.querySelector('[data-analise-ativa]')?.dataset.analiseAtiva === 'categorias'",
+            'Seletor compacto não abriu Gastos',
+          );
+          await avaliar(
+            primeiro,
+            seletor + ".value = 'lista'; " + seletor + ".dispatchEvent(new Event('change'))",
+          );
+          await esperar(
+            primeiro,
+            "!!document.querySelector('.cash-dashboard-lista')",
+            'Seletor compacto não retornou às movimentações',
+          );
+        }
         if (largura <= 390) {
           if (['transacoes', 'carteira', 'fixos', 'planejamento'].includes(rota)) {
             assert.ok(
@@ -954,15 +976,16 @@ export async function executarDemonstracao({
               primeiro,
               `(() => {
                 const principal = [...document.querySelectorAll('.cash-dashboard-modos > :is(button, a)')];
-                const grupos = [...document.querySelectorAll('.central-analises-grupos > button')];
-                return principal.length === 3 && grupos.length === 3 && principal.every((item, i) => {
-                  const a = item.getBoundingClientRect();
-                  const b = grupos[i].getBoundingClientRect();
-                  return Math.abs(a.left - b.left) <= 1 && Math.abs(a.width - b.width) <= 1;
-                });
+                const caixas = principal.map(item => item.getBoundingClientRect());
+                const selecionados = principal.filter(item =>
+                  item.getAttribute('aria-pressed') === 'true' || item.getAttribute('aria-current') === 'page');
+                return principal.length === 5 && selecionados.length === 1 &&
+                  !document.querySelector('.cash-dashboard-analise .central-analises-grupos') &&
+                  principal.every(item => !!item.querySelector('svg[aria-hidden=true]')) &&
+                  caixas.every(caixa => caixa.height >= 44 && Math.abs(caixa.top - caixas[0].top) <= 1);
               })()`,
             ),
-            'Colunas das navegações desalinhadas em ' + largura + '/' + tema,
+            'Navegação unificada inválida em ' + largura + '/' + tema,
           );
           const mesAnalise = "document.querySelector('#evolucao-mes')";
           assert.ok(

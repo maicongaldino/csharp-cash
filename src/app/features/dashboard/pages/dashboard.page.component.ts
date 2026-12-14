@@ -148,6 +148,15 @@ export class DashboardPageComponent {
       ],
     },
   ];
+  readonly visaoDashboard = computed(() => {
+    if (this.mostrandoIndicadores()) return 'indicadores';
+    if (this.visualizacao() === 'lista') return 'lista';
+    return (
+      this.gruposAnalises.find((grupo) =>
+        grupo.paginas.some((pagina) => pagina.id === this.paginaAnalise()),
+      )?.id ?? 'geral'
+    );
+  });
   readonly rankingAberto = signal(false);
   readonly visaoMapa = signal<'mensal' | 'historico'>('historico');
   readonly diaMapa = signal<string | null>(null);
@@ -249,6 +258,25 @@ export class DashboardPageComponent {
   nomePagamento(id: string): string {
     return this.carteira.getNomeMetodo(id);
   }
+  selecionarVisaoDashboard(visao: string): void {
+    if (visao === 'indicadores') {
+      void this.router.navigate([], {
+        relativeTo: this.rota,
+        queryParams: { visao: 'indicadores' },
+        queryParamsHandling: 'merge',
+      });
+      return;
+    }
+    if (visao === 'lista') {
+      this.alterarVisualizacao('lista');
+      return;
+    }
+    const grupo = this.gruposAnalises.find((item) => item.id === visao);
+    if (!grupo) return;
+    this.alterarVisualizacao('analise');
+    this.paginaAnalise.set(grupo.paginas[0].id);
+  }
+
   alterarVisualizacao(modo: 'lista' | 'analise'): void {
     if (modo === 'analise' && this.visualizacao() !== 'analise') {
       this.paginaAnalise.set('evolucao');

@@ -1,19 +1,21 @@
-<div
-  class="central-analises-grupos"
-  role="group"
-  aria-label="Tipo de análise"
->
-  @for (grupo of grupos(); track grupo.id) {
-    <button
-      type="button"
-      [attr.data-analise-grupo]="grupo.id"
-      [attr.aria-pressed]="grupoAtivo()?.id === grupo.id"
-      (click)="selecionar(grupo.paginas[0].id)"
-    >
-      {{ grupo.rotulo }}
-    </button>
-  }
-</div>
+@if (mostrarGrupos()) {
+  <div
+    class="central-analises-grupos"
+    role="group"
+    aria-label="Tipo de análise"
+  >
+    @for (grupo of grupos(); track grupo.id) {
+      <button
+        type="button"
+        [attr.data-analise-grupo]="grupo.id"
+        [attr.aria-pressed]="grupoAtivo()?.id === grupo.id"
+        (click)="selecionar(grupo.paginas[0].id)"
+      >
+        {{ grupo.rotulo }}
+      </button>
+    }
+  </div>
+}
 <ng-content select="[resumo-analises]" />
 <div
   #conteudo

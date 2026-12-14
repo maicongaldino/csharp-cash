@@ -35,36 +35,101 @@
 .cash-dashboard-analise {
   min-width: 0;
 }
-.cash-modo-periodo.cash-dashboard-modos {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.cash-dashboard-modos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--borda-superficie);
+  border-radius: 12px;
   background: var(--superficie);
 }
 
 .cash-dashboard-modos > :is(button, a) {
-  display: grid;
-  place-items: center;
-  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 56px;
   min-width: 0;
-  padding-inline: 4px;
-  overflow-wrap: anywhere;
-  text-align: center;
-  font-size: 0.8125rem;
-  font-weight: 550;
-  color: var(--texto-secundario);
+  padding: 6px 2px;
   border-radius: 9px;
+  color: var(--texto-secundario);
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
 }
 
-.cash-dashboard-modos a[aria-current='page'] {
+.cash-dashboard-modos > :is(button, a) svg {
+  flex: none;
+}
+
+.cash-dashboard-modos > :is(button[aria-pressed='true'], a[aria-current='page']) {
   background: var(--fundo-selecao);
   color: var(--foco);
   font-weight: 650;
 }
 
+.cash-dashboard-modos > :is(button, a):focus-visible {
+  outline-offset: -2px;
+}
+
+.cash-dashboard-rotulo-amplo,
+.cash-dashboard-modo-compacto {
+  display: none;
+}
+
 @media (min-width: 768px) {
   .cash-dashboard-modos > :is(button, a) {
+    flex-direction: row;
+    min-height: 48px;
+    gap: 8px;
     font-size: 0.875rem;
   }
+
+  .cash-dashboard-rotulo-amplo {
+    display: inline;
+  }
+
+  .cash-dashboard-rotulo-curto {
+    display: none;
+  }
 }
+
+@media (max-width: 359px) {
+  .cash-dashboard-modos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cash-dashboard-modos > :is(button, a) {
+    display: none;
+  }
+
+  .cash-dashboard-modo-compacto {
+    display: block;
+  }
+
+  .cash-dashboard-modo-compacto select {
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid var(--borda-controle);
+    border-radius: 9px;
+    background: var(--superficie);
+    color: var(--texto);
+    font-size: 1rem;
+  }
+}
+
+:root[data-movimento='completo'] .cash-dashboard-modos > :is(button, a) {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
 .cash-periodo-aplicado {
   margin-block-start: 2px;
   font-size: 0.8125rem;
