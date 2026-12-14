@@ -2,6 +2,7 @@
 
 - [Ambientes](ambientes.md)
 - [CI/CD](ci-cd.md)
+- [Publicação — guia operacional vigente](publicacao.md)
 - [Hospedagem](hospedagem.md)
 - [Backup](backup-e-recuperacao.md)
 - [Desenvolvimento local](desenvolvimento-local/INDEX.md)
