@@ -392,27 +392,20 @@ async function testarBackupMigration6(): Promise<void> {
   const cliente = criarCliente();
   const chave = await importarSenhaBackup('senha fictícia migration seis');
   const repo = new DadosFinanceirosRepository(cliente);
+  const nomeObjetivo = 'Objetivo fictício v6';
   const conferir = async (nome: string, quantidade: number) => {
     const dados = await repo.obter();
     exigir(dados.config.rendaMensal === 345.67, 'Renda da fixture v5 perdida.');
     exigir(dados.config.nomeObjetivoFinanceiro === nome, 'Nome do objetivo divergente.');
     exigir(dados.transacoes.length === quantidade, 'Quantidade de transações divergente.');
-    exigir(
-      dados.transacoes.some((t) => t.id === 'legado' && t.valor === 3.21),
-      'Transação anterior à migração perdida.',
-    );
+    const anterior = dados.transacoes.find((t) => t.id === 'legado');
+    exigir(anterior?.valor === 3.21, 'Transação anterior à migração perdida.');
     if (quantidade === 2) {
-      exigir(
-        dados.transacoes.some((t) => t.id === 'apos-migration6' && t.valor === 56.78),
-        'Transação posterior à migração perdida.',
-      );
+      const posterior = dados.transacoes.find((t) => t.id === 'apos-migration6');
+      exigir(posterior?.valor === 56.78, 'Transação posterior à migração perdida.');
     }
-    exigir(
-      (await cliente.consultar({ sql: 'PRAGMA user_version', parametros: [] }))[0]?.[
-        'user_version'
-      ] === VERSAO_BANCO,
-      'A restauração não manteve o schema atual.',
-    );
+    const versoes = await cliente.consultar({ sql: 'PRAGMA user_version', parametros: [] });
+    exigir(versoes[0]?.['user_version'] === VERSAO_BANCO, 'Schema atual não preservado.');
   };
   try {
     await cliente.inicializar();
@@ -428,7 +421,7 @@ async function testarBackupMigration6(): Promise<void> {
     await cliente.executar([
       {
         sql: 'UPDATE configuracoes SET nome_objetivo_financeiro = ?',
-        parametros: ['Objetivo fictício v6'],
+        parametros: [nomeObjetivo],
       },
     ]);
     await new TransacaoRepository(cliente).salvar({
@@ -440,7 +433,7 @@ async function testarBackupMigration6(): Promise<void> {
       categoria: 'Casa',
       metodoPagamento: 'PIX',
     });
-    await conferir('Objetivo fictício v6', 2);
+    await conferir(nomeObjetivo, 2);
     const cifradoV6 = await criptografarBackup(await cliente.exportarBackup(), chave);
     const hashV6 = await hashBackup(cifradoV6);
 
@@ -448,10 +441,13 @@ async function testarBackupMigration6(): Promise<void> {
     await cliente.restaurar(await descriptografarBackup(cifradoV5, chave));
     await conferir('', 1);
     await cliente.restaurar(await descriptografarBackup(cifradoV6, chave));
-    await conferir('Objetivo fictício v6', 2);
-    exigir(await hashBackup(anterior) === hashAnterior, 'Snapshot v5 original alterado.');
-    exigir(await hashBackup(cifradoV5) === hashV5, 'Backup cifrado v5 alterado.');
-    exigir(await hashBackup(cifradoV6) === hashV6, 'Backup cifrado v6 alterado.');
+    await conferir(nomeObjetivo, 2);
+    const hashAnteriorFinal = await hashBackup(anterior);
+    const hashV5Final = await hashBackup(cifradoV5);
+    const hashV6Final = await hashBackup(cifradoV6);
+    exigir(hashAnteriorFinal === hashAnterior, 'Snapshot v5 original alterado.');
+    exigir(hashV5Final === hashV5, 'Backup cifrado v5 alterado.');
+    exigir(hashV6Final === hashV6, 'Backup cifrado v6 alterado.');
   } finally {
     await cliente.encerrar();
   }
@@ -460,13 +456,12 @@ async function testarBackupMigration6(): Promise<void> {
   try {
     await reaberto.inicializar();
     const dados = await new DadosFinanceirosRepository(reaberto).obter();
-    exigir(dados.config.nomeObjetivoFinanceiro === 'Objetivo fictício v6', 'Nome não persistiu.');
+    exigir(dados.config.nomeObjetivoFinanceiro === nomeObjetivo, 'Nome não persistiu.');
     exigir(dados.transacoes.length === 2, 'Registros perdidos ao reabrir.');
-    exigir(
-      dados.transacoes.some((t) => t.id === 'legado' && t.valor === 3.21) &&
-        dados.transacoes.some((t) => t.id === 'apos-migration6' && t.valor === 56.78),
-      'Valores divergentes após reabrir.',
-    );
+    const anterior = dados.transacoes.find((t) => t.id === 'legado');
+    const posterior = dados.transacoes.find((t) => t.id === 'apos-migration6');
+    exigir(anterior?.valor === 3.21, 'Valor anterior divergente após reabrir.');
+    exigir(posterior?.valor === 56.78, 'Valor posterior divergente após reabrir.');
   } finally {
     await reaberto.encerrar();
   }
