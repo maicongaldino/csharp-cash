@@ -501,7 +501,9 @@
 }
 
 :root[data-movimento='completo'] button.cash-mapa-dia {
-  transition: background-color 180ms ease-out, outline-color 180ms ease-out;
+  transition:
+    background-color 180ms ease-out,
+    outline-color 180ms ease-out;
 }
 
 :root[data-movimento='completo'] .cash-compromisso-barra span {

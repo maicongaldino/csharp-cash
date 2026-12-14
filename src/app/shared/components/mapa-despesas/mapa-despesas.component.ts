@@ -37,13 +37,13 @@ export class MapaDespesasComponent {
       total: somarValores(mes.dias.map((dia) => dia.total ?? 0)),
     })),
   );
-  readonly totalRegistrado = computed(() =>
-    somarValores(this.dias().map((dia) => dia.total ?? 0)),
-  );
+  readonly totalRegistrado = computed(() => somarValores(this.dias().map((dia) => dia.total ?? 0)));
   readonly diasComDespesas = computed(() => this.dias().filter((dia) => dia.total !== null).length);
 
   rotuloDia(data: string, total: number | null): string {
     return (
+      Number(data.slice(8)) +
+      ' — ' +
       this.data.format(new Date(data + 'T12:00:00')) +
       ' — ' +
       (total === null ? 'Sem registros' : this.moeda.format(total))
@@ -64,8 +64,7 @@ export class MapaDespesasComponent {
     const botao = evento.currentTarget;
     if (!(botao instanceof HTMLButtonElement)) return;
     const dias = Array.from(
-      botao.closest('.cash-mapa-mes')?.querySelectorAll<HTMLButtonElement>('button[data-data]') ??
-        [],
+      botao.closest('.cash-mapa-mes')?.querySelectorAll<HTMLButtonElement>('button[data-data]') ?? [],
     );
     const indice = dias.indexOf(botao);
     const destinos: Record<string, number> = {

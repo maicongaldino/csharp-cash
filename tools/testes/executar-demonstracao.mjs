@@ -2904,59 +2904,7 @@ export async function executarDemonstracao({
           const meses = [...document.querySelectorAll('.cash-mapa-historico .cash-mapa-mes')];
           return meses.length === 4 &&
             meses.every(mes => mes.querySelector('button.cash-mapa-dia:not([data-intensidade="0"])')) &&
-            meses.every(mes => [...mes.querySelectorAll('button[data-data]')].some(dia => dia.getAttribute('aria-label').includes('R
-        })()`,
-        'O mapa não apresentou registros nos quatro meses',
-      );
-      await avaliar(
-        primeiro,
-        "document.querySelector('.cash-mapa-visual').scrollIntoView({ block: 'center', behavior: 'instant' })",
-      );
-      await aguardarLayoutEstavel(primeiro, 'historico/mapa/' + largura + '/' + tema);
-      assert.ok(
-        await avaliar(
-          primeiro,
-          "document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.cash-mapa-visual').scrollWidth <= document.querySelector('.cash-mapa-visual').clientWidth + 1",
-        ),
-        'Overflow no mapa preenchido',
-      );
-      if (largura !== 3440) {
-        await auditoria?.auditar(primeiro, 'historico/mapa/' + largura + '/' + tema);
-      }
-      await salvarCaptura('historico-mapa-' + largura + '-' + tema + '.png');
-      await navegar('Planejamento');
-      await esperar(
-        primeiro,
-        "document.querySelector('#titulo-objetivo')?.innerText.includes('Yamaha R3')",
-        'Objetivo fictício nomeado indisponível',
-      );
-      await aguardarLayoutEstavel(primeiro, 'historico/objetivo/' + largura + '/' + tema);
-      assert.ok(
-        await avaliar(primeiro, 'document.documentElement.scrollWidth <= innerWidth + 1'),
-        'Nome longo do objetivo causou overflow',
-      );
-      await avaliar(
-        primeiro,
-        "document.querySelector('#painel-objetivo').scrollIntoView({ block: 'start', behavior: 'instant' })",
-      );
-      await salvarCaptura('historico-planejamento-' + largura + '-' + tema + '.png');
-    }
-  }
-  console.log(
-    'Histórico fictício: seis meses de evolução e quatro meses de intensidade preenchidos.',
-  );
-  auditoria?.finalizar();
-  if (pastaCapturasRelease) validarCapturasRelease(capturas);
-  console.log(
-    'Interações premium: privacidade, filtros, agrupamento, preferência e carteira confirmadas.',
-  );
-  console.log(
-    gerarCapturas
-      ? 'DEMONSTRACAO_OK: capturas fictícias em ' + capturas
-      : 'DEMONSTRACAO_OK: todos os cenários aprovados, sem gerar imagens.',
-  );
-}
-)));
+            meses.every(mes => [...mes.querySelectorAll('button[data-data]')].some(dia => dia.getAttribute('aria-label').includes('R$')));
         })()`,
         'O mapa não apresentou registros nos quatro meses',
       );
