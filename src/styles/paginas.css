@@ -357,33 +357,45 @@
 }
 
 .cash-mapa-dia {
+  --mapa-dia-fundo: var(--superficie);
+  --mapa-dia-texto: var(--texto);
   min-width: 0;
   border: 1px solid var(--borda-controle);
   border-radius: 8px;
-  background: var(--superficie);
-  color: var(--texto);
+  background: var(--mapa-dia-fundo);
+  color: var(--mapa-dia-texto);
 }
 
 .cash-mapa-dia[data-intensidade='1'] {
-  background: color-mix(in srgb, var(--foco) 12%, var(--superficie));
+  --mapa-dia-fundo: color-mix(in srgb, var(--foco) 12%, var(--superficie));
 }
 
 .cash-mapa-dia[data-intensidade='2'] {
-  background: color-mix(in srgb, var(--foco) 24%, var(--superficie));
+  --mapa-dia-fundo: color-mix(in srgb, var(--foco) 24%, var(--superficie));
 }
 
 .cash-mapa-dia[data-intensidade='3'] {
-  background: color-mix(in srgb, var(--foco) 36%, var(--superficie));
+  --mapa-dia-fundo: color-mix(in srgb, var(--foco) 36%, var(--superficie));
 }
 
 .cash-mapa-dia[data-intensidade='4'] {
-  background: var(--acao-primaria);
-  color: var(--texto-acao-primaria);
+  --mapa-dia-fundo: var(--acao-primaria);
+  --mapa-dia-texto: var(--texto-acao-primaria);
+}
+
+.cash-mapa-semanas button.cash-mapa-dia[data-intensidade] {
+  background: var(--mapa-dia-fundo);
+  color: var(--mapa-dia-texto);
 }
 
 .cash-mapa-semanas button.cash-mapa-dia[aria-pressed='true'] {
   outline: 2px solid var(--texto);
   outline-offset: 1px;
+}
+
+.cash-mapa-semanas button.cash-mapa-dia:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 3px;
 }
 
 .cash-mapa-visual {

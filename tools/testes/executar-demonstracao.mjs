@@ -523,6 +523,34 @@ export async function executarDemonstracao({
             ),
             'Calendário deve preservar nome nativo, valor visível e contexto da data',
           );
+          assert.ok(
+            await avaliar(
+              primeiro,
+              `(() => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const luminancia = cor => {
+                  ctx.clearRect(0, 0, 1, 1);
+                  ctx.fillStyle = cor;
+                  ctx.fillRect(0, 0, 1, 1);
+                  const canais = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
+                    .map(canal => canal / 255)
+                    .map(canal => canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4);
+                  return canais[0] * 0.2126 + canais[1] * 0.7152 + canais[2] * 0.0722;
+                };
+                const dias = [...document.querySelectorAll('.cash-mapa-visual button[data-data]')];
+                if (!ctx || !dias.some(dia => dia.getAttribute('aria-pressed') === 'true')) return false;
+                return dias.every(dia => {
+                  const fundo = luminancia(getComputedStyle(dia).backgroundColor);
+                  return [...dia.querySelectorAll('.cash-mapa-dia-texto, .cash-mapa-dia-valor')].every(texto => {
+                    const frente = luminancia(getComputedStyle(texto).color);
+                    return (Math.max(fundo, frente) + 0.05) / (Math.min(fundo, frente) + 0.05) >= 4.5;
+                  });
+                });
+              })()`,
+            ),
+            'Contraste insuficiente nos dias do calendário, incluindo o dia selecionado',
+          );
           await auditoria?.auditar(primeiro, 'transacoes/calendario/' + largura + '/' + tema);
           await salvarCaptura('transacoes-calendario-' + largura + '-' + tema + '.png');
           await avaliar(primeiro, `${dia}.focus({ preventScroll: true })`);
