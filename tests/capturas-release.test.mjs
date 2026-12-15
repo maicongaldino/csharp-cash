@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { crc32, deflateSync } from 'node:zlib';
 import { capturasRelease, validarCapturaRelease } from '../tools/publicacao/capturas-release.mjs';
+import { identidadeGaleria, validarGaleria } from '../tools/publicacao/galeria-release.mjs';
 
 test('A galeria usa três nomes fixos que o README incorpora', async () => {
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
@@ -69,4 +72,48 @@ test('Validação recusa captura truncada, rotulada incorretamente ou grande dem
   assert.throws(() => validarCapturaRelease('dashboard-1440-escuro.png', dados), /dimensões/);
   dados[41] ^= 1;
   assert.throws(() => validarCapturaRelease(nome, dados), /CRC/);
+});
+
+test('Galeria_QuandoCandidatoOuReciboDivergir_DeveRejeitarReutilizacao', async () => {
+  const pasta = await mkdtemp(join(tmpdir(), 'cash-galeria-'));
+  try {
+    const imagens = join(pasta, 'galeria');
+    const candidato = join(pasta, 'dist');
+    await mkdir(imagens);
+    await mkdir(join(candidato, 'csharp-cash'), { recursive: true });
+    await writeFile(join(candidato, 'SHA256SUMS.txt'), 'manifesto fictício');
+    await writeFile(join(candidato, 'csharp-cash/metadados-build.json'), '{"commit":"exemplo"}');
+    function chunk(tipo, conteudo) {
+      const bloco = Buffer.alloc(12 + conteudo.length);
+      bloco.writeUInt32BE(conteudo.length);
+      bloco.write(tipo, 4, 'ascii');
+      conteudo.copy(bloco, 8);
+      bloco.writeUInt32BE(crc32(bloco.subarray(4, -4)), bloco.length - 4);
+      return bloco;
+    }
+    for (const [nome, largura] of capturasRelease) {
+      const cabecalho = Buffer.alloc(13);
+      cabecalho.writeUInt32BE(largura);
+      cabecalho.writeUInt32BE(900, 4);
+      cabecalho[8] = 8;
+      cabecalho[9] = 2;
+      const dados = Buffer.concat([
+        Buffer.from('89504e470d0a1a0a', 'hex'),
+        chunk('IHDR', cabecalho),
+        chunk('IDAT', deflateSync(Buffer.alloc(900 * (1 + largura * 3)))),
+        chunk('IEND', Buffer.alloc(0)),
+      ]);
+      await writeFile(join(imagens, nome), dados);
+    }
+    const origem = { commit: 'a'.repeat(40), execucao: '42', tentativa: '1', ramo: 'release/v1.2.0' };
+    const identidade = identidadeGaleria(imagens, candidato, origem);
+    await writeFile(join(imagens, 'galeria.json'), JSON.stringify(identidade));
+    assert.doesNotThrow(() => validarGaleria(imagens, candidato, origem));
+    const outra = { ...origem, tentativa: '2' };
+    assert.throws(() => validarGaleria(imagens, candidato, outra), /não corresponde/);
+    await writeFile(join(candidato, 'SHA256SUMS.txt'), 'manifesto alterado');
+    assert.throws(() => validarGaleria(imagens, candidato, origem), /não corresponde/);
+  } finally {
+    await rm(pasta, { recursive: true, force: true });
+  }
 });

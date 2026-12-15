@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const versao = '(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)';
@@ -14,14 +14,15 @@ export function ramoHomologacao(ramo) {
   return ramo === 'develop' || ramoRelease(ramo);
 }
 
-export function decidirHomologacao({ ramo, ramos, masterPublicado }) {
+export function decidirHomologacao({ ramo, ramos, masterPublicado, versaoLocal, versaoMaster }) {
   if (!ramoHomologacao(ramo)) throw new Error('Branch de homologação inválida.');
   const candidatas = ramos.filter((nome) => nome.startsWith('release/'));
   if (candidatas.some((nome) => !ramoRelease(nome)) || candidatas.length > 1) {
     throw new Error('Reserva de homologação ambígua: revisar branches de release.');
   }
   if (!masterPublicado) return false;
-  return ramo === 'develop' ? candidatas.length === 0 : candidatas[0] === ramo;
+  if (ramo === 'develop') return candidatas.length === 0 && versaoLocal === versaoMaster;
+  return candidatas[0] === ramo;
 }
 
 export function validarBaseline({ master, tag, pais, ancestral, arvoreMaster, arvoreOrigem }) {
@@ -97,6 +98,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       ramo: process.env.GITHUB_REF_NAME,
       ramos: ramos(repo),
       masterPublicado: masterPublicado(repo, master, versaoMaster),
+      versaoLocal: JSON.parse(readFileSync('package.json', 'utf8')).version,
+      versaoMaster,
     });
     appendFileSync(process.env.GITHUB_OUTPUT, 'permitido=' + permitido + '\n');
     console.log(permitido ? 'Homologação disponível para esta branch.' : 'Homologação reservada.');

@@ -80,7 +80,7 @@ export function validarEvidencias(run, jobs, artefatos) {
   });
 }
 
-export function validarProtecao(ambiente) {
+export function validarProtecao(ambiente, politicas) {
   if (
     ambiente?.name !== 'producao' ||
     !ambiente.protection_rules?.some(
@@ -88,6 +88,14 @@ export function validarProtecao(ambiente) {
     )
   ) {
     throw new Error('Environment producao sem revisores obrigatórios; publicação bloqueada.');
+  }
+  if (
+    ambiente.deployment_branch_policy?.custom_branch_policies !== true ||
+    politicas?.length !== 1 ||
+    politicas[0].name !== 'master' ||
+    politicas[0].type !== 'branch'
+  ) {
+    throw new Error('Environment producao deve permitir somente a branch master.');
   }
 }
 
@@ -99,6 +107,12 @@ function api(caminho) {
       stdio: ['ignore', 'pipe', 'pipe'],
     }),
   );
+}
+
+function conferirProtecao(raiz) {
+  const ambiente = api(raiz + '/environments/producao');
+  const politicas = api(raiz + '/environments/producao/deployment-branch-policies');
+  validarProtecao(ambiente, politicas.branch_policies);
 }
 
 function contexto() {
@@ -154,12 +168,12 @@ async function executar() {
   const { repo, raiz, commit } = contexto();
   const modo = process.argv[2];
   if (modo === 'protecao') {
-    validarProtecao(api(raiz + '/environments/producao'));
+    conferirProtecao(raiz);
     return;
   }
   if (modo === 'ponta') {
     ponta(raiz, commit);
-    validarProtecao(api(raiz + '/environments/producao'));
+    conferirProtecao(raiz);
     await conferirCodeQL(raiz, commit);
     return;
   }
@@ -200,7 +214,9 @@ async function executar() {
     if (evidencias) break;
     if (modo === 'pr') await esperar(10000);
   }
-  if (!evidencias) throw new Error('Homologação da release sem recibo, galeria ou artefato elegível.');
+  if (!evidencias) {
+    throw new Error('Homologação da release sem recibo, galeria ou artefato elegível.');
+  }
   const { run, jobs } = evidencias;
   writeFileSync(join(process.env.RUNNER_TEMP, 'cash-execucao.json'), JSON.stringify(run));
   writeFileSync(join(process.env.RUNNER_TEMP, 'cash-jobs.json'), JSON.stringify(jobs));

@@ -60,3 +60,9 @@ test('Release_QuandoMergeAnteriorPreservaArvore_DeveUsarOrigemAncestral', () => 
   assert.throws(() => validarBaseline({ ...dados, arvoreOrigem: origem }), /origem/i);
   assert.throws(() => validarBaseline({ ...dados, pais: [origem] }), /origem/i);
 });
+
+test('Release_QuandoDevelopAindaNaoSincronizada_DeveManterReserva', () => {
+  const dados = { ramo: 'develop', ramos: [], masterPublicado: true, versaoMaster: '1.2.0' };
+  assert.equal(decidirHomologacao({ ...dados, versaoLocal: '1.1.0' }), false);
+  assert.equal(decidirHomologacao({ ...dados, versaoLocal: '1.2.0' }), true);
+});

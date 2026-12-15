@@ -17,12 +17,14 @@ export function identidadeGaleria(pasta, candidato, origem) {
   if (JSON.stringify(arquivos) !== JSON.stringify(nomes)) {
     throw new Error('Arquivos inesperados na galeria.');
   }
+  const metadados = readFileSync(join(candidato, 'csharp-cash/metadados-build.json'), 'utf8');
+  const capturas = nomes.map((nome) => [nome, hash(readFileSync(join(pasta, nome)))]);
   return {
     esquema: 1,
     ...origem,
     manifestoSha256: hash(readFileSync(join(candidato, 'SHA256SUMS.txt'))),
-    metadados: JSON.parse(readFileSync(join(candidato, 'csharp-cash/metadados-build.json'), 'utf8')),
-    capturas: Object.fromEntries(nomes.map((nome) => [nome, hash(readFileSync(join(pasta, nome)))])),
+    metadados: JSON.parse(metadados),
+    capturas: Object.fromEntries(capturas),
   };
 }
 
