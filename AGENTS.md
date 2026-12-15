@@ -41,3 +41,7 @@ Use `.prettierrc.json` como fonte única: dois espaços, LF, aspas simples em TS
 ## Estilos vigentes
 
 Folhas próprias em CSS moderno, globais ou junto ao componente (`styleUrl`), conforme [padrão de componentes](brain/design-system/componentes.md#estilos-por-componente). Preservar ordem global, tokens CSS dinâmicos, especificidade, temas, movimento reduzido e responsividade. Migração para CSS moderno e Tailwind 4.3.5 homologada em [CASH-0080](brain/tarefas/CASH-0080.md). No lote [CASH-0085](brain/tarefas/CASH-0085.md), comparar com develop homologada `a63cb96` (CI #315), sem redesign, sem relaxar testes e sem publicar produção.
+
+## Evolução da publicação — CASH-0093
+
+Gitflow simplificado aprovado em 2026-12-14: develop/master permanentes e release/vX.Y.Z temporária; sem staging. Durante a implementação, manter o procedimento vigente da v1.1.0 e não ativar o novo CD de produção sem comprovação administrativa e autorização específica. Consultar [tarefa](brain/tarefas/CASH-0093.md) e [guia de publicação](brain/infraestrutura/publicacao.md). Preservar merge commit na promoção e sincronização, CI obrigatório e dados locais; não fazer downgrade de schema ou force push. Uma release ativa por vez.

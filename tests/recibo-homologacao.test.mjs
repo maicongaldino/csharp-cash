@@ -144,7 +144,7 @@ test('Homologacao_QuandoExecutar_DeveExigirGateExplicitoSemSuccessImplicito', ()
     '$' + '{{ !cancelled()',
     "needs.validar-aplicacao.result == 'success'",
     "vars.CASH_DEPLOY_HOMOLOGACAO == 'true'",
-    "github.ref == 'refs/heads/develop'",
+    "(github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/release/v'))",
     "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}",
   ].join(' && ');
   assert.equal(condicao, esperado, 'Preservar todos os gates da homologação.');
@@ -235,4 +235,47 @@ test('ReciboCd_QuandoConferenciaDeOrigemAusente_DeveRejeitar', () => {
       () => validarPromocao({ ...dados, recibo, metadados, execucao, jobs }),
       /promoção/,
     );
+});
+
+test('ReciboRelease_QuandoBranchEIdentidadeConferem_DevePreservarOrigem', () => {
+  const dados = exemplo();
+  const ramo = 'release/v' + dados.versao;
+  const metadados = { ...dados.metadados, tentativa: '2' };
+  const recibo = criarReciboCd({
+    ...dados.entrada,
+    ambiente: {
+      ...dados.entrada.ambiente,
+      GITHUB_REF: 'refs/heads/' + ramo,
+      CASH_REUTILIZADO: 'false',
+    },
+    metadados,
+  });
+  assert.equal(recibo.esquema, 3);
+  assert.equal(recibo.ramo, ramo);
+  const execucao = {
+    ...dados.execucao,
+    head_branch: ramo,
+    path: '.github/workflows/cd-homologacao.yml',
+  };
+  assert.doesNotThrow(() => validarPromocao({ ...dados, recibo, execucao, metadados }));
+  assert.throws(
+    () =>
+      validarPromocao({
+        ...dados,
+        recibo,
+        execucao: { ...execucao, head_branch: 'develop' },
+        metadados,
+      }),
+    /execução/i,
+  );
+  assert.throws(
+    () =>
+      validarPromocao({
+        ...dados,
+        recibo: { ...recibo, ramo: 'release/v9.9.9' },
+        execucao,
+        metadados,
+      }),
+    /recibo/i,
+  );
 });

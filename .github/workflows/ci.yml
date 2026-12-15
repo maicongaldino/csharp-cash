@@ -2,7 +2,7 @@ name: CI — Qualidade e Build
 
 on:
   pull_request:
-    branches: [develop, master]
+    branches: [develop, master, 'release/v*']
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_call:
     inputs:
@@ -22,6 +22,8 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 
 jobs:
   validar-build:
@@ -226,6 +228,49 @@ jobs:
             echo "- Tamanho: $(du -sh dist/csharp-cash | cut -f1)"
             echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Exigir homologação da release e igualdade da árvore
+        if: github.event_name == 'pull_request' && github.base_ref == 'master'
+        id: promocao
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/publicacao/resolver-promocao.mjs pr
+      - name: Baixar candidato homologado para conferir promoção
+        if: github.event_name == 'pull_request' && github.base_ref == 'master'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-cloudflare-${{ steps.promocao.outputs.sha }}
+          path: ${{ runner.temp }}/cash-homologado
+          run-id: ${{ steps.promocao.outputs.execucao }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+      - name: Baixar recibo homologado para conferir promoção
+        if: github.event_name == 'pull_request' && github.base_ref == 'master'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-homologacao-recibo-${{ steps.promocao.outputs.sha }}
+          path: ${{ runner.temp }}/cash-recibo
+          run-id: ${{ steps.promocao.outputs.execucao }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+      - name: Baixar galeria homologada para conferir promoção
+        if: github.event_name == 'pull_request' && github.base_ref == 'master'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-release-galeria-${{ steps.promocao.outputs.sha }}
+          path: ${{ runner.temp }}/cash-galeria
+          run-id: ${{ steps.promocao.outputs.execucao }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+      - name: Validar conteúdo efetivamente homologado
+        if: github.event_name == 'pull_request' && github.base_ref == 'master'
+        run: |
+          node tools/publicacao/recibo-homologacao.mjs validar "$RUNNER_TEMP/cash-homologado" \
+            "$RUNNER_TEMP/cash-recibo/cash-recibo.json" "$RUNNER_TEMP/cash-execucao.json" \
+            "$RUNNER_TEMP/cash-jobs.json" "$GITHUB_REPOSITORY" \
+            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')"
+          node tools/publicacao/validar-pwa-candidato.mjs "$RUNNER_TEMP/cash-homologado/csharp-cash"
+          node tools/publicacao/galeria-release.mjs validar "$RUNNER_TEMP/cash-galeria" \
+            "$RUNNER_TEMP/cash-homologado" "$RUNNER_TEMP/cash-recibo/cash-recibo.json"
       - name: Arquivar candidato Cloudflare
         # Candidatos de forks nunca são promovidos; CD valida novamente o commit integrado.
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository

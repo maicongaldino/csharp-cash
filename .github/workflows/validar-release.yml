@@ -1,28 +1,14 @@
-name: Validar e publicar release
+name: CD — Produção Cloudflare
 
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
-    inputs:
-      execucao_homologacao:
-        description: ID da execução aprovada que publicou homologação
-        type: string
-        required: true
-      publicar_producao:
-        description: Publicar em produção (exige habilitação administrativa)
-        type: boolean
-        default: false
-      confirmar_versao:
-        description: Versão exata a publicar (ex. 0.1.0)
-        type: string
-        required: false
-      ensaiar_capturas:
-        description: Exercitar as capturas em validação sem publicação
-        type: boolean
-        default: false
 
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 
 concurrency:
   group: cash-validar-release
@@ -30,14 +16,15 @@ concurrency:
 
 jobs:
   conferir:
-    name: Conferir candidato e publicar somente se autorizado
+    name: Preparar candidato homologado para aprovação
     if: github.ref == 'refs/heads/master' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     outputs:
       versao: ${{ steps.identidade.outputs.versao }}
       manifesto: ${{ steps.identidade.outputs.manifesto }}
       estado: ${{ steps.registro.outputs.estado }}
+      protegido: ${{ steps.protecao.outputs.protegido }}
     steps:
       - name: Obter código da versão de produção
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -48,40 +35,27 @@ jobs:
         with:
           node-version: '24.22.2'
           package-manager-cache: false
-      - name: Obter evidências da execução
+      - name: Localizar automaticamente a release homologada e CodeQL
         id: origem
         env:
           GH_TOKEN: ${{ github.token }}
-          EXECUCAO: ${{ inputs.execucao_homologacao }}
-        shell: bash
-        run: |
-          [[ "$EXECUCAO" =~ ^[1-9][0-9]*$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$EXECUCAO" > "$RUNNER_TEMP/cash-execucao.json"
-          jq -e --arg repo "$GITHUB_REPOSITORY" '
-            .status == "completed" and .conclusion == "success" and .head_branch == "develop" and
-            (.event == "push" or .event == "workflow_dispatch") and
-            ((.path | split("@")[0]) == ".github/workflows/ci.yml" or (.path | split("@")[0]) == ".github/workflows/cd-homologacao.yml") and
-            .repository.full_name == $repo and .head_repository.full_name == $repo
-          ' "$RUNNER_TEMP/cash-execucao.json" >/dev/null
-          sha="$(jq -r .head_sha "$RUNNER_TEMP/cash-execucao.json")"
-          tentativa="$(jq -r .run_attempt "$RUNNER_TEMP/cash-execucao.json")"
-          [[ "$sha" =~ ^[a-f0-9]{40}$ && "$tentativa" =~ ^[1-9][0-9]*$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$EXECUCAO/attempts/$tentativa/jobs?per_page=100" > "$RUNNER_TEMP/cash-jobs.json"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        run: node tools/publicacao/resolver-promocao.mjs master
       - name: Baixar candidato da execução homologada
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cash-cloudflare-${{ steps.origem.outputs.sha }}
           path: dist
-          run-id: ${{ inputs.execucao_homologacao }}
+          run-id: ${{ steps.origem.outputs.execucao }}
           github-token: ${{ github.token }}
+          digest-mismatch: error
       - name: Baixar recibo da publicação verificada
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cash-homologacao-recibo-${{ steps.origem.outputs.sha }}
           path: ${{ runner.temp }}/cash-recibo
-          run-id: ${{ inputs.execucao_homologacao }}
+          run-id: ${{ steps.origem.outputs.execucao }}
           github-token: ${{ github.token }}
+          digest-mismatch: error
       - name: Conferir identidade, conteúdo e árvore de produção
         id: identidade
         env:
@@ -101,49 +75,140 @@ jobs:
             echo '### Candidato de produção validado'
             echo "- Commit de produção: $GITHUB_SHA"
             echo "- Versão: $(node -p 'require("./package.json").version')"
+            echo '- Execução de homologação: ${{ steps.origem.outputs.execucao }}'
+            echo '- Candidato de release: ${{ steps.origem.outputs.sha }}'
             echo 'A validação não cria deploy, tag ou release.'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Exigir autorização explícita e conferir registro
-        if: inputs.publicar_producao
+      - name: Conferir registro da versão
         id: registro
         env:
           GH_TOKEN: ${{ github.token }}
-          HABILITADO: ${{ vars.CASH_DEPLOY_PRODUCAO }}
-          CONFIRMACAO: ${{ inputs.confirmar_versao }}
           VERSAO: ${{ steps.identidade.outputs.versao }}
           MANIFESTO: ${{ steps.identidade.outputs.manifesto }}
         shell: bash
         run: |
-          test "$HABILITADO" = true
-          test "$CONFIRMACAO" = "$VERSAO"
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           estado="$(node tools/publicacao/registro-release.mjs conferir "$VERSAO" "$GITHUB_SHA" "$MANIFESTO")"
           echo "estado=$estado" >> "$GITHUB_OUTPUT"
-      - name: Instalar dependências do runner de demonstração
-        if: (inputs.publicar_producao && steps.registro.outputs.estado != 'publicada') || (!inputs.publicar_producao && inputs.ensaiar_capturas)
-        run: npm ci --strict-peer-deps --strict-allow-scripts --no-audit
-      - name: Capturar galeria fictícia no candidato homologado
-        if: (inputs.publicar_producao && steps.registro.outputs.estado != 'publicada') || (!inputs.publicar_producao && inputs.ensaiar_capturas)
-        env:
-          CASH_CAPTURAS_RELEASE: ${{ runner.temp }}/cash-release
+      - name: Baixar galeria já preparada em homologação
+        if: steps.registro.outputs.estado != 'publicada'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-release-galeria-${{ steps.origem.outputs.sha }}
+          path: ${{ runner.temp }}/cash-galeria
+          run-id: ${{ steps.origem.outputs.execucao }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+      - name: Conferir galeria e preparar pacote antes da aprovação
+        if: steps.registro.outputs.estado != 'publicada'
         shell: bash
         run: |
-          mkdir "$CASH_CAPTURAS_RELEASE"
-          recibo="$RUNNER_TEMP/cash-recibo/cash-recibo.json"
-          CASH_COMMIT_BUILD="$(jq -er '.commitBuild // .commit' "$recibo")"
-          CASH_EXECUCAO_BUILD="$(jq -er '.execucaoBuild // .execucao' "$recibo")"
-          export CASH_COMMIT_BUILD CASH_EXECUCAO_BUILD
-          npm run demo:capturas
-          (cd "$CASH_CAPTURAS_RELEASE" && sha256sum -- *.png > capturas.sha256)
+          node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
+          node tools/publicacao/galeria-release.mjs validar "$RUNNER_TEMP/cash-galeria" dist "$RUNNER_TEMP/cash-recibo/cash-recibo.json"
+          mkdir -p "$RUNNER_TEMP/cash-preparado/release"
+          cp "$RUNNER_TEMP/cash-galeria/"*.png "$RUNNER_TEMP/cash-preparado/release/"
+          (cd "$RUNNER_TEMP/cash-preparado/release" && sha256sum -- *.png > capturas.sha256)
+          cp -r dist "$RUNNER_TEMP/cash-preparado/"
+          cp "$RUNNER_TEMP/cash-recibo/cash-recibo.json" "$RUNNER_TEMP/cash-preparado/"
+          cp "$RUNNER_TEMP/cash-galeria/galeria.json" "$RUNNER_TEMP/cash-preparado/"
+          echo "Galeria validada; nenhuma imagem foi gerada neste workflow." >> "$GITHUB_STEP_SUMMARY"
+      - name: Arquivar candidato e galeria para aprovação
+        if: steps.registro.outputs.estado != 'publicada'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-producao-preparada-${{ github.sha }}
+          path: ${{ runner.temp }}/cash-preparado/
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+      - name: Exigir Environment protegido antes de solicitar aprovação
+        id: protecao
+        if: steps.registro.outputs.estado != 'publicada'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLUXO: ${{ vars.CASH_FLUXO_RELEASE_V2 }}
+          HABILITADO: ${{ vars.CASH_DEPLOY_PRODUCAO }}
+        shell: bash
+        run: |
+          if [[ "$FLUXO" == true && "$HABILITADO" == true ]]; then
+            node tools/publicacao/resolver-promocao.mjs protecao
+            echo 'protegido=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'protegido=false' >> "$GITHUB_OUTPUT"
+            echo 'Produção desabilitada administrativamente; somente validação.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  publicar:
+    name: Publicar e verificar produção
+    needs: conferir
+    if: needs.conferir.outputs.estado != 'publicada' && needs.conferir.outputs.protegido == 'true' && vars.CASH_DEPLOY_PRODUCAO == 'true' && vars.CASH_FLUXO_RELEASE_V2 == 'true' && github.ref == 'refs/heads/master'
+    environment:
+      name: producao
+      url: https://csharp-cash.baseweb.workers.dev/
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Obter commit de produção
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Baixar pacote aprovado
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cash-producao-preparada-${{ github.sha }}
+          path: ${{ runner.temp }}/cash-preparado
+          digest-mismatch: error
+      - name: Revalidar identidade, proteção e autorização após aprovação
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ needs.conferir.outputs.versao }}
+          MANIFESTO: ${{ needs.conferir.outputs.manifesto }}
+          FLUXO: ${{ vars.CASH_FLUXO_RELEASE_V2 }}
+          HABILITADO: ${{ vars.CASH_DEPLOY_PRODUCAO }}
+        shell: bash
+        run: |
+          test "$FLUXO" = true
+          test "$HABILITADO" = true
+          node tools/publicacao/resolver-promocao.mjs ponta
+          cp -r "$RUNNER_TEMP/cash-preparado/dist" dist
+          mkdir -p "$RUNNER_TEMP/cash-recibo" "$RUNNER_TEMP/cash-release" "$RUNNER_TEMP/cash-galeria"
+          cp "$RUNNER_TEMP/cash-preparado/cash-recibo.json" "$RUNNER_TEMP/cash-recibo/"
+          cp "$RUNNER_TEMP/cash-preparado/release/"* "$RUNNER_TEMP/cash-release/"
+          cp "$RUNNER_TEMP/cash-preparado/release/"*.png "$RUNNER_TEMP/cash-galeria/"
+          cp "$RUNNER_TEMP/cash-preparado/galeria.json" "$RUNNER_TEMP/cash-galeria/"
+          test "$(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)" = "$MANIFESTO"
+          test "$(jq -er .arvore "$RUNNER_TEMP/cash-recibo/cash-recibo.json")" = "$(git rev-parse 'HEAD^{tree}')"
+          test "$(jq -er .versao "$RUNNER_TEMP/cash-recibo/cash-recibo.json")" = "$VERSAO"
+          node tools/publicacao/galeria-release.mjs validar "$RUNNER_TEMP/cash-galeria" dist "$RUNNER_TEMP/cash-recibo/cash-recibo.json"
+          node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
+          node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+          (cd "$RUNNER_TEMP/cash-release" && sha256sum --check capturas.sha256)
+          node tools/publicacao/registro-release.mjs conferir "$VERSAO" "$GITHUB_SHA" "$MANIFESTO"
+      - name: Conferir se a candidata já está em produção
+        id: existente
+        env:
+          CASH_PRODUCAO_SUBDOMINIO: ${{ vars.CASH_PRODUCAO_SUBDOMINIO || 'baseweb' }}
+        shell: bash
+        run: |
+          [[ "$CASH_PRODUCAO_SUBDOMINIO" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
+          url="https://csharp-cash.$CASH_PRODUCAO_SUBDOMINIO.workers.dev"
+          if node tools/publicacao/verificar-cache-publicado.mjs "$url" dist/csharp-cash; then
+            echo 'igual=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'igual=false' >> "$GITHUB_OUTPUT"
+          fi
       - name: Instalar Wrangler fixado
-        if: inputs.publicar_producao
+        if: steps.existente.outputs.igual != 'true'
         run: |
           npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
           npm --prefix tools/publicacao/wrangler audit --audit-level=low
       - name: Conferir pacote e ponta de produção novamente
-        if: inputs.publicar_producao
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -151,22 +216,21 @@ jobs:
           node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
       - name: Publicar exclusivamente o candidato homologado
-        if: inputs.publicar_producao && steps.registro.outputs.estado != 'publicada'
+        if: steps.existente.outputs.igual != 'true'
         working-directory: tools/publicacao/wrangler
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_PRODUCAO }}
-          VERSAO: ${{ steps.identidade.outputs.versao }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CASH_TOKEN_PRODUCAO_AMBIENTE }}
+          VERSAO: ${{ needs.conferir.outputs.versao }}
         shell: bash
         run: |
           : "${CLOUDFLARE_ACCOUNT_ID:?Conta Cloudflare não configurada}"
-          : "${CLOUDFLARE_API_TOKEN:?Token de produção não configurado}"
+          : "${CLOUDFLARE_API_TOKEN:?Token exclusivo do Environment producao não configurado}"
           WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deployments list --config producao.jsonc
           WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config producao.jsonc --tag "$GITHUB_SHA" --message "C#ASH v$VERSAO"
       - name: Verificar produção e preparar arquivos da release
-        if: inputs.publicar_producao
         env:
-          VERSAO: ${{ steps.identidade.outputs.versao }}
+          VERSAO: ${{ needs.conferir.outputs.versao }}
           CASH_PRODUCAO_SUBDOMINIO: ${{ vars.CASH_PRODUCAO_SUBDOMINIO || 'baseweb' }}
         shell: bash
         run: |
@@ -191,7 +255,6 @@ jobs:
           (cd "$RUNNER_TEMP/cash-release" && sha256sum "csharp-cash-v$VERSAO.zip" > SHA256SUMS.txt)
           echo "Produção verificada: $url" >> "$GITHUB_STEP_SUMMARY"
       - name: Arquivar pacote de release verificado
-        if: inputs.publicar_producao
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cash-release-verificada-${{ github.sha }}
@@ -202,8 +265,8 @@ jobs:
 
   registrar-release:
     name: Registrar GitHub Release
-    needs: conferir
-    if: inputs.publicar_producao && vars.CASH_DEPLOY_PRODUCAO == 'true' && github.ref == 'refs/heads/master' && github.ref_name == github.event.repository.default_branch
+    needs: [conferir, publicar]
+    if: needs.publicar.result == 'success' && vars.CASH_FLUXO_RELEASE_V2 == 'true' && vars.CASH_DEPLOY_PRODUCAO == 'true' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -223,6 +286,7 @@ jobs:
         with:
           name: cash-release-verificada-${{ github.sha }}
           path: ${{ runner.temp }}/cash-release
+          digest-mismatch: error
       - name: Registrar tag, changelog e arquivos sem sobrescrever versão
         env:
           GH_TOKEN: ${{ github.token }}
@@ -238,3 +302,59 @@ jobs:
           fi
           node tools/publicacao/registro-release.mjs registrar "$VERSAO" "$GITHUB_SHA" "$MANIFESTO" "$RUNNER_TEMP/cash-release"
           echo "GitHub Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSAO" >> "$GITHUB_STEP_SUMMARY"
+
+  sincronizar-develop:
+    name: Preparar PR de sincronização pós-release
+    needs: [conferir, registrar-release]
+    if: needs.registrar-release.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Obter histórico da versão publicada
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Abrir PR sem integrar alterações ou descartar conflitos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ needs.conferir.outputs.versao }}
+        shell: bash
+        run: |
+          [[ "$VERSAO" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSAO" --jq '.object.sha')" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')" = "$GITHUB_SHA"
+          base="$(git rev-parse refs/remotes/origin/develop)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq '.object.sha')" = "$base"
+          if git merge-base --is-ancestor "$GITHUB_SHA" "$base"; then
+            echo 'Develop já contém a release publicada.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          arvore="$(git merge-tree --write-tree "$base" "$GITHUB_SHA")"
+          branch="chore/sincronizar-v$VERSAO"
+          gh auth setup-git
+          remoto="$(git ls-remote --heads origin "refs/heads/$branch")"
+          if [[ -n "$remoto" ]]; then
+            git fetch --depth=2 origin "refs/heads/$branch"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$arvore"
+            test "$(git show -s --format=%P FETCH_HEAD)" = "$base $GITHUB_SHA"
+          else
+            commit="$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$arvore" -p "$base" -p "$GITHUB_SHA" \
+              -m "🔀 chore(release): sincronizar v$VERSAO" \
+              -m 'Preservar as correções, versionamento e ancestralidade da versão publicada.')"
+            git push origin "$commit:refs/heads/$branch"
+          fi
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --base develop --head "$branch" --state open --json url --jq '.[0].url // empty')"
+          if [[ -z "$pr" ]]; then
+            pr="$(gh pr create --repo "$GITHUB_REPOSITORY" --base develop --head "$branch" \
+              --title "🔀 chore(release): sincronizar v$VERSAO" \
+              --body 'Release publicada. Revisar a sincronização, executar CI e integrar por merge commit para preservar a ancestralidade. Não publicar produção.')"
+          fi
+          echo "Sincronização pendente de revisão: $pr" >> "$GITHUB_STEP_SUMMARY"
+      - name: Informar recuperação manual da sincronização
+        if: failure()
+        run: echo 'A produção foi publicada; sincronizar master em develop por PR com merge commit. Revisar conflitos e permissões, sem force push.' >> "$GITHUB_STEP_SUMMARY"
