@@ -16,7 +16,16 @@ const exigir = (condicao, mensagem) => {
   if (!condicao) throw new CandidatoNaoComprovado(mensagem);
 };
 
-export function validarOrigemPr({ pr, run, jobs, artefato, build, integrado, repo, destino = 'develop' }) {
+export function validarOrigemPr({
+  pr,
+  run,
+  jobs,
+  artefato,
+  build,
+  integrado,
+  repo,
+  destino = 'develop',
+}) {
   exigir(
     pr?.merged_at &&
       pr.merge_commit_sha === integrado.sha &&

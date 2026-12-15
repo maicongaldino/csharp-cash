@@ -259,11 +259,23 @@ test('ReciboRelease_QuandoBranchEIdentidadeConferem_DevePreservarOrigem', () => 
   };
   assert.doesNotThrow(() => validarPromocao({ ...dados, recibo, execucao, metadados }));
   assert.throws(
-    () => validarPromocao({ ...dados, recibo, execucao: { ...execucao, head_branch: 'develop' }, metadados }),
+    () =>
+      validarPromocao({
+        ...dados,
+        recibo,
+        execucao: { ...execucao, head_branch: 'develop' },
+        metadados,
+      }),
     /execução/i,
   );
   assert.throws(
-    () => validarPromocao({ ...dados, recibo: { ...recibo, ramo: 'release/v9.9.9' }, execucao, metadados }),
+    () =>
+      validarPromocao({
+        ...dados,
+        recibo: { ...recibo, ramo: 'release/v9.9.9' },
+        execucao,
+        metadados,
+      }),
     /recibo/i,
   );
 });

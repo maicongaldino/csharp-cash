@@ -58,6 +58,9 @@ function git(...args) {
 
 function masterPublicado(repo, master, versaoMaster) {
   const registro = api('repos/' + repo + '/releases/latest');
+  if (registro.tag_name !== 'v' + versaoMaster || registro.draft || registro.prerelease) {
+    return false;
+  }
   const tag = api('repos/' + repo + '/git/ref/tags/v' + versaoMaster);
   return (
     registro.tag_name === 'v' + versaoMaster &&
@@ -70,7 +73,9 @@ function masterPublicado(repo, master, versaoMaster) {
 }
 
 function ramos(repo) {
-  const paginas = JSON.parse(gh('api', '--paginate', '--slurp', 'repos/' + repo + '/branches?per_page=100'));
+  const paginas = JSON.parse(
+    gh('api', '--paginate', '--slurp', 'repos/' + repo + '/branches?per_page=100'),
+  );
   return paginas.flat().map((item) => item.name);
 }
 

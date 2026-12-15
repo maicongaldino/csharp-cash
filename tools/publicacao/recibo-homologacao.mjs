@@ -29,7 +29,7 @@ export function criarRecibo({
     GITHUB_REF: ref,
   } = ambiente;
   if (
-    (ref !== 'refs/heads/develop' && !ramoRelease(ref?.slice('refs/heads/'.length))) ||
+    (ref !== 'refs/heads/develop' && ref !== 'refs/heads/release/v' + versao) ||
     !sha.test(commit ?? '') ||
     !sha.test(arvore ?? '') ||
     !inteiro.test(execucao ?? '') ||
@@ -141,7 +141,8 @@ export function validarPromocao({
 }) {
   if (
     ![1, 2, 3].includes(recibo?.esquema) ||
-    (recibo.esquema === 3 && (!ramoRelease(recibo.ramo) || recibo.ramo !== 'release/v' + recibo.versao)) ||
+    (recibo.esquema === 3 &&
+      (!ramoRelease(recibo.ramo) || recibo.ramo !== 'release/v' + recibo.versao)) ||
     !sha.test(recibo.commit ?? '') ||
     !sha.test(recibo.arvore ?? '') ||
     !inteiro.test(recibo.execucao ?? '') ||
