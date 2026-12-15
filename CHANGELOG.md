@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.1 — 2026-12-15
+
+### Manutenção e qualidade
+
+- implementar Gitflow simplificado
+
 ## v1.1.0 — 2026-12-14
 
 - Objetivo financeiro nomeado, projeção de aportes e simulador de cenários separado do plano salvo.
