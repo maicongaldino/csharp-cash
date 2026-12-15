@@ -76,7 +76,7 @@ flowchart TD
     G --> H["GitHub Release · pacote e galeria"]
 ```
 
-Consulte os [comandos e controles de CI/CD](brain/infraestrutura/ci-cd.md) e o [fluxo de capturas](docs/screenshots/README.md).
+Consulte o [guia de publicação em homologação e produção](brain/infraestrutura/publicacao.md), os [controles de CI/CD](brain/infraestrutura/ci-cd.md) e o [fluxo de capturas](docs/screenshots/README.md).
 
 ## Projeto
 

@@ -55,3 +55,23 @@ test('Release_QuandoSemMudancasPublicaveis_DeveExigirEscolha', () => {
     /nenhum incremento/i,
   );
 });
+
+test('Release_QuandoNotasGeradas_DeveAgruparDescricoesSemPrefixosTecnicos', () => {
+  const resultado = prepararRelease(
+    dados({
+      mensagens: [
+        '✨ feat(ui): criar tela (#42)',
+        '🐛 fix(ui): corrigir tela',
+        '⚡ perf(ui): reduzir tempo',
+        '💥 feat(banco)!: alterar contrato',
+        '📝 docs(ci): atualizar guia',
+      ],
+    }),
+  );
+  assert.equal(resultado.versao, '1.0.0');
+  assert.match(resultado.changelog, /### Novidades\n\n- criar tela \(#42\)/);
+  assert.match(resultado.changelog, /### Correções\n\n- corrigir tela/);
+  assert.match(resultado.changelog, /### Compatibilidade e atualização/);
+  assert.match(resultado.changelog, /### Melhorias\n\n- reduzir tempo/);
+  assert.doesNotMatch(resultado.changelog, /feat\(ui\)/);
+});

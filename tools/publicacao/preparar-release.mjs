@@ -4,12 +4,61 @@ import { pathToFileURL } from 'node:url';
 import { sugerirIncremento, incrementarVersao } from './sugerir-versao.mjs';
 import { validarVersao } from './validar-versao.mjs';
 
-function tituloSeguro(mensagem) {
-  return mensagem
-    .split(/\r?\n/, 1)[0]
+function textoSeguro(texto) {
+  return texto
     .trim()
     .replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c])
     .replace(/([\\[\]_*`])/g, '\\$1');
+}
+
+const categorias = new Map([
+  ['feat', 'Novidades'],
+  ['fix', 'Correções'],
+  ['hotfix', 'Correções'],
+  ['perf', 'Melhorias'],
+  ['style', 'Melhorias'],
+  ['security', 'Segurança e confiabilidade'],
+  ['test', 'Segurança e confiabilidade'],
+  ['refactor', 'Manutenção e qualidade'],
+  ['build', 'Manutenção e qualidade'],
+  ['ci', 'Manutenção e qualidade'],
+  ['docs', 'Documentação'],
+  ['chore', 'Manutenção e qualidade'],
+]);
+
+export function organizarNotas(mensagens) {
+  const grupos = new Map(
+    [
+      'Novidades',
+      'Melhorias',
+      'Correções',
+      'Segurança e confiabilidade',
+      'Compatibilidade e atualização',
+      'Manutenção e qualidade',
+      'Documentação',
+      'Outras alterações',
+    ].map((nome) => [nome, new Set()]),
+  );
+  for (const mensagem of mensagens) {
+    const titulo = mensagem.split(/\r?\n/, 1)[0];
+    const formato = titulo.match(
+      /^(?:\p{Extended_Pictographic}\uFE0F? )?([a-z]+)(?:\([a-z0-9-]+\))?(!)?: (\S.*)$/u,
+    );
+    const descricao = textoSeguro(formato?.[3] ?? titulo);
+    if (!descricao) continue;
+    const incompatibilidade = formato?.[2] || /^BREAKING[ -]CHANGE: \S/m.test(mensagem);
+    const categoria = incompatibilidade
+      ? 'Compatibilidade e atualização'
+      : (categorias.get(formato?.[1]) ?? 'Outras alterações');
+    grupos.get(categoria).add(descricao);
+  }
+  return [...grupos]
+    .filter(([, itens]) => itens.size)
+    .map(([nome, itens]) => {
+      const lista = [...itens].map((item) => '- ' + item).join('\n');
+      return '### ' + nome + '\n\n' + lista;
+    })
+    .join('\n\n');
 }
 
 export function prepararRelease({
@@ -41,17 +90,11 @@ export function prepararRelease({
       .some((linha) => linha.startsWith('## v' + versao + ' ') || linha === '## v' + versao)
   )
     throw new Error('Versão já existe no changelog.');
-  const titulos = [...new Set(mensagens.map(tituloSeguro).filter(Boolean))];
+  const notas = organizarNotas(mensagens);
+  if (!notas) throw new Error('Changelog sem alterações revisáveis.');
   const anterior = changelog.replace(/^# Changelog\s*\n*/, '').trim();
-  const texto =
-    '# Changelog\n\n## v' +
-    versao +
-    ' — ' +
-    data +
-    '\n\n' +
-    titulos.map((titulo) => '- ' + titulo).join('\n') +
-    '\n' +
-    (anterior ? '\n' + anterior + '\n' : '');
+  const cabecalho = '# Changelog\n\n## v' + versao + ' — ' + data + '\n\n';
+  const texto = cabecalho + notas + '\n' + (anterior ? '\n' + anterior + '\n' : '');
   const novoPacote = { ...pacote, version: versao };
   const novoLock = {
     ...lock,

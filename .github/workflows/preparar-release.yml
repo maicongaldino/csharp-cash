@@ -9,12 +9,13 @@ on:
         default: auto
         options: [auto, patch, minor, major]
       criar_pr:
-        description: Abrir PR de preparação para develop (não publica)
+        description: Criar branch de release e PR para master (não publica)
         type: boolean
         default: false
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: cash-preparar-release
@@ -28,7 +29,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       versao: ${{ steps.proposta.outputs.versao }}
-      base: ${{ steps.proposta.outputs.base }}
+      base: ${{ steps.baseline.outputs.base }}
+      master: ${{ steps.baseline.outputs.master }}
     steps:
       - name: Obter develop e histórico
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -40,15 +42,21 @@ jobs:
         with:
           node-version: '24.22.2'
           package-manager-cache: false
+      - name: Resolver base da última release publicada
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/publicacao/fluxo-release.mjs preparar
       - name: Validar e preparar versão
         id: proposta
         env:
           INCREMENTO: ${{ inputs.incremento }}
           BRANCH_PADRAO: ${{ github.event.repository.default_branch }}
+          BASE: ${{ steps.baseline.outputs.base }}
         shell: bash
         run: |
           [[ "$BRANCH_PADRAO" == master ]]
-          base="$(git rev-parse "refs/remotes/origin/$BRANCH_PADRAO")"
+          base="$BASE"
           node --test tests/preparar-release.test.mjs tests/sugerir-versao.test.mjs
           node tools/publicacao/preparar-release.mjs "$base" "$INCREMENTO" --aplicar
           npm run version:check
@@ -65,7 +73,7 @@ jobs:
             echo "- Base de produção: $base"
             echo "- Commit de origem: $GITHUB_SHA"
             echo "- Versão: $(node -p 'require("./package.json").version')"
-            echo 'Aplique o patch em branch de release baseada no SHA de origem e abra PR para develop.'
+            echo 'Aplique o patch em branch release/vX.Y.Z baseada no SHA de origem e abra PR para master.'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Arquivar proposta de release
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -86,23 +94,26 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     steps:
       - name: Obter código de origem
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Baixar proposta aprovada pelo preparador
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cash-release-proposta-${{ github.sha }}
           path: ${{ runner.temp }}/cash-release-proposta
+          digest-mismatch: error
       - name: Conferir patch e criar branch de release
         id: branch
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           VERSAO: ${{ needs.preparar.outputs.versao }}
-          BASE_PRODUCAO: ${{ needs.preparar.outputs.base }}
+          BASE_PRODUCAO: ${{ needs.preparar.outputs.master }}
           BRANCH_PADRAO: ${{ github.event.repository.default_branch }}
         run: |
           [[ "$VERSAO" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
@@ -110,6 +121,11 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq '.object.sha')" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH_PADRAO" --jq '.object.sha')" = "$BASE_PRODUCAO"
+          pais=(-p "$GITHUB_SHA")
+          if ! git merge-base --is-ancestor "$BASE_PRODUCAO" HEAD; then
+            test "$(git merge-tree --write-tree "$GITHUB_SHA" "$BASE_PRODUCAO")" = "$(git rev-parse 'HEAD^{tree}')"
+            pais+=(-p "$BASE_PRODUCAO")
+          fi
           git apply --check --index "$RUNNER_TEMP/cash-release-proposta/cash-release.patch"
           git apply --index "$RUNNER_TEMP/cash-release-proposta/cash-release.patch"
           test "$(git diff --cached --name-only | LC_ALL=C sort)" = "$(printf '%s\n' CHANGELOG.md package-lock.json package.json)"
@@ -125,12 +141,18 @@ jobs:
             test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$arvore"
             test "$(git rev-parse 'FETCH_HEAD^')" = "$GITHUB_SHA"
           else
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit \
+            commit="$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$arvore" "${pais[@]}" \
               -m "🔖 chore(release): preparar v$VERSAO" \
-              -m 'Sincronizar SemVer e changelog para revisão. Não publicar produção.'
-            git push origin "HEAD:refs/heads/$branch"
+              -m 'Sincronizar SemVer e changelog para revisão. Não publicar produção.')"
+            git push origin "$commit:refs/heads/$branch"
           fi
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: Iniciar CI e homologação da release criada pelo bot
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.branch.outputs.branch }}
+        run: gh workflow run cd-homologacao.yml --ref "$BRANCH" -f forcar_ci=true
       - name: Abrir ou recuperar PR sem aprovar nem integrar
         shell: bash
         env:
@@ -138,11 +160,11 @@ jobs:
           BRANCH: ${{ steps.branch.outputs.branch }}
           VERSAO: ${{ needs.preparar.outputs.versao }}
         run: |
-          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --base develop --head "$BRANCH" --state open --json url --jq '.[0].url // empty')"
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --base master --head "$BRANCH" --state open --json url --jq '.[0].url // empty')"
           if [[ -z "$pr" ]]; then
-            pr="$(gh pr create --repo "$GITHUB_REPOSITORY" --base develop --head "$BRANCH" \
+            pr="$(gh pr create --repo "$GITHUB_REPOSITORY" --base master --head "$BRANCH" \
               --title "🔖 chore(release): preparar v$VERSAO" \
-              --body 'Preparação automatizada de SemVer e changelog. Revisar a proposta, aprovar a execução do CI se solicitada pelo GitHub e integrar somente após os checks. Não publica produção.')"
+              --body 'Release temporária preparada automaticamente. Revisar SemVer, changelog, CI e homologação da branch antes de integrar com merge commit em master. Não publica produção.')"
           fi
           {
             echo '### PR de preparação'

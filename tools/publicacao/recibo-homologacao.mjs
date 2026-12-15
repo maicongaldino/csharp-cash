@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { verificarManifesto } from './integridade-candidato.mjs';
+import { ramoRelease } from './fluxo-release.mjs';
 
 const sha = /^[a-f0-9]{40}$/;
 const digest = /^[a-f0-9]{64}$/;
@@ -28,7 +29,7 @@ export function criarRecibo({
     GITHUB_REF: ref,
   } = ambiente;
   if (
-    ref !== 'refs/heads/develop' ||
+    (ref !== 'refs/heads/develop' && ref !== 'refs/heads/release/v' + versao) ||
     !sha.test(commit ?? '') ||
     !sha.test(arvore ?? '') ||
     !inteiro.test(execucao ?? '') ||
@@ -122,7 +123,10 @@ export function criarReciboCd({
     endereco,
     data,
   });
-  return { ...recibo, esquema: 2, ...origem };
+  const ramo = ambiente.GITHUB_REF.slice('refs/heads/'.length);
+  return ramo === 'develop'
+    ? { ...recibo, esquema: 2, ...origem }
+    : { ...recibo, esquema: 3, ramo, ...origem };
 }
 
 export function validarPromocao({
@@ -136,7 +140,9 @@ export function validarPromocao({
   manifestoSha256,
 }) {
   if (
-    ![1, 2].includes(recibo?.esquema) ||
+    ![1, 2, 3].includes(recibo?.esquema) ||
+    (recibo.esquema === 3 &&
+      (!ramoRelease(recibo.ramo) || recibo.ramo !== 'release/v' + recibo.versao)) ||
     !sha.test(recibo.commit ?? '') ||
     !sha.test(recibo.arvore ?? '') ||
     !inteiro.test(recibo.execucao ?? '') ||
@@ -148,12 +154,10 @@ export function validarPromocao({
   if (
     execucao.status !== 'completed' ||
     execucao.conclusion !== 'success' ||
-    execucao.head_branch !== 'develop' ||
+    execucao.head_branch !== (recibo.esquema === 3 ? recibo.ramo : 'develop') ||
     !['push', 'workflow_dispatch'].includes(execucao.event) ||
     execucao.path?.split('@')[0] !==
-      (recibo.esquema === 2
-        ? '.github/workflows/cd-homologacao.yml'
-        : '.github/workflows/ci.yml') ||
+      (recibo.esquema >= 2 ? '.github/workflows/cd-homologacao.yml' : '.github/workflows/ci.yml') ||
     execucao.repository?.full_name !== repositorio ||
     execucao.head_repository?.full_name !== repositorio ||
     execucao.head_sha !== recibo.commit ||
@@ -178,7 +182,7 @@ export function validarPromocao({
   ) {
     falhar('Publicação real e verificações obrigatórias não comprovadas.');
   }
-  if (recibo.esquema === 2) {
+  if (recibo.esquema >= 2) {
     if (
       !jobs.some(
         (job) =>
@@ -223,8 +227,8 @@ export function validarPromocao({
     arvore !== recibo.arvore ||
     versao !== recibo.versao ||
     manifestoSha256 !== recibo.manifestoSha256 ||
-    metadados.commit !== (recibo.esquema === 2 ? recibo.commitBuild : recibo.commit) ||
-    metadados.execucao !== (recibo.esquema === 2 ? recibo.execucaoBuild : recibo.execucao) ||
+    metadados.commit !== (recibo.esquema >= 2 ? recibo.commitBuild : recibo.commit) ||
+    metadados.execucao !== (recibo.esquema >= 2 ? recibo.execucaoBuild : recibo.execucao) ||
     metadados.tentativa !== recibo.tentativaBuild
   )
     falhar('Candidato difere do conteúdo homologado.');
