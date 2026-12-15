@@ -157,9 +157,7 @@ export function validarPromocao({
     execucao.head_branch !== (recibo.esquema === 3 ? recibo.ramo : 'develop') ||
     !['push', 'workflow_dispatch'].includes(execucao.event) ||
     execucao.path?.split('@')[0] !==
-      (recibo.esquema >= 2
-        ? '.github/workflows/cd-homologacao.yml'
-        : '.github/workflows/ci.yml') ||
+      (recibo.esquema >= 2 ? '.github/workflows/cd-homologacao.yml' : '.github/workflows/ci.yml') ||
     execucao.repository?.full_name !== repositorio ||
     execucao.head_repository?.full_name !== repositorio ||
     execucao.head_sha !== recibo.commit ||

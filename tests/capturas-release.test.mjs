@@ -34,9 +34,8 @@ test('Galeria homologada é reaproveitada e produção aguarda Environment prote
   assert.equal((cd.match(/npm run demo:capturas/g) ?? []).length, 1);
   assert.ok(!workflow.includes('npm run demo:capturas'));
   assert.ok(cd.indexOf('Arquivar galeria da release') < cd.indexOf('Publicar arquivos estáticos'));
-  assert.ok(
-    workflow.indexOf('Conferir galeria e preparar pacote') < workflow.indexOf('environment:'),
-  );
+  const preparacao = workflow.indexOf('Conferir galeria e preparar pacote');
+  assert.ok(preparacao < workflow.indexOf('environment:'));
   assert.ok(workflow.indexOf('environment:') < workflow.indexOf('wrangler deploy '));
   assert.ok(workflow.includes("vars.CASH_FLUXO_RELEASE_V2 == 'true'"));
   assert.ok(workflow.includes('name: producao'));
@@ -105,7 +104,12 @@ test('Galeria_QuandoCandidatoOuReciboDivergir_DeveRejeitarReutilizacao', async (
       ]);
       await writeFile(join(imagens, nome), dados);
     }
-    const origem = { commit: 'a'.repeat(40), execucao: '42', tentativa: '1', ramo: 'release/v1.2.0' };
+    const origem = {
+      commit: 'a'.repeat(40),
+      execucao: '42',
+      tentativa: '1',
+      ramo: 'release/v1.2.0',
+    };
     const identidade = identidadeGaleria(imagens, candidato, origem);
     await writeFile(join(imagens, 'galeria.json'), JSON.stringify(identidade));
     assert.doesNotThrow(() => validarGaleria(imagens, candidato, origem));

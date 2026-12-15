@@ -54,7 +54,10 @@ export function organizarNotas(mensagens) {
   }
   return [...grupos]
     .filter(([, itens]) => itens.size)
-    .map(([nome, itens]) => '### ' + nome + '\n\n' + [...itens].map((item) => '- ' + item).join('\n'))
+    .map(([nome, itens]) => {
+      const lista = [...itens].map((item) => '- ' + item).join('\n');
+      return '### ' + nome + '\n\n' + lista;
+    })
     .join('\n\n');
 }
 
@@ -90,15 +93,8 @@ export function prepararRelease({
   const notas = organizarNotas(mensagens);
   if (!notas) throw new Error('Changelog sem alterações revisáveis.');
   const anterior = changelog.replace(/^# Changelog\s*\n*/, '').trim();
-  const texto =
-    '# Changelog\n\n## v' +
-    versao +
-    ' — ' +
-    data +
-    '\n\n' +
-    notas +
-    '\n' +
-    (anterior ? '\n' + anterior + '\n' : '');
+  const cabecalho = '# Changelog\n\n## v' + versao + ' — ' + data + '\n\n';
+  const texto = cabecalho + notas + '\n' + (anterior ? '\n' + anterior + '\n' : '');
   const novoPacote = { ...pacote, version: versao };
   const novoLock = {
     ...lock,

@@ -286,6 +286,7 @@ jobs:
         with:
           name: cash-release-verificada-${{ github.sha }}
           path: ${{ runner.temp }}/cash-release
+          digest-mismatch: error
       - name: Registrar tag, changelog e arquivos sem sobrescrever versão
         env:
           GH_TOKEN: ${{ github.token }}

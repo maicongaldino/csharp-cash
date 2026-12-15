@@ -202,9 +202,14 @@ async function executar() {
     versao,
     integradoEmMaster: modo === 'master',
   });
+  if (modo === 'pr') {
+    ponta(raiz, integrado.parents[0].sha);
+    const atual = api(raiz + '/git/ref/heads/' + identidade.ramo).object.sha;
+    if (atual !== identidade.commit) throw new Error('A branch de release avançou.');
+  }
   const limite = modo === 'master' ? Date.parse(pr.merged_at) : Date.now();
   let evidencias;
-  for (let i = 0; i < (modo === 'pr' ? 12 : 1); i++) {
+  for (let i = 0; i < (modo === 'pr' ? 30 : 1); i++) {
     evidencias = localizar({
       raiz,
       repo,
@@ -216,6 +221,11 @@ async function executar() {
   }
   if (!evidencias) {
     throw new Error('Homologação da release sem recibo, galeria ou artefato elegível.');
+  }
+  if (modo === 'pr') {
+    ponta(raiz, integrado.parents[0].sha);
+    const atual = api(raiz + '/git/ref/heads/' + identidade.ramo).object.sha;
+    if (atual !== identidade.commit) throw new Error('A branch de release avançou.');
   }
   const { run, jobs } = evidencias;
   writeFileSync(join(process.env.RUNNER_TEMP, 'cash-execucao.json'), JSON.stringify(run));

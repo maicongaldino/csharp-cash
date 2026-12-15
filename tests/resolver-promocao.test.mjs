@@ -67,7 +67,8 @@ test('Promocao_QuandoCDNaoComprovadoOuArtefatoExpirado_DeveRejeitar', () => {
     head_repository: { full_name: repo },
     updated_at: '2026-12-14T21:00:00Z',
   };
-  const contexto = { repo, ramo: pr.head.ref, commit: origem.sha, limite: Date.parse(pr.merged_at) };
+  const limite = Date.parse(pr.merged_at);
+  const contexto = { repo, ramo: pr.head.ref, commit: origem.sha, limite };
   assert.equal(execucaoElegivel(run, contexto), true);
   const tardia = { ...run, updated_at: '2026-12-15T00:00:00Z' };
   assert.equal(execucaoElegivel(tardia, contexto), false);
@@ -105,7 +106,8 @@ test('Producao_QuandoSemRevisorOuRegraDeBranch_DeveBloquearAntesDoEnvironment', 
   };
   const politicas = [{ name: 'master', type: 'branch' }];
   assert.doesNotThrow(() => validarProtecao(ambiente, politicas));
-  assert.throws(() => validarProtecao({ name: 'producao', protection_rules: [] }), /revisores/);
+  const semRevisores = { name: 'producao', protection_rules: [] };
+  assert.throws(() => validarProtecao(semRevisores), /revisores/);
   assert.throws(() => validarProtecao(ambiente, []), /somente/);
   assert.throws(() => validarProtecao(ambiente, [{ name: '*', type: 'branch' }]), /somente/);
 });

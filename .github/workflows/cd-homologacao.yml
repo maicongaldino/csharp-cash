@@ -116,7 +116,7 @@ jobs:
       (github.event_name == 'push' ||
        github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     concurrency:
       group: cash-cloudflare-homologacao
       cancel-in-progress: false
@@ -141,6 +141,7 @@ jobs:
         with:
           name: cash-cloudflare-${{ github.sha }}
           path: dist
+          digest-mismatch: error
       - name: Instalar Wrangler fixado para publicação
         if: steps.reserva.outputs.permitido == 'true'
         run: npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
@@ -152,7 +153,13 @@ jobs:
           CASH_EXECUCAO_BUILD: ${{ needs.selecionar.outputs.execucao }}
           CASH_TENTATIVA_BUILD: ${{ needs.selecionar.outputs.tentativa }}
           CASH_PR_BUILD: ${{ needs.selecionar.outputs.pr }}
-        run: node tools/publicacao/recibo-homologacao.mjs conferir-origem dist
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_NAME" != develop ]]; then
+            test "$GITHUB_REF_NAME" = "release/v$(node -p 'require("./package.json").version')"
+          fi
+          node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
+          node tools/publicacao/recibo-homologacao.mjs conferir-origem dist
       - name: Conferir se o commit ainda é a ponta da branch
         if: steps.reserva.outputs.permitido == 'true'
         id: ponta

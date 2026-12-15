@@ -106,6 +106,7 @@ jobs:
         with:
           name: cash-release-proposta-${{ github.sha }}
           path: ${{ runner.temp }}/cash-release-proposta
+          digest-mismatch: error
       - name: Conferir patch e criar branch de release
         id: branch
         shell: bash
