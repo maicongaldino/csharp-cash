@@ -2,7 +2,7 @@ name: CI — Qualidade e Build
 
 on:
   pull_request:
-    branches: [develop, master]
+    branches: [develop, master, 'release/v*']
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_call:
     inputs:

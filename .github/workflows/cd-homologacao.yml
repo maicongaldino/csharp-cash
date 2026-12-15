@@ -2,7 +2,7 @@ name: CD — Homologação Cloudflare
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, 'release/v*']
   workflow_dispatch:
     inputs:
       forcar_ci:
@@ -18,7 +18,7 @@ permissions:
 jobs:
   selecionar:
     name: Localizar candidato previamente aprovado
-    if: github.ref == 'refs/heads/develop'
+    if: (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/release/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -79,7 +79,7 @@ jobs:
   validar-aplicacao:
     name: Validação da aplicação
     needs: [selecionar, validar-novamente]
-    if: ${{ always() && github.ref == 'refs/heads/develop' }}
+    if: ${{ always() && (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/release/v')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -110,7 +110,7 @@ jobs:
       ${{ !cancelled() &&
       needs.validar-aplicacao.result == 'success' &&
       vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
-      github.ref == 'refs/heads/develop' &&
+      (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/release/v')) &&
       (github.event_name == 'push' ||
        github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
@@ -129,14 +129,22 @@ jobs:
         with:
           node-version: '24.22.2'
           package-manager-cache: false
+      - name: Conferir reserva da homologação
+        id: reserva
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/publicacao/fluxo-release.mjs homologacao
       - name: Baixar candidato aprovado para este commit
+        if: steps.reserva.outputs.permitido == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cash-cloudflare-${{ github.sha }}
           path: dist
       - name: Instalar Wrangler fixado para publicação
+        if: steps.reserva.outputs.permitido == 'true'
         run: npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
       - name: Conferir identidade do build promovido
+        if: steps.reserva.outputs.permitido == 'true'
         env:
           CASH_REUTILIZADO: ${{ needs.selecionar.outputs.reutilizado }}
           CASH_COMMIT_BUILD: ${{ needs.selecionar.outputs.commit }}
@@ -145,13 +153,15 @@ jobs:
           CASH_PR_BUILD: ${{ needs.selecionar.outputs.pr }}
         run: node tools/publicacao/recibo-homologacao.mjs conferir-origem dist
       - name: Conferir se o commit ainda é a ponta da branch
+        if: steps.reserva.outputs.permitido == 'true'
         id: ponta
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           atual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')"
-          if [[ "$atual" == "$GITHUB_SHA" ]]; then
+          node tools/publicacao/fluxo-release.mjs homologacao
+          if [[ "$atual" == "$GITHUB_SHA" ]] && grep -qx 'permitido=true' "$GITHUB_OUTPUT"; then
             echo 'publicar=true' >> "$GITHUB_OUTPUT"
           else
             echo "::notice::Deploy ignorado porque a branch já avançou."

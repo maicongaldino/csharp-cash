@@ -6,6 +6,7 @@ import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { verificarManifesto } from './integridade-candidato.mjs';
 import { validarPwaCandidato } from './validar-pwa-candidato.mjs';
+import { ramoHomologacao } from './fluxo-release.mjs';
 
 const sha = /^[a-f0-9]{40}$/;
 const inteiro = /^[1-9]\d*$/;
@@ -15,11 +16,12 @@ const exigir = (condicao, mensagem) => {
   if (!condicao) throw new CandidatoNaoComprovado(mensagem);
 };
 
-export function validarOrigemPr({ pr, run, jobs, artefato, build, integrado, repo }) {
+export function validarOrigemPr({ pr, run, jobs, artefato, build, integrado, repo, destino = 'develop' }) {
   exigir(
     pr?.merged_at &&
       pr.merge_commit_sha === integrado.sha &&
-      pr.base?.ref === 'develop' &&
+      ramoHomologacao(destino) &&
+      pr.base?.ref === destino &&
       pr.base?.repo?.full_name === repo &&
       pr.head?.repo?.full_name === repo &&
       inteiro.test(pr.number),
@@ -133,10 +135,12 @@ async function extrairArquivo(bytes, pasta) {
 async function selecionar() {
   const repo = process.env.GITHUB_REPOSITORY;
   const commit = process.env.GITHUB_SHA;
+  const destino = process.env.GITHUB_REF_NAME;
   exigir(
     /^[\w.-]+\/[\w.-]+$/.test(repo ?? '') &&
       sha.test(commit ?? '') &&
-      process.env.GITHUB_REF === 'refs/heads/develop',
+      ramoHomologacao(destino) &&
+      process.env.GITHUB_REF === 'refs/heads/' + destino,
     'Contexto de promoção inválido.',
   );
   const raiz = 'repos/' + repo;
@@ -146,7 +150,7 @@ async function selecionar() {
     (item) =>
       item.merge_commit_sha === commit &&
       item.merged_at &&
-      item.base?.ref === 'develop' &&
+      item.base?.ref === destino &&
       item.base?.repo?.full_name === repo &&
       item.head?.repo?.full_name === repo,
   );
@@ -177,7 +181,7 @@ async function selecionar() {
   );
   exigir(artefato && inteiro.test(artefato.id), 'Candidato aprovado indisponível.');
   const build = api(raiz + '/git/commits/' + artefato.name.slice('cash-cloudflare-'.length));
-  const origem = validarOrigemPr({ pr, run, jobs, artefato, build, integrado, repo });
+  const origem = validarOrigemPr({ pr, run, jobs, artefato, build, integrado, repo, destino });
   const bytes = gh(raiz + '/actions/artifacts/' + artefato.id + '/zip', true);
   exigir(
     'sha256:' + createHash('sha256').update(bytes).digest('hex') === artefato.digest,

@@ -14,5 +14,5 @@ A v1.1.0 está publicada ([release](https://github.com/maicongaldino/csharp-cash
 - [x] Reconciliar PRs Dependabot #44 e #45 na master e revisar #58–#61 em develop. [Registro e decisões](tarefas/CASH-0084.md#reconciliação-do-dependabot--2026-12-11).
 - [x] Reconciliação de ancestralidade da master e develop (PR #69, CD 49394385896) e ensaio operacional de atualização/recuperação v5/v6 reportado pelo proprietário.
 - [x] Preparar, homologar e publicar v1.1.0: PRs #70/#71, CD 49400540924, execução 49404377348, master `30f7462`, tag e release públicas. [Registro](infraestrutura/publicacao.md).
-- [ ] [CASH-0093](tarefas/CASH-0093.md): simplificação da publicação e governança de release, proposta aguardando decisão. Não alterar workflows ou publicar sem autorização.
+- [ ] [CASH-0093](tarefas/CASH-0093.md): simplificação da publicação e governança de release, Gitflow simplificado aprovado, implementação em andamento; sem staging ou publicação de produção neste lote.
 - [x] [CASH-0092](tarefas/CASH-0092.md): PR #67 integrada e homologada; verificações complementares manuais preservadas.
