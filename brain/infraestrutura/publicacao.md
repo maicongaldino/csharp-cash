@@ -116,3 +116,25 @@ Publicada em 2026-12-14 às 19:08 (Brasília). [Release pública](https://github
 | SHA-256 manifesto (notas da release) | ad6c24780d9049a269e5a6f5e364911f8db3266af9054439645f13b88496d35d |
 
 O registro público confirma os cinco anexos e a tag. CI de preparação: 144 combinações, 112 cenários Axe sem violações automáticas, 100 revisões manuais; CI da promoção: 101 revisões manuais. As verificações físicas e manuais adiadas continuam nas pendências. Não confundir validação automatizada com acessibilidade universal.
+
+## Novo fluxo em implementação — Gitflow simplificado (CASH-0093)
+
+Estas instruções descrevem o fluxo em revisão, não o caminho de produção vigente da v1.1.0. Depois de integração, configuração e ensaio aprovados, substituir o procedimento histórico acima como caminho ativo.
+
+1. PR de feature/bugfix → develop: CI obrigatório e homologação automática quando não existe release ativa. Durante a reserva, develop continua recebendo PRs/testes, mas não publica no Worker.
+2. Actions > Preparar release > Run workflow em develop: selecionar incremento auto/patch/minor/major, criar_pr=true. Cria release/vX.Y.Z com SemVer/changelog e PR para master; inicia explicitamente o CD da release criada pelo bot. Uma release ativa por vez. Se configuração do GitHub impedir abertura de PR, recuperar manualmente a branch existente e abrir PR release → master. Não preparar outra versão por cima. Se o CD não iniciar, executar CD — Homologação Cloudflare na branch de release com forcar_ci=true.
+3. Revisar e estabilizar a release por PRs para ela. O CD publica no mesmo Worker de homologação, gera e arquiva galeria vinculada ao candidato e recibo. Validar versão real e migração aplicável. Não criar staging. Novas alterações invalidam a candidata anterior.
+4. PR release → master: aguardar CD concluído e checks de promoção (origem, árvore, recibo, PWA, galeria, CI integral), revisar notas e usar merge commit. Não squash nem rebase. Não integrar se houver release anterior sem publicação. O GitHub pode excluir a branch automaticamente; isso não libera homologação enquanto master não estiver publicada.
+5. CD — Produção Cloudflare (arquivo validar-release.yml) inicia no push master. Localiza candidato pelo SHA e PR, valida CodeQL, pacote/galeria, prepara artefato e aguarda aprovação do Environment producao. Sem Run ID ou versão digitados, sem ensaio duplicado. Aprovar apenas a versão e evidência mostradas. Se interrompido, a recuperação manual usa o mesmo workflow e todas as proteções, sem inputs.
+6. Após aprovação: publicar os bytes homologados, verificar HTTPS/cache/PWA, registrar tag/GitHub Release. Conferir ambos os jobs. O job de sincronização tenta abrir PR chore/sincronizar-vX.Y.Z → develop com as duas ancestralidades. Revisar e integrar por merge commit; se não abrir, resolver conflitos/permissão manualmente com PR equivalente. Não force push. Quando versão estiver sincronizada e não houver release ativa, CD de develop volta a publicar.
+
+### Configuração única antes de ativar produção
+
+- Settings > Environments > New environment > producao. Configurar required reviewers com o proprietário/revisor autorizado e **Selected branches and tags**, apenas branch master, sem wildcard ou tags. Para único mantenedor, permitir autoaprovação é uma decisão consciente; com outro revisor, preferir prevent self-review. Desativar bypass administrativo quando disponível.
+- Criar secret CASH_TOKEN_PRODUCAO_AMBIENTE somente nesse Environment, com credencial exclusiva do Worker de produção. Não criar cópia em repository secrets; não informar valor em chat/logs. Manter CLOUDFLARE_ACCOUNT_ID disponível. Não remover a credencial antiga enquanto a migração não for validada; revogar/remover somente com autorização.
+- CASH_DEPLOY_PRODUCAO=true é o interruptor geral. CASH_FLUXO_RELEASE_V2=true é a ativação do novo fluxo; manter ausente/false durante ensaio. Sem ambos, nenhuma publicação. Preflight verifica Environment e branch policy antes de solicitar aprovação.
+- O novo workflow de produção só estará na master após a primeira promoção da release que contém o código. Validar CI e homologação dessa candidata antes do merge; com o novo interruptor desligado, o workflow poderá validar sem deploy. Não publicar ou habilitar produção apenas para testar.
+- A opção de Actions criar PRs pode exigir configuração administrativa e aprovação de CI de PR criada pelo bot. Não usar PAT amplo nem contornar proteções. Se necessário, abrir PR manualmente.
+- Artefatos e galeria retidos por 30 dias. Não aprovar candidata expirada/obsoleta; preservar recibo, galeria e conteúdo exato. Em falha parcial, retomar jobs da mesma execução sempre que possível; não reconstruir ou sobrescrever release. Se faltar evidência após merge/expiração, bloquear e definir recuperação explicitamente.
+
+Nenhum Environment, segredo, Worker, ruleset ou variável administrativa foi criado/modificado durante a implementação inicial. Sem publicação de produção. Ver [CASH-0093](../tarefas/CASH-0093.md).

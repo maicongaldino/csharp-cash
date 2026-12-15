@@ -19,3 +19,7 @@ No workflow de release, `ensaiar_capturas=true` com `publicar_producao=false` va
 Após compilar, execute `npm run demo:capturas` para rodar a demonstração completa e gerar as capturas em `.test-build/demo-*`. Para reproduzir somente os três PNGs selecionados, crie um diretório local descartável vazio e indique seu caminho em `CASH_CAPTURAS_RELEASE`. As asserções da demonstração completa continuam ativas.
 
 O runner encontra Chrome, Chromium ou Edge no sistema. Caso necessário, indique o executável com `CHROME_BIN`. Use somente os dados fictícios gerados pelo runner. As capturas de diagnóstico da CI são separadas da galeria pública.
+
+## Evolução em revisão — CASH-0093
+
+Na nova estratégia, o CD de homologação da branch release/vX.Y.Z gera os três PNGs sobre o candidato aprovado e arquiva uma galeria vinculada ao manifesto, metadados e recibo. O CD de produção baixa e verifica essa galeria antes da aprovação do Environment e novamente após aprovação, sem executar o runner de demonstração. Falha de captura impede homologação elegível; reexecução de publicação/registro reutiliza os PNGs arquivados. As instruções históricas acima representam a v1.1.0 até validação e ativação do novo fluxo.

@@ -301,3 +301,59 @@ jobs:
           fi
           node tools/publicacao/registro-release.mjs registrar "$VERSAO" "$GITHUB_SHA" "$MANIFESTO" "$RUNNER_TEMP/cash-release"
           echo "GitHub Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSAO" >> "$GITHUB_STEP_SUMMARY"
+
+  sincronizar-develop:
+    name: Preparar PR de sincronização pós-release
+    needs: [conferir, registrar-release]
+    if: needs.registrar-release.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Obter histórico da versão publicada
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Abrir PR sem integrar alterações ou descartar conflitos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ needs.conferir.outputs.versao }}
+        shell: bash
+        run: |
+          [[ "$VERSAO" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSAO" --jq '.object.sha')" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')" = "$GITHUB_SHA"
+          base="$(git rev-parse refs/remotes/origin/develop)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq '.object.sha')" = "$base"
+          if git merge-base --is-ancestor "$GITHUB_SHA" "$base"; then
+            echo 'Develop já contém a release publicada.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          arvore="$(git merge-tree --write-tree "$base" "$GITHUB_SHA")"
+          branch="chore/sincronizar-v$VERSAO"
+          gh auth setup-git
+          remoto="$(git ls-remote --heads origin "refs/heads/$branch")"
+          if [[ -n "$remoto" ]]; then
+            git fetch --depth=2 origin "refs/heads/$branch"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$arvore"
+            test "$(git show -s --format=%P FETCH_HEAD)" = "$base $GITHUB_SHA"
+          else
+            commit="$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$arvore" -p "$base" -p "$GITHUB_SHA" \
+              -m "🔀 chore(release): sincronizar v$VERSAO" \
+              -m 'Preservar as correções, versionamento e ancestralidade da versão publicada.')"
+            git push origin "$commit:refs/heads/$branch"
+          fi
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --base develop --head "$branch" --state open --json url --jq '.[0].url // empty')"
+          if [[ -z "$pr" ]]; then
+            pr="$(gh pr create --repo "$GITHUB_REPOSITORY" --base develop --head "$branch" \
+              --title "🔀 chore(release): sincronizar v$VERSAO" \
+              --body 'Release publicada. Revisar a sincronização, executar CI e integrar por merge commit para preservar a ancestralidade. Não publicar produção.')"
+          fi
+          echo "Sincronização pendente de revisão: $pr" >> "$GITHUB_STEP_SUMMARY"
+      - name: Informar recuperação manual da sincronização
+        if: failure()
+        run: echo 'A produção foi publicada; sincronizar master em develop por PR com merge commit. Revisar conflitos e permissões, sem force push.' >> "$GITHUB_STEP_SUMMARY"

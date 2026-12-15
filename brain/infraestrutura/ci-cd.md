@@ -88,3 +88,7 @@ O workflow manual de produção usa o runner de demonstração após validar rec
 O job já responsável pela GitHub Release valida os PNGs, anexa ao rascunho e confere o conteúdo baixado antes de publicar. Uma falha mantém os links da release estável anterior. Reexecuções só substituem as imagens de um rascunho; o ZIP e os anexos de releases públicas são preservados. Os caminhos fixos em `releases/latest/download` passam a funcionar na primeira release com galeria. Permissões, branches protegidas e gatilhos atuais são preservados. Ver [guia de capturas](../../docs/screenshots/README.md).
 
 O ensaio opcional `ensaiar_capturas` pode rodar após validar o recibo com `publicar_producao=false`, sem deploy ou upload de imagens. O runner reutiliza a instalação estrita da CI. Na promoção, o registro confere o manifesto SHA-256 dos três PNGs antes de anexar ao rascunho.
+
+## Gitflow simplificado — CASH-0093 (em validação)
+
+A decisão do proprietário substitui a promoção direta develop → master por branch temporária release/vX.Y.Z. Sem novo ambiente de staging. CI em PRs develop/master/release, CD compartilhado com reserva de homologação, galeria antes de promover e CD de produção acionado em master com Environment protegido e credencial exclusiva. Sincronização pós-release por PR com merge commit. Os controles de integridade, migração, segurança e promoção dos mesmos bytes permanecem. Ver detalhes e critérios em [CASH-0093](../tarefas/CASH-0093.md) e [Publicação](publicacao.md). A automação ainda não está ativada em produção.
