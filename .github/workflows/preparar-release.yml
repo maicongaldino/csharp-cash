@@ -100,6 +100,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Baixar proposta aprovada pelo preparador
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -119,6 +120,11 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq '.object.sha')" = "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH_PADRAO" --jq '.object.sha')" = "$BASE_PRODUCAO"
+          pais=(-p "$GITHUB_SHA")
+          if ! git merge-base --is-ancestor "$BASE_PRODUCAO" HEAD; then
+            test "$(git merge-tree --write-tree "$GITHUB_SHA" "$BASE_PRODUCAO")" = "$(git rev-parse 'HEAD^{tree}')"
+            pais+=(-p "$BASE_PRODUCAO")
+          fi
           git apply --check --index "$RUNNER_TEMP/cash-release-proposta/cash-release.patch"
           git apply --index "$RUNNER_TEMP/cash-release-proposta/cash-release.patch"
           test "$(git diff --cached --name-only | LC_ALL=C sort)" = "$(printf '%s\n' CHANGELOG.md package-lock.json package.json)"
@@ -134,10 +140,10 @@ jobs:
             test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$arvore"
             test "$(git rev-parse 'FETCH_HEAD^')" = "$GITHUB_SHA"
           else
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit \
+            commit="$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$arvore" "${pais[@]}" \
               -m "🔖 chore(release): preparar v$VERSAO" \
-              -m 'Sincronizar SemVer e changelog para revisão. Não publicar produção.'
-            git push origin "HEAD:refs/heads/$branch"
+              -m 'Sincronizar SemVer e changelog para revisão. Não publicar produção.')"
+            git push origin "$commit:refs/heads/$branch"
           fi
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
       - name: Iniciar CI e homologação da release criada pelo bot
