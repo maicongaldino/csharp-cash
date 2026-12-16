@@ -63,17 +63,20 @@ Abra [localhost:4300](http://localhost:4300/). Para compilar o candidato de prod
 
 ## Qualidade e entrega
 
-O GitHub Actions verifica regras do projeto, tipagem, lint, testes unitários e de migração, SQLite WASM/OPFS no navegador, fluxos offline, integridade da PWA, acessibilidade automatizada e dependências. O [CI #280](https://github.com/maicongaldino/csharp-cash/actions/runs/48715792040) registrou 243 testes aprovados, zero vulnerabilidades reportadas pelo npm e 64 cenários Axe sem violações automáticas. A [matriz de aceite da v1](brain/infraestrutura/aceite-v1.md) registra as verificações humanas de compatibilidade, acessibilidade, desempenho e rollback.
+O GitHub Actions verifica regras do projeto, tipagem, lint, testes unitários e de migração, SQLite WASM/OPFS no navegador, fluxos offline, integridade da PWA, acessibilidade automatizada e dependências. O [CI da v1.1.1](https://github.com/maicongaldino/csharp-cash/actions/runs/49580119383) registrou 307 testes aprovados, 144 combinações responsivas e 112 cenários Axe sem violações automáticas. A [matriz de aceite da v1](brain/infraestrutura/aceite-v1.md) registra as verificações humanas de compatibilidade, acessibilidade, desempenho e rollback.
 
 ```mermaid
 flowchart TD
     A["Pull request"] --> B["CI · testes e build"]
-    B --> C["Candidato com SHA-256"]
-    C --> D["CD em develop · homologação"]
-    D --> E["Mesmo candidato, com recibo verificado"]
-    E --> F["Promoção manual autorizada · master"]
-    F --> G["Produção verificada · Cloudflare Workers Static Assets"]
-    G --> H["GitHub Release · pacote e galeria"]
+    B --> C["Develop · homologação contínua"]
+    C --> D["Preparar release/vX.Y.Z"]
+    D --> E["Homologação · candidato, recibo e galeria"]
+    E --> F["PR e merge em master"]
+    F --> G["CD automático · aprovação humana"]
+    G --> H["Produção verificada · mesmo candidato"]
+    H --> I["GitHub Release · pacote e galeria"]
+    I --> J["PR de sincronização com develop"]
+    J --> C
 ```
 
 Consulte o [guia de publicação em homologação e produção](brain/infraestrutura/publicacao.md), os [controles de CI/CD](brain/infraestrutura/ci-cd.md) e o [fluxo de capturas](docs/screenshots/README.md).

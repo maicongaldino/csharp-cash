@@ -299,6 +299,11 @@ jobs:
         run: |
           {
             echo "### Resultado das validações"
-            echo "- Qualidade, build e testes: $BUILD"
+            echo "| Check obrigatório | Resultado |"
+            echo "| --- | --- |"
+            echo "| Qualidade, build e testes | $BUILD |"
+            echo
+            echo "- Commit avaliado: $GITHUB_SHA"
+            echo "- Evento: $GITHUB_EVENT_NAME"
           } >> "$GITHUB_STEP_SUMMARY"
           test "$BUILD" = success

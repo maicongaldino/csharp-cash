@@ -168,6 +168,8 @@ jobs:
           fi
           {
             echo '### PR de preparação'
-            echo "$pr"
+            echo "- Versão: v$VERSAO"
+            echo "- Branch: $BRANCH"
+            echo "- Pull request: $pr"
             echo 'Aprove o CI se solicitado pelo GitHub. Nenhum merge, tag ou deploy de produção foi realizado.'
           } >> "$GITHUB_STEP_SUMMARY"
