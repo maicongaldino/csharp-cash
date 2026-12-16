@@ -245,12 +245,18 @@ jobs:
             "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')" "$url"
           {
             echo "### Homologação publicada e verificada"
+            echo "- Branch: $GITHUB_REF_NAME"
+            echo "- Versão: $(node -p 'require("./package.json").version')"
+            echo "- Execução/tentativa: $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
             echo "- Commit integrado: $GITHUB_SHA"
             echo "- Build: $(node -p 'require("./dist/csharp-cash/metadados-build.json").commit')"
             echo "- Reutilização da PR: $CASH_REUTILIZADO"
             echo "- Endereço: $url"
             echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Registrar motivo de publicação não elegível
+        if: success() && steps.final.outputs.publicar != 'true'
+        run: echo 'Homologação não publicada nesta execução; reserva ou ponta não elegível. Nenhum recibo novo.' >> "$GITHUB_STEP_SUMMARY"
       - name: Arquivar recibo de homologação verificada
         if: steps.final.outputs.publicar == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

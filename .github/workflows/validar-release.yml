@@ -253,7 +253,14 @@ jobs:
                   zip_file.writestr(info, arquivo.read_bytes(), compress_type=ZIP_DEFLATED)
           PY
           (cd "$RUNNER_TEMP/cash-release" && sha256sum "csharp-cash-v$VERSAO.zip" > SHA256SUMS.txt)
-          echo "Produção verificada: $url" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Produção verificada"
+            echo "- Versão: v$VERSAO"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Endereço: $url"
+            echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
+            echo "- Galeria reutilizada da homologação; pacote preparado para registro."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Arquivar pacote de release verificado
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
