@@ -49,27 +49,30 @@ Workflows ativos: [CI](https://github.com/maicongaldino/csharp-cash/actions/work
 | --- | --- | --- |
 | Repository variable | CASH_DEPLOY_HOMOLOGACAO | Habilitar homologação |
 | Repository variable | CASH_DEPLOY_PRODUCAO | Interruptor geral de produção |
-| Repository variable | CASH_FLUXO_RELEASE_V2 | Habilitar novo fluxo protegido |
+| Repository variable temporária | CASH_FLUXO_RELEASE_V2 | Manter true até próxima release publicada com a retirada da flag em master |
 | Repository variable opcional | CASH_HOMOLOGACAO_SUBDOMINIO | Subdomínio padrão baseweb |
 | Repository variable opcional | CASH_PRODUCAO_SUBDOMINIO | Subdomínio padrão baseweb |
 | Repository secret | CLOUDFLARE_ACCOUNT_ID | Conta Cloudflare |
 | Environment secret homologacao | CASH_TOKEN_HOMOLOGACAO_AMBIENTE | Credencial exclusiva de homologação |
-| Repository secret legado (temporário) | CLOUDFLARE_API_TOKEN_HOMOLOGACAO | Preservar até verificar a migração; não usado pelo novo workflow |
 | Environment secret producao | CASH_TOKEN_PRODUCAO_AMBIENTE | Credencial exclusiva de produção |
 
-Os três interruptores foram habilitados pelo proprietário na v1.1.1. Não registrar valores de secrets. O token legado CLOUDFLARE_API_TOKEN_PRODUCAO não é utilizado pelo novo CD; a retirada/revogação, se ainda existir, requer verificação de dependências e autorização administrativa. Não foi feita neste lote.
+Os dois interruptores permanentes e a flag temporária foram habilitados pelo proprietário na v1.1.1. Não registrar valores de secrets. Ver as etapas de transição e retirada abaixo.
 
 O Environment producao exige revisores obrigatórios e política de branch exclusivamente master, comprovados pelo preflight da execução de produção da v1.1.1. O proprietário é o mantenedor e pode aprovar a própria publicação; manter bypass administrativo desabilitado conforme orientação. Não usar PAT amplo. Em Settings > Actions > General, permitir que GitHub Actions crie PRs; o workflow não aprova PRs nem dispensa checks. PR gerada pelo bot pode precisar de autorização de CI. Preservar regras de branch, forks sem secrets, e permissões mínimas.
 
 ### GitHub Environment de homologação
 
-Configuração administrativa autorizada pelo proprietário em 2026-12-16, após adiamento anterior. A captura de configuração mostra `homologacao`, regras de branch `develop` e `release/v*`, sem revisores ou espera, bypass desmarcado e secret `CASH_TOKEN_HOMOLOGACAO_AMBIENTE`. O padrão release/v* pode não corresponder a uma branch existente; é esperado quando não há release ativa. O valor do secret não é visível; validar no CD real.
+O proprietário configurou as regras develop e release/v*, sem revisores ou espera, bypass desmarcado, e o secret CASH_TOKEN_HOMOLOGACAO_AMBIENTE. Token de conta Cloudflare Individual Workers Editor restrito ao Worker csharp-cash-homologacao. Não há novo Worker nem staging. A seleção comprova reserva e ponta antes do Environment; o job revalida sob concorrência e falha sem recibo se perder elegibilidade. CD automático com URL do Worker; não usar Environment em CI.
 
-O token de conta Cloudflare foi criado com permissão Individual Workers Editor restrita ao Worker csharp-cash-homologacao. Não há novo Worker nem staging. Manter CLOUDFLARE_ACCOUNT_ID no repositório. O workflow passa a usar exclusivamente o novo secret no job de deploy, sem fallback ao token antigo. O token anterior e seu secret devem permanecer até comprovação da nova publicação; depois revisar dependências e revogar apenas a credencial legada de homologação, sem tocar em produção. Não registrar valores de tokens.
+O Environment homologacao foi integrado pela [PR #79](https://github.com/maicongaldino/csharp-cash/pull/79) em `5962f5e6c33204fdfcbf8664e201ffe5a5982313`. [CI 49947799366](https://github.com/maicongaldino/csharp-cash/actions/runs/49947799366): 308 testes e 144 combinações responsivas aprovados. [CD 49953577437](https://github.com/maicongaldino/csharp-cash/actions/runs/49953577437): publicação real em develop na primeira tentativa com o novo token, sem aprovação manual, verificação HTTPS/SPA/PWA/WASM e recibo 17070508581; candidato 17070243953, versão Cloudflare `814a2766-822f-44d6-b841-31cda5cf29de`. O conector não permite consultar diretamente os deployments ou secrets; as evidências são os logs, artefatos e capturas do proprietário.
 
-A seleção comprova reserva e ponta antes de entrar no Environment. O job conserva todas as revalidações existentes sob a mesma concorrência; perda de elegibilidade após admissão falha de modo fechado, sem recibo, evitando sucesso de deployment sem publicação. CD automático, URL do Worker, registros de deployment e visualização nativa conforme a interface GitHub. O Environment não é usado em CI ou jobs de seleção.
+O proprietário removeu os dois secrets legados CLOUDFLARE_API_TOKEN_HOMOLOGACAO e CLOUDFLARE_API_TOKEN_PRODUCAO do repositório, conforme captura administrativa. Permanecem CLOUDFLARE_ACCOUNT_ID no repositório e os dois tokens nos respectivos Environments. A revogação dos tokens antigos na Cloudflare ainda não foi confirmada; identificar cada token inequivocamente antes de revogá-lo. Não reexecutar workflows históricos que dependam dos secrets removidos. Validar a regra release/v* na próxima release real autorizada, sem criar versão artificial.
 
-Validação: CI integral, publicação de develop e recibo com a nova credencial, conferir deployment no GitHub. A regra release/v* e os gates permanecem; validar a primeira release real no próximo ciclo autorizado, sem criar release artificial nem publicar produção para teste. Limpeza da credencial legada e ensaio real de release ficam pendentes até suas evidências.
+### Retirada da flag temporária de release
+
+A v1.1.1 comprovou o Gitflow protegido. O proprietário autorizou em 2026-12-16 retirar CASH_FLUXO_RELEASE_V2 do código, sem remover o controle administrativo CASH_DEPLOY_PRODUCAO. O novo workflow usa somente esse interruptor para habilitar a validação do Environment, publicar, revalidar após aprovação e registrar a release. Continuam obrigatórios a origem em master, CodeQL, recibo, galeria, igualdade de árvore, proteção do Environment producao e aprovação humana, integridade, verificação de ponta e sincronização.
+
+**Transição administrativa:** manter CASH_FLUXO_RELEASE_V2=true no GitHub enquanto master contiver o workflow anterior. Não excluir a variável após merge apenas em develop. Na próxima release autorizada, confirmar o novo YAML em master e a conclusão do ciclo de publicação, registro e sincronização; só então remover a variável do repositório. Não reexecutar workflows históricos que dependam da flag removida. Os interruptores permanentes CASH_DEPLOY_HOMOLOGACAO e CASH_DEPLOY_PRODUCAO continuam em true durante operação normal; false suspende o respectivo fluxo.
 
 ## 2. Preparar a próxima versão
 

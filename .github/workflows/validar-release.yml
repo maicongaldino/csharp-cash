@@ -127,11 +127,10 @@ jobs:
         if: steps.registro.outputs.estado != 'publicada'
         env:
           GH_TOKEN: ${{ github.token }}
-          FLUXO: ${{ vars.CASH_FLUXO_RELEASE_V2 }}
           HABILITADO: ${{ vars.CASH_DEPLOY_PRODUCAO }}
         shell: bash
         run: |
-          if [[ "$FLUXO" == true && "$HABILITADO" == true ]]; then
+          if [[ "$HABILITADO" == true ]]; then
             node tools/publicacao/resolver-promocao.mjs protecao
             echo 'protegido=true' >> "$GITHUB_OUTPUT"
           else
@@ -142,7 +141,7 @@ jobs:
   publicar:
     name: Publicar e verificar produção
     needs: conferir
-    if: needs.conferir.outputs.estado != 'publicada' && needs.conferir.outputs.protegido == 'true' && vars.CASH_DEPLOY_PRODUCAO == 'true' && vars.CASH_FLUXO_RELEASE_V2 == 'true' && github.ref == 'refs/heads/master'
+    if: needs.conferir.outputs.estado != 'publicada' && needs.conferir.outputs.protegido == 'true' && vars.CASH_DEPLOY_PRODUCAO == 'true' && github.ref == 'refs/heads/master'
     environment:
       name: producao
       url: https://csharp-cash.baseweb.workers.dev/
@@ -169,11 +168,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSAO: ${{ needs.conferir.outputs.versao }}
           MANIFESTO: ${{ needs.conferir.outputs.manifesto }}
-          FLUXO: ${{ vars.CASH_FLUXO_RELEASE_V2 }}
           HABILITADO: ${{ vars.CASH_DEPLOY_PRODUCAO }}
         shell: bash
         run: |
-          test "$FLUXO" = true
           test "$HABILITADO" = true
           node tools/publicacao/resolver-promocao.mjs ponta
           cp -r "$RUNNER_TEMP/cash-preparado/dist" dist
@@ -273,7 +270,7 @@ jobs:
   registrar-release:
     name: Registrar GitHub Release
     needs: [conferir, publicar]
-    if: needs.publicar.result == 'success' && vars.CASH_FLUXO_RELEASE_V2 == 'true' && vars.CASH_DEPLOY_PRODUCAO == 'true' && github.ref == 'refs/heads/master'
+    if: needs.publicar.result == 'success' && vars.CASH_DEPLOY_PRODUCAO == 'true' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
