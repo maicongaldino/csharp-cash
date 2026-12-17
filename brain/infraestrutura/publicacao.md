@@ -1,6 +1,6 @@
 # Publicação — guia operacional vigente
 
-Atualizado em 2026-12-16. O Gitflow simplificado da [CASH-0093](../tarefas/CASH-0093.md) está operacional desde a v1.1.1. A versão pública atual é [v1.1.1](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.1). O [manual histórico da v1.1.0](https://github.com/maicongaldino/csharp-cash/blob/84f9155c751aaaddaf1dc0a249db4c1a3aa48e1e/brain/infraestrutura/publicacao.md) permanece disponível para auditoria; os inputs e procedimentos antigos não se aplicam ao novo CD.
+Atualizado em 2026-12-17. O Gitflow simplificado da [CASH-0093](../tarefas/CASH-0093.md) está operacional desde a v1.1.1. A versão pública atual é [v1.1.2](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.2). O [manual histórico da v1.1.0](https://github.com/maicongaldino/csharp-cash/blob/84f9155c751aaaddaf1dc0a249db4c1a3aa48e1e/brain/infraestrutura/publicacao.md) permanece disponível para auditoria; os inputs e procedimentos antigos não se aplicam ao novo CD.
 
 ## Ambientes e responsabilidades
 
@@ -49,14 +49,13 @@ Workflows ativos: [CI](https://github.com/maicongaldino/csharp-cash/actions/work
 | --- | --- | --- |
 | Repository variable | CASH_DEPLOY_HOMOLOGACAO | Habilitar homologação |
 | Repository variable | CASH_DEPLOY_PRODUCAO | Interruptor geral de produção |
-| Repository variable temporária | CASH_FLUXO_RELEASE_V2 | Manter true até próxima release publicada com a retirada da flag em master |
 | Repository variable opcional | CASH_HOMOLOGACAO_SUBDOMINIO | Subdomínio padrão baseweb |
 | Repository variable opcional | CASH_PRODUCAO_SUBDOMINIO | Subdomínio padrão baseweb |
 | Repository secret | CLOUDFLARE_ACCOUNT_ID | Conta Cloudflare |
 | Environment secret homologacao | CASH_TOKEN_HOMOLOGACAO_AMBIENTE | Credencial exclusiva de homologação |
 | Environment secret producao | CASH_TOKEN_PRODUCAO_AMBIENTE | Credencial exclusiva de produção |
 
-Os dois interruptores permanentes e a flag temporária foram habilitados pelo proprietário na v1.1.1. Não registrar valores de secrets. Ver as etapas de transição e retirada abaixo.
+Os dois interruptores permanentes permanecem habilitados em operação normal. A flag temporária foi retirada após a v1.1.2. Não registrar valores de secrets.
 
 O Environment producao exige revisores obrigatórios e política de branch exclusivamente master, comprovados pelo preflight da execução de produção da v1.1.1. O proprietário é o mantenedor e pode aprovar a própria publicação; manter bypass administrativo desabilitado conforme orientação. Não usar PAT amplo. Em Settings > Actions > General, permitir que GitHub Actions crie PRs; o workflow não aprova PRs nem dispensa checks. PR gerada pelo bot pode precisar de autorização de CI. Preservar regras de branch, forks sem secrets, e permissões mínimas.
 
@@ -66,13 +65,13 @@ O proprietário configurou as regras develop e release/v*, sem revisores ou espe
 
 O Environment homologacao foi integrado pela [PR #79](https://github.com/maicongaldino/csharp-cash/pull/79) em `5962f5e6c33204fdfcbf8664e201ffe5a5982313`. [CI 49947799366](https://github.com/maicongaldino/csharp-cash/actions/runs/49947799366): 308 testes e 144 combinações responsivas aprovados. [CD 49953577437](https://github.com/maicongaldino/csharp-cash/actions/runs/49953577437): publicação real em develop na primeira tentativa com o novo token, sem aprovação manual, verificação HTTPS/SPA/PWA/WASM e recibo 17070508581; candidato 17070243953, versão Cloudflare `814a2766-822f-44d6-b841-31cda5cf29de`. O conector não permite consultar diretamente os deployments ou secrets; as evidências são os logs, artefatos e capturas do proprietário.
 
-O proprietário removeu os dois secrets legados CLOUDFLARE_API_TOKEN_HOMOLOGACAO e CLOUDFLARE_API_TOKEN_PRODUCAO do repositório, conforme captura administrativa. Permanecem CLOUDFLARE_ACCOUNT_ID no repositório e os dois tokens nos respectivos Environments. A revogação dos tokens antigos na Cloudflare ainda não foi confirmada; identificar cada token inequivocamente antes de revogá-lo. Não reexecutar workflows históricos que dependam dos secrets removidos. Validar a regra release/v* na próxima release real autorizada, sem criar versão artificial.
+O proprietário removeu os dois secrets legados CLOUDFLARE_API_TOKEN_HOMOLOGACAO e CLOUDFLARE_API_TOKEN_PRODUCAO do repositório, conforme captura administrativa. Permanecem CLOUDFLARE_ACCOUNT_ID no repositório e os dois tokens nos respectivos Environments. A revogação dos tokens antigos na Cloudflare ainda não foi confirmada; identificar cada token inequivocamente antes de revogá-lo. Não reexecutar workflows históricos que dependam dos secrets removidos. A regra release/v* foi validada na v1.1.2 pelo CD 49961020384.
 
 ### Retirada da flag temporária de release
 
 A v1.1.1 comprovou o Gitflow protegido. O proprietário autorizou em 2026-12-16 retirar CASH_FLUXO_RELEASE_V2 do código, sem remover o controle administrativo CASH_DEPLOY_PRODUCAO. O novo workflow usa somente esse interruptor para habilitar a validação do Environment, publicar, revalidar após aprovação e registrar a release. Continuam obrigatórios a origem em master, CodeQL, recibo, galeria, igualdade de árvore, proteção do Environment producao e aprovação humana, integridade, verificação de ponta e sincronização.
 
-**Transição administrativa:** manter CASH_FLUXO_RELEASE_V2=true no GitHub enquanto master contiver o workflow anterior. Não excluir a variável após merge apenas em develop. Na próxima release autorizada, confirmar o novo YAML em master e a conclusão do ciclo de publicação, registro e sincronização; só então remover a variável do repositório. Não reexecutar workflows históricos que dependam da flag removida. Os interruptores permanentes CASH_DEPLOY_HOMOLOGACAO e CASH_DEPLOY_PRODUCAO continuam em true durante operação normal; false suspende o respectivo fluxo.
+**Transição encerrada em 2026-12-17:** após publicação, registro, sincronização e CD final da v1.1.2, o proprietário confirmou a exclusão de CASH_FLUXO_RELEASE_V2 do GitHub. Os workflows de ambas as branches permanentes não dependem mais dela. Não reexecutar workflows históricos dependentes da flag removida. Os interruptores permanentes CASH_DEPLOY_HOMOLOGACAO e CASH_DEPLOY_PRODUCAO continuam em true durante operação normal; false suspende o respectivo fluxo.
 
 ## 2. Preparar a próxima versão
 
@@ -131,3 +130,19 @@ Confirme os jobs de publicação e registro e o link da release. A automação a
 | Retomada da homologação contínua | [CD 49596310045](https://github.com/maicongaldino/csharp-cash/actions/runs/49596310045), reuso de candidato e recibo verificado |
 
 Validação de manutenção sem alterações de funcionalidades ou schema. O fluxo completo de publicação e sincronização foi comprovado. A criação inicial automática de PR de release não foi reexecutada depois da correção administrativa; a criação automática de PR pós-release passou. Não declarar ensaios destrutivos/negativos de produção ou testes físicos adicionais como executados.
+
+## Registro da v1.1.2 — 2026-12-17
+
+| Etapa | Evidência |
+| --- | --- |
+| Retirada da flag no código | [PR #80](https://github.com/maicongaldino/csharp-cash/pull/80), CI [49956349740](https://github.com/maicongaldino/csharp-cash/actions/runs/49956349740), develop `996d058`, CD [49959605502](https://github.com/maicongaldino/csharp-cash/actions/runs/49959605502) |
+| Preparação automática | [49960939035](https://github.com/maicongaldino/csharp-cash/actions/runs/49960939035), criação de release/v1.1.2 e [PR #81](https://github.com/maicongaldino/csharp-cash/pull/81) sem recuperação manual |
+| Homologação da release | [49961020384](https://github.com/maicongaldino/csharp-cash/actions/runs/49961020384), SHA `8c6ec8f5f54ae06f1087ddacd9a32f1562d6b180`, candidato 17075010142, galeria 17074842219 e recibo 17074234106 |
+| Promoção | CI [49961030757](https://github.com/maicongaldino/csharp-cash/actions/runs/49961030757) (tentativa 2 após autorização), CodeQL aprovado, [PR #81](https://github.com/maicongaldino/csharp-cash/pull/81) integrada por merge commit `95f2d30` |
+| Produção | [50045693564](https://github.com/maicongaldino/csharp-cash/actions/runs/50045693564), aprovação humana, publicação e integridade verificadas, [v1.1.2](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.2) registrada em 2026-12-17 às 11:57:21 UTC, ZIP, checksum e três capturas |
+| Sincronização | [PR #82](https://github.com/maicongaldino/csharp-cash/pull/82) criada automaticamente; CI [50047337193](https://github.com/maicongaldino/csharp-cash/actions/runs/50047337193) aprovado; merge commit `5af0034` |
+| Retomada de develop | CD [50069687889](https://github.com/maicongaldino/csharp-cash/actions/runs/50069687889) aprovado, candidato reaproveitado, recibo 17123422882 e artefato 17123607287; nenhuma release ativa |
+
+Árvore idêntica entre candidata, master e develop no fechamento: `e34f0317159ed6aa7c42db7f7383da8f08c1c3ca`. O workflow de produção não referencia mais CASH_FLUXO_RELEASE_V2 em ambas as branches. Após a conclusão do ciclo, o proprietário confirmou a exclusão da variável no GitHub em 2026-12-17 (relato do proprietário; o conector não permite consultar variáveis administrativas). Permanecem CASH_DEPLOY_HOMOLOGACAO e CASH_DEPLOY_PRODUCAO. Não reexecutar workflows históricos dependentes da flag ou dos secrets removidos.
+
+Criação inicial automática da PR e Environment de homologação em release/v* comprovados. A CI de promoção exigiu autorização para executar a PR do bot; não houve falha de teste na primeira tentativa, que ficou action_required. O CD de produção reaproveitou o candidato homologado, sem nova compilação ou galeria. Revogação dos tokens legados na Cloudflare, ensaios negativos/retomada parcial, automação de hotfix e verificações físicas continuam pendentes; não impedem novas features. Nenhuma nova versão ou deploy de produção é necessário para registrar este fechamento documental.
