@@ -1,140 +1,133 @@
 # Publicação — guia operacional vigente
 
-Atualizado em 2026-12-14, após a v1.1.0. Este documento explica **o fluxo que existe hoje**. A simplificação estudada está em [CASH-0093](../tarefas/CASH-0093.md); não usar o fluxo proposto como instrução vigente até implementação, configuração e aceite.
+Atualizado em 2026-12-16. O Gitflow simplificado da [CASH-0093](../tarefas/CASH-0093.md) está operacional desde a v1.1.1. A versão pública atual é [v1.1.1](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.1). O [manual histórico da v1.1.0](https://github.com/maicongaldino/csharp-cash/blob/84f9155c751aaaddaf1dc0a249db4c1a3aa48e1e/brain/infraestrutura/publicacao.md) permanece disponível para auditoria; os inputs e procedimentos antigos não se aplicam ao novo CD.
 
 ## Ambientes e responsabilidades
 
 | Ambiente | Origem | Gatilho | Acesso |
 | --- | --- | --- | --- |
-| Local | localhost:4300 | npm start | Desenvolvimento e testes com dados fictícios |
-| Homologação | develop | Merge de PR aprovada; CD automático | https://csharp-cash-homologacao.baseweb.workers.dev/ |
-| Produção | master (branch padrão) | Workflow manual autorizado | https://csharp-cash.baseweb.workers.dev/ |
+| Local | localhost:4300 | npm start | Desenvolvimento com dados fictícios |
+| Homologação | develop ou release/vX.Y.Z | CD automático ou recuperação manual | https://csharp-cash-homologacao.baseweb.workers.dev/ |
+| Produção | master (branch padrão) | Merge de release validada, aprovação humana do Environment | https://csharp-cash.baseweb.workers.dev/ |
 
-A aplicação é estática, PWA local-first; cada origem possui seu próprio banco SQLite/OPFS. Um deploy não transfere dados entre ambientes. Não use dados financeiros reais em homologação, capturas, artefatos ou logs.
+Não há staging. A aplicação é estática, local-first e offline-first; cada origem tem seu banco SQLite/OPFS. Deploy não transfere dados entre ambientes. Não usar dados financeiros reais em homologação, screenshots, logs ou artefatos.
 
-- CI: [CI — Qualidade e Build](https://github.com/maicongaldino/csharp-cash/actions/workflows/ci.yml). Testes, auditoria, build, PWA, smoke, Axe e candidato verificável; sem credenciais de publicação.
-- CD: [CD — Homologação Cloudflare](https://github.com/maicongaldino/csharp-cash/actions/workflows/cd-homologacao.yml). Reutiliza os bytes aprovados da PR quando sua procedência e árvore são comprovadas; fallback de CI completa quando não há prova suficiente.
-- [Preparar release](https://github.com/maicongaldino/csharp-cash/actions/workflows/preparar-release.yml): propõe SemVer, changelog e PR para develop.
-- [Validar e publicar release](https://github.com/maicongaldino/csharp-cash/actions/workflows/validar-release.yml): promove o candidato homologado sem recompilar, verifica produção e registra a versão pública.
+```mermaid
+flowchart TD
+    A[PR de trabalho] --> B[CI obrigatória]
+    B --> C[Merge develop]
+    C --> D[CD homologação contínua]
+    C --> E[Preparar release manual]
+    E --> F[release/vX.Y.Z]
+    F --> G[CI e CD da release]
+    G --> H[Recibo e galeria]
+    H --> I[PR release para master]
+    I --> J[Merge commit]
+    J --> K[CD produção prepara candidato]
+    K --> L[Aprovação Environment producao]
+    L --> M[Deploy e verificação HTTPS]
+    M --> N[Tag e GitHub Release]
+    N --> O[PR de sincronização]
+    O --> P[CI e merge commit em develop]
+    P --> D
+```
+
+Workflows ativos: [CI](https://github.com/maicongaldino/csharp-cash/actions/workflows/ci.yml), [CD de homologação](https://github.com/maicongaldino/csharp-cash/actions/workflows/cd-homologacao.yml), [Preparar release](https://github.com/maicongaldino/csharp-cash/actions/workflows/preparar-release.yml), [CD de produção](https://github.com/maicongaldino/csharp-cash/actions/workflows/validar-release.yml) e [Auditoria de histórico Git](https://github.com/maicongaldino/csharp-cash/actions/workflows/auditoria-historico.yml). CodeQL e Dependabot são serviços de segurança do GitHub. Ver [inventário e histórico](ci-cd.md).
 
 ## 1. Publicar em homologação
 
-1. Crie branch de trabalho a partir de develop; abra PR para develop. Revise o diff e aguarde os checks obrigatórios, inclusive Validação da aplicação.
-2. Faça squash merge da PR (exceto reconciliação de ancestralidade, que exige merge commit).
-3. O push em develop inicia CD — Homologação Cloudflare automaticamente. A variável CASH_DEPLOY_HOMOLOGACAO deve estar em true.
-4. Confirme sucesso de Publicação de homologação na Cloudflare, não apenas a conclusão da CI. O job verifica a ponta, o pacote, HTTPS, SPA, cache e arquivos servidos e gera o recibo.
-5. Confira o site, a funcionalidade alterada e o candidato da execução. Para mudanças de schema, faça o ensaio operacional aplicável com cópia externa e perfil descartável; consulte [compatibilidade e rollback](compatibilidade-e-rollback.md).
-6. Registre link do CD, SHA integrado, árvore, versão e evidências na tarefa. A mesma versão no package.json pode identificar builds de desenvolvimento diferentes: compare também a identidade do build e o recibo.
-
-Não é necessário disparar workflow manual para cada PR. Para retomar homologação, em Actions > CD — Homologação Cloudflare > Run workflow, selecione develop; forcar_ci=false reaproveita candidato elegível e true exige CI integral. Não use a opção de forçar CI como rotina.
+1. Crie branch de trabalho a partir de develop; abra PR para develop. Revise o diff e aguarde checks, incluindo Validação da aplicação.
+2. Use squash merge de trabalho comum; sincronizações de release usam merge commit. O push inicia CD automaticamente.
+3. Sem release ativa e com master publicada/versão sincronizada, o CD reaproveita o candidato aprovado da PR quando comprova origem, árvore, hashes e identidade. Se não puder comprovar, executa CI completa. Durante release ativa, o Worker fica reservado a ela; develop continua recebendo PRs, mas não deve publicar.
+4. Confirme o sucesso de Publicação de homologação na Cloudflare, verificação HTTPS/SPA/PWA/arquivos e upload do recibo. Um job ignorado por reserva não comprova deploy.
+5. Faça o aceite funcional da alteração e, quando aplicável, teste migração/recuperação em perfil descartável com backup externo. Ver [compatibilidade e rollback](compatibilidade-e-rollback.md).
+6. Para recuperação manual, escolha o CD na branch elegível; forcar_ci=false reutiliza candidato comprovado, true força CI completa. Não faça isso rotineiramente nem execute em branch obsoleta.
 
 ### Configuração administrativa vigente
 
-| Tipo | Nome | Finalidade |
+| Escopo | Nome | Finalidade |
 | --- | --- | --- |
-| Variable | CASH_DEPLOY_HOMOLOGACAO | Habilitar deploy automático de homologação |
-| Variable | CASH_DEPLOY_PRODUCAO | Interruptor administrativo de produção |
-| Variable opcional | CASH_HOMOLOGACAO_SUBDOMINIO | Subdomínio workers.dev de homologação; padrão baseweb |
-| Variable opcional | CASH_PRODUCAO_SUBDOMINIO | Subdomínio workers.dev de produção; padrão baseweb |
-| Secret | CLOUDFLARE_ACCOUNT_ID | Conta Cloudflare |
-| Secret | CLOUDFLARE_API_TOKEN_HOMOLOGACAO | Credencial exclusiva do Worker de homologação |
-| Secret | CLOUDFLARE_API_TOKEN_PRODUCAO | Credencial exclusiva do Worker de produção |
+| Repository variable | CASH_DEPLOY_HOMOLOGACAO | Habilitar homologação |
+| Repository variable | CASH_DEPLOY_PRODUCAO | Interruptor geral de produção |
+| Repository variable temporária | CASH_FLUXO_RELEASE_V2 | Manter true até próxima release publicada com a retirada da flag em master |
+| Repository variable opcional | CASH_HOMOLOGACAO_SUBDOMINIO | Subdomínio padrão baseweb |
+| Repository variable opcional | CASH_PRODUCAO_SUBDOMINIO | Subdomínio padrão baseweb |
+| Repository secret | CLOUDFLARE_ACCOUNT_ID | Conta Cloudflare |
+| Environment secret homologacao | CASH_TOKEN_HOMOLOGACAO_AMBIENTE | Credencial exclusiva de homologação |
+| Environment secret producao | CASH_TOKEN_PRODUCAO_AMBIENTE | Credencial exclusiva de produção |
 
-Os dois Workers já existem. Restringir credenciais aos respectivos destinos conforme permissões disponíveis e usar apenas no passo de deploy. Não registrar valores. Manter branch padrão master, regras de proteção, checks e CI de forks sem secrets. A configuração de Environments protegidos proposta na CASH-0093 ainda não é pressuposto deste manual.
+Os dois interruptores permanentes e a flag temporária foram habilitados pelo proprietário na v1.1.1. Não registrar valores de secrets. Ver as etapas de transição e retirada abaixo.
+
+O Environment producao exige revisores obrigatórios e política de branch exclusivamente master, comprovados pelo preflight da execução de produção da v1.1.1. O proprietário é o mantenedor e pode aprovar a própria publicação; manter bypass administrativo desabilitado conforme orientação. Não usar PAT amplo. Em Settings > Actions > General, permitir que GitHub Actions crie PRs; o workflow não aprova PRs nem dispensa checks. PR gerada pelo bot pode precisar de autorização de CI. Preservar regras de branch, forks sem secrets, e permissões mínimas.
+
+### GitHub Environment de homologação
+
+O proprietário configurou as regras develop e release/v*, sem revisores ou espera, bypass desmarcado, e o secret CASH_TOKEN_HOMOLOGACAO_AMBIENTE. Token de conta Cloudflare Individual Workers Editor restrito ao Worker csharp-cash-homologacao. Não há novo Worker nem staging. A seleção comprova reserva e ponta antes do Environment; o job revalida sob concorrência e falha sem recibo se perder elegibilidade. CD automático com URL do Worker; não usar Environment em CI.
+
+O Environment homologacao foi integrado pela [PR #79](https://github.com/maicongaldino/csharp-cash/pull/79) em `5962f5e6c33204fdfcbf8664e201ffe5a5982313`. [CI 49947799366](https://github.com/maicongaldino/csharp-cash/actions/runs/49947799366): 308 testes e 144 combinações responsivas aprovados. [CD 49953577437](https://github.com/maicongaldino/csharp-cash/actions/runs/49953577437): publicação real em develop na primeira tentativa com o novo token, sem aprovação manual, verificação HTTPS/SPA/PWA/WASM e recibo 17070508581; candidato 17070243953, versão Cloudflare `814a2766-822f-44d6-b841-31cda5cf29de`. O conector não permite consultar diretamente os deployments ou secrets; as evidências são os logs, artefatos e capturas do proprietário.
+
+O proprietário removeu os dois secrets legados CLOUDFLARE_API_TOKEN_HOMOLOGACAO e CLOUDFLARE_API_TOKEN_PRODUCAO do repositório, conforme captura administrativa. Permanecem CLOUDFLARE_ACCOUNT_ID no repositório e os dois tokens nos respectivos Environments. A revogação dos tokens antigos na Cloudflare ainda não foi confirmada; identificar cada token inequivocamente antes de revogá-lo. Não reexecutar workflows históricos que dependam dos secrets removidos. Validar a regra release/v* na próxima release real autorizada, sem criar versão artificial.
+
+### Retirada da flag temporária de release
+
+A v1.1.1 comprovou o Gitflow protegido. O proprietário autorizou em 2026-12-16 retirar CASH_FLUXO_RELEASE_V2 do código, sem remover o controle administrativo CASH_DEPLOY_PRODUCAO. O novo workflow usa somente esse interruptor para habilitar a validação do Environment, publicar, revalidar após aprovação e registrar a release. Continuam obrigatórios a origem em master, CodeQL, recibo, galeria, igualdade de árvore, proteção do Environment producao e aprovação humana, integridade, verificação de ponta e sincronização.
+
+**Transição administrativa:** manter CASH_FLUXO_RELEASE_V2=true no GitHub enquanto master contiver o workflow anterior. Não excluir a variável após merge apenas em develop. Na próxima release autorizada, confirmar o novo YAML em master e a conclusão do ciclo de publicação, registro e sincronização; só então remover a variável do repositório. Não reexecutar workflows históricos que dependam da flag removida. Os interruptores permanentes CASH_DEPLOY_HOMOLOGACAO e CASH_DEPLOY_PRODUCAO continuam em true durante operação normal; false suspende o respectivo fluxo.
 
 ## 2. Preparar a próxima versão
 
-A produção requer autorização específica. Uma nova release começa com a escolha/revisão de SemVer: patch para correções compatíveis, minor para funcionalidades compatíveis, major para incompatibilidade no contrato público. Mudanças de schema exigem análise independente de compatibilidade e recuperação; uma migration não determina automaticamente o incremento.
+A publicação em produção requer autorização específica. Escolha patch/minor/major conforme SemVer; auto sugere pelo histórico e exige decisão explícita se ambíguo. Analise compatibilidade e recuperação independentemente de SemVer. Antes de preparar, confirme que não há outra release ativa, que master corresponde à última tag/release publicada e que develop contém o histórico e versão estável.
 
-O preparador atual exige master ancestral de develop. Após uma promoção por merge commit, a master pode ter um commit de integração exclusivo mesmo com a mesma árvore. Confira antes de preparar. Quando necessário, reconcilie por branch intermediária a partir de develop, integrando master, revise o conteúdo e abra PR para develop com merge commit e checks obrigatórios. Não atualize master para resolver essa divergência, não use force push ou squash na reconciliação e não descarte alterações exclusivas. A PR #69 registrou esse procedimento. Não confundir divergência de histórico sem arquivos com ausência de mudanças reais.
+Em Actions > Preparar release > Run workflow:
 
-Abra Actions > Preparar release > Run workflow:
-- Branch: develop.
-- incremento: auto, patch, minor ou major; revisar a sugestão. O modo auto rejeita títulos ambíguos e ausência de incremento.
-- criar_pr: true para tentar abrir a PR de preparação; false para obter o patch revisável. O GitHub pode exigir habilitação de criação de PR por Actions e aprovação da execução originada pelo GITHUB_TOKEN. Alternativa: aplicar o patch em branch temporária ou executar o preparador localmente.
+- Branch develop.
+- incremento: auto, patch, minor ou major.
+- criar_pr=false: apenas ensaio e proposta arquivada. criar_pr=true: cria release/vX.Y.Z a partir de develop, com versão/changelog, dispara explicitamente o CD da release e tenta abrir PR para master.
 
-Revise package.json, as duas entradas de versão no package-lock.json, CHANGELOG.md e os dados de compatibilidade. A versão não deve alterar dependências. Integre a PR de preparação para develop após CI; aguarde novo CD com essa versão. Não promover o CD anterior ao versionamento.
+Revise package.json, package-lock.json e CHANGELOG.md; versionamento não muda dependências. Se branch já existir, não recrie a release. Se apenas a abertura de PR falhar, recupere a existente ou abra PR release → master manualmente, sem repetir CD bem-sucedido. Se CD não iniciar, execute manualmente na release com forcar_ci=true. O job do bot pode exigir configuração de criação de PR e autorização da CI.
 
 ### 3. Promover para master
 
-1. Confirme que o candidato de release está homologado e com evidências operacionais aplicáveis. Anote o ID numérico do CD que publicou de fato, não o CI, o SHA nem um ensaio anterior.
-2. Abra PR develop → master com identificação da versão, links de CI/CD, árvore homologada e limitações.
-3. Aguarde checks e CodeQL. Use merge commit para preservar o histórico; não squash. Confira que a árvore da master integrada é idêntica à do recibo homologado. A master só passa a representar a nova versão no Git; o site continua na versão anterior até o deploy.
-4. Confira CodeQL na ponta de master, autorização e configuração administrativa antes da publicação.
+Estabilize a release por PRs para a branch temporária. O CD da candidata reserva o Worker, gera galeria e publica os bytes aprovados, arquivando candidato, galeria e recibo. Qualquer alteração de SHA exige nova homologação. Confira a CI integral, CodeQL quando aplicável, evidência de deploy real, hashes, versão, árvore e notas. A PR de promoção exige igualdade de árvore e prova da homologação/galeria antes do merge.
+
+Integre por merge commit, nunca squash/rebase, para preservar a ancestralidade. Não integrar se a versão anterior não estiver publicada. A exclusão automática de release após merge não libera homologação até a publicação e sincronização.
 
 ### 4. Validar e publicar
 
-Abra Actions > [Validar e publicar release](https://github.com/maicongaldino/csharp-cash/actions/workflows/validar-release.yml) > Run workflow. A branch deve ser master.
+O push em master inicia CD — Produção Cloudflare automaticamente. O workflow localiza o candidato pelo SHA da PR de release, verifica CodeQL da master, recibo, identidade, versão, árvore, hashes e galeria. Não há campo de ID de homologação nem versão digitada; não há recompilação/captura no CD de produção.
 
-| Campo | Ensaio opcional sem deploy | Publicação efetiva |
-| --- | --- | --- |
-| execucao_homologacao | ID do CD homologado | Mesmo ID |
-| publicar_producao | false | true |
-| confirmar_versao | Pode informar a versão | Versão exata do package.json, sem v |
-| ensaiar_capturas | true se desejar validar galeria | false |
-
-O ensaio sem deploy **é opcional no workflow atual**; não é uma dependência técnica da execução de produção. Foi utilizado como precaução na v1.0.0/v1.1.0. Ele valida identidade, conteúdo e árvore, e opcionalmente gera imagens sem arquivá-las. O ensaio não cria tag/release e não libera produção.
-
-Uma execução efetiva já valida o candidato, exige a autorização administrativa e a confirmação de versão, gera e valida os três PNGs fictícios, instala Wrangler, confere integridade/ponta, publica exclusivamente os arquivos homologados, verifica HTTPS e prepara o pacote. O job Registrar GitHub Release usa permissão de escrita isolada e publica tag, changelog, ZIP, checksum e galeria depois da verificação. Não é necessário rodar o ensaio de capturas a cada release para cumprir os gates do workflow; manter o ensaio específico para alterações no runner ou investigação, quando justificado. A futura simplificação remove o disparo duplicado habitual, não as verificações.
+Confira o resumo da preparação e a release autorizada. Quando o job estiver aguardando Review deployments, selecione producao e Approve and deploy. Não aprovar candidato diferente, expirado ou obsoleto. O job revalida proteção, ponta e integridade após aprovação, publica os mesmos bytes homologados e verifica HTTPS, SPA, cache e arquivos PWA. O job seguinte registra tag e release com ZIP, SHA256SUMS.txt e três PNGs. Em recuperação, o workflow tenta evitar redeploy se a identidade publicada for verificada.
 
 ### 5. Conferência pós-publicação
 
-- Verifique os dois jobs bem-sucedidos no workflow de publicação; o primeiro sozinho não garante GitHub Release.
-- Confira o endereço de produção, metadados de build, service worker e recursos. PWA já aberta pode aguardar o ciclo de atualização; não force limpeza de cache ou do armazenamento financeiro.
-- Confira tag no commit de master, release pública estável, ZIP, SHA256SUMS.txt e os três PNGs; links do README devem apontar para a versão estável.
-- Registre a versão, commit, árvore, CD homologado, execução de produção e evidência de migração no Brain. Não altere anexos de release pública para encobrir problemas.
+Confirme os jobs de publicação e registro e o link da release. A automação abre PR chore/sincronizar-vX.Y.Z → develop. Autorize a CI do bot se o GitHub indicar action_required. Revise a ancestralidade e integre por merge commit, não squash. Se houver conflito/permissão, resolva manualmente por PR com mesma ancestralidade, sem force push. Confirme o novo CD de develop e a ausência de release ativa. Não publique outra versão só para ajustar documentação.
 
 ## Falhas e incidentes
 
-| Situação | Ação |
-| --- | --- |
-| CI falhou | Corrigir na branch de trabalho; não integrar nem contornar checks |
-| CD falhou ou publicação foi ignorada | Conferir gate, ponta, variável, artefato e logs; não promover execução sem recibo de deploy verificado |
-| Artefato expirou ou árvore/versão não coincide | Bloquear; gerar e homologar novamente o candidato elegível, com nova evidência. Nunca escolher por versão ou latest apenas |
-| Captura falhou antes do deploy | Corrigir runner/fixture e revalidar; não publicar imagens ou dados reais |
-| Deploy aconteceu, mas registro da release falhou | Conferir o conteúdo já servido, SHA e recibo; retomar o mesmo candidato pelo procedimento suportado, sem sobrescrever release pública. O fluxo atual pode repetir deploy em recuperação parcial; não assumir exactly-once |
-| Defeito após migração de schema | Preservar dados e backups, interromper novas promoções e preparar correção para frente compatível com o schema vigente |
-
-Na v1.1.0, v5 → v6 foi ensaiada com os binários reais e reportada aprovada pelo proprietário. A v1.0.0 não abre schema 6. Rollback de arquivos na Cloudflare não reverte o SQLite local e pode deixar o aplicativo incompatível. Nunca faça downgrade automático ou limpe dados. Consulte o protocolo de recuperação.
+- CI falhou: corrija a causa; não contorne testes ou proteções.
+- Homologação publicou mas verificação falhou: não promover. Verificar logs e SHA, recuperar o job falho se ainda elegível. Não presumir que cache é causa sem prova.
+- Artefatos têm retenção de 30 dias. Se a candidata perdeu evidência depois do merge, bloquear e definir recuperação explícita; não reconstruir bytes e alegar igualdade.
+- A aprovação rejeitada/cancelada não autoriza deploy. Recuperação manual na master usa as mesmas validações e Environment, sem inputs; não usar para contornar bloqueios. Preferir reexecução dos jobs que falharam na mesma execução quando aplicável.
+- Se publicação real ocorreu mas registro falhou, conferir conteúdo e estado da tag/release, recuperar sem sobrescrever release publicada. O teste real de recuperação parcial de produção ainda não foi executado.
+- Para incidentes com dados/migrations, preservar .cashbackup e schema 6. Preferir correção para frente compatível; não executar downgrade direto v6→v5. Ver [compatibilidade e rollback](compatibilidade-e-rollback.md).
+- Hotfix a partir da última tag estável, sem misturar mudanças de develop; automatização completa do hotfix permanece evolução futura. Avaliar fluxo e conflito explicitamente antes de executar.
 
 ## Registro da v1.1.0
 
-Publicada em 2026-12-14 às 19:08 (Brasília). [Release pública](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.0).
+[Release v1.1.0](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.0) e [execução 49404377348](https://github.com/maicongaldino/csharp-cash/actions/runs/49404377348). Procedimento histórico, métricas e evidências preservados no [snapshot anterior](https://github.com/maicongaldino/csharp-cash/blob/84f9155c751aaaddaf1dc0a249db4c1a3aa48e1e/brain/infraestrutura/publicacao.md#registro-da-v110).
 
-| Evidência | Referência |
+## Registro da v1.1.1
+
+| Etapa | Evidência |
 | --- | --- |
-| CI da preparação | [49398490171](https://github.com/maicongaldino/csharp-cash/actions/runs/49398490171) |
-| CD definitivo | [49400540924](https://github.com/maicongaldino/csharp-cash/actions/runs/49400540924) |
-| PR de promoção | [#71](https://github.com/maicongaldino/csharp-cash/pull/71) |
-| CI da promoção | [49401416160](https://github.com/maicongaldino/csharp-cash/actions/runs/49401416160) |
-| Ensaio opcional | [49403369338](https://github.com/maicongaldino/csharp-cash/actions/runs/49403369338) |
-| CodeQL master | [49403175828](https://github.com/maicongaldino/csharp-cash/actions/runs/49403175828) |
-| Publicação e registro | [49404377348](https://github.com/maicongaldino/csharp-cash/actions/runs/49404377348) |
-| Commit develop | b03c590e4663d106d4e851eda3c5b46ebea06a1b |
-| Commit master/tag | 30f7462bab19043d72f066b6670e29f06bf8ed8b |
-| Árvore Git | 97bd1cd10b0db85d904ba27a291edfc4a30b29e4 |
-| SHA-256 manifesto (notas da release) | ad6c24780d9049a269e5a6f5e364911f8db3266af9054439645f13b88496d35d |
+| CI do Gitflow e integração | [CI 49573381811](https://github.com/maicongaldino/csharp-cash/actions/runs/49573381811), PR #75, develop `854079a` |
+| CD de develop | [49576858139](https://github.com/maicongaldino/csharp-cash/actions/runs/49576858139), tentativa 2; a primeira publicou, mas falhou na comparação de bytes em /dashboard; retentativa passou sem mudar código, causa não comprovada |
+| Ensaio sem branch | [49578256950](https://github.com/maicongaldino/csharp-cash/actions/runs/49578256950), 9 testes, patch 1.1.1 simulado |
+| Preparação efetiva | [49579377061](https://github.com/maicongaldino/csharp-cash/actions/runs/49579377061), branch `release/v1.1.1` criada e CD disparado; criação da PR bloqueada pela configuração administrativa; proprietário habilitou criação de PRs por Actions, PR #76 aberta pelo conector sem refazer build |
+| Homologação da release | [49579493395](https://github.com/maicongaldino/csharp-cash/actions/runs/49579493395), SHA `8694f362740799a3d9a73f574ab5f5724cfb39bb`, candidato 16897734730, galeria 16899159512, recibo 16899334565 |
+| Promoção | [CI 49580119383](https://github.com/maicongaldino/csharp-cash/actions/runs/49580119383), 307 testes, 144 combinações responsivas, 112 cenários Axe sem violações automáticas; CodeQL aprovado; PR #76 merge commit `fb35c9705165b78c7a93bfe7ca8fbf439ab32c54`, árvore idêntica `cc0f65facb054d1c16684672684db9bfdd28a9af` |
+| Produção | [49581619059](https://github.com/maicongaldino/csharp-cash/actions/runs/49581619059), aprovação do Environment, deploy/HTTPS/PWA/SPA, ZIP/checksum e três PNGs reaproveitados, tag/release [v1.1.1](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.1) publicada em 2026-12-15 às 16:06 UTC; PR #77 aberta pelo bot |
+| Sincronização | [CI 49584807160](https://github.com/maicongaldino/csharp-cash/actions/runs/49584807160), autorizada pelo proprietário (action_required inicial), PR #77 integrada por merge commit `84f9155c751aaaddaf1dc0a249db4c1a3aa48e1e` com árvore igual à master e ancestralidade preservada |
+| Retomada da homologação contínua | [CD 49596310045](https://github.com/maicongaldino/csharp-cash/actions/runs/49596310045), reuso de candidato e recibo verificado |
 
-O registro público confirma os cinco anexos e a tag. CI de preparação: 144 combinações, 112 cenários Axe sem violações automáticas, 100 revisões manuais; CI da promoção: 101 revisões manuais. As verificações físicas e manuais adiadas continuam nas pendências. Não confundir validação automatizada com acessibilidade universal.
-
-## Novo fluxo em implementação — Gitflow simplificado (CASH-0093)
-
-Estas instruções descrevem o fluxo em revisão, não o caminho de produção vigente da v1.1.0. Depois de integração, configuração e ensaio aprovados, substituir o procedimento histórico acima como caminho ativo.
-
-1. PR de feature/bugfix → develop: CI obrigatório e homologação automática quando não existe release ativa. Durante a reserva, develop continua recebendo PRs/testes, mas não publica no Worker.
-2. Actions > Preparar release > Run workflow em develop: selecionar incremento auto/patch/minor/major, criar_pr=true. Cria release/vX.Y.Z com SemVer/changelog e PR para master; inicia explicitamente o CD da release criada pelo bot. Uma release ativa por vez. Se configuração do GitHub impedir abertura de PR, recuperar manualmente a branch existente e abrir PR release → master. Não preparar outra versão por cima. Se o CD não iniciar, executar CD — Homologação Cloudflare na branch de release com forcar_ci=true.
-3. Revisar e estabilizar a release por PRs para ela. O CD publica no mesmo Worker de homologação, gera e arquiva galeria vinculada ao candidato e recibo. Validar versão real e migração aplicável. Não criar staging. Novas alterações invalidam a candidata anterior.
-4. PR release → master: aguardar CD concluído e checks de promoção (origem, árvore, recibo, PWA, galeria, CI integral), revisar notas e usar merge commit. Não squash nem rebase. Não integrar se houver release anterior sem publicação. O GitHub pode excluir a branch automaticamente; isso não libera homologação enquanto master não estiver publicada.
-5. CD — Produção Cloudflare (arquivo validar-release.yml) inicia no push master. Localiza candidato pelo SHA e PR, valida CodeQL, pacote/galeria, prepara artefato e aguarda aprovação do Environment producao. Sem Run ID ou versão digitados, sem ensaio duplicado. Aprovar apenas a versão e evidência mostradas. Se interrompido, a recuperação manual usa o mesmo workflow e todas as proteções, sem inputs.
-6. Após aprovação: publicar os bytes homologados, verificar HTTPS/cache/PWA, registrar tag/GitHub Release. Conferir ambos os jobs. O job de sincronização tenta abrir PR chore/sincronizar-vX.Y.Z → develop com as duas ancestralidades. Revisar e integrar por merge commit; se não abrir, resolver conflitos/permissão manualmente com PR equivalente. Não force push. Quando versão estiver sincronizada e não houver release ativa, CD de develop volta a publicar.
-
-### Configuração única antes de ativar produção
-
-- Settings > Environments > New environment > producao. Configurar required reviewers com o proprietário/revisor autorizado e **Selected branches and tags**, apenas branch master, sem wildcard ou tags. Para único mantenedor, permitir autoaprovação é uma decisão consciente; com outro revisor, preferir prevent self-review. Desativar bypass administrativo quando disponível.
-- Criar secret CASH_TOKEN_PRODUCAO_AMBIENTE somente nesse Environment, com credencial exclusiva do Worker de produção. Não criar cópia em repository secrets; não informar valor em chat/logs. Manter CLOUDFLARE_ACCOUNT_ID disponível. Não remover a credencial antiga enquanto a migração não for validada; revogar/remover somente com autorização.
-- CASH_DEPLOY_PRODUCAO=true é o interruptor geral. CASH_FLUXO_RELEASE_V2=true é a ativação do novo fluxo; manter ausente/false durante ensaio. Sem ambos, nenhuma publicação. Preflight verifica Environment e branch policy antes de solicitar aprovação.
-- O novo workflow de produção só estará na master após a primeira promoção da release que contém o código. Validar CI e homologação dessa candidata antes do merge; com o novo interruptor desligado, o workflow poderá validar sem deploy. Não publicar ou habilitar produção apenas para testar.
-- A opção de Actions criar PRs pode exigir configuração administrativa e aprovação de CI de PR criada pelo bot. Não usar PAT amplo nem contornar proteções. Se necessário, abrir PR manualmente.
-- Artefatos e galeria retidos por 30 dias. Não aprovar candidata expirada/obsoleta; preservar recibo, galeria e conteúdo exato. Em falha parcial, retomar jobs da mesma execução sempre que possível; não reconstruir ou sobrescrever release. Se faltar evidência após merge/expiração, bloquear e definir recuperação explicitamente.
-
-Nenhum Environment, segredo, Worker, ruleset ou variável administrativa foi criado/modificado durante a implementação inicial. Sem publicação de produção. Ver [CASH-0093](../tarefas/CASH-0093.md).
+Validação de manutenção sem alterações de funcionalidades ou schema. O fluxo completo de publicação e sincronização foi comprovado. A criação inicial automática de PR de release não foi reexecutada depois da correção administrativa; a criação automática de PR pós-release passou. Não declarar ensaios destrutivos/negativos de produção ou testes físicos adicionais como executados.

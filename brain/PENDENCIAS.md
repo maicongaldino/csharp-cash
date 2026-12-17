@@ -1,8 +1,8 @@
 # Pendências
 
-## Estado vigente — 2026-12-14
+## Estado vigente — 2026-12-16
 
-A v1.1.0 está publicada ([release](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.0), [execução 49404377348](https://github.com/maicongaldino/csharp-cash/actions/runs/49404377348)). Não reabrir migração Dexie, Pages ou itens de preparação anteriores como se estivessem pendentes. Evidências e decisões da época estão no [aceite da v1](infraestrutura/aceite-v1.md) e [snapshot histórico](https://github.com/maicongaldino/csharp-cash/blob/a8dffe31535c8dce178f73a742c9fdbdfa7e1a42/brain/PENDENCIAS.md).
+A v1.1.1 está publicada ([release](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.1), [CD 49581619059](https://github.com/maicongaldino/csharp-cash/actions/runs/49581619059)). Não reabrir migração Dexie, Pages ou itens de preparação anteriores como se estivessem pendentes. Evidências e decisões da época estão no [aceite da v1](infraestrutura/aceite-v1.md) e [snapshot histórico](https://github.com/maicongaldino/csharp-cash/blob/a8dffe31535c8dce178f73a742c9fdbdfa7e1a42/brain/PENDENCIAS.md).
 
 - [x] Concluir lote estrutural [CASH-0074](tarefas/CASH-0074.md). [PR #62](https://github.com/maicongaldino/csharp-cash/pull/62) integrada em `a0621ab` e homologada.
 - [x] Validar o piloto de estilos locais: [PR #63](https://github.com/maicongaldino/csharp-cash/pull/63) integrada em `e14e341` e homologada.
@@ -14,5 +14,9 @@ A v1.1.0 está publicada ([release](https://github.com/maicongaldino/csharp-cash
 - [x] Reconciliar PRs Dependabot #44 e #45 na master e revisar #58–#61 em develop. [Registro e decisões](tarefas/CASH-0084.md#reconciliação-do-dependabot--2026-12-11).
 - [x] Reconciliação de ancestralidade da master e develop (PR #69, CD 49394385896) e ensaio operacional de atualização/recuperação v5/v6 reportado pelo proprietário.
 - [x] Preparar, homologar e publicar v1.1.0: PRs #70/#71, CD 49400540924, execução 49404377348, master `30f7462`, tag e release públicas. [Registro](infraestrutura/publicacao.md).
-- [ ] [CASH-0093](tarefas/CASH-0093.md): simplificação da publicação e governança de release, Gitflow simplificado aprovado, implementação em andamento; sem staging ou publicação de produção neste lote.
+- [x] [CASH-0093](tarefas/CASH-0093.md): Gitflow simplificado homologado e publicado na v1.1.1; PRs #75, #76 e #77, CD de produção e retomada de homologação contínua comprovados.
+- [x] GitHub Environment homologacao operacional em develop: PR #79, [CD 49953577437](https://github.com/maicongaldino/csharp-cash/actions/runs/49953577437), novo token e recibo verificados. Dois secrets legados removidos do GitHub pelo proprietário.
+- [ ] Confirmar revogação somente dos tokens Cloudflare legados inequivocamente identificados; validar release/v* no próximo ciclo autorizado. [Escopo](infraestrutura/publicacao.md#github-environment-de-homologação).
+- [ ] Retirada de CASH_FLUXO_RELEASE_V2: código em revisão; manter variável true até o novo workflow estar em master e concluir a próxima release autorizada. Depois excluir variável no GitHub. [Transição](infraestrutura/publicacao.md#retirada-da-flag-temporária-de-release).
+- [ ] Verificações complementares de entrega: ensaio controlado de retomada parcial e cenários negativos de produção sem risco para usuários, abertura automática inicial da PR de release após ajuste da permissão, automação de hotfix; mediante autorização. Não são bloqueios do ciclo publicado.
 - [x] [CASH-0092](tarefas/CASH-0092.md): PR #67 integrada e homologada; verificações complementares manuais preservadas.

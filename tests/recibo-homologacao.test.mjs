@@ -143,11 +143,32 @@ test('Homologacao_QuandoExecutar_DeveExigirGateExplicitoSemSuccessImplicito', ()
   const esperado = [
     '$' + '{{ !cancelled()',
     "needs.validar-aplicacao.result == 'success'",
+    "needs.selecionar.outputs.elegivel == 'true'",
     "vars.CASH_DEPLOY_HOMOLOGACAO == 'true'",
     "(github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/release/v'))",
     "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}",
   ].join(' && ');
   assert.equal(condicao, esperado, 'Preservar todos os gates da homologação.');
+});
+
+test('Homologacao_QuandoUsarEnvironment_DeveIsolarCredencialEImpedirSucessoSemDeploy', () => {
+  const workflow = readFileSync(
+    new URL('../.github/workflows/cd-homologacao.yml', import.meta.url),
+    'utf8',
+  ).replaceAll('\r\n', '\n');
+  const [preflight, job] = workflow.split('\n  publicar-homologacao-cloudflare:\n');
+  assert.match(preflight, /elegivel: \$\{\{ steps\.elegibilidade\.outputs\.publicar \}\}/);
+  assert.match(preflight, /id: elegibilidade[\s\S]*?fluxo-release\.mjs homologacao/);
+  assert.doesNotMatch(preflight, /CASH_TOKEN_HOMOLOGACAO_AMBIENTE|\n    environment:/);
+  assert.match(job, /\n    environment:\n      name: homologacao\n      url:/);
+  assert.match(job, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CASH_TOKEN_HOMOLOGACAO_AMBIENTE \}\}/);
+  assert.doesNotMatch(workflow, /CLOUDFLARE_API_TOKEN_HOMOLOGACAO/);
+  assert.match(job, /id: final[\s\S]*?fluxo-release\.mjs homologacao/);
+  assert.match(job, /Impedir sucesso de deployment[\s\S]*?exit 1/);
+  assert.match(
+    job,
+    /Arquivar recibo de homologação verificada\n        if: steps\.final\.outputs\.publicar == 'true'/,
+  );
 });
 
 test('ReciboCd_QuandoBuildDaPrPossuiShaDiferente_DevePreservarIdentidades', () => {

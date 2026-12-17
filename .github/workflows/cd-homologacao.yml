@@ -27,6 +27,7 @@ jobs:
       execucao: ${{ steps.candidato.outputs.execucao }}
       tentativa: ${{ steps.candidato.outputs.tentativa }}
       pr: ${{ steps.candidato.outputs.pr }}
+      elegivel: ${{ steps.elegibilidade.outputs.publicar }}
     steps:
       - name: Obter código integrado
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -65,6 +66,22 @@ jobs:
         run: |
           echo "reutilizado=$REUTILIZADO" >> "$GITHUB_OUTPUT"
           echo "Reutilizar candidato da PR: $REUTILIZADO" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conferir elegibilidade antes do Environment
+        id: elegibilidade
+        if: vars.CASH_DEPLOY_HOMOLOGACAO == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          node tools/publicacao/fluxo-release.mjs homologacao
+          atual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')"
+          if [[ "$atual" == "$GITHUB_SHA" ]] && grep -qx 'permitido=true' "$GITHUB_OUTPUT"; then
+            echo 'publicar=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'publicar=false' >> "$GITHUB_OUTPUT"
+            echo 'Homologação não elegível; nenhum deployment será iniciado.' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   validar-novamente:
     name: CI completa de segurança
@@ -111,12 +128,16 @@ jobs:
     if: >-
       ${{ !cancelled() &&
       needs.validar-aplicacao.result == 'success' &&
+      needs.selecionar.outputs.elegivel == 'true' &&
       vars.CASH_DEPLOY_HOMOLOGACAO == 'true' &&
       (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/release/v')) &&
       (github.event_name == 'push' ||
        github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: homologacao
+      url: https://csharp-cash-homologacao.${{ vars.CASH_HOMOLOGACAO_SUBDOMINIO || 'baseweb' }}.workers.dev
     concurrency:
       group: cash-cloudflare-homologacao
       cancel-in-progress: false
@@ -220,10 +241,10 @@ jobs:
         working-directory: tools/publicacao/wrangler
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_HOMOLOGACAO }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CASH_TOKEN_HOMOLOGACAO_AMBIENTE }}
         run: |
           : "${CLOUDFLARE_ACCOUNT_ID:?Configure o ID da conta em Actions secrets}"
-          : "${CLOUDFLARE_API_TOKEN:?Configure CLOUDFLARE_API_TOKEN_HOMOLOGACAO em Actions secrets}"
+          : "${CLOUDFLARE_API_TOKEN:?Configure CASH_TOKEN_HOMOLOGACAO_AMBIENTE no Environment homologacao}"
           WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deployments list --config wrangler.jsonc
           WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config wrangler.jsonc --tag "$GITHUB_SHA" --message "C#ASH homologação $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
       - name: Verificar HTTPS e integridade dos arquivos publicados
@@ -245,12 +266,22 @@ jobs:
             "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')" "$url"
           {
             echo "### Homologação publicada e verificada"
+            echo "- Branch: $GITHUB_REF_NAME"
+            echo "- Versão: $(node -p 'require("./package.json").version')"
+            echo "- Execução/tentativa: $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
             echo "- Commit integrado: $GITHUB_SHA"
             echo "- Build: $(node -p 'require("./dist/csharp-cash/metadados-build.json").commit')"
             echo "- Reutilização da PR: $CASH_REUTILIZADO"
             echo "- Endereço: $url"
             echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Impedir sucesso de deployment que perdeu elegibilidade
+        if: success() && steps.final.outputs.publicar != 'true'
+        shell: bash
+        run: |
+          echo 'Homologação não publicada: reserva ou ponta mudou após entrada no Environment. Nenhum recibo novo.' >> "$GITHUB_STEP_SUMMARY"
+          echo '::error::Deployment perdeu elegibilidade. Não repetir commit obsoleto.'
+          exit 1
       - name: Arquivar recibo de homologação verificada
         if: steps.final.outputs.publicar == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

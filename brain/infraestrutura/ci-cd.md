@@ -1,6 +1,6 @@
 # CI/CD
 
-**Operação vigente:** consulte [Publicação — guia operacional](publicacao.md), atualizado após a v1.1.0. Os registros abaixo preservam decisões históricas; não utilizar opções antigas como instrução atual. A [proposta CASH-0093](../tarefas/CASH-0093.md) está em avaliação e ainda não altera os workflows.
+**Operação vigente:** consulte [Publicação — guia operacional](publicacao.md), atualizado após a v1.1.1. A [CASH-0093](../tarefas/CASH-0093.md) está homologada e publicada. Os registros históricos abaixo preservam as decisões da época; não utilizar opções antigas como instrução atual.
 
 ## Integração contínua
 Workflow `ci.yml` (CI — Qualidade e Build), jobs `validar-build` e `validar-aplicacao` (gate agregado obrigatório). Executa em PR para develop/master, chamada reutilizável ou execução manual. O CD separado roda em push develop e reaproveita o candidato aprovado ou aciona o fallback verificável. Instalação determinística, auditoria npm bloqueante, Brain, regras, cobertura, migrations, tipagem, formatação, lint, smoke SQLite, infraestrutura, build/PWA, dry run, smoke da aplicação e demonstração/axe são preservados. Permissões somente leitura na CI, timeouts explícitos e nenhum deploy. Diagnósticos opcionais de benchmark e rollback são selecionados por etiqueta da PR, sem virar jobs permanentes; retire a etiqueta após obter evidências. O inventário de código é executado no mesmo job quando a política seleciona capturas em uma PR ou quando a etiqueta `inventario-codigo` é solicitada. O relatório é diagnóstico, não autoriza exclusões automáticas nem cria outro pipeline. Nenhuma verificação obrigatória deve ser ignorada. A descoberta de suítes está descrita em [Testes locais](desenvolvimento-local/testes.md).
@@ -25,7 +25,7 @@ Lote de experiência: PR #20, execução 46923566007 identificada diretamente na
 
 CASH-0026: CI prepara candidato Pages apenas após sucesso integral, com SHA do commit no nome e SHA256SUMS.txt. Nenhum job de deploy ou permissão de publicação. Fallback 404.html copia index sem alteração de hash; .nojekyll preserva assets. Retenção 30 dias; antes de publicar, arquivar separadamente o último artefato aprovado e plano de rollback, com backup SQLite e verificação de compatibilidade de schema. A publicação e configuração do Pages permanecem fora da autorização. CI pendente.
 
-## Homologação estática Cloudflare
+## Homologação estática Cloudflare (registro histórico anterior à v1.1.1)
 
 O proprietário autorizou uma URL pública de homologação em workers.dev pelo GitHub Actions em 2026-12-05. O build Angular usa a raiz, com manifesto e service worker. O Worker serve apenas arquivos estáticos, mantém o fallback de SPA e não possui bindings. O banco SQLite permanece no navegador.
 
@@ -81,7 +81,7 @@ Execuções 47749123636 (CI, 179 testes, 54 cenários, 36 hashes PWA, zero vulne
 A branch padrão e estável permanece `master`; `develop` é a integração e homologação. Não criar `main` nem renomear `master`. Menções anteriores à eventual renomeação são históricas. Os workflows ativos do lote deixam de aceitar `main`.
 CI continua em `pull_request` com somente leitura, sem `pull_request_target`, deploy ou secrets de publicação. Forks executam os testes completos, mas não arquivam candidato de promoção; o CD integrado usa a CI completa de fallback se a origem aprovada não for do próprio repositório. Não habilitar envio de secrets ou tokens de escrita para forks. Aprovar execução externa somente após revisão de alterações de workflows, scripts, lockfiles e fixtures. O YAML de Dependabot prevê propostas de versão para develop quando integrado à branch padrão; atualizações de segurança nativas miram master. O gate exige testes e revisão, não auto-merge. CodeQL Default, alertas, push protection e proteções de branch foram habilitados pelo proprietário; CodeQL obrigatório no ruleset depende de comprovação em develop. Auditoria histórica separada não publica valores, caminhos ou relatório bruto. A promoção de produção permanece manual e autorizada.
 
-## Galeria da release estável
+## Galeria da release estável (registro histórico anterior à v1.1.1)
 
 O workflow manual de produção usa o runner de demonstração após validar recibo, versão e autorização, e antes do deploy. Ele gera apenas os três PNGs selecionados a partir do candidato homologado, em perfil de navegador descartável com dados fictícios. O deploy e a verificação HTTPS seguem com o mesmo candidato. Os PNGs não entram no pacote servido nem no ZIP de rollback.
 
@@ -89,6 +89,35 @@ O job já responsável pela GitHub Release valida os PNGs, anexa ao rascunho e c
 
 O ensaio opcional `ensaiar_capturas` pode rodar após validar o recibo com `publicar_producao=false`, sem deploy ou upload de imagens. O runner reutiliza a instalação estrita da CI. Na promoção, o registro confere o manifesto SHA-256 dos três PNGs antes de anexar ao rascunho.
 
-## Gitflow simplificado — CASH-0093 (em validação)
+## Gitflow simplificado — CASH-0093 (vigente)
 
-A decisão do proprietário substitui a promoção direta develop → master por branch temporária release/vX.Y.Z. Sem novo ambiente de staging. CI em PRs develop/master/release, CD compartilhado com reserva de homologação, galeria antes de promover e CD de produção acionado em master com Environment protegido e credencial exclusiva. Sincronização pós-release por PR com merge commit. Os controles de integridade, migração, segurança e promoção dos mesmos bytes permanecem. Ver detalhes e critérios em [CASH-0093](../tarefas/CASH-0093.md) e [Publicação](publicacao.md). A automação ainda não está ativada em produção.
+Na v1.1.1 o fluxo develop → release/vX.Y.Z → master e sincronização pós-release foi comprovado. CI em PRs develop/master/release, CD com reserva da homologação, galeria vinculada ao candidato antes de promover, CD de produção acionado em master com Environment protegido e credencial exclusiva. Abertura inicial da PR da v1.1.1 exigiu recuperação manual devido a permissão administrativa, depois ajustada; PR #77 de sincronização criada pelo bot. Manter CI completa de promoção e aprovação humana. Ver [Publicação](publicacao.md) e [CASH-0093](../tarefas/CASH-0093.md).
+
+### Inventário de workflows
+
+| Workflow | Arquivo/gestão | Uso |
+| --- | --- | --- |
+| CI — Qualidade e Build | ci.yml | PRs, fallback de CD e execução manual |
+| CD — Homologação Cloudflare | cd-homologacao.yml | develop e release, mesmo Worker |
+| Preparar release | preparar-release.yml | proposta de SemVer/changelog, criação de branch e PR |
+| CD — Produção Cloudflare | validar-release.yml | promoção protegida e sincronização |
+| Auditoria de histórico Git | auditoria-historico.yml | auditoria específica/manual |
+| CodeQL | GitHub Default Setup | análise de segurança |
+| Dependabot Updates | .github/dependabot.yml e GitHub | atualizações de dependências |
+
+Baseline Angular e Preparar migração Tailwind 4 (temporário) são históricos, sem YAML em develop/master. Preservar execuções históricas, não recriar esses workflows. A pinagem dos quatro principais é uma preferência visual; não apagar logs para limpar a interface. Evitar renomear checks obrigatórios ou nomes consumidos pelos scripts de seleção e recibo. Resumos podem esclarecer identidade, resultados e próximos passos sem criar jobs desnecessários.
+
+### GitHub Environment de homologação
+
+O proprietário configurou as regras develop e release/v*, sem revisores ou espera, bypass desmarcado, e o secret CASH_TOKEN_HOMOLOGACAO_AMBIENTE. Token de conta Cloudflare Individual Workers Editor restrito ao Worker csharp-cash-homologacao. Não há novo Worker nem staging. A seleção comprova reserva e ponta antes do Environment; o job revalida sob concorrência e falha sem recibo se perder elegibilidade. CD automático com URL do Worker; não usar Environment em CI.
+
+O Environment homologacao foi integrado pela [PR #79](https://github.com/maicongaldino/csharp-cash/pull/79) em `5962f5e6c33204fdfcbf8664e201ffe5a5982313`. [CI 49947799366](https://github.com/maicongaldino/csharp-cash/actions/runs/49947799366): 308 testes e 144 combinações responsivas aprovados. [CD 49953577437](https://github.com/maicongaldino/csharp-cash/actions/runs/49953577437): publicação real em develop na primeira tentativa com o novo token, sem aprovação manual, verificação HTTPS/SPA/PWA/WASM e recibo 17070508581; candidato 17070243953, versão Cloudflare `814a2766-822f-44d6-b841-31cda5cf29de`. O conector não permite consultar diretamente os deployments ou secrets; as evidências são os logs, artefatos e capturas do proprietário.
+
+O proprietário removeu os dois secrets legados CLOUDFLARE_API_TOKEN_HOMOLOGACAO e CLOUDFLARE_API_TOKEN_PRODUCAO do repositório, conforme captura administrativa. Permanecem CLOUDFLARE_ACCOUNT_ID no repositório e os dois tokens nos respectivos Environments. A revogação dos tokens antigos na Cloudflare ainda não foi confirmada; identificar cada token inequivocamente antes de revogá-lo. Não reexecutar workflows históricos que dependam dos secrets removidos. Validar a regra release/v* na próxima release real autorizada, sem criar versão artificial.
+
+### Retirada da flag temporária de release
+
+A v1.1.1 comprovou o Gitflow protegido. O proprietário autorizou em 2026-12-16 retirar CASH_FLUXO_RELEASE_V2 do código, sem remover o controle administrativo CASH_DEPLOY_PRODUCAO. O novo workflow usa somente esse interruptor para habilitar a validação do Environment, publicar, revalidar após aprovação e registrar a release. Continuam obrigatórios a origem em master, CodeQL, recibo, galeria, igualdade de árvore, proteção do Environment producao e aprovação humana, integridade, verificação de ponta e sincronização.
+
+**Transição administrativa:** manter CASH_FLUXO_RELEASE_V2=true no GitHub enquanto master contiver o workflow anterior. Não excluir a variável após merge apenas em develop. Na próxima release autorizada, confirmar o novo YAML em master e a conclusão do ciclo de publicação, registro e sincronização; só então remover a variável do repositório. Não reexecutar workflows históricos que dependam da flag removida. Os interruptores permanentes CASH_DEPLOY_HOMOLOGACAO e CASH_DEPLOY_PRODUCAO continuam em true durante operação normal; false suspende o respectivo fluxo.
+

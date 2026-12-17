@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.1.2 — 2026-12-17
+
+### Novidades
+
+- isolar Environment de homologação
+
+### Manutenção e qualidade
+
+- retirar flag de transição (#80)
+
+### Documentação
+
+- encerrar CASH-0093
+
 ## v1.1.1 — 2026-12-15
 
 ### Manutenção e qualidade
