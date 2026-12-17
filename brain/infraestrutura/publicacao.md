@@ -53,20 +53,23 @@ Workflows ativos: [CI](https://github.com/maicongaldino/csharp-cash/actions/work
 | Repository variable opcional | CASH_HOMOLOGACAO_SUBDOMINIO | Subdomínio padrão baseweb |
 | Repository variable opcional | CASH_PRODUCAO_SUBDOMINIO | Subdomínio padrão baseweb |
 | Repository secret | CLOUDFLARE_ACCOUNT_ID | Conta Cloudflare |
-| Repository secret | CLOUDFLARE_API_TOKEN_HOMOLOGACAO | Credencial exclusiva de homologação |
+| Environment secret homologacao | CASH_TOKEN_HOMOLOGACAO_AMBIENTE | Credencial exclusiva de homologação |
+| Repository secret legado (temporário) | CLOUDFLARE_API_TOKEN_HOMOLOGACAO | Preservar até verificar a migração; não usado pelo novo workflow |
 | Environment secret producao | CASH_TOKEN_PRODUCAO_AMBIENTE | Credencial exclusiva de produção |
 
 Os três interruptores foram habilitados pelo proprietário na v1.1.1. Não registrar valores de secrets. O token legado CLOUDFLARE_API_TOKEN_PRODUCAO não é utilizado pelo novo CD; a retirada/revogação, se ainda existir, requer verificação de dependências e autorização administrativa. Não foi feita neste lote.
 
 O Environment producao exige revisores obrigatórios e política de branch exclusivamente master, comprovados pelo preflight da execução de produção da v1.1.1. O proprietário é o mantenedor e pode aprovar a própria publicação; manter bypass administrativo desabilitado conforme orientação. Não usar PAT amplo. Em Settings > Actions > General, permitir que GitHub Actions crie PRs; o workflow não aprova PRs nem dispensa checks. PR gerada pelo bot pode precisar de autorização de CI. Preservar regras de branch, forks sem secrets, e permissões mínimas.
 
-### Melhoria futura — GitHub Environment de homologação
+### GitHub Environment de homologação
 
-**Adiada por decisão do proprietário em 2026-12-16; não é bloqueio de release.** O Worker de homologação existe e o CD continua ativo, mas o job não declara um GitHub Environment. O Environment de produção está ativo e protegido. Não confundir Environment com novo Worker, novo ambiente de staging ou mudança de hospedagem.
+Configuração administrativa autorizada pelo proprietário em 2026-12-16, após adiamento anterior. A captura de configuração mostra `homologacao`, regras de branch `develop` e `release/v*`, sem revisores ou espera, bypass desmarcado e secret `CASH_TOKEN_HOMOLOGACAO_AMBIENTE`. O padrão release/v* pode não corresponder a uma branch existente; é esperado quando não há release ativa. O valor do secret não é visível; validar no CD real.
 
-Motivação: registrar deployments de homologação na interface do GitHub, apresentar URL e indicador nativo de progresso quando disponível na interface. Não há garantia de uma barra idêntica em todos os clientes/jobs. Não criar Environments fictícios para CI, testes ou auditoria.
+O token de conta Cloudflare foi criado com permissão Individual Workers Editor restrita ao Worker csharp-cash-homologacao. Não há novo Worker nem staging. Manter CLOUDFLARE_ACCOUNT_ID no repositório. O workflow passa a usar exclusivamente o novo secret no job de deploy, sem fallback ao token antigo. O token anterior e seu secret devem permanecer até comprovação da nova publicação; depois revisar dependências e revogar apenas a credencial legada de homologação, sem tocar em produção. Não registrar valores de tokens.
 
-Quando houver autorização: criar `homologacao` nas configurações administrativas, restringir deployments às branches develop e release/v*, sem aprovação manual para manter entrega contínua; avaliar migração do token exclusivo de homologação para o Environment (sem duplicar credencial permanentemente). Associar apenas o job de publicação real, com URL do Worker existente; preservar gate, reserva, serialização, verificação de ponta, integridade, HTTPS, recibo e separação de credenciais. Tratar casos de reserva/branch obsoleta sem registrar publicação enganosa. Validar CD automático de develop, CD de release e bloqueio de branches não autorizadas. Não criar staging, não alterar produção e não remover o token antigo antes de comprovar migração.
+A seleção comprova reserva e ponta antes de entrar no Environment. O job conserva todas as revalidações existentes sob a mesma concorrência; perda de elegibilidade após admissão falha de modo fechado, sem recibo, evitando sucesso de deployment sem publicação. CD automático, URL do Worker, registros de deployment e visualização nativa conforme a interface GitHub. O Environment não é usado em CI ou jobs de seleção.
+
+Validação: CI integral, publicação de develop e recibo com a nova credencial, conferir deployment no GitHub. A regra release/v* e os gates permanecem; validar a primeira release real no próximo ciclo autorizado, sem criar release artificial nem publicar produção para teste. Limpeza da credencial legada e ensaio real de release ficam pendentes até suas evidências.
 
 ## 2. Preparar a próxima versão
 
