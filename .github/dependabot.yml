@@ -6,6 +6,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # Manter compatibilidade com o runtime Node 24 e a toolchain Angular vigente.
+    # Revisar estas faixas ao migrar Node, Angular ou TypeScript.
+    ignore:
+      - dependency-name: '@types/node'
+        versions: ['>=25.0.0']
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
     groups:
       angular:
         patterns:
