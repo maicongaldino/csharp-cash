@@ -1,5 +1,7 @@
 # roadmap
 
+- [Plano full-stack e multiplataforma — direção aprovada, execução planejada](evolucao-full-stack-multiplataforma.md)
+
 - [Roadmap de evolução](mvp.md)
 - [Pós-MVP](pos-mvp.md)
 - [Roadmap técnico](infraestrutura.md)
