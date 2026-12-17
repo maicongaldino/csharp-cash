@@ -107,4 +107,4 @@
 - [CASH-0092 — Unificar navegação do Dashboard com ícones](CASH-0092.md)
 
 ## Evolução de entrega contínua
-- [CASH-0093 — Simplificar publicação e governança de releases](CASH-0093.md) — homologada na v1.1.1; Environment de homologação operacional em develop; retirada da flag temporária e verificações restantes em Pendências.
+- [CASH-0093 — Simplificar publicação e governança de releases](CASH-0093.md) — consolidada na v1.1.2; Environments validados e flag temporária removida; verificações complementares em Pendências.
