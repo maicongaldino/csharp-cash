@@ -7,6 +7,7 @@
 - [ADR-0007 — Sincronização incremental e comunicação entre dispositivos](ADR-0007.md) — aceita
 - [ADR-0008 — Transição sem dados legados](ADR-0008.md) — aceita
 - [ADR-0009 — Recuperação dos dados novos e limites de perda](ADR-0009.md) — proposta
+- [ADR-0010 — Autenticação híbrida, sessões e segurança multiplataforma](ADR-0010.md) — aceita
 
 ## Base da versão atual
 
