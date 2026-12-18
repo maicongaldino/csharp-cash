@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="src/Cash.Domain/Cash.Domain.csproj" />
+  <Project Path="src/Cash.Application/Cash.Application.csproj" />
+  <Project Path="src/Cash.Infrastructure/Cash.Infrastructure.csproj" />
+  <Project Path="src/Cash.Api/Cash.Api.csproj" />
+  <Project Path="tests/Cash.UnitTests/Cash.UnitTests.csproj" />
+  <Project Path="tests/Cash.IntegrationTests/Cash.IntegrationTests.csproj" />
+  <Project Path="tests/Cash.ArchitectureTests/Cash.ArchitectureTests.csproj" />
+</Solution>
