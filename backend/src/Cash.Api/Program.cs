@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.DataProtection;
+using System.Security.Cryptography.X509Certificates;
 using Cash.Api.Endpoints;
 using Cash.Api;
 using Cash.Application;
@@ -12,9 +14,24 @@ builder.Logging.ClearProviders();
 builder.Logging.AddSimpleConsole();
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.None);
 builder.Logging.AddFilter("Microsoft.IdentityModel", LogLevel.None);
+builder.Logging.AddFilter("Npgsql", LogLevel.None);
+builder.Logging.AddFilter("System.Net.Http", LogLevel.None);
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+  var pasta = builder.Configuration["Chaves:Pasta"] ?? throw new InvalidOperationException("Diretório de chaves obrigatório.");
+  var certificado = X509Certificate2.CreateFromPemFile(
+    builder.Configuration["Chaves:Certificado"] ?? throw new InvalidOperationException("Certificado obrigatório."),
+    builder.Configuration["Chaves:Privada"] ?? throw new InvalidOperationException("Chave privada obrigatória."));
+  builder.Services.AddDataProtection().SetApplicationName("Cash-" + builder.Environment.EnvironmentName)
+    .PersistKeysToFileSystem(new DirectoryInfo(pasta)).ProtectKeysWithCertificate(certificado).UnprotectKeysWithAnyCertificate(certificado);
+}
+builder.Services.AddScoped<ISessoesWeb, RegistroWeb>();
+builder.Services.AddSingleton<IProtecao, Protecao>();
+builder.Services.AddHttpClient<IProvedor, Provedor>(http => http.Timeout = TimeSpan.FromSeconds(10))
+  .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
-builder.Services.AddAntiforgery(o => o.HeaderName = "X-Cash-CSRF");
+builder.Services.AddAntiforgery(o => { o.HeaderName = "X-XSRF-TOKEN"; o.Cookie.SecurePolicy = CookieSecurePolicy.Always; });
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("Cash")
     ?? throw new InvalidOperationException("Banco não configurado")));
 builder.Services.AddScoped<ISessoes, Sessoes>();
@@ -39,7 +56,9 @@ builder.Services.AddAuthentication("Entrada")
       o.Events.OnTokenValidated = async c =>
       {
         var id = Identidade.Criar(c.Principal?.FindFirst("sub")?.Value, c.Principal?.FindFirst("session_id")?.Value);
-        if (id is null || await c.HttpContext.RequestServices.GetRequiredService<ISessoes>()
+        var token = c.SecurityToken;
+        if (token.Issuer != o.Authority || token.ValidFrom > DateTime.UtcNow || token.ValidTo > DateTime.UtcNow.AddHours(1) ||
+           id is null || await c.HttpContext.RequestServices.GetRequiredService<ISessoes>()
             .ConsultarAsync(id, null, c.HttpContext.RequestAborted) is null) c.Fail("Sessão inválida");
       };
     });
@@ -50,11 +69,14 @@ app.Use(async (context, next) =>
   context.Response.Headers.CacheControl = "no-store";
   if (Entrada.Ambigua(context.Request)) { context.Response.StatusCode = 401; return; }
   try { await next(); }
-  catch (NpgsqlException) when (!context.Response.HasStarted) { context.Response.StatusCode = 503; }
+  catch (Exception erro) when (!context.Response.HasStarted && erro is NpgsqlException or HttpRequestException or TimeoutException or TaskCanceledException) { context.Response.StatusCode = 503; }
 });
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapOpenApi();
 app.MapSessao();
+app.MapAutenticacao();
 app.Run();
+
+public partial class Program;

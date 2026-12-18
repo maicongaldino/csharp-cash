@@ -1,18 +1,26 @@
+using Xunit.Abstractions;
 using Cash.Application;
 using Cash.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Xunit;
 
-public class SessoesTests
+public class SessoesTests(ITestOutputHelper saida)
 {
   [Fact]
   public async Task RevogacaoEIsolamento()
   {
     var conexao = Environment.GetEnvironmentVariable("CASH_TEST_DB")
         ?? throw new InvalidOperationException("Informe CASH_TEST_DB para PostgreSQL descartável.");
+    if (Environment.GetEnvironmentVariable("CASH_REPLICA") is string dados)
+    {
+      await Rotacao.VerificarReplicaAsync(conexao, dados);
+      saida.WriteLine("REPLICA_VERIFICADA");
+      return;
+    }
     var config = new NpgsqlConnectionStringBuilder(conexao);
     Assert.Equal("cash_test", config.Database);
+    Assert.Contains(config.Host, new[] { "127.0.0.1", "localhost" });
     await using var admin = NpgsqlDataSource.Create(conexao);
     await using var preparo = admin.CreateCommand("""
             DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='cash_app') THEN
@@ -20,6 +28,7 @@ public class SessoesTests
             END IF; END $$;
             CREATE SCHEMA IF NOT EXISTS auth;
             CREATE TABLE IF NOT EXISTS auth.sessions(id uuid PRIMARY KEY,user_id uuid,not_after timestamptz);
+            ALTER TABLE auth.sessions ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
             """);
     await preparo.ExecuteNonQueryAsync();
     await using var banco = new Banco(new DbContextOptionsBuilder<Banco>().UseNpgsql(conexao).Options);
@@ -33,15 +42,31 @@ public class SessoesTests
       await banco.Database.ExecuteSqlAsync($"INSERT INTO privado.sessoes(id,usuario) VALUES ({pessoa.Sessao},{pessoa.Usuario})");
     }
     config.MaxPoolSize = 1;
-    config.Options = "-c role=cash_app";
-    await using var app = NpgsqlDataSource.Create(config.ConnectionString);
-    var sessoes = new Sessoes(app);
-    Assert.Equal(a, await sessoes.ConsultarAsync(a, null, default));
-    Assert.Null(await sessoes.ConsultarAsync(new(b.Usuario, a.Sessao), null, default));
-    await sessoes.RevogarAsync(a, false, default);
-    Assert.Null(await sessoes.ConsultarAsync(a, null, default));
-    Assert.Equal(b, await sessoes.ConsultarAsync(b, null, default));
-    await banco.Database.ExecuteSqlAsync($"DELETE FROM auth.sessions WHERE id={b.Sessao}");
-    Assert.Null(await sessoes.ConsultarAsync(b, null, default));
+    config.Username = "cash_teste_" + Guid.NewGuid().ToString("N");
+    config.Password = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+    // Apenas no cluster efêmero exclusivo desta suíte.
+    await using var login = admin.CreateCommand($"CREATE ROLE {config.Username} LOGIN PASSWORD '{config.Password}' IN ROLE cash_app");
+    await login.ExecuteNonQueryAsync();
+    try
+    {
+      await using var app = NpgsqlDataSource.Create(config.ConnectionString);
+      await LoginWeb.VerificarAsync(admin, app);
+      await Isolamento.VerificarAsync(admin, app, a, b);
+      await Rotacao.VerificarAsync(admin, app, config.ConnectionString);
+      await Validade.VerificarAsync(banco, app, saida);
+      var sessoes = new Sessoes(app);
+      Assert.Equal(a, await sessoes.ConsultarAsync(a, null, default));
+      Assert.Null(await sessoes.ConsultarAsync(new(b.Usuario, a.Sessao), null, default));
+      await sessoes.RevogarAsync(a, false, default);
+      Assert.Null(await sessoes.ConsultarAsync(a, null, default));
+      Assert.Equal(b, await sessoes.ConsultarAsync(b, null, default));
+      await banco.Database.ExecuteSqlAsync($"DELETE FROM auth.sessions WHERE id={b.Sessao}");
+      Assert.Null(await sessoes.ConsultarAsync(b, null, default));
+    }
+    finally
+    {
+      await using var encerrar = admin.CreateCommand($"DROP ROLE {config.Username}");
+      await encerrar.ExecuteNonQueryAsync();
+    }
   }
 }

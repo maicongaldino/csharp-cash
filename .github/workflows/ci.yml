@@ -292,9 +292,51 @@ jobs:
           overwrite: true
           retention-days: 30
 
+  validar-backend:
+    name: Arquitetura, identidade e isolamento PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: cash_test
+          POSTGRES_PASSWORD: fixture_ci
+        ports:
+          - 5432/tcp
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Configurar SDK da solução
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: backend/global.json
+      - name: Restaurar e compilar a solução
+        run: |
+          dotnet restore Cash.slnx
+          dotnet build Cash.slnx -c Release --no-restore
+      - name: Executar e conferir descoberta das três suítes
+        env:
+          CASH_TEST_DB: Host=127.0.0.1;Port=${{ job.services.postgres.ports[5432] }};Database=cash_test;Username=postgres;Password=fixture_ci
+        run: |
+          for suite in Cash.UnitTests Cash.ArchitectureTests Cash.IntegrationTests; do
+            dotnet test "tests/$suite" -c Release --no-build --logger "trx;LogFileName=$suite.trx" --results-directory TestResults
+            grep -Eq '<Counters total="[1-9][0-9]*" executed="[1-9][0-9]*"' "TestResults/$suite.trx"
+          done
+      - name: Verificar execução da imagem sem privilégios
+        run: |
+          docker build -t cash-api:teste .
+          test "$(docker run --rm --entrypoint id cash-api:teste -u)" -gt 0
+
   validar-aplicacao:
     name: Validação da aplicação
-    needs: validar-build
+    needs: [validar-build, validar-backend]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -302,6 +344,7 @@ jobs:
       - name: Consolidar checks obrigatórios
         env:
           BUILD: ${{ needs.validar-build.result }}
+          BACKEND: ${{ needs.validar-backend.result }}
         shell: bash
         run: |
           {
@@ -314,3 +357,4 @@ jobs:
             echo "- Evento: $GITHUB_EVENT_NAME"
           } >> "$GITHUB_STEP_SUMMARY"
           test "$BUILD" = success
+          test "$BACKEND" = success

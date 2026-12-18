@@ -10,6 +10,9 @@ namespace Cash.Api;
 
 public static class Entrada
 {
+  public static bool ProxyValido(HttpRequest request, IConfiguration config) =>
+    config["Auth:Proxy"] is { Length: >= 32 } prova &&
+    CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(prova), Encoding.UTF8.GetBytes(request.Headers["X-Cash-Proxy"].ToString()));
   public const string Cookie = "__Host-cash-session";
   public static string Esquema(HttpRequest request) => request.Cookies.ContainsKey(Cookie) ? "Web" : "Bearer";
   public static bool Ambigua(HttpRequest request) => request.Query.ContainsKey("access_token") ||
@@ -21,10 +24,8 @@ public sealed class SessaoWeb(IOptionsMonitor<AuthenticationSchemeOptions> opcoe
 {
   protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
   {
-    var prova = config["Auth:Proxy"];
     var cookie = Request.Cookies[Entrada.Cookie];
-    if (cookie?.Length != 43 || prova is not { Length: >= 32 } ||
-        !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(prova), Encoding.UTF8.GetBytes(Request.Headers["X-Cash-Proxy"].ToString())))
+    if (cookie?.Length != 43 || !Entrada.ProxyValido(Request, config))
       return AuthenticateResult.Fail("Entrada inválida");
     var id = await sessoes.ConsultarAsync(null, SHA256.HashData(Encoding.UTF8.GetBytes(cookie)), Context.RequestAborted);
     if (id is null) return AuthenticateResult.Fail("Sessão expirada");
