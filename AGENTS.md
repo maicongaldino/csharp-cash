@@ -8,6 +8,10 @@ KISS, SOLID, DRY, YAGNI, Clean Code, segurança, performance, acessibilidade e p
 
 Gitmoji, branches numeradas, commits coesos, PR de trabalho para develop, squash após revisão e checks. Promoção release/vX.Y.Z → master e sincronização pós-release → develop exigem merge commit. Não fazer force push nem push direto em master. Não registrar segredos ou dados financeiros reais. Não declarar testes, homologação ou publicação sem evidência.
 
+## Workspace
+
+Execute comandos Angular em `frontend/` ou use `npm --prefix frontend` na raiz. Git, Brain e orquestração de release usam Node diretamente conforme [testes locais](brain/infraestrutura/desenvolvimento-local/testes.md).
+
 ## Continuidade
 Atualize o Markdown da tarefa a cada incremento: mudanças, arquivos, decisões, testes efetivamente executados, resultados, bloqueios e próximo passo. Ao retomar, confira branch e diff. Atualize documentação afetada no mesmo PR.
 
@@ -20,7 +24,7 @@ Evitar accordions (`details/summary`) e expansões verticais como padrão de nav
 Diálogos e offcanvas devem permitir fechamento por clique/toque no fundo, além de Escape e do botão de fechar. Reutilizar a diretiva `FundoDialogoDirective`; o gesto deve começar e terminar fora, sem atravessar a área interna. Encaminhar a solicitação ao mesmo fluxo de fechamento, respeitando operações em curso e confirmação de descarte de rascunhos; clicar fora de uma confirmação equivale a cancelar, nunca confirmar.
 
 ## Reutilização obrigatória de componentes
-Antes de criar ou alterar uma interface, verificar os componentes existentes. Se um componente será utilizado em mais de uma tela ou feature, **é obrigatório criar ou extrair um componente compartilhado e reutilizá-lo**; não duplicar templates, estilos ou comportamento entre telas. Componentes genéricos de UI pertencem a `src/app/design-system/components`; componentes compartilhados com responsabilidade funcional pertencem a `src/app/shared/components`. Componentes exclusivos de uma feature permanecem nela. Manter contratos explícitos, composição, acessibilidade, responsividade e tipagem estrita; regras de negócio permanecem nas features ou serviços responsáveis. Evitar abstrações especulativas para reutilização apenas hipotética. No code review, conferir reaproveitamento e extrair duplicações relacionadas ao escopo antes de concluir a tarefa. Consulte [componentes](brain/design-system/componentes.md).
+Antes de criar ou alterar uma interface, verificar os componentes existentes. Se um componente será utilizado em mais de uma tela ou feature, **é obrigatório criar ou extrair um componente compartilhado e reutilizá-lo**; não duplicar templates, estilos ou comportamento entre telas. Componentes genéricos de UI pertencem a `frontend/src/app/design-system/components`; componentes compartilhados com responsabilidade funcional pertencem a `frontend/src/app/shared/components`. Componentes exclusivos de uma feature permanecem nela. Manter contratos explícitos, composição, acessibilidade, responsividade e tipagem estrita; regras de negócio permanecem nas features ou serviços responsáveis. Evitar abstrações especulativas para reutilização apenas hipotética. No code review, conferir reaproveitamento e extrair duplicações relacionadas ao escopo antes de concluir a tarefa. Consulte [componentes](brain/design-system/componentes.md).
 
 ## Qualidade de código e infraestrutura
 Revisar nomenclatura, responsabilidades, arquitetura, tipagem e formatação dos arquivos alterados antes de integrar. Aplicar o padrão Prettier do projeto e verificar ESLint, sem reformatação global fora do escopo. Workflows e jobs devem indicar finalidade, seguir [CI/CD](brain/infraestrutura/ci-cd.md) e evitar etapas experimentais permanentes. Não declarar formatação ou validação executada sem evidência.
@@ -36,7 +40,7 @@ A v1.0.0 foi publicada (tag v1.0.0, master c7f48e9, [CD 48908210870](https://git
 Decisão aprovada em 2026-12-07: [ADR-0004](brain/decisoes/ADR-0004.md) substitui exportação .db por backup externo criptografado .cashbackup e frequência agendada por verificação por acesso; pasta opcional, últimas cinco cópias automáticas confirmadas, sem impedir uso. Banco ativo SQLite e restauração .db legada permanecem. Congelar funcionalidades, concluir confiabilidade, acessibilidade, compatibilidade e release. Não publicar produção sem autorização específica. Preservar fluxo de CI por lotes.
 
 ## Formatação vigente
-Use `.prettierrc.json` como fonte única: dois espaços, LF, aspas simples em TS, atributos HTML em linhas separadas e parser Angular nos templates. `npm run format` formata código e configurações ativos; `npm run format:check` verifica sem escrever. Não formatar lockfiles, evidências históricas ou artefatos gerados. O baseline deve ser produzido com o Prettier fixado, não por regex, antes da PR consolidada. Preserve contratos de formatação ao extrair componentes.
+Use `frontend/.prettierrc.json` como fonte única: dois espaços, LF, aspas simples em TS, atributos HTML em linhas separadas e parser Angular nos templates. `npm --prefix frontend run format` formata código e configurações ativos; `npm --prefix frontend run format:check` verifica sem escrever. Não formatar lockfiles, evidências históricas ou artefatos gerados. O baseline deve ser produzido com o Prettier fixado, não por regex, antes da PR consolidada. Preserve contratos de formatação ao extrair componentes.
 
 ## Estilos vigentes
 

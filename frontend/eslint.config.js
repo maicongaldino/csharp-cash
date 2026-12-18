@@ -6,6 +6,24 @@ const angular = require('angular-eslint');
 
 module.exports = defineConfig([
   {
+    files: ['src/**/*.ts'],
+    ignores: ['src/app/platform/mobile/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            '@capacitor/*',
+            '@capacitor-community/*',
+            '@capawesome/*',
+            'cordova-plugin-*',
+            '**/backend/**',
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.ts'],
     extends: [
       eslint.configs.recommended,

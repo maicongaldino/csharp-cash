@@ -5,15 +5,16 @@ import { tmpdir } from 'node:os';
 import { resolve, extname } from 'node:path';
 import { setTimeout as aguardar } from 'node:timers/promises';
 import { createCipheriv, randomBytes, pbkdf2Sync } from 'node:crypto';
-import { HEADERS_SEGURANCA } from '../publicacao/headers-seguranca.mjs';
-import { validarPwaCandidato } from '../publicacao/validar-pwa-candidato.mjs';
+import { HEADERS_SEGURANCA } from '../../frontend/tools/publicacao/headers-seguranca.mjs';
+import { validarPwaCandidato } from '../../frontend/tools/publicacao/validar-pwa-candidato.mjs';
 import { triarRollbackGit } from '../publicacao/validar-rollback.mjs';
-import { criarBancoDemonstracao } from './dados-demonstracao.mjs';
+import { criarBancoDemonstracao } from '../../frontend/tools/testes/dados-demonstracao.mjs';
 import { validarRetornoRollback, validarRetornoHomologado } from './retorno-rollback.mjs';
 import { comHomologacoes } from '../publicacao/triar-rollback-homologado.mjs';
 
 // Apenas WebDriver local (geckodriver, safaridriver ou chromedriver). Nunca aponta para produção.
-const [navegador, porta, modoOuPasta = 'dist/csharp-cash', ...argumentos] = process.argv.slice(2);
+const [navegador, porta, modoOuPasta = 'frontend/dist/csharp-cash', ...argumentos] =
+  process.argv.slice(2);
 const homologado = modoOuPasta === '--homologado';
 if (
   !['firefox', 'safari', 'chrome'].includes(navegador) ||

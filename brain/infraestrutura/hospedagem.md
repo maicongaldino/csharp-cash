@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Desenvolvimento | http://localhost:4300/ | Edição local com Angular |
 | Homologação | [C#ASH em baseweb](https://csharp-cash-homologacao.baseweb.workers.dev/) | Build de produção publicado pelo GitHub Actions |
-| Artefato de raiz | `dist/csharp-cash/` | Arquivos estáticos que a Cloudflare publica |
+| Artefato de raiz | `frontend/dist/csharp-cash/` | Arquivos estáticos que a Cloudflare publica |
 | Produção oficial | Pendente de autorização | Futuro fluxo e credencial próprios |
 
 O C#ASH é um SPA Angular que usa SQLite WASM e OPFS no navegador. O Worker da Cloudflare serve arquivos estáticos. Os dados financeiros pertencem à origem do navegador. Uma troca de domínio, porta ou protocolo exige exportar um backup externo criptografado `.cashbackup` na origem anterior e restaurá-lo na nova. Arquivos `.db` legados continuam aceitos na restauração, mas não são o formato padrão de exportação. Não limpar dados da origem anterior.
@@ -20,8 +20,8 @@ Use Node.js `24.22.2`, a versão fixada na CI. Na raiz do repositório, execute:
 ```powershell
 node --version
 npm --version
-npm ci --strict-peer-deps --strict-allow-scripts
-npm start
+npm --prefix frontend ci --strict-peer-deps --strict-allow-scripts
+npm --prefix frontend start
 ```
 
 Abra [localhost:4300](http://localhost:4300/). Um IP da rede local por HTTP pode carregar a página e ainda bloquear as APIs de armazenamento. Para testar a PWA em outro aparelho, use o endereço HTTPS de homologação. Navegadores e perfis diferentes mantêm bancos separados.
@@ -29,42 +29,43 @@ Abra [localhost:4300](http://localhost:4300/). Um IP da rede local por HTTP pode
 ### Testar antes de enviar
 
 ```powershell
-npm run brain:check
-npm run test:rules
-npm run typecheck
-npm run lint
-npm run test:unit
-node --test tests/sqlite-migrations.test.mjs
-npm run build -- --configuration production
-npm run test:app
+node tools/brain/validate.mjs
+node --test tests/git-rules.test.mjs tests/brain.test.mjs
+npm --prefix frontend run typecheck
+npm --prefix frontend run lint
+npm --prefix frontend run test:unit
+Push-Location frontend
+try { node --test tests/sqlite-migrations.test.mjs } finally { Pop-Location }
+npm --prefix frontend run build -- --configuration production
+npm --prefix frontend run test:app
 ```
 
-O teste `test:app` abre o build em Chrome com perfil descartável e exercita rotas, navegação responsiva, armazenamento, backup, restauração e atualização offline. Em Windows, se o smoke de SQLite procurar um navegador com nome de executável Linux, indique o caminho instalado:
+O teste `test:app` abre o build em Chrome com perfil descartável e exercita rotas, navegação responsiva, armazenamento, backup, restauração e atualização offline. Para selecionar um navegador específico no Windows, indique o caminho instalado:
 
 ```powershell
 $env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
-npm run test:smoke
+npm --prefix frontend run test:smoke
 ```
 
 Para revisar o candidato Cloudflare e gerar capturas:
 
 ```powershell
-npm run test:publicacao
-node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
-npm run demo:capturas
+node tools/testes/executar-infraestrutura.mjs
+node frontend/tools/publicacao/validar-pwa-candidato.mjs frontend/dist/csharp-cash
+npm --prefix frontend run demo:capturas
 ```
 
-Execute o build de raiz antes de `demo:capturas`. O runner informa a pasta em `.test-build`. A suíte unitária usa uma pasta exclusiva `.test-build/unit-*` e limpa só essa pasta. Use dados fictícios para capturas e testes.
+Execute o build de raiz antes de `demo:capturas`. O runner informa a pasta em `frontend/.test-build`. A suíte unitária usa uma pasta exclusiva `frontend/.test-build/unit-*` e limpa só essa pasta. Use dados fictícios para capturas e testes.
 
 ### Conferir o pacote Cloudflare localmente
 
 Na raiz, gere o build e instale o CLI isolado pelo lockfile. O dry run verifica o empacotamento e não precisa de token.
 
 ```powershell
-npm run build -- --configuration production
-npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
-npm --prefix tools/publicacao/wrangler audit --audit-level=low
-Push-Location tools/publicacao/wrangler
+npm --prefix frontend run build -- --configuration production
+npm ci --prefix frontend/tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
+npm --prefix frontend/tools/publicacao/wrangler audit --audit-level=low
+Push-Location frontend/tools/publicacao/wrangler
 try {
   & ./node_modules/.bin/wrangler.cmd deploy --config wrangler.jsonc --dry-run
 } finally {
@@ -135,13 +136,13 @@ Após a integração e o CI do novo workflow, somente develop poderá publicar h
 O próximo candidato apresenta a identidade do build no footer, perfil e Sobre. Compare o SHA completo e a execução com o resumo do Actions; o recurso metadados-build.json também integra a verificação pós-deploy. Um build local não exibe identidade de CI. O endereço e o armazenamento permanecem inalterados.
 
 ## Migração Wrangler
-A partir da integração de CASH-0052, a ferramenta ativa passa a ser Wrangler 4.171.0, com configuração explícita `tools/publicacao/wrangler/wrangler.jsonc` e lockfile fixado. Executar `node tools/publicacao/cache-cloudflare.mjs dist/csharp-cash` após build de raiz e antes do dry run. O job publica somente o Worker existente previsto pela configuração, sem alterar o endereço, e valida o conteúdo e Cache-Control do HTML, manifestos, Service Worker, SQLite WASM e bundles imutáveis. A primeira publicação real pela nova CI ainda precisa ser validada. Não remover a variável antiga antes de neutralizar a branch histórica; o workflow antigo ainda pode usar o fallback de branch. Produção segue bloqueada.
+A partir da integração de CASH-0052, a ferramenta ativa passa a ser Wrangler 4.171.0, com configuração explícita `frontend/tools/publicacao/wrangler/wrangler.jsonc` e lockfile fixado. Executar `node frontend/tools/publicacao/cache-cloudflare.mjs frontend/dist/csharp-cash` após build de raiz e antes do dry run. O job publica somente o Worker existente previsto pela configuração, sem alterar o endereço, e valida o conteúdo e Cache-Control do HTML, manifestos, Service Worker, SQLite WASM e bundles imutáveis. A primeira publicação real pela nova CI ainda precisa ser validada. Não remover a variável antiga antes de neutralizar a branch histórica; o workflow antigo ainda pode usar o fallback de branch. Produção segue bloqueada.
 
 ### Operação oficial e recuperação
 Produção futura: Worker csharp-cash em origem própria. Após autorização e configuração, abrir PR de develop para branch padrão, preservar ancestralidade e árvore do candidato homologado; executar Validar e publicar release primeiro com publicação desmarcada. Para publicar, selecionar ID da execução real, versão exata e opção de publicação, com CASH_DEPLOY_PRODUCAO=true e token de produção já configurado para Worker existente. Release só registrada depois da verificação do site. Não habilitar agora. Em rollback, identificar SHAs da versão atual e anterior e executar `node tools/publicacao/validar-rollback.mjs SHA_ATUAL SHA_DESTINO` em clone completo. Qualquer divergência crítica bloqueia; mesmo se passar, preservar backup .db, testar cópia e compatibilidade PWA antes de acionar rollback no painel. Não reduzir número da próxima release nem restaurar dados automaticamente.
 
 ### Capturas e CI mais enxuta
-A CI executa a demonstração com todos os testes sempre; imagens apenas em PRs visuais/de release ou execução manual com gerar_capturas. Para gerar imagens localmente, `npm run demo:capturas`; para validar sem imagens, `npm run demo:capturas -- --sem-capturas`. O job de build reutiliza a instalação existente. Auditoria npm completa e dry run de homologação continuam obrigatórios; dry run de produção em release, infraestrutura ou execução manual.
+A CI executa a demonstração com todos os testes sempre; imagens apenas em PRs visuais/de release ou execução manual com gerar_capturas. Para gerar imagens localmente, `npm --prefix frontend run demo:capturas`; para validar sem imagens, `npm --prefix frontend run demo:capturas -- --sem-capturas`. O job de build reutiliza a instalação existente. Auditoria npm completa e dry run de homologação continuam obrigatórios; dry run de produção em release, infraestrutura ou execução manual.
 
 ### Promoção do candidato aprovado
 Após merge na develop, CD — Homologação Cloudflare verifica e reutiliza o artefato aprovado pela PR se a árvore e os pais corresponderem. Se faltar evidência, executa CI completa. O SHA mostrado na aplicação é o SHA do build, possivelmente o merge sintético da PR, não necessariamente o squash integrado. Recibo e resumo da CD vinculam ambos os SHAs, execução de origem e CD. Use o ID da CD bem-sucedida para validar release; execuções antigas com recibo esquema 1 continuam aceitas. O endereço, o banco local e a política de cache não mudam.

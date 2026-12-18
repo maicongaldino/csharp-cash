@@ -1,5 +1,6 @@
+import { manifestosLocais, manifestosApi, manifestosGit } from './manifestos.mjs';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const versao = '(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)';
@@ -92,13 +93,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const master = api('repos/' + repo + '/git/ref/heads/master').object.sha;
   if (!sha.test(master)) throw new Error('SHA da master inválido.');
   if (modo === 'homologacao') {
-    const manifesto = api('repos/' + repo + '/contents/package.json?ref=' + master);
-    const versaoMaster = JSON.parse(Buffer.from(manifesto.content, 'base64')).version;
+    const versaoMaster = manifestosApi(master, (caminho) => api('repos/' + repo + '/' + caminho))
+      .pacote.version;
     const permitido = decidirHomologacao({
       ramo: process.env.GITHUB_REF_NAME,
       ramos: ramos(repo),
       masterPublicado: masterPublicado(repo, master, versaoMaster),
-      versaoLocal: JSON.parse(readFileSync('package.json', 'utf8')).version,
+      versaoLocal: manifestosLocais().pacote.version,
       versaoMaster,
     });
     appendFileSync(process.env.GITHUB_OUTPUT, 'permitido=' + permitido + '\n');
@@ -107,7 +108,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (ramos(repo).some((nome) => nome.startsWith('release/'))) {
       throw new Error('Já existe uma release ativa.');
     }
-    const versaoMaster = JSON.parse(git('show', master + ':package.json')).version;
+    const versaoMaster = manifestosGit(master).pacote.version;
     if (!masterPublicado(repo, master, versaoMaster)) {
       throw new Error('Concluir ou recuperar a publicação anterior antes de preparar outra.');
     }

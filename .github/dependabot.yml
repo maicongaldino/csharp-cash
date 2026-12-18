@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directory: /frontend
     target-branch: develop
     schedule:
       interval: weekly
@@ -23,7 +23,7 @@ updates:
           - minor
           - patch
   - package-ecosystem: npm
-    directory: /tools/publicacao/wrangler
+    directory: /frontend/tools/publicacao/wrangler
     target-branch: develop
     schedule:
       interval: weekly

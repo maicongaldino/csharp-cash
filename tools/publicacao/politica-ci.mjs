@@ -14,12 +14,14 @@ export function decidirValidacoes({ evento, destino, arquivos, solicitarCapturas
       evento === 'workflow_dispatch'
         ? solicitarCapturas
         : evento === 'pull_request' &&
-          (release || arquivos === null || arquivos.some((arquivo) => visual.test(arquivo))),
+          (release ||
+            arquivos === null ||
+            arquivos.some((arquivo) => visual.test(arquivo.replace(/^frontend\//, '')))),
     producao:
       release ||
       evento === 'workflow_dispatch' ||
       arquivos === null ||
-      arquivos.some((arquivo) => publicacao.test(arquivo)),
+      arquivos.some((arquivo) => publicacao.test(arquivo.replace(/^frontend\//, ''))),
   };
 }
 

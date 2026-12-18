@@ -1,6 +1,7 @@
-import { execFileSync } from 'node:child_process';
+import { validarLimites } from './limites.mjs';
+import { globSync } from 'node:fs';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { posix } from 'node:path';
+import { posix, relative, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
@@ -350,9 +351,13 @@ export function inventariar(arquivos, manifesto, lock = {}, caminhos = [...arqui
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const caminhos = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
-    .split('\0')
-    .filter(Boolean);
+  const caminhos = globSync(
+    ['src/**/*', 'public/**/*', 'tests/**/*', 'tools/**/*', '*', '.postcssrc.json'],
+    { exclude: ['**/node_modules/**', '**/.wrangler/**'], withFileTypes: true },
+  )
+    .filter((item) => item.isFile())
+    .map((item) => relative(process.cwd(), join(item.parentPath, item.name)).split(sep).join('/'))
+    .sort();
   const arquivos = new Map(
     caminhos
       .filter(
@@ -368,13 +373,24 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   );
   const manifesto = JSON.parse(readFileSync('package.json', 'utf8'));
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+  const projeto = ts.getParsedCommandLineOfConfigFile(
+    'tsconfig.json',
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: (erro) => {
+        throw new Error(String(erro.messageText));
+      },
+    },
+  );
+  validarLimites(arquivos, projeto.options);
   const resultado = inventariar(arquivos, manifesto, lock, caminhos);
   mkdirSync('.test-build', { recursive: true });
   writeFileSync(
     '.test-build/inventario-codigo.json',
     JSON.stringify(
       {
-        commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+        commit: process.env.GITHUB_SHA ?? null,
         ...resultado,
       },
       null,

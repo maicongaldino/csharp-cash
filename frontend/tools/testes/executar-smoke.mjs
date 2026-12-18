@@ -1,3 +1,4 @@
+import { resolverNavegador } from './navegador.mjs';
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -131,7 +132,7 @@ try {
   });
   const url = 'http://127.0.0.1:' + servidor.address().port;
   const navegador = spawn(
-    process.env.CHROME_BIN || 'google-chrome',
+    resolverNavegador(),
     [
       '--headless',
       '--disable-gpu',

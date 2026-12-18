@@ -16,7 +16,7 @@ A CI de promoção confere candidato, recibo e galeria. O CD de produção baixa
 
 O antigo input ensaiar_capturas não existe no CD vigente. Para revisar a galeria de uma release, consulte o artefato cash-release-galeria-<SHA> do CD de homologação correspondente e confira seu recibo. Não publicar só para gerar imagens.
 
-Após compilar, execute `npm run demo:capturas` para a demonstração completa e capturas em .test-build/demo-*. Para apenas os três PNGs da galeria, use um diretório local descartável vazio em CASH_CAPTURAS_RELEASE. As asserções da demonstração continuam ativas. O runner encontra Chrome, Chromium ou Edge; CHROME_BIN permite indicar executável. Usar dados fictícios. Capturas de diagnóstico da CI são distintas da galeria pública.
+Após compilar, execute `npm --prefix frontend run demo:capturas` para a demonstração completa e capturas em .test-build/demo-*. Para apenas os três PNGs da galeria, use um diretório local descartável vazio em CASH_CAPTURAS_RELEASE. As asserções da demonstração continuam ativas. O runner encontra Chrome, Chromium ou Edge; CHROME_BIN permite indicar executável. Usar dados fictícios. Capturas de diagnóstico da CI são distintas da galeria pública.
 
 ## Evidência v1.1.1
 

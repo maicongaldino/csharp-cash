@@ -6,7 +6,7 @@ Atualizado em 2026-12-17. O Gitflow simplificado da [CASH-0093](../tarefas/CASH-
 
 | Ambiente | Origem | Gatilho | Acesso |
 | --- | --- | --- | --- |
-| Local | localhost:4300 | npm start | Desenvolvimento com dados fictícios |
+| Local | localhost:4300 | npm --prefix frontend start | Desenvolvimento com dados fictícios |
 | Homologação | develop ou release/vX.Y.Z | CD automático ou recuperação manual | https://csharp-cash-homologacao.baseweb.workers.dev/ |
 | Produção | master (branch padrão) | Merge de release validada, aprovação humana do Environment | https://csharp-cash.baseweb.workers.dev/ |
 
@@ -83,7 +83,7 @@ Em Actions > Preparar release > Run workflow:
 - incremento: auto, patch, minor ou major.
 - criar_pr=false: apenas ensaio e proposta arquivada. criar_pr=true: cria release/vX.Y.Z a partir de develop, com versão/changelog, dispara explicitamente o CD da release e tenta abrir PR para master.
 
-Revise package.json, package-lock.json e CHANGELOG.md; versionamento não muda dependências. Se branch já existir, não recrie a release. Se apenas a abertura de PR falhar, recupere a existente ou abra PR release → master manualmente, sem repetir CD bem-sucedido. Se CD não iniciar, execute manualmente na release com forcar_ci=true. O job do bot pode exigir configuração de criação de PR e autorização da CI.
+Revise frontend/package.json, frontend/package-lock.json e CHANGELOG.md; versionamento não muda dependências. Se branch já existir, não recrie a release. Se apenas a abertura de PR falhar, recupere a existente ou abra PR release → master manualmente, sem repetir CD bem-sucedido. Se CD não iniciar, execute manualmente na release com forcar_ci=true. O job do bot pode exigir configuração de criação de PR e autorização da CI.
 
 ### 3. Promover para master
 

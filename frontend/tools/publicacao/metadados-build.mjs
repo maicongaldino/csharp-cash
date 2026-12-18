@@ -33,14 +33,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const raiz = resolve(git('rev-parse', '--show-toplevel'));
     if (
       raiz !== resolve(process.cwd()) ||
-      JSON.parse(readFileSync('package.json', 'utf8')).name !== 'csharp-cash'
+      JSON.parse(readFileSync('frontend/package.json', 'utf8')).name !== 'csharp-cash'
     ) {
       throw new Error('Execute na raiz do checkout C#ASH a testar.');
     }
     if (git('status', '--porcelain')) throw new Error('Checkout de ensaio precisa estar limpo.');
     const metadados = criarMetadadosEnsaioLocal(git('rev-parse', 'HEAD'));
     writeFileSync(
-      resolve(raiz, 'src/app/core/metadados-build.json'),
+      resolve(raiz, 'frontend/src/app/core/metadados-build.json'),
       JSON.stringify(metadados, null, 2) + '\n',
     );
     console.log('Identidade de ensaio LOCAL (sem execução de CI): ' + metadados.commit);

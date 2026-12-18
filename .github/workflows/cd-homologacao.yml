@@ -161,11 +161,11 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cash-cloudflare-${{ github.sha }}
-          path: dist
+          path: frontend/dist
           digest-mismatch: error
       - name: Instalar Wrangler fixado para publicação
         if: steps.reserva.outputs.permitido == 'true'
-        run: npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
+        run: npm ci --prefix frontend/tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
       - name: Conferir identidade do build promovido
         if: steps.reserva.outputs.permitido == 'true'
         env:
@@ -177,10 +177,10 @@ jobs:
         shell: bash
         run: |
           if [[ "$GITHUB_REF_NAME" != develop ]]; then
-            test "$GITHUB_REF_NAME" = "release/v$(node -p 'require("./package.json").version')"
+            test "$GITHUB_REF_NAME" = "release/v$(node -p 'require("./frontend/package.json").version')"
           fi
-          node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
-          node tools/publicacao/recibo-homologacao.mjs conferir-origem dist
+          node frontend/tools/publicacao/validar-pwa-candidato.mjs frontend/dist/csharp-cash
+          node tools/publicacao/recibo-homologacao.mjs conferir-origem frontend/dist
       - name: Conferir se o commit ainda é a ponta da branch
         if: steps.reserva.outputs.permitido == 'true'
         id: ponta
@@ -197,7 +197,7 @@ jobs:
           fi
       - name: Instalar runner da galeria de release
         if: steps.ponta.outputs.publicar == 'true' && startsWith(github.ref, 'refs/heads/release/v')
-        run: npm ci --strict-peer-deps --strict-allow-scripts --no-audit
+        run: npm --prefix frontend ci --strict-peer-deps --strict-allow-scripts --no-audit
       - name: Preparar galeria para o candidato de release
         if: steps.ponta.outputs.publicar == 'true' && startsWith(github.ref, 'refs/heads/release/v')
         env:
@@ -211,9 +211,9 @@ jobs:
           if [[ "$CASH_REUTILIZADO" == false ]]; then
             export CASH_COMMIT_BUILD="$GITHUB_SHA" CASH_EXECUCAO_BUILD="$GITHUB_RUN_ID"
           fi
-          npm run demo:capturas
-          node tools/publicacao/galeria-release.mjs gerar "$CASH_CAPTURAS_RELEASE" dist
-          node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+          npm --prefix frontend run demo:capturas
+          node tools/publicacao/galeria-release.mjs gerar "$CASH_CAPTURAS_RELEASE" frontend/dist
+          node tools/publicacao/integridade-candidato.mjs verificar frontend/dist/csharp-cash frontend/dist/SHA256SUMS.txt
       - name: Arquivar galeria da release
         if: steps.ponta.outputs.publicar == 'true' && startsWith(github.ref, 'refs/heads/release/v')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -238,7 +238,7 @@ jobs:
       - name: Publicar arquivos estáticos em workers.dev
         if: steps.final.outputs.publicar == 'true'
         shell: bash
-        working-directory: tools/publicacao/wrangler
+        working-directory: frontend/tools/publicacao/wrangler
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CASH_TOKEN_HOMOLOGACAO_AMBIENTE }}
@@ -260,20 +260,20 @@ jobs:
         run: |
           [[ "$CASH_HOMOLOGACAO_SUBDOMINIO" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
           url="https://csharp-cash-homologacao.$CASH_HOMOLOGACAO_SUBDOMINIO.workers.dev"
-          dir=dist/csharp-cash
-          node tools/publicacao/verificar-cache-publicado.mjs "$url" "$dir"
-          node tools/publicacao/recibo-homologacao.mjs gerar-cd dist "$RUNNER_TEMP/cash-recibo.json" \
-            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')" "$url"
+          dir=frontend/dist/csharp-cash
+          node frontend/tools/publicacao/verificar-cache-publicado.mjs "$url" "$dir"
+          node tools/publicacao/recibo-homologacao.mjs gerar-cd frontend/dist "$RUNNER_TEMP/cash-recibo.json" \
+            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./frontend/package.json").version')" "$url"
           {
             echo "### Homologação publicada e verificada"
             echo "- Branch: $GITHUB_REF_NAME"
-            echo "- Versão: $(node -p 'require("./package.json").version')"
+            echo "- Versão: $(node -p 'require("./frontend/package.json").version')"
             echo "- Execução/tentativa: $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
             echo "- Commit integrado: $GITHUB_SHA"
-            echo "- Build: $(node -p 'require("./dist/csharp-cash/metadados-build.json").commit')"
+            echo "- Build: $(node -p 'require("./frontend/dist/csharp-cash/metadados-build.json").commit')"
             echo "- Reutilização da PR: $CASH_REUTILIZADO"
             echo "- Endereço: $url"
-            echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
+            echo "- SHA-256 do manifesto: $(sha256sum frontend/dist/SHA256SUMS.txt | cut -d' ' -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Impedir sucesso de deployment que perdeu elegibilidade
         if: success() && steps.final.outputs.publicar != 'true'

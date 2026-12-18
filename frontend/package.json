@@ -5,20 +5,15 @@
   "scripts": {
     "start": "ng serve --port 4300",
     "build": "ng build",
-    "format": "prettier --write --ignore-unknown src tools tests .github package.json angular.json ngsw-config.json eslint.config.js .postcssrc.json \"tsconfig*.json\" .prettierrc.json .vscode/settings.json",
-    "format:check": "prettier --check --ignore-unknown src tools tests .github package.json angular.json ngsw-config.json eslint.config.js .postcssrc.json \"tsconfig*.json\" .prettierrc.json .vscode/settings.json",
+    "format": "prettier --write --ignore-unknown src tools tests package.json angular.json ngsw-config.json eslint.config.js .postcssrc.json \"tsconfig*.json\" .prettierrc.json",
+    "format:check": "prettier --check --ignore-unknown src tools tests package.json angular.json ngsw-config.json eslint.config.js .postcssrc.json \"tsconfig*.json\" .prettierrc.json",
     "typecheck": "tsc --noEmit",
     "lint": "ng lint",
-    "git:hooks": "node tools/git/install-hooks.mjs",
-    "test:rules": "node --test tests/git-rules.test.mjs tests/brain.test.mjs",
     "test:unit": "node tools/testes/executar-unitarios.mjs",
     "test:smoke": "node tools/testes/executar-smoke.mjs",
-    "brain:check": "node tools/brain/validate.mjs",
     "test:app": "node tools/testes/executar-aplicacao.mjs",
     "test:coverage": "node tools/testes/executar-unitarios.mjs --coverage",
-    "version:check": "node tools/publicacao/validar-versao.mjs",
     "demo:capturas": "node tools/testes/executar-aplicacao.mjs --demonstracao",
-    "test:publicacao": "node tools/testes/executar-infraestrutura.mjs",
     "audit:codigo": "node tools/qualidade/inventario.mjs"
   },
   "dependencies": {

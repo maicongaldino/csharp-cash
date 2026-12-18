@@ -30,7 +30,9 @@ test('RollbackHomologado_QuandoBuildsDivergem_DeveUsarSomenteVinculosComprovados
     gravar(
       'package-lock.json',
       JSON.stringify({
+        version: '0.0.1',
         packages: {
+          '': { version: '0.0.1' },
           'node_modules/@sqlite.org/sqlite-wasm': {
             version: '3.54.1',
             integrity: 'sha512-ficticio',
