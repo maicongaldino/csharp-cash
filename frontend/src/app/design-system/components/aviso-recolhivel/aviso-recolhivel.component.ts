@@ -10,7 +10,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { MovimentoService } from '../../../core/services/movimento.service';
+import { MOVIMENTO } from '../../movimento';
 
 @Component({
   selector: 'app-aviso-recolhivel',
@@ -36,7 +36,7 @@ export class AvisoRecolhivelComponent {
   protected mouseSobre = false;
   private readonly aviso = viewChild<ElementRef<HTMLElement>>('aviso');
   private readonly ciclo = inject(DestroyRef);
-  private readonly movimento = inject(MovimentoService);
+  private readonly movimento = inject(MOVIMENTO);
   private temporizador?: ReturnType<typeof setTimeout>;
   private restante = 5000;
   private inicio = 0;

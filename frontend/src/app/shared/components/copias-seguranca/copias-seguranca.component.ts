@@ -10,16 +10,8 @@ import { DatePipe } from '@angular/common';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { SenhaBackupComponent } from '../senha-backup/senha-backup.component';
-import {
-  exigirNovaSenhaBackup,
-  novaSenhaBackupValida,
-} from '../../../core/backup/politica-senha-backup';
-import { criptografarBackup, importarSenhaBackup } from '../../../core/backup/criptografia-backup';
-import {
-  listarCopiasSeguranca,
-  obterCopiaSeguranca,
-  type CopiaSeguranca,
-} from '../../../core/backup/copias-seguranca';
+import { exigirNovaSenhaBackup, novaSenhaBackupValida } from '../../utils/politica-senha-backup';
+import { COPIAS_SEGURANCA, type CopiaSeguranca } from '../../models/copias-seguranca';
 
 @Component({
   selector: 'app-copias-seguranca',
@@ -28,6 +20,7 @@ import {
   templateUrl: './copias-seguranca.component.html',
 })
 export class CopiasSegurancaComponent implements OnDestroy {
+  private readonly acesso = inject(COPIAS_SEGURANCA);
   private readonly sanitizer = inject(DomSanitizer);
   private url?: string;
   private destruido = false;
@@ -43,7 +36,7 @@ export class CopiasSegurancaComponent implements OnDestroy {
 
   async consultar(): Promise<void> {
     await this.executar(async () => {
-      this.copias.set(await listarCopiasSeguranca());
+      this.copias.set(await this.acesso.listar());
       this.consultado.set(true);
     });
   }
@@ -70,20 +63,13 @@ export class CopiasSegurancaComponent implements OnDestroy {
       this.liberarUrl();
       try {
         exigirNovaSenhaBackup(this.senha(), this.confirmacao());
-        const chave = await importarSenhaBackup(this.senha());
-        const arquivo = await obterCopiaSeguranca(nome);
-        const snapshot = await arquivo.arrayBuffer();
-        try {
-          const cifrado = await criptografarBackup(snapshot, chave);
-          if (this.destruido) return;
-          this.url = URL.createObjectURL(new Blob([cifrado]));
-          this.download.set({
-            nome: nome.replace(/\.db$/, '.cashbackup'),
-            url: this.sanitizer.bypassSecurityTrustUrl(this.url),
-          });
-        } finally {
-          new Uint8Array(snapshot).fill(0);
-        }
+        const blob = await this.acesso.exportar(nome, this.senha());
+        if (this.destruido) return;
+        this.url = URL.createObjectURL(blob);
+        this.download.set({
+          nome: nome.replace(/\.db$/, '.cashbackup'),
+          url: this.sanitizer.bypassSecurityTrustUrl(this.url),
+        });
       } finally {
         this.senha.set('');
         this.confirmacao.set('');

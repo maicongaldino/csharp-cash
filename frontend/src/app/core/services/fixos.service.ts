@@ -11,13 +11,14 @@ import { CondicoesGastoFixo, GastoFixo } from '../../shared/models/gasto-fixo.mo
 import { Transacao } from '../../shared/models/transacao.model';
 import { GastoFixoStatus } from '../models/gasto-fixo-status.model';
 
-import { SqliteService } from '../persistence/sqlite/sqlite.service';
+import { Inject } from '@angular/core';
+import { ACESSO_FINANCEIRO, type AcessoFinanceiro } from '../persistence/acesso-financeiro';
 import { normalizarValor, somarValores } from '../../shared/utils/monetario.util';
 
 @Injectable({ providedIn: 'root' })
 export class FixosService {
   constructor(
-    private readonly sqlite: SqliteService,
+    @Inject(ACESSO_FINANCEIRO) private readonly acesso: AcessoFinanceiro,
     private readonly carteira: CarteiraService,
   ) {}
 
@@ -38,7 +39,7 @@ export class FixosService {
       if (!this.carteira.metodoDisponivel(registro.metodoPagamento)) {
         throw new Error('Selecione uma forma de pagamento disponível.');
       }
-      await this.sqlite.obterRepositories().fixos.salvar(registro);
+      await this.acesso.fixos.salvar(registro);
       this._fixos.update((lista) => [registro, ...lista]);
     });
   }
@@ -48,7 +49,7 @@ export class FixosService {
       if (this._fixos().find((registro) => registro.id === id)?.historico?.length) {
         throw new Error('Encerre a recorrência para preservar as versões anteriores.');
       }
-      await this.sqlite.obterRepositories().fixos.remover(id);
+      await this.acesso.fixos.remover(id);
       this._fixos.update((lista) => lista.filter((registro) => registro.id !== id));
     });
   }
@@ -93,7 +94,7 @@ export class FixosService {
       ) {
         throw new Error('Selecione uma forma de pagamento disponível.');
       }
-      await this.sqlite.obterRepositories().fixos.salvar(atualizado, anterior);
+      await this.acesso.fixos.salvar(atualizado, anterior);
       this._fixos.update((lista) =>
         lista.map((registro) => (registro.id === id ? atualizado : registro)),
       );

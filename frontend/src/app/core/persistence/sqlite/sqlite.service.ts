@@ -1,3 +1,4 @@
+import type { AcessoFinanceiro } from '../acesso-financeiro';
 import { Injectable, NgZone, OnDestroy, inject, signal } from '@angular/core';
 import type { AppData } from '../../../shared/models/app-data.model';
 import { ErroSqlite, SqliteClient } from './sqlite-client';
@@ -17,7 +18,7 @@ type EstadoBanco =
   | 'erro';
 
 @Injectable({ providedIn: 'root' })
-export class SqliteService implements OnDestroy {
+export class SqliteService implements OnDestroy, AcessoFinanceiro {
   private readonly zona = inject(NgZone);
   private readonly _estado = signal<EstadoBanco>('inativo');
   private readonly _mensagem = signal('');
@@ -44,7 +45,25 @@ export class SqliteService implements OnDestroy {
     return this.inicializacao;
   }
 
-  obterRepositories() {
+  async carregar(): Promise<AppData> {
+    await this.inicializar();
+    return this.obterRepositories().dados.obter();
+  }
+
+  get cartoes() {
+    return this.obterRepositories().cartoes;
+  }
+  get configuracao() {
+    return this.obterRepositories().configuracao;
+  }
+  get fixos() {
+    return this.obterRepositories().fixos;
+  }
+  get transacoes() {
+    return this.obterRepositories().transacoes;
+  }
+
+  private obterRepositories() {
     const cliente = this.cliente;
     if (!cliente || this._estado() !== 'pronto') {
       throw new Error('O banco de dados ainda não está pronto.');

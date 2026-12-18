@@ -1,5 +1,7 @@
+import type { AppData } from '../../shared/models/app-data.model';
+import { LIMITE_ARQUIVO_RESTAURACAO } from '../persistence/sqlite/restauracao';
 import { Injectable, NgZone, OnDestroy, computed, inject, signal } from '@angular/core';
-import { SqliteService } from '../persistence/sqlite/sqlite.service';
+import { ACESSO_FINANCEIRO } from '../persistence/acesso-financeiro';
 import {
   obterHistorico,
   obterPreferenciasBackup,
@@ -15,12 +17,15 @@ import {
   type SeletorDeBackup,
 } from '../backup/destino-de-backup';
 import {
+  backupCriptografado,
+  descriptografarBackup,
+  LIMITE_BACKUP_CRIPTOGRAFADO,
   criarVerificadorBackup,
   criptografarBackup,
   importarSenhaBackup,
   validarChaveBackup,
 } from '../backup/criptografia-backup';
-import { exigirNovaSenhaBackup } from '../backup/politica-senha-backup';
+import { exigirNovaSenhaBackup } from '../../shared/utils/politica-senha-backup';
 import { gravarCopiaAutomatica, type ResultadoRotacao } from '../backup/rotacao-backup';
 import type { EventoBackup } from '../backup/agendamento-backup';
 
@@ -33,7 +38,7 @@ interface ArquivoDeBackup {
 
 @Injectable({ providedIn: 'root' })
 export class BackupService implements OnDestroy {
-  private readonly sqlite = inject(SqliteService);
+  private readonly acesso = inject(ACESSO_FINANCEIRO);
   private readonly zona = inject(NgZone);
   private readonly _ocupado = signal(false);
   private readonly preferencias = signal(preferenciasIniciais());
@@ -200,8 +205,53 @@ export class BackupService implements OnDestroy {
     );
   }
 
+  restaurar(
+    arquivo: File,
+    senha: string,
+    aguardar: () => Promise<unknown>,
+    aplicar: (dados: AppData) => void,
+  ): Promise<string> {
+    return this.comSnapshot(arquivo, senha, (snapshot) =>
+      this.acesso.restaurar(new File([snapshot], 'restauracao.db'), aguardar, aplicar),
+    );
+  }
+
+  recuperar(arquivo: File, senha: string, aplicar: (dados: AppData) => void): Promise<void> {
+    return this.comSnapshot(arquivo, senha, async (snapshot) =>
+      aplicar(await this.acesso.recuperar(snapshot)),
+    );
+  }
+
+  private comSnapshot<T>(
+    arquivo: File,
+    senha: string,
+    usar: (snapshot: ArrayBuffer) => Promise<T>,
+  ): Promise<T> {
+    return this.protegerRestauracao(async () => {
+      const snapshot = await this.lerSnapshot(arquivo, senha);
+      try {
+        return await usar(snapshot);
+      } finally {
+        if (snapshot.byteLength) new Uint8Array(snapshot).fill(0);
+      }
+    });
+  }
+
+  private async lerSnapshot(arquivo: File, senha: string): Promise<ArrayBuffer> {
+    if (arquivo.size > LIMITE_BACKUP_CRIPTOGRAFADO || arquivo.size < 100) {
+      throw new Error('Selecione um backup válido com banco de até 32 MiB.');
+    }
+    const bytes = await arquivo.arrayBuffer();
+    if (backupCriptografado(bytes))
+      return descriptografarBackup(bytes, await importarSenhaBackup(senha));
+    if (arquivo.size > LIMITE_ARQUIVO_RESTAURACAO) {
+      throw new Error('Selecione um banco SQLite válido de até 32 MiB.');
+    }
+    return bytes;
+  }
+
   /** Após restaurar, exige nova adesão para não iniciar rotação de dados recuperados automaticamente. */
-  protegerRestauracao<T>(operacao: () => Promise<T>): Promise<T> {
+  private protegerRestauracao<T>(operacao: () => Promise<T>): Promise<T> {
     return this.executarExclusivo(async () => {
       await this.inicializar();
       const resultado = await operacao();
@@ -238,7 +288,7 @@ export class BackupService implements OnDestroy {
     return this.executarExclusivo(async () => {
       exigirNovaSenhaBackup(senha, confirmacao);
       const chave = await importarSenhaBackup(senha);
-      const snapshot = await this.sqlite.exportarBackup();
+      const snapshot = await this.acesso.exportarBackup();
       try {
         const arquivo = await criptografarBackup(snapshot, chave);
         const dataIso = new Date().toISOString();
@@ -256,10 +306,10 @@ export class BackupService implements OnDestroy {
       this.encerrado ||
       this.ocupado() ||
       !this.automatico() ||
-      this.sqlite.estado() !== 'pronto' ||
+      this.acesso.estado() !== 'pronto' ||
       document.visibilityState !== 'visible' ||
       (!forcar &&
-        (this.ultimaRevisao === this.sqlite.revisaoDados() ||
+        (this.ultimaRevisao === this.acesso.revisaoDados() ||
           performance.now() < this.tentarNovamenteEm))
     ) {
       return;
@@ -281,7 +331,7 @@ export class BackupService implements OnDestroy {
     const destino = this.destino();
     const chave = this.chave;
     if (!destino || !chave) throw new Error('Escolha uma pasta e desbloqueie o backup.');
-    const revisao = this.sqlite.revisaoDados();
+    const revisao = this.acesso.revisaoDados();
     this.tentarNovamenteEm = 0;
     try {
       if ((await destino.queryPermission({ mode: 'readwrite' })) !== 'granted') {
@@ -294,7 +344,7 @@ export class BackupService implements OnDestroy {
         this.ultimaRevisao = revisao;
         return { estado: 'sem_permissao' };
       }
-      const snapshot = await this.sqlite.exportarBackup();
+      const snapshot = await this.acesso.exportarBackup();
       try {
         const resultado = await gravarCopiaAutomatica(
           destino,

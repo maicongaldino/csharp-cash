@@ -11,7 +11,7 @@ import { BackupService } from '../../../../core/services/backup.service';
 import type { EventoBackup } from '../../../../core/backup/agendamento-backup';
 import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
 import { SenhaBackupComponent } from '../../../../shared/components/senha-backup/senha-backup.component';
-import { novaSenhaBackupValida } from '../../../../core/backup/politica-senha-backup';
+import { novaSenhaBackupValida } from '../../../../shared/utils/politica-senha-backup';
 import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 
 @Component({

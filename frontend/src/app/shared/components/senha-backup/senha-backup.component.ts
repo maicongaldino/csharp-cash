@@ -20,7 +20,7 @@ import {
   MINIMO_NOVA_SENHA_BACKUP,
   novaSenhaBackupValida,
   requisitosSenhaBackup,
-} from '../../../core/backup/politica-senha-backup';
+} from '../../utils/politica-senha-backup';
 
 @Component({
   selector: 'app-senha-backup',

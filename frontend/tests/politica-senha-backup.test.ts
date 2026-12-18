@@ -4,7 +4,7 @@ import {
   exigirNovaSenhaBackup,
   novaSenhaBackupValida,
   requisitosSenhaBackup,
-} from '../src/app/core/backup/politica-senha-backup.js';
+} from '../src/app/shared/utils/politica-senha-backup.js';
 import { importarSenhaBackup } from '../src/app/core/backup/criptografia-backup.js';
 
 test('NovaSenhaBackup_ExigeComprimentoERequisitos', () => {

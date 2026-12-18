@@ -2,12 +2,13 @@ import { FilaOperacoes } from '../utils/fila-operacoes';
 import { Injectable, signal } from '@angular/core';
 import { ConfigUsuario } from '../../shared/models/config-usuario.model';
 
-import { SqliteService } from '../persistence/sqlite/sqlite.service';
+import { Inject } from '@angular/core';
+import { ACESSO_FINANCEIRO, type AcessoFinanceiro } from '../persistence/acesso-financeiro';
 import { prepararAlteracaoConfiguracao } from './preparar-alteracao-configuracao';
 
 @Injectable({ providedIn: 'root' })
 export class ConfigService {
-  constructor(private readonly sqlite: SqliteService) {}
+  constructor(@Inject(ACESSO_FINANCEIRO) private readonly acesso: AcessoFinanceiro) {}
 
   private readonly fila = new FilaOperacoes();
   private readonly _config = signal<ConfigUsuario>({
@@ -24,7 +25,7 @@ export class ConfigService {
     return this.fila.executar(async () => {
       const atualizado = prepararAlteracaoConfiguracao(this._config(), valor);
       if (!atualizado) return;
-      await this.sqlite.obterRepositories().configuracao.salvar(atualizado);
+      await this.acesso.configuracao.salvar(atualizado);
       this._config.set(atualizado);
     });
   }

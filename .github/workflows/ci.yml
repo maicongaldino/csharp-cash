@@ -80,6 +80,9 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: frontend
         run: node --test tests/sqlite-migrations.test.mjs
+      - name: Conferir contratos financeiros do frontend
+        working-directory: frontend
+        run: node tools/testes/contratos.mjs < ../tests/contratos/financeiro.json
       - name: Verificar tipagem TypeScript
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm --prefix frontend run typecheck
