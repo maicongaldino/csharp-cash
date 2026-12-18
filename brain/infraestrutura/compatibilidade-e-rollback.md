@@ -15,15 +15,15 @@ Executar com Node e npm definidos pelo projeto, checkout limpo e dependências i
 - Chrome: instalar chromedriver compatível e executar `chromedriver --port=9515` (o runner CDP atual continua obrigatório).
 
 ```sh
-node tools/testes/executar-compatibilidade.mjs firefox 4444 dist/csharp-cash
-node tools/testes/executar-compatibilidade.mjs safari 4445 dist/csharp-cash
+node tools/testes/executar-compatibilidade.mjs firefox 4444 frontend/dist/csharp-cash
+node tools/testes/executar-compatibilidade.mjs safari 4445 frontend/dist/csharp-cash
 ```
 
 O runner cria sessão WebDriver, origem local aleatória, serve apenas recursos PWA validados com headers de produção, grava meta fictícia, recarrega, verifica cache/prefetch, bloqueio de segunda aba, simula indisponibilidade de rede, restaura backup fictício AES-GCM preparado por Node e rejeita senha errada, confirma transações restauradas, prepara novo arquivo e verifica a alternativa manual quando não existe seletor de pasta. Encerra a sessão e limpa somente os arquivos temporários próprios. Não toca no Cloudflare, não limpa OPFS existente e não afirma que um download foi salvo só por existir um link.
 
 ## Ensaio de rollback local (dois candidatos)
 
-Usar dois diretórios de build imutáveis, com metadados de SHA completo **distintos** e verificáveis. Para um build local identificável, em cada checkout limpo separado, executar `node CAMINHO_DO_CHECKOUT_NOVO/tools/publicacao/metadados-build.mjs --ensaio-local` (caminho absoluto, trabalhando na raiz do checkout a testar). O gerador consulta HEAD real e grava SHA e data, sem inventar execução ou tentativa de Actions; recusa árvore suja ou execução na CI. Em seguida executar o build de produção e gerar headers conforme a CI. O candidato de ensaio é exclusivamente local, não pode servir como recibo de homologação. Não commitar o arquivo de metadados gerado nem editar metadados após build. Se usar artefato real, verificar manifesto, integridade e identidade de origem; SHA sintético não ancestral ou histórico incompleto deve bloquear a triagem. Não substituir por outro SHA apenas para passar.
+Usar dois diretórios de build imutáveis, com metadados de SHA completo **distintos** e verificáveis. Para um build local identificável, em cada checkout limpo separado, executar `node frontend/tools/publicacao/metadados-build.mjs --ensaio-local` na raiz do checkout. Em revisões anteriores à separação, use o gerador da própria revisão, `node tools/publicacao/metadados-build.mjs --ensaio-local`, se disponível, ou o artefato histórico já validado. O gerador consulta HEAD real e grava SHA e data, sem inventar execução ou tentativa de Actions; recusa árvore suja ou execução na CI. Em seguida executar o build de produção e gerar headers conforme a CI. O candidato de ensaio é exclusivamente local, não pode servir como recibo de homologação. Não commitar o arquivo de metadados gerado nem editar metadados após build. Se usar artefato real, verificar manifesto, integridade e identidade de origem; SHA sintético não ancestral ou histórico incompleto deve bloquear a triagem. Não substituir por outro SHA apenas para passar.
 
 ```sh
 node tools/publicacao/validar-rollback.mjs SHA_ATUAL SHA_ANTERIOR

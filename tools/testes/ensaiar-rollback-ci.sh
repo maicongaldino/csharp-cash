@@ -8,8 +8,8 @@ set -euo pipefail
 node tools/publicacao/validar-rollback.mjs "$GITHUB_SHA" "$CASH_ROLLBACK_BASE"
 
 raiz="$(pwd)"
-atual="$raiz/dist/csharp-cash"
-metadados="$raiz/src/app/core/metadados-build.json"
+atual="$raiz/frontend/dist/csharp-cash"
+metadados="$raiz/frontend/src/app/core/metadados-build.json"
 temporario="$(mktemp -d "$RUNNER_TEMP/cash-rollback-XXXXXX")"
 anterior="$temporario/anterior"
 retorno="$temporario/retorno"
@@ -36,10 +36,12 @@ trap limpar EXIT
 # O artefato promovido pode ter SHA sintético de outra PR. Compilar o ancestral real.
 git worktree add --detach "$anterior" "$CASH_ROLLBACK_BASE"
 [[ "$(git -C "$anterior" rev-parse HEAD)" == "$CASH_ROLLBACK_BASE" ]]
-node --input-type=module - "$CASH_ROLLBACK_BASE" "$anterior" <<'NODE'
+workspace="$anterior"
+if [[ -f "$anterior/frontend/package.json" ]]; then workspace="$anterior/frontend"; fi
+node --input-type=module - "$CASH_ROLLBACK_BASE" "$workspace" <<'NODE'
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { criarMetadadosEnsaioLocal } from './tools/publicacao/metadados-build.mjs';
+import { criarMetadadosEnsaioLocal } from './frontend/tools/publicacao/metadados-build.mjs';
 const [commit, diretorio] = process.argv.slice(2);
 writeFileSync(
   resolve(diretorio, 'src/app/core/metadados-build.json'),
@@ -47,30 +49,30 @@ writeFileSync(
 );
 NODE
 (
-  cd "$anterior"
+  cd "$workspace"
   npm ci --strict-peer-deps --strict-allow-scripts --no-audit
   npm run build -- --configuration production
 )
-anterior_build="$anterior/dist/csharp-cash"
-node tools/publicacao/cache-cloudflare.mjs "$anterior_build"
-node tools/publicacao/validar-pwa-candidato.mjs "$anterior_build"
+anterior_build="$workspace/dist/csharp-cash"
+node frontend/tools/publicacao/cache-cloudflare.mjs "$anterior_build"
+node frontend/tools/publicacao/validar-pwa-candidato.mjs "$anterior_build"
 node tools/publicacao/integridade-candidato.mjs gerar "$anterior_build" "$relatorio/anterior.sha256"
 cp "$anterior_build/metadados-build.json" "$relatorio/anterior.json"
 
 # A recompilação do mesmo HEAD precisa de manifesto e identidade novos.
 # A saída fica fora de dist; não substituir, mutar ou reaproveitar o candidato de promoção.
-node tools/publicacao/metadados-build.mjs
-npm run build -- --configuration production --output-path "$retorno"
+node frontend/tools/publicacao/metadados-build.mjs
+npm --prefix frontend run build -- --configuration production --output-path "$retorno"
 if [[ ! -f "$retorno/index.html" && -f "$retorno/browser/index.html" ]]; then
   retorno="$retorno/browser"
 fi
 cp "$temporario/metadados-original.json" "$metadados"
-node tools/publicacao/cache-cloudflare.mjs "$retorno"
-node tools/publicacao/validar-pwa-candidato.mjs "$retorno"
+node frontend/tools/publicacao/cache-cloudflare.mjs "$retorno"
+node frontend/tools/publicacao/validar-pwa-candidato.mjs "$retorno"
 node tools/publicacao/integridade-candidato.mjs gerar "$retorno" "$relatorio/retorno.sha256"
 cp "$retorno/metadados-build.json" "$relatorio/retorno.json"
 cp "$atual/metadados-build.json" "$relatorio/atual.json"
-node tools/publicacao/integridade-candidato.mjs verificar "$atual" dist/SHA256SUMS.txt
+node tools/publicacao/integridade-candidato.mjs verificar "$atual" frontend/dist/SHA256SUMS.txt
 
 driver="$(command -v chromedriver || true)"
 if [[ -z "$driver" && -n "${CHROMEWEBDRIVER:-}" ]]; then
@@ -88,4 +90,4 @@ done
 curl --fail --silent --max-time 2 http://127.0.0.1:9515/status
 echo
 node tools/testes/executar-compatibilidade.mjs chrome 9515 "$atual" "$anterior_build" "$retorno"
-node tools/publicacao/integridade-candidato.mjs verificar "$atual" dist/SHA256SUMS.txt
+node tools/publicacao/integridade-candidato.mjs verificar "$atual" frontend/dist/SHA256SUMS.txt

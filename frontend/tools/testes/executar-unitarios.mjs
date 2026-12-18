@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { build } from 'esbuild';
 import { descobrirSuites } from './suites.mjs';
 
-const { unitariasTs, unitariasMjs } = descobrirSuites();
+const { unitariasTs, unitariasMjs, infraestrutura } = descobrirSuites();
 const suites = unitariasTs.map((nome) => nome.slice('tests/'.length, -'.ts'.length));
 mkdirSync('.test-build', { recursive: true });
 const destino = mkdtempSync('.test-build/unit-');
@@ -40,6 +40,7 @@ try {
     ],
     { stdio: 'inherit' },
   );
+  execFileSync(process.execPath, ['--test', ...infraestrutura], { stdio: 'inherit' });
 } finally {
   rmSync(destino, { recursive: true, force: true });
 }

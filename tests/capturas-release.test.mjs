@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { crc32, deflateSync } from 'node:zlib';
-import { capturasRelease, validarCapturaRelease } from '../tools/publicacao/capturas-release.mjs';
+import {
+  capturasRelease,
+  validarCapturaRelease,
+} from '../frontend/tools/publicacao/capturas-release.mjs';
 import { identidadeGaleria, validarGaleria } from '../tools/publicacao/galeria-release.mjs';
 
 test('A galeria usa três nomes fixos que o README incorpora', async () => {
@@ -31,8 +34,8 @@ test('Galeria homologada é reaproveitada e produção aguarda Environment prote
     new URL('../tools/publicacao/registro-release.mjs', import.meta.url),
     'utf8',
   );
-  assert.equal((cd.match(/npm run demo:capturas/g) ?? []).length, 1);
-  assert.ok(!workflow.includes('npm run demo:capturas'));
+  assert.equal((cd.match(/npm --prefix frontend run demo:capturas/g) ?? []).length, 1);
+  assert.ok(!workflow.includes('npm --prefix frontend run demo:capturas'));
   assert.ok(cd.indexOf('Arquivar galeria da release') < cd.indexOf('Publicar arquivos estáticos'));
   const preparacao = workflow.indexOf('Conferir galeria e preparar pacote');
   assert.ok(preparacao < workflow.indexOf('environment:'));

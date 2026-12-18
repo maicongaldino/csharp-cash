@@ -425,7 +425,7 @@ export async function executarJornadas({
   );
   console.log('Reload com configuração preservada e PWA controlada.');
 
-  await verificarCache(segundo, pasta);
+  await verificarCache(segundo, process.env.CASH_PWA_ANTERIOR || pasta);
   estadoServidor.offline = true;
   await recarregar(segundo);
   await esperar(segundo, pronto, 'Aplicação não abriu offline');
@@ -2186,6 +2186,7 @@ export async function executarJornadas({
     'Tema escuro não restaurado',
   );
 
+  // No ensaio com CASH_PWA_ANTERIOR, este sinal troca a pasta servida pelo build real.
   // Publica uma segunda versão do manifesto apenas no servidor descartável.
   // Os recursos são os mesmos, mas o hash da versão muda com appData.
   // Não modifica dist, não limpa caches e não usa dados reais.

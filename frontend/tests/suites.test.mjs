@@ -24,7 +24,7 @@ test('Suites_QuandoNovoTeste_DeveDescobrirSemDuplicarOsGates', () => {
   assert.ok(ampliadas.infraestrutura.includes('tests/suites.test.mjs'));
   assert.ok(!arquivos.includes('tests/sqlite.smoke.ts'));
   assert.throws(
-    () => classificarSuites(arquivos.filter((nome) => nome !== 'tests/brain.test.mjs')),
+    () => classificarSuites(arquivos.filter((nome) => nome !== 'tests/tema.test.mjs')),
     /ausente/,
   );
 });

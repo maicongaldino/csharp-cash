@@ -55,11 +55,11 @@ A criptografia protege o backup externo. O banco ativo permanece no OPFS da orig
 ```bash
 git clone --branch develop https://github.com/maicongaldino/csharp-cash.git
 cd csharp-cash
-npm ci --strict-peer-deps --strict-allow-scripts
-npm start
+npm --prefix frontend ci --strict-peer-deps --strict-allow-scripts
+npm --prefix frontend start
 ```
 
-Abra [localhost:4300](http://localhost:4300/). Para compilar o candidato de produção, execute `npm run build -- --configuration production`.
+Abra [localhost:4300](http://localhost:4300/). Para compilar o candidato de produção, execute `npm --prefix frontend run build -- --configuration production`.
 
 ## Qualidade e entrega
 

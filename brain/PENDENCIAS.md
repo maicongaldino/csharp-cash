@@ -1,5 +1,11 @@
 # Pendências
 
+## Arquitetura de destino
+
+- [ ] Executar o [plano por lotes](roadmap/evolucao-full-stack-multiplataforma.md) após autorização, iniciando pela separação física. A aprovação dos objetivos de recuperação se aplica aos dados novos e não bloqueia esse primeiro lote.
+
+- [ ] Qualificar a [autenticação híbrida](decisoes/ADR-0010.md) no lote B e a integração de infraestrutura no lote D; política de confiança offline no lote F. Provas e medições pendentes, sem impacto no lote A.
+
 ## Estado vigente — 2026-12-17
 
 A v1.1.2 está publicada ([v1.1.2](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.2), CD [50045693564](https://github.com/maicongaldino/csharp-cash/actions/runs/50045693564)). Não reabrir migração Dexie, Pages ou itens de preparação anteriores como se estivessem pendentes. Evidências e decisões da época estão no [aceite da v1](infraestrutura/aceite-v1.md) e [snapshot histórico](https://github.com/maicongaldino/csharp-cash/blob/a8dffe31535c8dce178f73a742c9fdbdfa7e1a42/brain/PENDENCIAS.md).

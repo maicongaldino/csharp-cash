@@ -13,6 +13,7 @@ export async function criarBancoDemonstracao(perfil, totalBenchmark = null, comH
     throw new Error('Volume inválido para o benchmark fictício.');
   }
   const { outputFiles } = await build({
+    absWorkingDir: import.meta.dirname + '/../..',
     entryPoints: ['src/app/core/persistence/sqlite/migrations/migrations.ts'],
     bundle: true,
     write: false,

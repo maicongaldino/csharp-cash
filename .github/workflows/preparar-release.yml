@@ -59,11 +59,11 @@ jobs:
           base="$BASE"
           node --test tests/preparar-release.test.mjs tests/sugerir-versao.test.mjs
           node tools/publicacao/preparar-release.mjs "$base" "$INCREMENTO" --aplicar
-          npm run version:check
-          versao="$(node -p 'require("./package.json").version')"
+          node tools/publicacao/validar-versao.mjs
+          versao="$(node -p 'require("./frontend/package.json").version')"
           echo "versao=$versao" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
-          git add -- package.json package-lock.json CHANGELOG.md
+          git add -- frontend/package.json frontend/package-lock.json CHANGELOG.md
           git diff --cached --check
           git diff --cached --binary > "$RUNNER_TEMP/cash-release.patch"
           test -s "$RUNNER_TEMP/cash-release.patch"
@@ -72,7 +72,7 @@ jobs:
             echo "### Candidato preparado — sem publicação"
             echo "- Base de produção: $base"
             echo "- Commit de origem: $GITHUB_SHA"
-            echo "- Versão: $(node -p 'require("./package.json").version')"
+            echo "- Versão: $(node -p 'require("./frontend/package.json").version')"
             echo 'Aplique o patch em branch release/vX.Y.Z baseada no SHA de origem e abra PR para master.'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Arquivar proposta de release
@@ -128,9 +128,9 @@ jobs:
           fi
           git apply --check --index "$RUNNER_TEMP/cash-release-proposta/cash-release.patch"
           git apply --index "$RUNNER_TEMP/cash-release-proposta/cash-release.patch"
-          test "$(git diff --cached --name-only | LC_ALL=C sort)" = "$(printf '%s\n' CHANGELOG.md package-lock.json package.json)"
+          test "$(git diff --cached --name-only | LC_ALL=C sort)" = "$(printf '%s\n' CHANGELOG.md frontend/package-lock.json frontend/package.json)"
           git diff --cached --check
-          test "$(node -p 'require("./package.json").version')" = "$VERSAO"
+          test "$(node -p 'require("./frontend/package.json").version')" = "$VERSAO"
           node tools/publicacao/validar-versao.mjs
           arvore="$(git write-tree)"
           branch="release/v$VERSAO"

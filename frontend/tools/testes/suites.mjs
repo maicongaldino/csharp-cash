@@ -1,7 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const regras = ['tests/brain.test.mjs', 'tests/git-rules.test.mjs'];
 const migracoes = ['tests/sqlite-migrations.test.mjs'];
 const unitariasMjs = [
   'tests/confirmacao.test.mjs',
@@ -12,14 +11,14 @@ const unitariasMjs = [
 /** Cada arquivo de teste pertence a uma única suíte. */
 export function classificarSuites(arquivos) {
   const nomes = [...new Set(arquivos)].sort();
-  for (const nome of [...regras, ...migracoes, ...unitariasMjs]) {
+  for (const nome of [...migracoes, ...unitariasMjs]) {
     if (!nomes.includes(nome)) throw new Error('Suíte explícita ausente: ' + nome);
   }
   const unitariasTs = nomes.filter((nome) => nome.endsWith('.test.ts'));
-  const separadas = new Set([...regras, ...migracoes, ...unitariasMjs]);
+  const separadas = new Set([...migracoes, ...unitariasMjs]);
   const infraestrutura = nomes.filter((nome) => nome.endsWith('.test.mjs') && !separadas.has(nome));
   if (!unitariasTs.length || !infraestrutura.length) throw new Error('Suíte de testes vazia.');
-  return { regras, migracoes, unitariasMjs, unitariasTs, infraestrutura };
+  return { migracoes, unitariasMjs, unitariasTs, infraestrutura };
 }
 
 export function descobrirSuites(raiz = process.cwd()) {

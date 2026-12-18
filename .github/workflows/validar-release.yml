@@ -66,15 +66,15 @@ jobs:
           node tools/publicacao/validar-versao.mjs
           node tools/publicacao/recibo-homologacao.mjs validar dist "$RUNNER_TEMP/cash-recibo/cash-recibo.json" \
             "$RUNNER_TEMP/cash-execucao.json" "$RUNNER_TEMP/cash-jobs.json" "$GITHUB_REPOSITORY" \
-            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')"
-          versao="$(node -p 'require("./package.json").version')"
+            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./frontend/package.json").version')"
+          versao="$(node -p 'require("./frontend/package.json").version')"
           manifesto="$(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
           echo "versao=$versao" >> "$GITHUB_OUTPUT"
           echo "manifesto=$manifesto" >> "$GITHUB_OUTPUT"
           {
             echo '### Candidato de produção validado'
             echo "- Commit de produção: $GITHUB_SHA"
-            echo "- Versão: $(node -p 'require("./package.json").version')"
+            echo "- Versão: $(node -p 'require("./frontend/package.json").version')"
             echo '- Execução de homologação: ${{ steps.origem.outputs.execucao }}'
             echo '- Candidato de release: ${{ steps.origem.outputs.sha }}'
             echo 'A validação não cria deploy, tag ou release.'
@@ -103,7 +103,7 @@ jobs:
         if: steps.registro.outputs.estado != 'publicada'
         shell: bash
         run: |
-          node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
+          node frontend/tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
           node tools/publicacao/galeria-release.mjs validar "$RUNNER_TEMP/cash-galeria" dist "$RUNNER_TEMP/cash-recibo/cash-recibo.json"
           mkdir -p "$RUNNER_TEMP/cash-preparado/release"
           cp "$RUNNER_TEMP/cash-galeria/"*.png "$RUNNER_TEMP/cash-preparado/release/"
@@ -173,18 +173,18 @@ jobs:
         run: |
           test "$HABILITADO" = true
           node tools/publicacao/resolver-promocao.mjs ponta
-          cp -r "$RUNNER_TEMP/cash-preparado/dist" dist
+          cp -r "$RUNNER_TEMP/cash-preparado/dist" frontend/dist
           mkdir -p "$RUNNER_TEMP/cash-recibo" "$RUNNER_TEMP/cash-release" "$RUNNER_TEMP/cash-galeria"
           cp "$RUNNER_TEMP/cash-preparado/cash-recibo.json" "$RUNNER_TEMP/cash-recibo/"
           cp "$RUNNER_TEMP/cash-preparado/release/"* "$RUNNER_TEMP/cash-release/"
           cp "$RUNNER_TEMP/cash-preparado/release/"*.png "$RUNNER_TEMP/cash-galeria/"
           cp "$RUNNER_TEMP/cash-preparado/galeria.json" "$RUNNER_TEMP/cash-galeria/"
-          test "$(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)" = "$MANIFESTO"
+          test "$(sha256sum frontend/dist/SHA256SUMS.txt | cut -d' ' -f1)" = "$MANIFESTO"
           test "$(jq -er .arvore "$RUNNER_TEMP/cash-recibo/cash-recibo.json")" = "$(git rev-parse 'HEAD^{tree}')"
           test "$(jq -er .versao "$RUNNER_TEMP/cash-recibo/cash-recibo.json")" = "$VERSAO"
-          node tools/publicacao/galeria-release.mjs validar "$RUNNER_TEMP/cash-galeria" dist "$RUNNER_TEMP/cash-recibo/cash-recibo.json"
-          node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
-          node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+          node tools/publicacao/galeria-release.mjs validar "$RUNNER_TEMP/cash-galeria" frontend/dist "$RUNNER_TEMP/cash-recibo/cash-recibo.json"
+          node frontend/tools/publicacao/validar-pwa-candidato.mjs frontend/dist/csharp-cash
+          node tools/publicacao/integridade-candidato.mjs verificar frontend/dist/csharp-cash frontend/dist/SHA256SUMS.txt
           (cd "$RUNNER_TEMP/cash-release" && sha256sum --check capturas.sha256)
           node tools/publicacao/registro-release.mjs conferir "$VERSAO" "$GITHUB_SHA" "$MANIFESTO"
       - name: Conferir se a candidata já está em produção
@@ -195,7 +195,7 @@ jobs:
         run: |
           [[ "$CASH_PRODUCAO_SUBDOMINIO" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
           url="https://csharp-cash.$CASH_PRODUCAO_SUBDOMINIO.workers.dev"
-          if node tools/publicacao/verificar-cache-publicado.mjs "$url" dist/csharp-cash; then
+          if node frontend/tools/publicacao/verificar-cache-publicado.mjs "$url" frontend/dist/csharp-cash; then
             echo 'igual=true' >> "$GITHUB_OUTPUT"
           else
             echo 'igual=false' >> "$GITHUB_OUTPUT"
@@ -203,18 +203,18 @@ jobs:
       - name: Instalar Wrangler fixado
         if: steps.existente.outputs.igual != 'true'
         run: |
-          npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
-          npm --prefix tools/publicacao/wrangler audit --audit-level=low
+          npm ci --prefix frontend/tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
+          npm --prefix frontend/tools/publicacao/wrangler audit --audit-level=low
       - name: Conferir pacote e ponta de produção novamente
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+          node tools/publicacao/integridade-candidato.mjs verificar frontend/dist/csharp-cash frontend/dist/SHA256SUMS.txt
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
       - name: Publicar exclusivamente o candidato homologado
         if: steps.existente.outputs.igual != 'true'
-        working-directory: tools/publicacao/wrangler
+        working-directory: frontend/tools/publicacao/wrangler
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CASH_TOKEN_PRODUCAO_AMBIENTE }}
@@ -233,15 +233,15 @@ jobs:
         run: |
           [[ "$CASH_PRODUCAO_SUBDOMINIO" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]
           url="https://csharp-cash.$CASH_PRODUCAO_SUBDOMINIO.workers.dev"
-          node tools/publicacao/verificar-cache-publicado.mjs "$url" dist/csharp-cash
-          node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+          node frontend/tools/publicacao/verificar-cache-publicado.mjs "$url" frontend/dist/csharp-cash
+          node tools/publicacao/integridade-candidato.mjs verificar frontend/dist/csharp-cash frontend/dist/SHA256SUMS.txt
           mkdir -p "$RUNNER_TEMP/cash-release"
           python3 - "$RUNNER_TEMP/cash-release/csharp-cash-v$VERSAO.zip" "$RUNNER_TEMP/cash-recibo/cash-recibo.json" <<'PY'
           from pathlib import Path
           from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
           import sys
           with ZipFile(sys.argv[1], 'w') as zip_file:
-              root = Path('dist')
+              root = Path('frontend/dist')
               arquivos = [(p.relative_to(root).as_posix(), p) for p in (root / 'csharp-cash').rglob('*') if p.is_file()]
               arquivos += [('SHA256SUMS.txt', root / 'SHA256SUMS.txt'), ('cash-recibo.json', Path(sys.argv[2]))]
               for nome, arquivo in sorted(arquivos):
@@ -255,7 +255,7 @@ jobs:
             echo "- Versão: v$VERSAO"
             echo "- Commit: $GITHUB_SHA"
             echo "- Endereço: $url"
-            echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
+            echo "- SHA-256 do manifesto: $(sha256sum frontend/dist/SHA256SUMS.txt | cut -d' ' -f1)"
             echo "- Galeria reutilizada da homologação; pacote preparado para registro."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Arquivar pacote de release verificado

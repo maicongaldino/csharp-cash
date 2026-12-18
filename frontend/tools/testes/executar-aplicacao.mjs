@@ -51,6 +51,9 @@ const tipos = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
 };
+const anterior = process.env.CASH_PWA_ANTERIOR;
+if (anterior && (demonstracao || benchmarkHistorico || process.env.GITHUB_ACTIONS))
+  throw new Error('Ensaio local exclusivo da jornada de atualização');
 const estadoServidor = { offline: false, manifestoAtualizado: undefined };
 const servidor = createServer(async (req, res) => {
   if (estadoServidor.offline) {
@@ -63,14 +66,15 @@ const servidor = createServer(async (req, res) => {
       res.writeHead(404).end();
       return;
     }
-    const arquivo = resolve(pasta, caminho.slice(base.length));
-    if (arquivo !== pasta && !arquivo.startsWith(pasta + sep)) {
+    const raiz = anterior && !estadoServidor.manifestoAtualizado ? resolve(anterior) : pasta;
+    const arquivo = resolve(raiz, caminho.slice(base.length));
+    if (arquivo !== raiz && !arquivo.startsWith(raiz + sep)) {
       res.writeHead(403).end();
       return;
     }
-    const destino = extname(arquivo) ? arquivo : resolve(pasta, 'index.html');
+    const destino = extname(arquivo) ? arquivo : resolve(raiz, 'index.html');
     const bytes =
-      destino === resolve(pasta, 'ngsw.json') && estadoServidor.manifestoAtualizado
+      !anterior && destino === resolve(pasta, 'ngsw.json') && estadoServidor.manifestoAtualizado
         ? estadoServidor.manifestoAtualizado
         : await readFile(destino);
     res.writeHead(200, {

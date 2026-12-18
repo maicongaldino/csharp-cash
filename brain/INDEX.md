@@ -1,5 +1,9 @@
 # Project Brain — C#ASH
 
+## Próxima evolução
+
+Direção aprovada em 17/12/2026. [Plano full-stack e multiplataforma](roadmap/evolucao-full-stack-multiplataforma.md) com decisões, dependências e critérios. Primeiro lote exclusivo de [autocontenção do frontend](tarefas/CASH-0094.md). [Autenticação híbrida e proxy de mesma origem](decisoes/ADR-0010.md) aprovados. Lote A em validação na PR #85. Consulte os [comandos locais](infraestrutura/desenvolvimento-local/testes.md). A estratégia de [recuperação dos dados novos](decisoes/ADR-0009.md) ainda exige ensaio e aprovação.
+
 ## Estado vigente — 2026-12-17
 
 **v1.1.2 publicada em 2026-12-17.** [Produção](https://csharp-cash.baseweb.workers.dev/), release [v1.1.2](https://github.com/maicongaldino/csharp-cash/releases/tag/v1.1.2), master `95f2d30`, develop sincronizada `5af0034` (checkpoint de árvore `e34f0317159ed6aa7c42db7f7383da8f08c1c3ca`). CD de produção [50045693564](https://github.com/maicongaldino/csharp-cash/actions/runs/50045693564), CI de sincronização [50047337193](https://github.com/maicongaldino/csharp-cash/actions/runs/50047337193) e CD pós-sincronização [50069687889](https://github.com/maicongaldino/csharp-cash/actions/runs/50069687889) aprovados. [CASH-0093](tarefas/CASH-0093.md) consolidada; [guia operacional](infraestrutura/publicacao.md) vigente. Environments de homologação (develop e release/v*) e produção comprovados; flag temporária removida do código e do GitHub conforme confirmação do proprietário. Dois secrets legados removidos do GitHub; revogação Cloudflare pendente. Sem staging. Schema 6 em produção; não executar downgrade direto para v1.0.0. Novas features liberadas conforme roadmap e [Pendências](PENDENCIAS.md).
