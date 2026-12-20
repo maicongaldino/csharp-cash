@@ -11,6 +11,17 @@ using Xunit;
 
 public class Rotacao
 {
+  private sealed class FalhaAposRotacao(IProtecao protecao) : IProtecao
+  {
+    public string Abrir(Guid sessao, byte[] valor) => protecao.Abrir(sessao, valor);
+
+    public byte[] Cifrar(Guid sessao, string valor)
+    {
+      Assert.Equal("renovado", valor);
+      throw new CryptographicException("Falha simulada antes de persistir a nova credencial.");
+    }
+  }
+
   private sealed class ProvedorTeste(Identidade id) : IProvedor
   {
     public TaskCompletionSource Inicio { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -64,7 +75,7 @@ public class Rotacao
     {
       await using var replica = NpgsqlDataSource.Create(conexao);
       var usuario = Guid.NewGuid();
-      foreach (var caso in new[] { "sucesso", "logout", "perda" })
+      foreach (var caso in new[] { "sucesso", "antes-do-commit", "logout", "perda" })
       {
         var id = new Identidade(usuario, Guid.NewGuid());
         await using var inserir = admin.CreateCommand("INSERT INTO auth.sessions(id,user_id) VALUES ($1,$2)");
@@ -78,7 +89,9 @@ public class Rotacao
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(cookie));
         var sessoes = new Sessoes(replica);
         Assert.Equal(id, await sessoes.ConsultarAsync(null, hash, default));
-        var segunda = new RegistroWeb(replica, Reiniciar(), provedor);
+        IProtecao protecao = Reiniciar();
+        if (caso == "antes-do-commit") protecao = new FalhaAposRotacao(protecao);
+        var segunda = new RegistroWeb(replica, protecao, provedor);
         var tarefa = segunda.RenovarAsync(id, default);
         await provedor.Inicio.Task.WaitAsync(TimeSpan.FromSeconds(10));
         if (caso == "sucesso")
@@ -89,6 +102,8 @@ public class Rotacao
         else provedor.Continuar.SetResult();
         Assert.Equal(caso == "sucesso", await tarefa);
         Assert.Equal(caso == "sucesso" ? id : null, await sessoes.ConsultarAsync(null, hash, default));
+        if (caso != "sucesso")
+          await VerificarReplicaAsync(conexao, id.Usuario + ":" + id.Sessao);
       }
     }
     finally { pasta.Delete(true); }

@@ -63,7 +63,7 @@ public class LimitesTests
           .Concat(tipo.Methods.SelectMany(m => m.Parameters.Select(p => p.ParameterType).Append(m.ReturnType)))
           .Concat(tipo.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Variables.Select(v => v.VariableType)
             .Concat(m.Body.Instructions.Select(i => i.Operand).OfType<MemberReference>()
-              .Select(r => r as TypeReference ?? r.DeclaringType))));
+              .SelectMany(TiposDoOperando))));
         if (tipo.BaseType != null) tipos = tipos.Append(tipo.BaseType);
         foreach (var alvo in tipos.SelectMany(Expandir).Where(t => !t.IsGenericParameter && t.Namespace.Length > 0))
         {
@@ -74,9 +74,33 @@ public class LimitesTests
     }
   }
 
+  private static IEnumerable<TypeReference> TiposDoOperando(MemberReference membro)
+  {
+    yield return membro as TypeReference ?? membro.DeclaringType;
+    if (membro is GenericInstanceMethod metodo)
+      foreach (var argumento in metodo.GenericArguments) yield return argumento;
+  }
+
+  private static void UsoIndireto() => GC.KeepAlive(Array.Empty<List<Npgsql.NpgsqlConnection>>());
+
+  [Fact]
+  public void DetectaInfraestruturaEmArgumentoDeMetodoGenerico()
+  {
+    using var modulo = ModuleDefinition.ReadModule(typeof(LimitesTests).Assembly.Location);
+    var metodo = modulo.GetType(nameof(LimitesTests)).Methods.Single(m => m.Name == nameof(UsoIndireto));
+    var tipos = metodo.Body.Instructions.Select(i => i.Operand).OfType<MemberReference>()
+      .SelectMany(TiposDoOperando).SelectMany(Expandir);
+    Assert.Contains(tipos, t => Violacao("Cash.Domain", "Cash.Domain.Valor", t.FullName) == "núcleo"
+      && t.FullName == "Npgsql.NpgsqlConnection");
+  }
+
   private static IEnumerable<TypeReference> Expandir(TypeReference tipo)
   {
-    yield return tipo.GetElementType();
+    if (tipo is TypeSpecification especificacao)
+    {
+      foreach (var elemento in Expandir(especificacao.ElementType)) yield return elemento;
+    }
+    else yield return tipo;
     if (tipo is GenericInstanceType generico)
       foreach (var argumento in generico.GenericArguments.SelectMany(Expandir)) yield return argumento;
   }
