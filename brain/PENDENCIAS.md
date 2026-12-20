@@ -2,9 +2,9 @@
 
 ## Arquitetura de destino
 
-- [ ] Executar o [plano por lotes](roadmap/evolucao-full-stack-multiplataforma.md) a partir do lote B. Separação física integrada na PR #85. A aprovação dos objetivos de recuperação se aplica aos dados novos e não bloqueia esse primeiro lote.
+- [ ] Executar o [plano por lotes](roadmap/evolucao-full-stack-multiplataforma.md) a partir do lote C. Lotes A e B integrados nas PRs #85 e #86. A aprovação dos objetivos de recuperação se aplica aos dados novos e não bloqueia esse primeiro lote.
 
-- [ ] Qualificar a [autenticação híbrida](decisoes/ADR-0010.md) no lote B e a integração de infraestrutura no lote D; política de confiança offline no lote F. Provas e medições pendentes, sem impacto no lote A.
+- [ ] Validar a integração da [autenticação híbrida](decisoes/ADR-0010.md) com a infraestrutura no lote D após o ensaio do [lote B](tarefas/CASH-0098.md); política de confiança offline no lote F. Provas e medições pendentes, sem impacto no lote A.
 
 ## Estado vigente — 2026-12-17
 
