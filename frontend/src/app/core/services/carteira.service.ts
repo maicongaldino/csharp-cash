@@ -1,19 +1,21 @@
+import { cartaoAtivo } from '../../shared/utils/cartao.util';
 import { FilaOperacoes } from '../utils/fila-operacoes';
 import { Injectable, computed, signal } from '@angular/core';
 import { Cartao } from '../../shared/models/cartao.model';
 
-import { SqliteService } from '../persistence/sqlite/sqlite.service';
+import { Inject } from '@angular/core';
+import { ACESSO_FINANCEIRO, type AcessoFinanceiro } from '../persistence/acesso-financeiro';
 import { normalizarValor } from '../../shared/utils/monetario.util';
 
 @Injectable({ providedIn: 'root' })
 export class CarteiraService {
-  constructor(private readonly sqlite: SqliteService) {}
+  constructor(@Inject(ACESSO_FINANCEIRO) private readonly acesso: AcessoFinanceiro) {}
 
   private readonly fila = new FilaOperacoes();
   private readonly _cartoes = signal<Cartao[]>([]);
 
   readonly cartoes = this._cartoes.asReadonly();
-  readonly cartoesAtivos = computed(() => this._cartoes().filter((cartao) => !cartao.arquivado));
+  readonly cartoesAtivos = computed(() => this._cartoes().filter(cartaoAtivo));
   private readonly nomesPorId = computed(
     () => new Map(this._cartoes().map((cartao) => [cartao.id, cartao.nome])),
   );
@@ -26,7 +28,7 @@ export class CarteiraService {
         arquivado: false,
         limite: cartao.limite === undefined ? undefined : normalizarValor(cartao.limite),
       };
-      await this.sqlite.obterRepositories().cartoes.salvar(registro);
+      await this.acesso.cartoes.salvar(registro);
       this._cartoes.update((lista) => [registro, ...lista]);
     });
   }
@@ -36,7 +38,7 @@ export class CarteiraService {
       if (!this._cartoes().some((registro) => registro.id === id)) {
         throw new Error('Cartão não encontrado.');
       }
-      await this.sqlite.obterRepositories().cartoes.definirArquivamento(id, arquivado);
+      await this.acesso.cartoes.definirArquivamento(id, arquivado);
       this._cartoes.update((lista) =>
         lista.map((registro) => (registro.id === id ? { ...registro, arquivado } : registro)),
       );
@@ -68,7 +70,7 @@ export class CarteiraService {
       if (!atual) throw new Error('Registro não encontrado.');
       const atualizado = { ...atual, ...parcial, id };
       if (atualizado.limite !== undefined) atualizado.limite = normalizarValor(atualizado.limite);
-      await this.sqlite.obterRepositories().cartoes.salvar(atualizado);
+      await this.acesso.cartoes.salvar(atualizado);
       this._cartoes.update((lista) =>
         lista.map((registro) => (registro.id === id ? atualizado : registro)),
       );

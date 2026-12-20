@@ -72,7 +72,10 @@ test('CI_QuandoCapturasDesabilitadas_DeveManterDemonstracaoObrigatoriaAntesDoArt
     ci.indexOf('Validar interface com dados fictícios') <
       ci.indexOf('Arquivar candidato Cloudflare'),
   );
-  assert.ok(ci.includes('needs: validar-build'));
+  assert.ok(
+    ci.includes('needs: [validar-build, validar-backend]') &&
+      ci.includes('test "$BACKEND" = success'),
+  );
   assert.ok(ci.includes('test "$BUILD" = success'));
   assert.equal((demonstracao.match(/Page\.captureScreenshot/g) ?? []).length, 1);
   assert.ok(demonstracao.includes('if (!capturas) return;'));

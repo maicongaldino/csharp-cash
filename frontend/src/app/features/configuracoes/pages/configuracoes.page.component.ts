@@ -29,7 +29,7 @@ import { CopiasSegurancaComponent } from '../../../shared/components/copias-segu
 import { DestinoBackupComponent } from '../components/destino-backup/destino-backup.component';
 import { DiagnosticoArmazenamentoComponent } from '../components/diagnostico-armazenamento/diagnostico-armazenamento.component';
 import { SenhaBackupComponent } from '../../../shared/components/senha-backup/senha-backup.component';
-import { novaSenhaBackupValida } from '../../../core/backup/politica-senha-backup';
+import { novaSenhaBackupValida } from '../../../shared/utils/politica-senha-backup';
 import { backupCriptografado } from '../../../core/backup/criptografia-backup';
 
 interface BackupPreparado {

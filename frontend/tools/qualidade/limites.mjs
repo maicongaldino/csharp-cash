@@ -1,15 +1,6 @@
 import ts from 'typescript';
 import { resolve, relative, sep, isAbsolute } from 'node:path';
 
-// Dívida delimitada da ADR-0005. Remover em CASH-0099 ou CASH-0103.
-const legado = new Set([
-  'design-system/components/aviso-recolhivel/aviso-recolhivel.component.ts -> core/services/movimento.service.ts',
-  'shared/components/senha-backup/senha-backup.component.ts -> core/backup/politica-senha-backup.ts',
-  'shared/components/copias-seguranca/copias-seguranca.component.ts -> core/backup/politica-senha-backup.ts',
-  'shared/components/copias-seguranca/copias-seguranca.component.ts -> core/backup/criptografia-backup.ts',
-  'shared/components/copias-seguranca/copias-seguranca.component.ts -> core/backup/copias-seguranca.ts',
-]);
-
 const local = (caminho) => relative(process.cwd(), caminho).split(sep).join('/');
 const app = (caminho) => caminho.replace(/^src\/app\//, '');
 export function validarLimites(arquivos, opcoes = {}) {
@@ -70,11 +61,7 @@ export function validarLimites(arquivos, opcoes = {}) {
       if (tipo === 'features' && ['core', 'shared', 'design-system', 'platform'].includes(camada))
         erro('dependência de feature', ref);
       if (camada === 'design-system' && tipo === 'shared') erro('domínio no design system', ref);
-      if (
-        ['shared', 'design-system'].includes(camada) &&
-        tipo === 'core' &&
-        !legado.has(origem + ' -> ' + alvo)
-      )
+      if (['shared', 'design-system'].includes(camada) && tipo === 'core')
         erro('dependência de core', ref);
     }
   }

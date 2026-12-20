@@ -1,13 +1,10 @@
 import { DIRETORIO_BACKUPS_SEGURANCA } from '../persistence/sqlite/backup-seguranca';
 
-export interface CopiaSeguranca {
-  nome: string;
-  tamanhoBytes: number;
-  data: number;
-}
+import type { AcessoCopias, CopiaSeguranca } from '../../shared/models/copias-seguranca';
+import { criptografarBackup, importarSenhaBackup } from './criptografia-backup';
 
 /** Funciona independentemente da inicialização do SQLite. Não modifica os arquivos. */
-export async function listarCopiasSeguranca(): Promise<CopiaSeguranca[]> {
+async function listarCopiasSeguranca(): Promise<CopiaSeguranca[]> {
   const raiz = await navigator.storage.getDirectory();
   let diretorio: FileSystemDirectoryHandle;
   try {
@@ -27,7 +24,7 @@ export async function listarCopiasSeguranca(): Promise<CopiaSeguranca[]> {
   return copias.sort((a, b) => b.data - a.data);
 }
 
-export async function obterCopiaSeguranca(nome: string): Promise<File> {
+async function obterCopiaSeguranca(nome: string): Promise<File> {
   if (!nome.startsWith('seguranca-') || !nome.endsWith('.db') || nome.includes('/')) {
     throw new Error('Nome de cópia de segurança inválido.');
   }
@@ -35,3 +32,17 @@ export async function obterCopiaSeguranca(nome: string): Promise<File> {
   const diretorio = await raiz.getDirectoryHandle(DIRETORIO_BACKUPS_SEGURANCA);
   return (await diretorio.getFileHandle(nome)).getFile();
 }
+
+export const acessoCopias: AcessoCopias = {
+  listar: listarCopiasSeguranca,
+  async exportar(nome, senha) {
+    const chave = await importarSenhaBackup(senha);
+    const arquivo = await obterCopiaSeguranca(nome);
+    const snapshot = await arquivo.arrayBuffer();
+    try {
+      return new Blob([await criptografarBackup(snapshot, chave)]);
+    } finally {
+      new Uint8Array(snapshot).fill(0);
+    }
+  },
+};
