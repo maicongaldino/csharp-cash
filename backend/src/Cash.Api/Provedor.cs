@@ -29,7 +29,7 @@ public sealed class Provedor(HttpClient cliente, IConfiguration config, IOptions
     var parametros = jwt.TokenValidationParameters.Clone();
     parametros.IssuerSigningKeys = metadados.SigningKeys;
     var resultado = await new JsonWebTokenHandler().ValidateTokenAsync(tokens.Access, parametros);
-    if (!resultado.IsValid) return null;
+    if (!resultado.IsValid || !Entrada.TokenDoAmbiente(resultado.SecurityToken, jwt.Authority)) return null;
     var id = Identidade.Criar(resultado.ClaimsIdentity.FindFirst("sub")?.Value, resultado.ClaimsIdentity.FindFirst("session_id")?.Value);
     return id == null ? null : new(id, tokens.Refresh);
   }

@@ -56,8 +56,7 @@ builder.Services.AddAuthentication("Entrada")
       o.Events.OnTokenValidated = async c =>
       {
         var id = Identidade.Criar(c.Principal?.FindFirst("sub")?.Value, c.Principal?.FindFirst("session_id")?.Value);
-        var token = c.SecurityToken;
-        if (token.Issuer != o.Authority || token.ValidFrom > DateTime.UtcNow || token.ValidTo > DateTime.UtcNow.AddHours(1) ||
+        if (!Entrada.TokenDoAmbiente(c.SecurityToken, o.Authority) ||
            id is null || await c.HttpContext.RequestServices.GetRequiredService<ISessoes>()
             .ConsultarAsync(id, null, c.HttpContext.RequestAborted) is null) c.Fail("Sessão inválida");
       };

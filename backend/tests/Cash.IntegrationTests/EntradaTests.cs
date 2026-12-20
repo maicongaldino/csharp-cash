@@ -5,6 +5,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Cash.Application;
+using Cash.Api;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -45,6 +48,7 @@ public class EntradaTests
     {
       host.UseEnvironment("Testing");
       host.UseSetting("Auth:Issuer", Emissor);
+      host.UseSetting("Auth:PublicKey", "publica-sintetica");
       host.UseSetting("Auth:Proxy", prova);
       host.ConfigureServices(servicos =>
       {
@@ -69,6 +73,33 @@ public class EntradaTests
       SigningCredentials = new SigningCredentials(chave, SecurityAlgorithms.RsaSha256),
       Claims = new Dictionary<string, object> { { "sub", pessoa.Usuario.ToString() }, { "session_id", pessoa.Sessao.ToString() } }
     });
+
+  [Fact]
+  public async Task LoginERenovacaoWebRespeitamValidadeDoBearer()
+  {
+    using var rsa = RSA.Create(2048);
+    var chave = new RsaSecurityKey(rsa);
+    await using var host = Criar(chave);
+    foreach (var minutos in new[] { 5, 120, -2 })
+    {
+      using var cliente = new HttpClient(new RespostaToken(Token(chave, minutos: minutos)));
+      var provedor = new Provedor(cliente, host.Services.GetRequiredService<IConfiguration>(),
+        host.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>());
+      var login = await provedor.EntrarAsync("teste@example.invalid", "sintetica", default);
+      var renovacao = await provedor.RenovarAsync("anterior", default);
+      Assert.Equal(minutos == 5 ? pessoa : null, login?.Identidade);
+      Assert.Equal(minutos == 5 ? pessoa : null, renovacao?.Identidade);
+    }
+  }
+
+  private sealed class RespostaToken(string token) : HttpMessageHandler
+  {
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+      Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+      {
+        Content = JsonContent.Create(new { access_token = token, refresh_token = "sintetico" })
+      });
+  }
 
   [Fact]
   public async Task BearerNaoAceitaOutroAmbienteOuCredenciaisMistas()

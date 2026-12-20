@@ -5,11 +5,16 @@ using System.Text.Encodings.Web;
 using Cash.Application;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Cash.Api;
 
 public static class Entrada
 {
+  public static bool TokenDoAmbiente(SecurityToken token, string? emissor) =>
+    !string.IsNullOrWhiteSpace(emissor) && token.Issuer == emissor &&
+    token.ValidFrom <= DateTime.UtcNow && token.ValidTo <= DateTime.UtcNow.AddHours(1);
+
   public static bool ProxyValido(HttpRequest request, IConfiguration config) =>
     config["Auth:Proxy"] is { Length: >= 32 } prova &&
     CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(prova), Encoding.UTF8.GetBytes(request.Headers["X-Cash-Proxy"].ToString()));
