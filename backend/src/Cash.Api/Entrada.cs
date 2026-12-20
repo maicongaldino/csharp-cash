@@ -5,15 +5,23 @@ using System.Text.Encodings.Web;
 using Cash.Application;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Cash.Api;
 
 public static class Entrada
 {
-  public static bool TokenDoAmbiente(SecurityToken token, string? emissor) =>
-    !string.IsNullOrWhiteSpace(emissor) && token.Issuer == emissor &&
-    token.ValidFrom <= DateTime.UtcNow && token.ValidTo <= DateTime.UtcNow.AddHours(1);
+  public static bool TokenDoAmbiente(SecurityToken token, string? emissor)
+  {
+    if (token is not JsonWebToken jwt || string.IsNullOrWhiteSpace(emissor) || jwt.Issuer != emissor)
+      return false;
+
+    // A tolerância se aplica somente à emissão. O validador mantém exp e nbf sem folga.
+    var agora = DateTime.UtcNow;
+    return jwt.IssuedAt <= agora.AddMinutes(2) && jwt.ValidFrom <= agora && jwt.ValidTo > agora &&
+      jwt.ValidTo > jwt.IssuedAt && jwt.ValidTo - jwt.IssuedAt <= TimeSpan.FromHours(1);
+  }
 
   public static bool ProxyValido(HttpRequest request, IConfiguration config) =>
     config["Auth:Proxy"] is { Length: >= 32 } prova &&

@@ -63,16 +63,36 @@ public class EntradaTests
       });
     });
 
-  private string Token(SecurityKey chave, string emissor = Emissor, int minutos = 5, string audiencia = "authenticated") =>
-    new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+  private string Token(SecurityKey chave, string emissor = Emissor, int minutos = 5, string audiencia = "authenticated",
+    int diferencaSegundos = 0, int duracaoExtra = 0)
+  {
+    var emissao = DateTime.UtcNow.AddSeconds(diferencaSegundos);
+    return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
     {
       Issuer = emissor,
       Audience = audiencia,
-      Expires = DateTime.UtcNow.AddMinutes(minutos),
+      IssuedAt = emissao.AddSeconds(-duracaoExtra),
+      Expires = emissao.AddMinutes(minutos),
       NotBefore = DateTime.UtcNow.AddHours(-1),
       SigningCredentials = new SigningCredentials(chave, SecurityAlgorithms.RsaSha256),
       Claims = new Dictionary<string, object> { { "sub", pessoa.Usuario.ToString() }, { "session_id", pessoa.Sessao.ToString() } }
     });
+  }
+
+  [Theory]
+  [InlineData(71, 0, HttpStatusCode.OK)]
+  [InlineData(180, 0, HttpStatusCode.Unauthorized)]
+  [InlineData(-71, 1, HttpStatusCode.Unauthorized)]
+  public async Task DuracaoAssinadaIndependeDoRelogioLocal(int diferenca, int extra, HttpStatusCode esperado)
+  {
+    using var rsa = RSA.Create(2048);
+    var chave = new RsaSecurityKey(rsa);
+    await using var host = Criar(chave);
+    using var cliente = host.CreateClient();
+    var token = Token(chave, minutos: 60, diferencaSegundos: diferenca, duracaoExtra: extra);
+    cliente.DefaultRequestHeaders.Authorization = new("Bearer", token);
+    Assert.Equal(esperado, (await cliente.GetAsync(Rota)).StatusCode);
+  }
 
   [Fact]
   public async Task LoginERenovacaoWebRespeitamValidadeDoBearer()
