@@ -323,6 +323,7 @@ jobs:
       - name: Restaurar e compilar a solução
         run: |
           dotnet restore Cash.slnx
+          dotnet format Cash.slnx --verify-no-changes --no-restore
           dotnet build Cash.slnx -c Release --no-restore
       - name: Executar e conferir descoberta das três suítes
         env:
