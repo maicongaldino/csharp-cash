@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.Autenticacao;
+namespace Cash.Application.Contracts.Autenticacao;
 
 /// <summary>
 /// Consulta, atualiza a janela de atividade e revoga sessões Web e Bearer da conta.

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;

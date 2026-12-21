@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 using Cash.Infrastructure.Repositories;
 using Cash.IntegrationTests.TestHelpers;
 using Microsoft.EntityFrameworkCore;

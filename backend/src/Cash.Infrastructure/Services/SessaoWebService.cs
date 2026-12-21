@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 using Npgsql;
 
 namespace Cash.Infrastructure.Services;

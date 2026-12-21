@@ -1,7 +1,7 @@
 using Cash.Application.Cartoes.UseCases.Salvar;
-using Cash.Application.Contratos.Autenticacao;
-using Cash.Application.Contratos.Exceptions;
-using Cash.Application.Contratos.Operacoes;
+using Cash.Application.Contracts.Autenticacao;
+using Cash.Application.Contracts.Exceptions;
+using Cash.Application.Contracts.Operacoes;
 using Cash.Application.GastosFixos.UseCases.Pagar;
 using Cash.Application.Transacoes.UseCases.Registrar;
 using Cash.Domain.Entities;

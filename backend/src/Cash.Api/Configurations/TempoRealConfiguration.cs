@@ -1,5 +1,5 @@
 using Cash.Api.Hubs;
-using Cash.Application.Contratos.TempoReal;
+using Cash.Application.Contracts.TempoReal;
 
 namespace Cash.Api.Configurations;
 

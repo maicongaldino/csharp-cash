@@ -1,5 +1,5 @@
 using System.Diagnostics.Metrics;
-using Cash.Application.Contratos.TempoReal;
+using Cash.Application.Contracts.TempoReal;
 using Npgsql;
 
 namespace Cash.Infrastructure.Services;

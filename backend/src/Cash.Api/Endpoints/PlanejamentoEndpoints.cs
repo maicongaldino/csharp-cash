@@ -1,4 +1,4 @@
-using Cash.Application.Contratos.Operacoes;
+using Cash.Application.Contracts.Operacoes;
 using Cash.Application.Planejamento.UseCases.Salvar;
 using Microsoft.AspNetCore.Http.HttpResults;
 

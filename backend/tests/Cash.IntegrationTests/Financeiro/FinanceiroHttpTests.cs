@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using Cash.Api.Authentication;
 using Cash.Application.Cartoes.UseCases.Salvar;
 using Cash.Application.Consultas;
-using Cash.Application.Contratos.Operacoes;
+using Cash.Application.Contracts.Operacoes;
 using Cash.Application.GastosFixos.UseCases.Pagar;
 using Cash.Application.GastosFixos.UseCases.Salvar;
 using Cash.Application.Planejamento.UseCases.Salvar;

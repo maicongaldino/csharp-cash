@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.Autenticacao;
+namespace Cash.Application.Contracts.Autenticacao;
 
 /// <summary>
 /// Verifica passivamente se uma sessão permanece válida sem estender sua janela de inatividade.

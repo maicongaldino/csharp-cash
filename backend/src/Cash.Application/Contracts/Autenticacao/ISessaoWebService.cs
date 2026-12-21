@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.Autenticacao;
+namespace Cash.Application.Contracts.Autenticacao;
 
 /// <summary>
 /// Abre e renova sessões Web BFF mantendo o refresh token cifrado exclusivamente no servidor.

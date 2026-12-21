@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.Exceptions;
+namespace Cash.Application.Contracts.Exceptions;
 
 /// <summary>
 /// Indica que a chave de idempotência já identifica outro conteúdo ou que a parcela já foi paga.

@@ -1,4 +1,4 @@
-using Cash.Application.Contratos.Lancamentos;
+using Cash.Application.Contracts.Lancamentos;
 using Cash.Domain.ValueObjects;
 using Npgsql;
 

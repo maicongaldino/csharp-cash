@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.Lancamentos;
+namespace Cash.Application.Contracts.Lancamentos;
 
 /// <summary>
 /// Lê e bloqueia as condições de um gasto fixo dentro da mesma transação em que o pagamento é registrado.

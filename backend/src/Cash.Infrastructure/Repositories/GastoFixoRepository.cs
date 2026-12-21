@@ -1,5 +1,5 @@
-using Cash.Application.Contratos.Autenticacao;
-using Cash.Application.Contratos.Operacoes;
+using Cash.Application.Contracts.Autenticacao;
+using Cash.Application.Contracts.Operacoes;
 using Cash.Application.GastosFixos;
 using Cash.Application.GastosFixos.UseCases.Salvar;
 using Cash.Infrastructure.Data;

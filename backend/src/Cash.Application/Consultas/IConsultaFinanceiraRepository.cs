@@ -1,5 +1,5 @@
-using Cash.Application.Contratos.Autenticacao;
-using Cash.Application.Contratos.Operacoes;
+using Cash.Application.Contracts.Autenticacao;
+using Cash.Application.Contracts.Operacoes;
 
 namespace Cash.Application.Consultas;
 

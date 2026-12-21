@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.Autenticacao;
+namespace Cash.Application.Contracts.Autenticacao;
 
 /// <summary>
 /// Integra a API ao provedor externo de identidade para autenticação e rotação de credenciais.

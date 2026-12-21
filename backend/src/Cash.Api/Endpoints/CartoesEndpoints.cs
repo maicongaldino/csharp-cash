@@ -1,5 +1,5 @@
 using Cash.Application.Cartoes.UseCases.Salvar;
-using Cash.Application.Contratos.Operacoes;
+using Cash.Application.Contracts.Operacoes;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Cash.Api.Endpoints;

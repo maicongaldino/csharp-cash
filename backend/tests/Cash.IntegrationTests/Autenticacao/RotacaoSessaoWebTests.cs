@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Cash.Api.Authentication;
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 using Cash.Infrastructure.Repositories;
 using Cash.Infrastructure.Services;
 using Cash.IntegrationTests.TestHelpers;

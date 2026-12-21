@@ -1,6 +1,6 @@
 using Cash.Api.Authentication;
 using Cash.Api.Endpoints.Contracts;
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 using Microsoft.AspNetCore.Antiforgery;
 
 namespace Cash.Api.Endpoints;
