@@ -1,0 +1,36 @@
+<main class="cash-acesso-pagina">
+  <section
+    class="cash-acesso-caixa"
+    aria-labelledby="titulo-recuperacao"
+  >
+    <header class="space-y-2">
+      <h1
+        id="titulo-recuperacao"
+        class="text-2xl font-bold"
+      >
+        Recuperar acesso
+      </h1>
+      <p class="cash-acesso-subtitulo">
+        Esta rota SPA é independente dos endpoints protegidos de autenticação da API.
+      </p>
+    </header>
+
+    <app-painel titulo="Redefinição de senha">
+      <p class="text-sm text-(--texto-secundario)">
+        Por segurança, a redefinição de senha ocorre exclusivamente pelo canal verificado do
+        provedor de identidade configurado no ambiente.
+      </p>
+      <p class="text-sm text-(--texto-secundario)">
+        Nenhum backup local (.cashbackup ou .db) é utilizado para recuperar acesso ou importar dados
+        no modo autenticado.
+      </p>
+      <div class="cash-acesso-acoes-auxiliares">
+        <a
+          class="cash-acesso-link"
+          routerLink="/entrar"
+          >Voltar para entrar</a
+        >
+      </div>
+    </app-painel>
+  </section>
+</main>

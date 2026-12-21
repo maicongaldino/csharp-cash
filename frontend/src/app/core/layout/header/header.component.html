@@ -240,9 +240,9 @@
       <button
         type="button"
         class="cash-header-icone cash-perfil-abrir"
-        aria-label="Perfil local"
+        [attr.aria-label]="sessao.modoAutenticado ? 'Conta conectada' : 'Perfil local'"
         aria-haspopup="dialog"
-        title="Perfil local"
+        [attr.title]="sessao.modoAutenticado ? 'Conta conectada' : 'Perfil local'"
         popovertarget="cash-perfil"
         [attr.aria-expanded]="perfilAberto()"
         aria-controls="cash-perfil"
@@ -349,12 +349,21 @@
     (keydown.escape)="fecharComEscape($event, perfil)"
   >
     <div class="cash-busca-cabecalho">
-      <h2 id="cash-perfil-titulo">Perfil local</h2>
+      <h2 id="cash-perfil-titulo">
+        {{ sessao.modoAutenticado ? 'Conta conectada' : 'Perfil local' }}
+      </h2>
     </div>
     <div class="cash-perfil-conteudo">
-      <p>
-        Você usa o C#ASH neste dispositivo. Seus dados financeiros são armazenados no navegador.
-      </p>
+      @if (sessao.modoAutenticado) {
+        <p>
+          Sessão autenticada na nuvem. Seus dados financeiros ficam apenas em memória neste
+          navegador.
+        </p>
+      } @else {
+        <p>
+          Você usa o C#ASH neste dispositivo. Seus dados financeiros são armazenados no navegador.
+        </p>
+      }
       <button
         type="button"
         #botaoTema
@@ -377,10 +386,28 @@
       </button>
       <a
         routerLink="/configuracoes"
-        fragment="aparencia"
+        [fragment]="sessao.modoAutenticado ? 'conta' : 'aparencia'"
         (click)="perfil.hidePopover()"
         >Configurações</a
       >
+      @if (sessao.modoAutenticado) {
+        <button
+          type="button"
+          class="cash-acao-secundaria"
+          [disabled]="sessao.ocupado()"
+          (click)="solicitarSaida(false)"
+        >
+          Sair deste dispositivo
+        </button>
+        <button
+          type="button"
+          class="cash-acao-secundaria"
+          [disabled]="sessao.ocupado()"
+          (click)="solicitarSaida(true)"
+        >
+          Sair de todos os dispositivos
+        </button>
+      }
       <p class="cash-perfil-versao">
         Versão {{ versao }}
         @if (exibirMetadadosTecnicos && build.commit; as commit) {

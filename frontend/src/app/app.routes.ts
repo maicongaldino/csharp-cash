@@ -1,10 +1,26 @@
 import { Routes } from '@angular/router';
+import { apenasVisitanteGuard, exigirSessaoGuard } from './core/auth/auth.guards';
 import { ShellComponent } from './core/layout/shell/shell.component';
 
 export const APP_ROUTES: Routes = [
   {
+    path: 'entrar',
+    canActivate: [apenasVisitanteGuard],
+    loadChildren: () =>
+      import('./features/autenticacao/autenticacao.routes').then((m) => m.AUTENTICACAO_ROUTES),
+  },
+  {
+    path: 'recuperar-acesso',
+    canActivate: [apenasVisitanteGuard],
+    loadComponent: () =>
+      import('./features/autenticacao/pages/recuperar-acesso.page.component').then(
+        (m) => m.RecuperarAcessoPageComponent,
+      ),
+  },
+  {
     path: '',
     component: ShellComponent,
+    canActivate: [exigirSessaoGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {

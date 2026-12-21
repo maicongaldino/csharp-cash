@@ -17,6 +17,7 @@ import { Router, RouterModule } from '@angular/router';
 import { buscarDestinos, type DestinoBusca } from '../busca-navegacao';
 import { TemaService } from '../../services/tema.service';
 import { PrivacidadeService } from '../../services/privacidade.service';
+import { SessaoService } from '../../auth/sessao.service';
 import {
   EXIBIR_METADADOS_TECNICOS,
   METADADOS_BUILD,
@@ -32,9 +33,11 @@ import {
 })
 export class HeaderComponent {
   readonly privacidade = inject(PrivacidadeService);
+  readonly sessao = inject(SessaoService);
   @Input() tabs: { id: string; label: string; curto: string }[] = [];
   @Input() totalNaoLidos = 0;
   @Output() notificar = new EventEmitter<void>();
+  @Output() sairSessao = new EventEmitter<boolean>();
   readonly botaoNotificacoes = viewChild<ElementRef<HTMLButtonElement>>('botaoNotificacoes');
   private readonly router = inject(Router);
   private readonly busca = viewChild.required<ElementRef<HTMLElement>>('busca');
@@ -186,6 +189,11 @@ export class HeaderComponent {
     this.fecharPopover(this.busca().nativeElement);
     this.fecharPopover(this.perfil().nativeElement);
     this.notificar.emit();
+  }
+
+  solicitarSaida(todas: boolean): void {
+    this.fecharPopover(this.perfil().nativeElement);
+    this.sairSessao.emit(todas);
   }
 
   private fecharPopover(popover: HTMLElement): void {
