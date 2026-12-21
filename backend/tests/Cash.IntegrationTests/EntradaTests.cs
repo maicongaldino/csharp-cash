@@ -18,7 +18,7 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
-public class EntradaTests
+public partial class EntradaTests
 {
   private const string Emissor = "https://auth.example.invalid/auth/v1";
   private const string Rota = "/api/sessao/";

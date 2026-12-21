@@ -1,0 +1,25 @@
+{
+  "comando": {
+    "chave": "20000000-0000-4000-8000-000000000001",
+    "id": "20000000-0000-4000-8000-000000000002",
+    "versaoEsperada": 0,
+    "tipo": "receita",
+    "descricao": "Teste",
+    "categoria": "Geral",
+    "centavos": 42,
+    "meio": "pix"
+  },
+  "recibo": {
+    "id": "20000000-0000-4000-8000-000000000002",
+    "versao": 1,
+    "revisao": 1
+  },
+  "erro": { "status": 409, "title": "Conflito financeiro" },
+  "aviso": {
+    "nome": "ContaAlterada",
+    "versao": 1,
+    "id": "20000000-0000-4000-8000-000000000003",
+    "geracao": "20000000-0000-4000-8000-000000000004",
+    "revisao": 1
+  }
+}

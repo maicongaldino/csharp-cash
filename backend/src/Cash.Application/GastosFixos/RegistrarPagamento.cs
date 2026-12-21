@@ -3,7 +3,7 @@ using Cash.Domain;
 namespace Cash.Application.GastosFixos;
 
 public sealed record Pagamento(Guid Chave, Guid Id, Guid Fixo, long VersaoEsperada,
-  DateOnly Competencia, DateOnly? Data, string Meio, Guid? Cartao);
+  DateOnly Competencia, string Meio, DateOnly? Data = null, Guid? Cartao = null);
 
 public sealed class RegistrarPagamento(IRegistro registro, TimeProvider relogio)
 {

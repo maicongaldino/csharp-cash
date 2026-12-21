@@ -35,6 +35,12 @@ builder.Services.AddAntiforgery(o => { o.HeaderName = "X-XSRF-TOKEN"; o.Cookie.S
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("Cash")
     ?? throw new InvalidOperationException("Banco não configurado")));
 builder.Services.AddScoped<ISessoes, Sessoes>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<TransacaoDoUsuario>();
+builder.Services.AddScoped<IRegistro, RegistroFinanceiro>();
+builder.Services.AddScoped<ILeitura, Leitura>();
+builder.Services.AddScoped<Cash.Application.Transacoes.Registrar>();
+builder.Services.AddScoped<Cash.Application.GastosFixos.RegistrarPagamento>();
 builder.Services.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 builder.Services.AddAuthentication("Entrada")
     .AddPolicyScheme("Entrada", null, o => o.ForwardDefaultSelector = c => Entrada.Esquema(c.Request))
@@ -75,6 +81,7 @@ app.UseAuthorization();
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapOpenApi();
 app.MapSessao();
+app.MapFinanceiro();
 app.MapAutenticacao();
 app.Run();
 

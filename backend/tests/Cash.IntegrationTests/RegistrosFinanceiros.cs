@@ -28,7 +28,7 @@ internal static class RegistrosFinanceiros
     var registrar = new Registrar(primeira, TimeProvider.System);
     var repetir = new Registrar(segunda, TimeProvider.System);
     var entrada = new NovaTransacao(Guid.NewGuid(), Guid.NewGuid(), 0, "receita", "Teste",
-      "Geral", 10, null, "pix", null);
+      "Geral", 10, "pix");
     var respostas = await Task.WhenAll(registrar.ExecutarAsync(a, entrada, default),
       repetir.ExecutarAsync(a, entrada, default));
     Assert.Equal(new Recibo(entrada.Id, 1, 1), respostas[0]);
@@ -43,7 +43,7 @@ internal static class RegistrosFinanceiros
     var pagar = new RegistrarPagamento(primeira, TimeProvider.System);
     var concorrente = new RegistrarPagamento(segunda, TimeProvider.System);
     var parcela = new Pagamento(Guid.NewGuid(), Guid.NewGuid(), fixo, 2, new(2026, 2, 1),
-      new(2026, 3, 3), "dinheiro", null);
+      "dinheiro", new(2026, 3, 3));
     await Assert.ThrowsAsync<RegraInvalida>(() => pagar.ExecutarAsync(b, parcela, default));
     await Assert.ThrowsAsync<VersaoDivergente>(() => pagar.ExecutarAsync(a, parcela with { VersaoEsperada = 1 }, default));
     await Assert.ThrowsAsync<RegraInvalida>(() => pagar.ExecutarAsync(a, parcela with { Competencia = new(2026, 3, 1) }, default));
