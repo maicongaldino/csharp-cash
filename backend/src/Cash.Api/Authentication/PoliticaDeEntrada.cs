@@ -51,20 +51,29 @@ public static class PoliticaDeEntrada
     }
 
     /// <summary>
-    /// Compara em tempo constante a prova enviada pelo proxy Web com o segredo configurado no ambiente.
+    /// Compara em tempo constante a prova enviada pelo proxy Web com o segredo atual (<c>Auth:Proxy</c>)
+    /// ou com o segredo em rotação (<c>Auth:ProxyAnterior</c>).
     /// </summary>
     public static bool ProxyValido(HttpRequest request, IConfiguration configuracao)
     {
-        if (configuracao["Auth:Proxy"] is not { Length: >= TamanhoMinimoProvaProxy } provaEsperada)
+        var provaRecebida = request.Headers[CabecalhoProxy].ToString();
+        if (provaRecebida.Length < TamanhoMinimoProvaProxy)
         {
             return false;
         }
 
-        var provaRecebida = request.Headers[CabecalhoProxy].ToString();
-        return CryptographicOperations.FixedTimeEquals(
-            Encoding.UTF8.GetBytes(provaEsperada),
-            Encoding.UTF8.GetBytes(provaRecebida));
+        var bytesRecebidos = Encoding.UTF8.GetBytes(provaRecebida);
+        var correspondeAtual = CorrespondeSegredo(bytesRecebidos, configuracao["Auth:Proxy"]);
+        var correspondeAnterior = CorrespondeSegredo(bytesRecebidos, configuracao["Auth:ProxyAnterior"]);
+
+        return correspondeAtual || correspondeAnterior;
     }
+
+    private static bool CorrespondeSegredo(byte[] bytesRecebidos, string? segredoEsperado) =>
+        segredoEsperado is { Length: >= TamanhoMinimoProvaProxy }
+        && CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(segredoEsperado),
+            bytesRecebidos);
 
     /// <summary>Determina o esquema de autenticação aplicável à requisição com base na presença do cookie de sessão.</summary>
     public static string Esquema(HttpRequest request) =>

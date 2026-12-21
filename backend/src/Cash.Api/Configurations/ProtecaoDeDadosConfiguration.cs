@@ -27,13 +27,38 @@ internal static class ProtecaoDeDadosConfiguration
         var caminhoChavePrivada = builder.Configuration["Chaves:Privada"]
             ?? throw new InvalidOperationException("Chave privada obrigatória.");
 
-        var certificado = X509Certificate2.CreateFromPemFile(caminhoCertificado, caminhoChavePrivada);
+        var certificadoAtual = X509Certificate2.CreateFromPemFile(caminhoCertificado, caminhoChavePrivada);
+        var certificadosLeitura = CarregarCertificadosDeLeitura(builder.Configuration, certificadoAtual);
 
         builder.Services
             .AddDataProtection()
             .SetApplicationName("Cash-" + builder.Environment.EnvironmentName)
             .PersistKeysToFileSystem(new DirectoryInfo(diretorioChaves))
-            .ProtectKeysWithCertificate(certificado)
-            .UnprotectKeysWithAnyCertificate(certificado);
+            .ProtectKeysWithCertificate(certificadoAtual)
+            .UnprotectKeysWithAnyCertificate(certificadosLeitura);
+    }
+
+    private static X509Certificate2[] CarregarCertificadosDeLeitura(
+        ConfigurationManager configuracao,
+        X509Certificate2 certificadoAtual)
+    {
+        var certificadoAnterior = configuracao["Chaves:CertificadoAnterior"];
+        var chaveAnterior = configuracao["Chaves:PrivadaAnterior"];
+
+        if (string.IsNullOrWhiteSpace(certificadoAnterior) && string.IsNullOrWhiteSpace(chaveAnterior))
+        {
+            return [certificadoAtual];
+        }
+
+        if (string.IsNullOrWhiteSpace(certificadoAnterior) || string.IsNullOrWhiteSpace(chaveAnterior))
+        {
+            throw new InvalidOperationException("Certificado e chave privada anteriores devem ser informados em conjunto.");
+        }
+
+        return
+        [
+            certificadoAtual,
+            X509Certificate2.CreateFromPemFile(certificadoAnterior, chaveAnterior)
+        ];
     }
 }
