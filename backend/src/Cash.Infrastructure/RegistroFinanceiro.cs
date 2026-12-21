@@ -6,14 +6,14 @@ using Npgsql;
 
 namespace Cash.Infrastructure;
 
-public sealed class RegistroFinanceiro(TransacaoDoUsuario transacao) : IRegistro
+public sealed class RegistroFinanceiro(TransacaoDoUsuario transacao, Outbox.Sinal? sinal = null) : IRegistro
 {
-  public Task<Recibo> ExecutarAsync<T>(Identidade pessoa, Guid chave, T comando,
+  public async Task<Recibo> ExecutarAsync<T>(Identidade pessoa, Guid chave, T comando,
     Func<IConsultaFinanceira, CancellationToken, Task<Lancamento>> preparar, CancellationToken ct)
   {
     if (chave == Guid.Empty) throw new RegraInvalida();
     var hash = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(comando));
-    return transacao.ExecutarAsync(pessoa, async (conexao, token) =>
+    var resultado = await transacao.ExecutarAsync(pessoa, async (conexao, token) =>
     {
       // Serializar também a primeira escrita, sem consumir revisão no replay.
       await using var trava = new NpgsqlCommand(
@@ -54,6 +54,8 @@ public sealed class RegistroFinanceiro(TransacaoDoUsuario transacao) : IRegistro
       if (await gravar.ExecuteNonQueryAsync(token) != 1) throw new Conflito();
       return new Recibo(item.Id, 1, revisao);
     }, ct);
+    sinal?.Acordar();
+    return resultado;
   }
 
   private static async Task<Recibo?> ConsultarAsync(NpgsqlConnection conexao, Guid chave,

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.DataProtection;
 using System.Security.Cryptography.X509Certificates;
 using Cash.Api.Endpoints;
+using Cash.Api.TempoReal;
+using Cash.Infrastructure.Outbox;
 using Cash.Api;
 using Cash.Application;
 using Cash.Infrastructure;
@@ -36,6 +38,14 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration
     ?? throw new InvalidOperationException("Banco não configurado")));
 builder.Services.AddScoped<ISessoes, Sessoes>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<Conexoes>();
+builder.Services.AddSingleton<Sinal>();
+builder.Services.AddScoped<IValidadeSessao, ValidadeSessao>();
+builder.Services.AddScoped<INotificador, Notificador>();
+builder.Services.AddScoped<Lote>();
+if (builder.Configuration.GetValue<bool>("Outbox:Ativa"))
+  builder.Services.AddHostedService<Despachante>();
 builder.Services.AddScoped<TransacaoDoUsuario>();
 builder.Services.AddScoped<IRegistro, RegistroFinanceiro>();
 builder.Services.AddScoped<ILeitura, Leitura>();
@@ -72,6 +82,16 @@ var app = builder.Build();
 app.Use(async (context, next) =>
 {
   context.Response.Headers.CacheControl = "no-store";
+  if (context.Request.Path.StartsWithSegments(Avisos.Caminho))
+  {
+    var origem = context.Request.Headers.Origin.ToString();
+    if ((context.Request.Headers.ContainsKey("Origin") || Entrada.Esquema(context.Request) == "Web") &&
+        (string.IsNullOrEmpty(origem) || origem != app.Configuration["Auth:OrigemWeb"]))
+    {
+      context.Response.StatusCode = 403;
+      return;
+    }
+  }
   if (Entrada.Ambigua(context.Request)) { context.Response.StatusCode = 401; return; }
   try { await next(); }
   catch (Exception erro) when (!context.Response.HasStarted && erro is NpgsqlException or HttpRequestException or TimeoutException or TaskCanceledException) { context.Response.StatusCode = 503; }
@@ -82,6 +102,11 @@ app.MapHealthChecks("/health").AllowAnonymous();
 app.MapOpenApi();
 app.MapSessao();
 app.MapFinanceiro();
+app.MapHub<Avisos>(Avisos.Caminho, opcoes =>
+{
+  opcoes.CloseOnAuthenticationExpiration = true;
+  opcoes.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets;
+}).RequireAuthorization();
 app.MapAutenticacao();
 app.Run();
 
