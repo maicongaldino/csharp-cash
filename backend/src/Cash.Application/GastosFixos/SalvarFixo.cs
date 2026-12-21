@@ -1,18 +1,56 @@
+using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contratos.Operacoes;
 using Cash.Domain;
 
 namespace Cash.Application.GastosFixos;
 
-public sealed class SalvarFixo(IEscritaFixo registros)
+/// <summary>
+/// Caso de uso responsável por validar e salvar um gasto fixo e sua condição a partir da competência informada.
+/// </summary>
+public sealed class SalvarFixo(IEscritaFixo escritaFixo)
 {
-  /// <summary>Valida e salva a recorrência e as condições da competência na mesma operação.</summary>
-  public Task<Recibo> ExecutarAsync(Identidade pessoa, DadosFixo dados, CancellationToken ct)
-  {
-    RegrasDeCadastro.Validar(dados.Id, dados.VersaoEsperada);
-    RegrasDeCadastro.Nome(dados.Descricao, 200);
-    RegrasDeCadastro.Categoria(dados.Categoria);
-    if (dados.Dia is < 1 or > 31 || dados.Inicio == default || dados.Inicio.Day != 1 ||
-        dados.Fim is { Day: not 1 } || dados.Fim < dados.Inicio ||
-        dados.Centavos is <= 0 or > Dinheiro.LimiteCentavos) throw new RegraInvalida();
-    return registros.SalvarAsync(pessoa, dados, ct);
-  }
+    private const int LimiteDescricaoFixo = 200;
+
+    /// <summary>
+    /// Valida o cadastro da recorrência e persiste a alteração com controle de versão otimista.
+    /// </summary>
+    /// <param name="pessoa">Identidade autenticada proprietária da conta.</param>
+    /// <param name="dados">Dados do gasto fixo, condição inicial e metadados de idempotência.</param>
+    /// <param name="cancellationToken">Token de cancelamento da operação.</param>
+    /// <returns>Recibo contendo identificador, nova versão e revisão da conta.</returns>
+    public Task<Recibo> ExecutarAsync(
+        Identidade pessoa,
+        DadosFixo dados,
+        CancellationToken cancellationToken)
+    {
+        RegrasDeCadastro.ValidarRegistro(dados.Id, dados.VersaoEsperada);
+        RegrasDeCadastro.ValidarNome(dados.Descricao, LimiteDescricaoFixo);
+        RegrasDeCadastro.ValidarCategoria(dados.Categoria);
+        ValidarVencimentoEVigencia(dados);
+
+        return escritaFixo.SalvarAsync(pessoa, dados, cancellationToken);
+    }
+
+    private static void ValidarVencimentoEVigencia(DadosFixo dados)
+    {
+        if (dados.Dia is < 1 or > 31)
+        {
+            throw new RegraInvalida("O dia de vencimento deve estar entre 1 e 31.");
+        }
+
+        if (dados.Inicio == default || dados.Inicio.Day != 1)
+        {
+            throw new RegraInvalida("O início da vigência deve ser o primeiro dia do mês.");
+        }
+
+        if (dados.Fim is { Day: not 1 } || dados.Fim < dados.Inicio)
+        {
+            throw new RegraInvalida("O fim da vigência deve ser o primeiro dia do mês e não anterior ao início.");
+        }
+
+        if (dados.Centavos is <= 0 or > Dinheiro.LimiteCentavos)
+        {
+            throw new RegraInvalida("O valor do gasto fixo está fora do intervalo monetário permitido.");
+        }
+    }
 }

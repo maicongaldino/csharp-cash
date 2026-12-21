@@ -1,24 +1,31 @@
-using Cash.Application;
+using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contratos.TempoReal;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Cash.Api.TempoReal;
 
-/// <summary>Revalida cada sessão antes de enviar o aviso à conexão correspondente.</summary>
-public sealed class NotificadorSignalR(ConexoesAtivas conexoes, IHubContext<Avisos> hub,
-  IValidadeSessao sessoes, TimeProvider relogio) : INotificador
+/// <summary>
+/// Revalida passivamente a sessão e a expiração de cada conexão antes de entregar avisos em tempo real.
+/// </summary>
+public sealed class NotificadorSignalR(
+    ConexoesAtivas conexoes,
+    IHubContext<AvisosHub> hub,
+    IValidadeSessao validadeSessao,
+    TimeProvider relogio) : INotificador
 {
-  public async Task EnviarAsync(Guid usuario, Aviso aviso, CancellationToken ct)
-  {
-    foreach (var (id, conexao) in conexoes.Ativas)
+    /// <inheritdoc/>
+    public async Task EnviarAsync(Guid usuario, Aviso aviso, CancellationToken cancellationToken)
     {
-      if (conexao.Pessoa.Usuario != usuario) continue;
-      if (!await sessoes.AtivaAsync(conexao.Pessoa, ct) ||
-          conexao.Expira <= relogio.GetUtcNow().ToUnixTimeSeconds())
-      {
-        conexao.Encerrar();
-        continue;
-      }
-      await hub.Clients.Client(id).SendAsync(aviso.Nome, aviso, ct);
+        foreach (var conexao in conexoes.ObterPorUsuario(usuario))
+        {
+            var tokenExpirado = conexao.ExpiraEmSegundosUnix <= relogio.GetUtcNow().ToUnixTimeSeconds();
+            if (tokenExpirado || !await validadeSessao.AtivaAsync(conexao.Pessoa, cancellationToken))
+            {
+                conexao.Encerrar();
+                continue;
+            }
+
+            await hub.Clients.Client(conexao.ConnectionId).SendAsync(aviso.Nome, aviso, cancellationToken);
+        }
     }
-  }
 }

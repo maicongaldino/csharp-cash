@@ -1,10 +1,37 @@
-namespace Cash.Application;
+using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contratos.Operacoes;
 
-/// <summary>Consulta os dados da conta e permite dispensar a leitura quando a revisão já está no cliente.</summary>
+namespace Cash.Application.Consultas;
+
+/// <summary>
+/// Consulta os dados financeiros da conta com suporte a leitura condicional por geração e revisão.
+/// </summary>
 public interface ILeituraFinanceira
 {
-  Task<CadastrosConta?> CadastrosAsync(Identidade pessoa, Func<Guid, long, bool> atualizado, CancellationToken ct);
-  Task<Recibo?> ReciboAsync(Identidade pessoa, Guid chave, CancellationToken ct);
-  Task<Historico?> HistoricoAsync(Identidade pessoa, int pagina, int tamanho,
-    Func<Guid, long, bool> atualizado, CancellationToken ct);
+    /// <summary>
+    /// Lê o snapshot de cadastros da conta, retornando <see langword="null"/> quando o cliente já possui a revisão atual.
+    /// </summary>
+    Task<CadastrosConta?> CadastrosAsync(
+        Identidade pessoa,
+        Func<Guid, long, bool> atualizado,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Consulta o recibo confirmado anteriormente para a chave de idempotência informada.
+    /// </summary>
+    Task<Recibo?> ReciboAsync(
+        Identidade pessoa,
+        Guid chave,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lê uma página de lançamentos junto aos totais globais da conta na mesma revisão,
+    /// retornando <see langword="null"/> quando a revisão já está atualizada no cliente.
+    /// </summary>
+    Task<Historico?> HistoricoAsync(
+        Identidade pessoa,
+        int pagina,
+        int tamanho,
+        Func<Guid, long, bool> atualizado,
+        CancellationToken cancellationToken);
 }

@@ -1,24 +1,28 @@
-using Cash.Application;
+using Cash.Application.Contratos.Operacoes;
 using Cash.Application.Planejamento;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Cash.Api.Endpoints;
 
+/// <summary>
+/// Endpoints HTTP para manutenção do planejamento financeiro único da conta.
+/// </summary>
 internal static class PlanejamentoEndpoints
 {
-  internal static void MapPlanejamento(this RouteGroupBuilder api)
-  {
-    var grupo = api.MapGroup("/planejamento");
-    grupo.MapPost("/", SalvarAsync).ComErrosFinanceiros();
-  }
+    /// <summary>Registra as rotas do recurso <c>/planejamento</c>.</summary>
+    internal static void MapPlanejamento(this RouteGroupBuilder api)
+    {
+        var grupo = api.MapGroup("/planejamento");
+        grupo.MapPost("/", SalvarAsync).ComErrosFinanceiros();
+    }
 
-  private static async Task<Ok<Recibo>> SalvarAsync(
-    HttpContext contexto,
-    Plano entrada,
-    SalvarPlano handler,
-    CancellationToken ct)
-  {
-    var recibo = await handler.ExecutarAsync(contexto.Pessoa(), entrada, ct);
-    return TypedResults.Ok(recibo);
-  }
+    private static async Task<Ok<Recibo>> SalvarAsync(
+        HttpContext contexto,
+        Plano entrada,
+        SalvarPlano handler,
+        CancellationToken cancellationToken)
+    {
+        var recibo = await handler.ExecutarAsync(contexto.ObterPessoaAutenticada(), entrada, cancellationToken);
+        return TypedResults.Ok(recibo);
+    }
 }

@@ -1,6 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
-COPY global.json Directory.*.props ./
+COPY .editorconfig global.json Directory.*.props ./
 COPY src/ src/
 RUN dotnet publish src/Cash.Api -c Release -o /app
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

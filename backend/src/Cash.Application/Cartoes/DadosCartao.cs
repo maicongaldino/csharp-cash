@@ -2,11 +2,13 @@ using System.Text.Json.Serialization;
 
 namespace Cash.Application.Cartoes;
 
-/// <summary>Versão zero indica criação. Nas edições, informe a versão lida pelo cliente.</summary>
+/// <summary>
+/// Comando para criação ou atualização de cartão. Versão zero indica criação; em edições, informe a versão lida pelo cliente.
+/// </summary>
 public sealed record DadosCartao(
-  Guid Chave,
-  Guid Id,
-  [property: JsonRequired] long VersaoEsperada,
-  string Nome,
-  [property: JsonRequired] bool Arquivado,
-  long? LimiteCentavos = null);
+    Guid Chave,
+    Guid Id,
+    [property: JsonRequired] long VersaoEsperada,
+    string Nome,
+    [property: JsonRequired] bool Arquivado,
+    long? LimiteCentavos = null);

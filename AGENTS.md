@@ -42,6 +42,9 @@ Decisão aprovada em 2026-12-07: [ADR-0004](brain/decisoes/ADR-0004.md) substitu
 ## Formatação vigente
 Use `frontend/.prettierrc.json` como fonte única: dois espaços, LF, aspas simples em TS, atributos HTML em linhas separadas e parser Angular nos templates. `npm --prefix frontend run format` formata código e configurações ativos; `npm --prefix frontend run format:check` verifica sem escrever. Não formatar lockfiles, evidências históricas ou artefatos gerados. O baseline deve ser produzido com o Prettier fixado, não por regex, antes da PR consolidada. Preserve contratos de formatação ao extrair componentes.
 
+## Padrões C# vigentes
+A solução `backend/Cash.slnx` segue [padrões C#](brain/padroes/csharp.md), [ADR-0006](brain/decisoes/ADR-0006.md) e `backend/.editorconfig` (4 espaços, LF, namespaces file-scoped alinhados às pastas, chaves obrigatórias e `System.*` primeiro), com `AnalysisLevel=latest-recommended`, `EnforceCodeStyleInBuild=true` e `TreatWarningsAsErrors=true` em `backend/Directory.Build.props`. Manter `Program.cs` enxuto, Minimal APIs separadas por funcionalidade, métodos coesos, XML summaries objetivos em português, testes independentes e migrations históricas intactas. Validar com `dotnet format Cash.slnx --verify-no-changes`, `dotnet build Cash.slnx -c Release` e as três suítes (`Cash.UnitTests`, `Cash.ArchitectureTests` e `Cash.IntegrationTests`).
+
 ## Estilos vigentes
 
 Folhas próprias em CSS moderno, globais ou junto ao componente (`styleUrl`), conforme [padrão de componentes](brain/design-system/componentes.md#estilos-por-componente). Preservar ordem global, tokens CSS dinâmicos, especificidade, temas, movimento reduzido e responsividade. Migração para CSS moderno e Tailwind 4.3.5 homologada em [CASH-0080](brain/tarefas/CASH-0080.md). No lote [CASH-0085](brain/tarefas/CASH-0085.md), comparar com develop homologada `a63cb96` (CI #315), sem redesign, sem relaxar testes e sem publicar produção.

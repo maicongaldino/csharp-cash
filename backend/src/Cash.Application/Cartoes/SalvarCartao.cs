@@ -1,15 +1,36 @@
+using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contratos.Operacoes;
 using Cash.Domain;
 
 namespace Cash.Application.Cartoes;
 
-public sealed class SalvarCartao(IEscritaCartao registros)
+/// <summary>
+/// Caso de uso responsável por validar e persistir a criação ou edição de um cartão da conta.
+/// </summary>
+public sealed class SalvarCartao(IEscritaCartao escritaCartao)
 {
-  /// <summary>Valida e salva o cartão e seu limite, preservando vínculos ao arquivar.</summary>
-  public Task<Recibo> ExecutarAsync(Identidade pessoa, DadosCartao dados, CancellationToken ct)
-  {
-    RegrasDeCadastro.Validar(dados.Id, dados.VersaoEsperada);
-    RegrasDeCadastro.Nome(dados.Nome, 100);
-    if (dados.LimiteCentavos is < 0 or > Dinheiro.LimiteCentavos) throw new RegraInvalida();
-    return registros.SalvarAsync(pessoa, dados, ct);
-  }
+    private const int LimiteNomeCartao = 100;
+
+    /// <summary>
+    /// Valida as regras do cartão e solicita sua persistência transacional.
+    /// </summary>
+    /// <param name="pessoa">Identidade autenticada proprietária da conta.</param>
+    /// <param name="dados">Dados do cartão e metadados de idempotência e versão otimista.</param>
+    /// <param name="cancellationToken">Token de cancelamento da operação.</param>
+    /// <returns>Recibo contendo identificador, nova versão e revisão da conta.</returns>
+    public Task<Recibo> ExecutarAsync(
+        Identidade pessoa,
+        DadosCartao dados,
+        CancellationToken cancellationToken)
+    {
+        RegrasDeCadastro.ValidarRegistro(dados.Id, dados.VersaoEsperada);
+        RegrasDeCadastro.ValidarNome(dados.Nome, LimiteNomeCartao);
+
+        if (dados.LimiteCentavos is < 0 or > Dinheiro.LimiteCentavos)
+        {
+            throw new RegraInvalida("O limite do cartão está fora do intervalo monetário permitido.");
+        }
+
+        return escritaCartao.SalvarAsync(pessoa, dados, cancellationToken);
+    }
 }

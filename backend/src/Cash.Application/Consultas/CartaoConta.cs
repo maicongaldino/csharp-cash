@@ -1,3 +1,11 @@
-namespace Cash.Application;
+namespace Cash.Application.Consultas;
 
-public sealed record CartaoConta(Guid Id, long Versao, string Nome, bool Arquivado, long? LimiteCentavos);
+/// <summary>
+/// Projeção de leitura de um cartão da conta.
+/// </summary>
+public sealed record CartaoConta(
+    Guid Id,
+    long Versao,
+    string Nome,
+    bool Arquivado,
+    long? LimiteCentavos);

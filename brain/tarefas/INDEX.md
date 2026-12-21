@@ -10,6 +10,7 @@
 - B · [CASH-0099 — Caracterização financeira e desacoplamento Angular](CASH-0099.md)
 - C · [CASH-0100 — Operações financeiras e contrato de API compatível](CASH-0100.md)
 - C · [CASH-0101 — SignalR, outbox e recuperação de avisos](CASH-0101.md)
+- C+ · [CASH-0112 — Legibilidade da solução C#](CASH-0112.md)
 - D · [CASH-0102 — Ensaiar proteção e recuperação de dados novos](CASH-0102.md)
 - D · [CASH-0103 — Web autenticada, tempo real e retirada do legado](CASH-0103.md)
 - D · [CASH-0104 — Homologação integrada e promoção reversível](CASH-0104.md)
