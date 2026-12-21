@@ -48,6 +48,10 @@ if (builder.Configuration.GetValue<bool>("Outbox:Ativa"))
   builder.Services.AddHostedService<Despachante>();
 builder.Services.AddScoped<TransacaoDoUsuario>();
 builder.Services.AddScoped<IRegistro, RegistroFinanceiro>();
+builder.Services.AddScoped<ICadastros, RegistroFinanceiro>();
+builder.Services.AddScoped<SalvarCartao>();
+builder.Services.AddScoped<SalvarFixo>();
+builder.Services.AddScoped<SalvarPlano>();
 builder.Services.AddScoped<ILeitura, Leitura>();
 builder.Services.AddScoped<Cash.Application.Transacoes.Registrar>();
 builder.Services.AddScoped<Cash.Application.GastosFixos.RegistrarPagamento>();

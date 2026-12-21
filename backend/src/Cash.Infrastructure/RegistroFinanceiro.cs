@@ -6,13 +6,14 @@ using Npgsql;
 
 namespace Cash.Infrastructure;
 
-public sealed class RegistroFinanceiro(TransacaoDoUsuario transacao, Outbox.Sinal? sinal = null) : IRegistro
+public sealed partial class RegistroFinanceiro(TransacaoDoUsuario transacao, Outbox.Sinal? sinal = null)
+  : IRegistro, ICadastros
 {
-  public async Task<Recibo> ExecutarAsync<T>(Identidade pessoa, Guid chave, T comando,
-    Func<IConsultaFinanceira, CancellationToken, Task<Lancamento>> preparar, CancellationToken ct)
+  private async Task<Recibo> ConfirmarAsync<T>(Identidade pessoa, Guid chave, T comando,
+    Func<NpgsqlConnection, CancellationToken, Task<(Guid Id, long Versao)>> aplicar, CancellationToken ct)
   {
     if (chave == Guid.Empty) throw new RegraInvalida();
-    var hash = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(comando));
+    var hash = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { Operacao = typeof(T).Name, comando }));
     var resultado = await transacao.ExecutarAsync(pessoa, async (conexao, token) =>
     {
       // Serializar também a primeira escrita, sem consumir revisão no replay.
@@ -22,6 +23,32 @@ public sealed class RegistroFinanceiro(TransacaoDoUsuario transacao, Outbox.Sina
       var anterior = await ConsultarAsync(conexao, chave, hash, token);
       if (anterior != null) return anterior;
 
+      var alteracao = await aplicar(conexao, token);
+      var revisao = await RevisaoDaConta.AvancarAsync(conexao, token);
+      await using var confirmar = new NpgsqlCommand("""
+        WITH recibo AS (
+          INSERT INTO financeiro.recibos(chave,conteudo,id,versao,revisao)
+          VALUES ($1,$2,$3,$4,$5) RETURNING revisao
+        )
+        INSERT INTO financeiro.outbox(geracao,revisao)
+        SELECT r.geracao,r.revisao FROM financeiro.revisoes r JOIN recibo USING(revisao)
+        """, conexao);
+      confirmar.Parameters.AddWithValue(chave);
+      confirmar.Parameters.AddWithValue(hash);
+      confirmar.Parameters.AddWithValue(alteracao.Id);
+      confirmar.Parameters.AddWithValue(alteracao.Versao);
+      confirmar.Parameters.AddWithValue(revisao);
+      if (await confirmar.ExecuteNonQueryAsync(token) != 1) throw new Conflito();
+      return new Recibo(alteracao.Id, alteracao.Versao, revisao);
+    }, ct);
+    sinal?.Acordar();
+    return resultado;
+  }
+
+  public Task<Recibo> ExecutarAsync<T>(Identidade pessoa, Guid chave, T comando,
+    Func<IConsultaFinanceira, CancellationToken, Task<Lancamento>> preparar, CancellationToken ct) =>
+    ConfirmarAsync(pessoa, chave, comando, async (conexao, token) =>
+    {
       var item = await preparar(new Consulta(conexao), token);
       await using var soma = new NpgsqlCommand(
         "SELECT coalesce(sum(centavos),0)::bigint FROM financeiro.transacoes", conexao);
@@ -34,29 +61,18 @@ public sealed class RegistroFinanceiro(TransacaoDoUsuario transacao, Outbox.Sina
         if (await cartao.ExecuteScalarAsync(token) is not bool arquivado ||
             !new Cartao(arquivado).AceitaNovoVinculo) throw new RegraInvalida();
       }
-      var revisao = await RevisaoDaConta.AvancarAsync(conexao, token);
       await using var gravar = new NpgsqlCommand("""
-        WITH nova AS (
-          INSERT INTO financeiro.transacoes
-            (id,tipo,descricao,categoria,centavos,data,meio,cartao,fixo,competencia)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-          ON CONFLICT DO NOTHING RETURNING id,versao
-        ), recibo AS (
-          INSERT INTO financeiro.recibos(chave,conteudo,id,versao,revisao)
-          SELECT $11,$12,id,versao,$13 FROM nova RETURNING revisao
-        )
-        INSERT INTO financeiro.outbox(geracao,revisao)
-        SELECT r.geracao,r.revisao FROM financeiro.revisoes r JOIN recibo USING(revisao)
+        INSERT INTO financeiro.transacoes
+          (id,tipo,descricao,categoria,centavos,data,meio,cartao,fixo,competencia)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+        ON CONFLICT DO NOTHING
         """, conexao);
       foreach (var valor in new object?[] { item.Id, item.Tipo, item.Descricao, item.Categoria,
-        item.Centavos, item.Data, item.Meio, item.Cartao, item.Fixo, item.Competencia, chave, hash, revisao })
+        item.Centavos, item.Data, item.Meio, item.Cartao, item.Fixo, item.Competencia })
         gravar.Parameters.AddWithValue(valor ?? DBNull.Value);
       if (await gravar.ExecuteNonQueryAsync(token) != 1) throw new Conflito();
-      return new Recibo(item.Id, 1, revisao);
+      return (item.Id, 1);
     }, ct);
-    sinal?.Acordar();
-    return resultado;
-  }
 
   private static async Task<Recibo?> ConsultarAsync(NpgsqlConnection conexao, Guid chave,
     byte[] hash, CancellationToken ct)

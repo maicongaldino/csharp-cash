@@ -64,9 +64,42 @@ public partial class EntradaTests
     var pagamento = new Pagamento(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1,
       new DateOnly(2026, 1, 1), "pix");
     Assert.Equal(422, (int)(await cliente.PostAsJsonAsync("/api/v1/gastos-fixos/pagamentos", pagamento)).StatusCode);
+    await VerificarCadastrosAsync(cliente, pagamento);
     cliente.DefaultRequestHeaders.Authorization = null;
     cliente.DefaultRequestHeaders.Add("Cookie", "__Host-cash-session=" + cookie);
     cliente.DefaultRequestHeaders.Add("X-Cash-Proxy", prova);
     Assert.Equal(HttpStatusCode.Forbidden, (await cliente.PostAsJsonAsync(rota, entrada)).StatusCode);
+  }
+
+  private static async Task VerificarCadastrosAsync(HttpClient cliente, Pagamento pagamento)
+  {
+    const string fixos = "/api/v1/gastos-fixos";
+    const string cartoes = "/api/v1/cartoes";
+    var plano = new Plano(Guid.NewGuid(), Guid.NewGuid(), 0, 5000, 25, 750, 15.5m, "Teste");
+    (await cliente.PostAsJsonAsync("/api/v1/planejamento", plano)).EnsureSuccessStatusCode();
+    var cartao = new DadosCartao(Guid.NewGuid(), Guid.NewGuid(), 0, "Teste", false, 250);
+    (await cliente.PostAsJsonAsync(cartoes, cartao)).EnsureSuccessStatusCode();
+    var fixo = new DadosFixo(Guid.NewGuid(), pagamento.Fixo, 0, "Teste", "Geral", 31, 77, pagamento.Competencia);
+    (await cliente.PostAsJsonAsync(fixos, fixo)).EnsureSuccessStatusCode();
+    var parcela = pagamento with { Meio = "cartao", Cartao = cartao.Id };
+    (await cliente.PostAsJsonAsync(fixos + "/pagamentos", parcela)).EnsureSuccessStatusCode();
+    var alteracao = fixo with { Chave = Guid.NewGuid(), VersaoEsperada = 1, Inicio = fixo.Inicio.AddMonths(1),
+      Centavos = 21 };
+    var respostas = await Task.WhenAll(cliente.PostAsJsonAsync(fixos, alteracao),
+      cliente.PostAsJsonAsync(fixos, alteracao with { Chave = Guid.NewGuid(), Centavos = 22 }));
+    Assert.Equal(new[] { 200, 412 }, respostas.Select(r => (int)r.StatusCode).Order());
+    var arquivar = cartao with { Chave = Guid.NewGuid(), VersaoEsperada = 1, Arquivado = true };
+    (await cliente.PostAsJsonAsync(cartoes, arquivar)).EnsureSuccessStatusCode();
+    (await cliente.PostAsJsonAsync(fixos + "/pagamentos", parcela)).EnsureSuccessStatusCode();
+    var proxima = parcela with { Chave = Guid.NewGuid(), Id = Guid.NewGuid(), VersaoEsperada = 2,
+      Competencia = alteracao.Inicio };
+    Assert.Equal(422, (int)(await cliente.PostAsJsonAsync(fixos + "/pagamentos", proxima)).StatusCode);
+    var dados = await cliente.GetFromJsonAsync<CadastrosConta>("/api/v1/cadastros");
+    Assert.True(Assert.Single(dados!.Cartoes).Arquivado);
+    Assert.Equal(2, dados.Condicoes.Count);
+    Assert.Equal(15.5m, dados.Planejamento!.Percentual);
+    var historico = await cliente.GetFromJsonAsync<Historico>("/api/v1/transacoes");
+    Assert.Equal(dados.Revisao, historico!.Revisao);
+    Assert.Equal(77, Assert.Single(historico.Itens, i => i.Fixo == fixo.Id).Centavos);
   }
 }

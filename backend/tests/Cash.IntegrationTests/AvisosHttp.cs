@@ -70,7 +70,7 @@ public partial class EntradaTests
         s.AddScoped<ISessoes, Sessoes>();
       });
     });
-    using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+    using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(30));
     var ct = limite.Token;
     async Task<WebSocket> ConectarAsync(bool navegador, string origem, string? token = null,
       Microsoft.AspNetCore.TestHost.TestServer? servidor = null)
@@ -194,6 +194,18 @@ public partial class EntradaTests
       """, ct);
     await outroEnvio.EnviarAsync(temporaria.pessoa.Usuario, aviso, ct);
     await EncerradaAsync(curta, ct);
+    while (novas.Quantidade != 0) await Task.Delay(10, ct);
+    var jwt = new EntradaTests();
+    await banco.Database.ExecuteSqlAsync($"""
+      INSERT INTO auth.sessions(id,user_id) VALUES ({jwt.pessoa.Sessao},{jwt.pessoa.Usuario})
+      """, ct);
+    using var expira = await ConectarAsync(false, "https://localhost",
+      jwt.Token(chave, minutos: 1, diferencaSegundos: -57), substituta.Server);
+    await IniciarAsync(expira);
+    while (novas.Quantidade != 1) await Task.Delay(10, ct);
+    await Task.Delay(TimeSpan.FromSeconds(3.1), ct);
+    await outroEnvio.EnviarAsync(jwt.pessoa.Usuario, aviso, ct);
+    await EncerradaAsync(expira, ct);
   }
 
   private static async Task<string> LerAsync(WebSocket socket, CancellationToken ct)

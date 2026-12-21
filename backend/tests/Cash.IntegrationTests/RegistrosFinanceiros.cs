@@ -71,5 +71,23 @@ internal static class RegistrosFinanceiros
       return true;
     }, default);
     Assert.Equal(3, (await registrar.ExecutarAsync(a, despesa, default)).Revisao);
+    var novo = new DadosCartao(Guid.NewGuid(), Guid.NewGuid(), 0, "Teste", false, 1);
+    await primeira.SalvarAsync(a, novo, default);
+    var editar = novo with { Chave = Guid.NewGuid(), VersaoEsperada = 1 };
+    var edicoes = new[] { primeira.SalvarAsync(a, editar, default),
+      segunda.SalvarAsync(a, editar with { Chave = Guid.NewGuid(), Arquivado = true }, default) };
+    await Assert.ThrowsAsync<VersaoDivergente>(() => Task.WhenAll(edicoes));
+    Assert.Equal(2, (await Assert.Single(edicoes, tarefa => tarefa.IsCompletedSuccessfully)).Versao);
+    await Assert.ThrowsAsync<RegraInvalida>(() => primeira.SalvarAsync(a,
+      novo with { Id = Guid.NewGuid(), Chave = Guid.NewGuid(), LimiteCentavos = Dinheiro.LimiteCentavos }, default));
+    await using var restricoes = app.CreateCommand("""
+      SELECT NOT has_table_privilege(current_user,'financeiro.outbox','UPDATE')
+        AND NOT has_table_privilege(current_user,'financeiro.outbox','DELETE')
+        AND NOT has_column_privilege(current_user,'financeiro.outbox','usuario','INSERT')
+        AND NOT EXISTS (SELECT FROM financeiro.outbox)
+        AND NOT EXISTS (SELECT FROM financeiro.recibos)
+        AND NOT EXISTS (SELECT FROM financeiro.transacoes)
+      """);
+    Assert.Equal(true, await restricoes.ExecuteScalarAsync());
   }
 }
