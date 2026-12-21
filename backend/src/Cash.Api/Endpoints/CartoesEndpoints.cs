@@ -1,4 +1,4 @@
-using Cash.Application.Cartoes;
+using Cash.Application.Cartoes.UseCases.Salvar;
 using Cash.Application.Contratos.Operacoes;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -19,7 +19,7 @@ internal static class CartoesEndpoints
     private static async Task<Ok<Recibo>> SalvarAsync(
         HttpContext contexto,
         DadosCartao entrada,
-        SalvarCartao handler,
+        SalvarCartaoHandler handler,
         CancellationToken cancellationToken)
     {
         var recibo = await handler.ExecutarAsync(contexto.ObterPessoaAutenticada(), entrada, cancellationToken);

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
-using Cash.Domain;
+using Cash.Domain.Entities;
+using Cash.Domain.ValueObjects;
 using Xunit;
 
 namespace Cash.UnitTests;

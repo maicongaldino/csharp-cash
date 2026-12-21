@@ -5,18 +5,17 @@ using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json.Nodes;
-using Cash.Api.Autenticacao;
-using Cash.Api.TempoReal;
+using Cash.Api.Authentication;
+using Cash.Api.Hubs;
 using Cash.Application.Consultas;
 using Cash.Application.Contratos.Autenticacao;
 using Cash.Application.Contratos.TempoReal;
-using Cash.Application.Transacoes;
-using Cash.Domain;
-using Cash.Infrastructure.Autenticacao;
-using Cash.Infrastructure.Outbox;
-using Cash.Infrastructure.Persistencia;
-using Cash.Infrastructure.Transacoes;
-using Cash.IntegrationTests.Fixtures;
+using Cash.Application.Transacoes.UseCases.Registrar;
+using Cash.Domain.Entities;
+using Cash.Infrastructure.Data;
+using Cash.Infrastructure.Repositories;
+using Cash.Infrastructure.Services;
+using Cash.IntegrationTests.TestHelpers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -36,7 +35,7 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
     private const string OrigemWebPermitida = "https://localhost";
     private const char SeparadorQuadroSignalR = '\u001e';
 
-    private sealed class NotificadorEspiao : INotificador
+    private sealed class NotificadorEspiao : INotificacaoTempoRealService
     {
         public List<Aviso> Recebidos { get; } = [];
 
@@ -74,7 +73,7 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
         observador.Start();
 
         var destino = new NotificadorEspiao();
-        var lote = new LoteDeAvisos(banco.App, destino);
+        var lote = new OutboxAvisosService(banco.App, destino);
 
         // Drena quaisquer avisos anteriores de outros testes antes de medir o evento isolado.
         while (await lote.ProcessarAsync(default) > 0)
@@ -84,8 +83,8 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
         destino.Recebidos.Clear();
 
         var pessoa = new Identidade(Guid.NewGuid(), Guid.NewGuid());
-        var registrar = new RegistrarTransacao(
-            new RegistroLancamento(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App))),
+        var registrar = new RegistrarTransacaoHandler(
+            new LancamentoRepository(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App))),
             TimeProvider.System);
 
         await registrar.ExecutarAsync(
@@ -110,7 +109,7 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
         Assert.Equal(0, await lote.ProcessarAsync(default));
 
         await contexto.Database.ExecuteSqlAsync($"UPDATE financeiro.outbox SET proxima = now() WHERE id = {aviso.Id}");
-        Assert.Equal(1, await new LoteDeAvisos(banco.App, destino).ProcessarAsync(default));
+        Assert.Equal(1, await new OutboxAvisosService(banco.App, destino).ProcessarAsync(default));
         Assert.Equal(aviso, destino.Recebidos.Last());
         Assert.Equal(0, await lote.ProcessarAsync(default));
 
@@ -136,7 +135,7 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
             builder.ConfigureServices(servicos => servicos.AddSingleton(banco.App))))
         {
             await using var escopoParado = hostSemDespacho.Services.CreateAsyncScope();
-            var incluir = escopoParado.ServiceProvider.GetRequiredService<RegistrarTransacao>();
+            var incluir = escopoParado.ServiceProvider.GetRequiredService<RegistrarTransacaoHandler>();
             await incluir.ExecutarAsync(
                 usuarioPendente,
                 new NovaTransacao(Guid.NewGuid(), Guid.NewGuid(), 0, Lancamento.TipoDespesa, "Teste", "Geral", 1, Lancamento.MeioPix),
@@ -160,11 +159,11 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
         await NegociarProtocoloJsonAsync(socketWeb, cancellationToken);
         await NegociarProtocoloJsonAsync(socketMobile, cancellationToken);
 
-        var conexoes = host.Services.GetRequiredService<ConexoesAtivas>();
+        var conexoes = host.Services.GetRequiredService<ConexoesAtivasRegistry>();
         await AguardarQuantidadeConexoesAsync(conexoes, esperado: 2, cancellationToken);
 
         await using var escopo = host.Services.CreateAsyncScope();
-        var notificador = escopo.ServiceProvider.GetRequiredService<INotificador>();
+        var notificador = escopo.ServiceProvider.GetRequiredService<INotificacaoTempoRealService>();
         var aviso = new Aviso("ContaAlterada", 1, Guid.NewGuid(), Guid.NewGuid(), 1);
 
         // Aviso de outro usuário não deve alcançar as conexões desta conta.
@@ -196,8 +195,8 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
         await PrepararSessoesWebEBearerAsync(contexto, sessaoWeb, cancellationToken);
 
         // Cria a revisão 1 inicial e aguarda a drenagem da outbox antes de conectar os sockets.
-        var registrarInicial = new RegistrarTransacao(
-            new RegistroLancamento(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App))),
+        var registrarInicial = new RegistrarTransacaoHandler(
+            new LancamentoRepository(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App))),
             TimeProvider.System);
         await registrarInicial.ExecutarAsync(
             contexto.Pessoa,
@@ -219,14 +218,14 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
         await NegociarProtocoloJsonAsync(socketWeb, cancellationToken);
         await NegociarProtocoloJsonAsync(socketMobile, cancellationToken);
 
-        var conexoes = host.Services.GetRequiredService<ConexoesAtivas>();
+        var conexoes = host.Services.GetRequiredService<ConexoesAtivasRegistry>();
         await AguardarQuantidadeConexoesAsync(conexoes, esperado: 2, cancellationToken);
 
         const string rota = "/api/v1/transacoes";
         var inicial = await http.GetAsync(rota, cancellationToken);
         http.DefaultRequestHeaders.IfNoneMatch.Add(inicial.Headers.ETag!);
 
-        var sessoes = new Sessoes(banco.App);
+        var sessoes = new SessaoRepository(banco.App);
         await sessoes.RevogarAsync(sessaoWeb, todas: false, cancellationToken);
 
         var nova = new NovaTransacao(Guid.NewGuid(), Guid.NewGuid(), 0, Lancamento.TipoReceita, "Teste", "Geral", 50, Lancamento.MeioDinheiro);
@@ -258,7 +257,7 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
         Assert.Equal(3, recuperado.Quantidade);
 
         await using var escopo = host.Services.CreateAsyncScope();
-        var notificador = escopo.ServiceProvider.GetRequiredService<INotificador>();
+        var notificador = escopo.ServiceProvider.GetRequiredService<INotificacaoTempoRealService>();
         var avisoBase = new Aviso("ContaAlterada", 1, Guid.NewGuid(), Guid.NewGuid(), 3);
 
         // Entregas duplicadas ou fora de ordem não corrompem o estado HTTP autoritativo.
@@ -299,14 +298,14 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
         await NegociarProtocoloJsonAsync(socketOriginal, cancellationToken);
         await NegociarProtocoloJsonAsync(socketParalelo, cancellationToken);
 
-        var conexoesPrincipal = hostPrincipal.Services.GetRequiredService<ConexoesAtivas>();
+        var conexoesPrincipal = hostPrincipal.Services.GetRequiredService<ConexoesAtivasRegistry>();
         await AguardarQuantidadeConexoesAsync(conexoesPrincipal, esperado: 2, cancellationToken);
 
         await using var contextoDb = banco.CriarContextoAdmin();
         await contextoDb.Database.ExecuteSqlAsync($"DELETE FROM auth.sessions WHERE id = {contexto.Pessoa.Sessao}", cancellationToken);
 
         await using var escopoPrincipal = hostPrincipal.Services.CreateAsyncScope();
-        var notificadorPrincipal = escopoPrincipal.ServiceProvider.GetRequiredService<INotificador>();
+        var notificadorPrincipal = escopoPrincipal.ServiceProvider.GetRequiredService<INotificacaoTempoRealService>();
         var aviso = new Aviso("ContaAlterada", 1, Guid.NewGuid(), Guid.NewGuid(), 3);
 
         var cronometro = Stopwatch.StartNew();
@@ -324,17 +323,17 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
             cancellationToken: cancellationToken);
         await NegociarProtocoloJsonAsync(socketMigrado, cancellationToken);
 
-        var conexoesReplica = hostReplica.Services.GetRequiredService<ConexoesAtivas>();
+        var conexoesReplica = hostReplica.Services.GetRequiredService<ConexoesAtivasRegistry>();
         await AguardarQuantidadeConexoesAsync(conexoesReplica, esperado: 1, cancellationToken);
 
         await using var escopoReplica = hostReplica.Services.CreateAsyncScope();
-        var notificadorReplica = escopoReplica.ServiceProvider.GetRequiredService<INotificador>();
+        var notificadorReplica = escopoReplica.ServiceProvider.GetRequiredService<INotificacaoTempoRealService>();
         await notificadorReplica.EnviarAsync(contexto.Pessoa.Usuario, aviso with {
             Revisao = 1
         }, cancellationToken);
         await AguardarQuadroComTextoAsync(socketMigrado, "\"revisao\":1", cancellationToken);
 
-        var sessoes = new Sessoes(banco.App);
+        var sessoes = new SessaoRepository(banco.App);
         await sessoes.RevogarAsync(outraSessao, todas: true, cancellationToken);
 
         cronometro.Restart();
@@ -355,9 +354,9 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
         var cancellationToken = limite.Token;
 
         await using var host = CriarHostComTempoReal(contexto, ativarOutbox: false);
-        var conexoes = host.Services.GetRequiredService<ConexoesAtivas>();
+        var conexoes = host.Services.GetRequiredService<ConexoesAtivasRegistry>();
         await using var escopo = host.Services.CreateAsyncScope();
-        var notificador = escopo.ServiceProvider.GetRequiredService<INotificador>();
+        var notificador = escopo.ServiceProvider.GetRequiredService<INotificacaoTempoRealService>();
         var aviso = new Aviso("ContaAlterada", 1, Guid.NewGuid(), Guid.NewGuid(), 1);
 
         // Cenário 1: sessão expira na tabela privado.sessoes.
@@ -414,7 +413,7 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
             builder.ConfigureServices(servicos =>
             {
                 servicos.AddSingleton(banco.App);
-                servicos.AddScoped<ISessoes, Sessoes>();
+                servicos.AddScoped<ISessaoRepository, SessaoRepository>();
             });
         });
 
@@ -484,7 +483,7 @@ public sealed class OutboxEWebSocketsTests(BancoDeTestesFixture banco)
     }
 
     private static async Task AguardarQuantidadeConexoesAsync(
-        ConexoesAtivas conexoes,
+        ConexoesAtivasRegistry conexoes,
         int esperado,
         CancellationToken cancellationToken)
     {

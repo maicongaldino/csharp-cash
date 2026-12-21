@@ -2,10 +2,11 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-using Cash.Api.Autenticacao;
+using Cash.Api.Authentication;
 using Cash.Application.Contratos.Autenticacao;
-using Cash.Infrastructure.Autenticacao;
-using Cash.IntegrationTests.Fixtures;
+using Cash.Infrastructure.Repositories;
+using Cash.Infrastructure.Services;
+using Cash.IntegrationTests.TestHelpers;
 using Microsoft.AspNetCore.DataProtection;
 using Npgsql;
 using Xunit;
@@ -22,7 +23,7 @@ public sealed class RotacaoSessaoWebTests(BancoDeTestesFixture banco, ITestOutpu
 {
     private const string MarcadorReplicaVerificada = "REPLICA_VERIFICADA";
 
-    private sealed class ProtecaoComFalhaNaCifragem(IProtecaoCredencial interna) : IProtecaoCredencial
+    private sealed class ProtecaoComFalhaNaCifragem(ICredencialProtector interna) : ICredencialProtector
     {
         public string Abrir(Guid sessao, byte[] valor) => interna.Abrir(sessao, valor);
 
@@ -33,7 +34,7 @@ public sealed class RotacaoSessaoWebTests(BancoDeTestesFixture banco, ITestOutpu
         }
     }
 
-    private sealed class ProvedorControladoStub(Identidade identidade) : IProvedorIdentidade
+    private sealed class ProvedorControladoStub(Identidade identidade) : IIdentidadeProvider
     {
         public TaskCompletionSource Inicio { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -68,7 +69,7 @@ public sealed class RotacaoSessaoWebTests(BancoDeTestesFixture banco, ITestOutpu
         var pedidoCertificado = new CertificateRequest("CN=teste", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var certificado = pedidoCertificado.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
 
-        ProtecaoDeCredencial CriarProtecaoPersistente() => new(
+        DataProtectionCredencialProtector CriarProtecaoPersistente() => new(
             DataProtectionProvider.Create(
                 diretorioChaves,
                 config => config
@@ -87,21 +88,21 @@ public sealed class RotacaoSessaoWebTests(BancoDeTestesFixture banco, ITestOutpu
                 await banco.InserirSessaoAuthAsync(identidade);
 
                 var provedor = new ProvedorControladoStub(identidade);
-                var primeiraInstancia = new RegistroSessaoWeb(banco.App, CriarProtecaoPersistente(), provedor);
+                var primeiraInstancia = new SessaoWebService(banco.App, CriarProtecaoPersistente(), provedor);
                 var cookie = await primeiraInstancia.AbrirAsync(new Credencial(identidade, "sintetico"), default);
                 Assert.NotNull(cookie);
 
                 var hashCookie = SHA256.HashData(Encoding.UTF8.GetBytes(cookie));
-                var sessoes = new Sessoes(fonteReplica);
+                var sessoes = new SessaoRepository(fonteReplica);
                 Assert.Equal(identidade, await sessoes.ConsultarPorHashCookieAsync(hashCookie, default));
 
-                IProtecaoCredencial protecaoSegundaInstancia = CriarProtecaoPersistente();
+                ICredencialProtector protecaoSegundaInstancia = CriarProtecaoPersistente();
                 if (cenario == "antes-do-commit")
                 {
                     protecaoSegundaInstancia = new ProtecaoComFalhaNaCifragem(protecaoSegundaInstancia);
                 }
 
-                var segundaInstancia = new RegistroSessaoWeb(fonteReplica, protecaoSegundaInstancia, provedor);
+                var segundaInstancia = new SessaoWebService(fonteReplica, protecaoSegundaInstancia, provedor);
                 var renovacaoEmAndamento = segundaInstancia.RenovarAsync(identidade, default);
                 await provedor.Inicio.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
@@ -175,9 +176,9 @@ public sealed class RotacaoSessaoWebTests(BancoDeTestesFixture banco, ITestOutpu
 
         await using var fonte = NpgsqlDataSource.Create(conexaoApp);
         var provedor = new ProvedorControladoStub(identidade);
-        var replica = new RegistroSessaoWeb(
+        var replica = new SessaoWebService(
             fonte,
-            new ProtecaoDeCredencial(new EphemeralDataProtectionProvider()),
+            new DataProtectionCredencialProtector(new EphemeralDataProtectionProvider()),
             provedor);
 
         Assert.False(await replica.RenovarAsync(identidade, default));

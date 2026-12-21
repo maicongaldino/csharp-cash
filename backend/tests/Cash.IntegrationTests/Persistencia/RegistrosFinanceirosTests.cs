@@ -1,14 +1,15 @@
-using Cash.Application.Cartoes;
+using Cash.Application.Cartoes.UseCases.Salvar;
 using Cash.Application.Contratos.Autenticacao;
-using Cash.Application.Contratos.Falhas;
+using Cash.Application.Contratos.Exceptions;
 using Cash.Application.Contratos.Operacoes;
-using Cash.Application.GastosFixos;
-using Cash.Application.Transacoes;
-using Cash.Domain;
-using Cash.Infrastructure.Cartoes;
-using Cash.Infrastructure.Persistencia;
-using Cash.Infrastructure.Transacoes;
-using Cash.IntegrationTests.Fixtures;
+using Cash.Application.GastosFixos.UseCases.Pagar;
+using Cash.Application.Transacoes.UseCases.Registrar;
+using Cash.Domain.Entities;
+using Cash.Domain.Exceptions;
+using Cash.Domain.ValueObjects;
+using Cash.Infrastructure.Data;
+using Cash.Infrastructure.Repositories;
+using Cash.IntegrationTests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Xunit;
@@ -36,8 +37,8 @@ public sealed class RegistrosFinanceirosTests(BancoDeTestesFixture banco)
         }
 
         await using var fonteConcorrente = banco.CriarNovaFonteApp();
-        var registrarA = new RegistrarTransacao(new RegistroLancamento(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App))), TimeProvider.System);
-        var registrarConcorrente = new RegistrarTransacao(new RegistroLancamento(new ConfirmacaoFinanceira(new TransacaoDoUsuario(fonteConcorrente))), TimeProvider.System);
+        var registrarA = new RegistrarTransacaoHandler(new LancamentoRepository(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App))), TimeProvider.System);
+        var registrarConcorrente = new RegistrarTransacaoHandler(new LancamentoRepository(new ConfirmacaoFinanceira(new TransacaoDoUsuario(fonteConcorrente))), TimeProvider.System);
 
         var entrada = new NovaTransacao(
             Guid.NewGuid(),
@@ -56,7 +57,7 @@ public sealed class RegistrosFinanceirosTests(BancoDeTestesFixture banco)
         Assert.Equal(new Recibo(entrada.Id, 1, 1), respostas[0]);
         Assert.Equal(respostas[0], respostas[1]);
 
-        await Assert.ThrowsAsync<Conflito>(() =>
+        await Assert.ThrowsAsync<ConflitoFinanceiroException>(() =>
             registrarA.ExecutarAsync(usuarioA, entrada with {
                 Centavos = 11
             }, default));
@@ -68,7 +69,7 @@ public sealed class RegistrosFinanceirosTests(BancoDeTestesFixture banco)
         };
         foreach (var pessoa in new[] { usuarioA, usuarioB })
         {
-            await Assert.ThrowsAsync<RegraInvalida>(() =>
+            await Assert.ThrowsAsync<RegraInvalidaException>(() =>
                 registrarA.ExecutarAsync(pessoa, despesa with {
                     Meio = Lancamento.MeioCartao,
                     Cartao = cartaoArquivado
@@ -99,11 +100,11 @@ public sealed class RegistrosFinanceirosTests(BancoDeTestesFixture banco)
         }
 
         await using var fonteConcorrente = banco.CriarNovaFonteApp();
-        var registroA = new RegistroLancamento(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App)));
-        var registroConcorrente = new RegistroLancamento(new ConfirmacaoFinanceira(new TransacaoDoUsuario(fonteConcorrente)));
+        var registroA = new LancamentoRepository(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App)));
+        var registroConcorrente = new LancamentoRepository(new ConfirmacaoFinanceira(new TransacaoDoUsuario(fonteConcorrente)));
 
-        var pagarA = new RegistrarPagamento(registroA, TimeProvider.System);
-        var pagarConcorrente = new RegistrarPagamento(registroConcorrente, TimeProvider.System);
+        var pagarA = new RegistrarPagamentoHandler(registroA, TimeProvider.System);
+        var pagarConcorrente = new RegistrarPagamentoHandler(registroConcorrente, TimeProvider.System);
         var parcela = new Pagamento(
             Guid.NewGuid(),
             Guid.NewGuid(),
@@ -113,9 +114,9 @@ public sealed class RegistrosFinanceirosTests(BancoDeTestesFixture banco)
             Lancamento.MeioDinheiro,
             Data: new DateOnly(2026, 3, 3));
 
-        await Assert.ThrowsAsync<RegraInvalida>(() => pagarA.ExecutarAsync(usuarioB, parcela, default));
-        await Assert.ThrowsAsync<VersaoDivergente>(() => pagarA.ExecutarAsync(usuarioA, parcela with { VersaoEsperada = 1 }, default));
-        await Assert.ThrowsAsync<RegraInvalida>(() => pagarA.ExecutarAsync(usuarioA, parcela with { Competencia = new DateOnly(2026, 3, 1) }, default));
+        await Assert.ThrowsAsync<RegraInvalidaException>(() => pagarA.ExecutarAsync(usuarioB, parcela, default));
+        await Assert.ThrowsAsync<VersaoDivergenteException>(() => pagarA.ExecutarAsync(usuarioA, parcela with { VersaoEsperada = 1 }, default));
+        await Assert.ThrowsAsync<RegraInvalidaException>(() => pagarA.ExecutarAsync(usuarioA, parcela with { Competencia = new DateOnly(2026, 3, 1) }, default));
 
         var tentativas = new[]
         {
@@ -123,7 +124,7 @@ public sealed class RegistrosFinanceirosTests(BancoDeTestesFixture banco)
             pagarConcorrente.ExecutarAsync(usuarioA, parcela with { Id = Guid.NewGuid(), Chave = Guid.NewGuid() }, default)
         };
 
-        await Assert.ThrowsAsync<Conflito>(() => Task.WhenAll(tentativas));
+        await Assert.ThrowsAsync<ConflitoFinanceiroException>(() => Task.WhenAll(tentativas));
         var bemSucedida = Assert.Single(tentativas, tarefa => tarefa.IsCompletedSuccessfully);
         Assert.Equal(1, (await bemSucedida).Revisao);
     }
@@ -132,8 +133,8 @@ public sealed class RegistrosFinanceirosTests(BancoDeTestesFixture banco)
     public async Task ConfirmacaoFinanceira_QuandoOutboxFalha_DeveReverterTransacaoInteiraAtomicamenteAsync()
     {
         var usuario = new Identidade(Guid.NewGuid(), Guid.NewGuid());
-        var registro = new RegistroLancamento(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App)));
-        var registrar = new RegistrarTransacao(registro, TimeProvider.System);
+        var registro = new LancamentoRepository(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App)));
+        var registrar = new RegistrarTransacaoHandler(registro, TimeProvider.System);
 
         var primeira = new NovaTransacao(
             Guid.NewGuid(),
@@ -198,8 +199,8 @@ public sealed class RegistrosFinanceirosTests(BancoDeTestesFixture banco)
         var usuario = new Identidade(Guid.NewGuid(), Guid.NewGuid());
         await using var fonteConcorrente = banco.CriarNovaFonteApp();
 
-        var cartoesA = new EscritaCartao(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App)));
-        var cartoesConcorrente = new EscritaCartao(new ConfirmacaoFinanceira(new TransacaoDoUsuario(fonteConcorrente)));
+        var cartoesA = new CartaoRepository(new ConfirmacaoFinanceira(new TransacaoDoUsuario(banco.App)));
+        var cartoesConcorrente = new CartaoRepository(new ConfirmacaoFinanceira(new TransacaoDoUsuario(fonteConcorrente)));
 
         var novo = new DadosCartao(Guid.NewGuid(), Guid.NewGuid(), VersaoEsperada: 0, "Teste", Arquivado: false, LimiteCentavos: 1);
         await cartoesA.SalvarAsync(usuario, novo, default);
@@ -214,11 +215,11 @@ public sealed class RegistrosFinanceirosTests(BancoDeTestesFixture banco)
             cartoesConcorrente.SalvarAsync(usuario, edicao with { Chave = Guid.NewGuid(), Arquivado = true }, default)
         };
 
-        await Assert.ThrowsAsync<VersaoDivergente>(() => Task.WhenAll(edicoes));
+        await Assert.ThrowsAsync<VersaoDivergenteException>(() => Task.WhenAll(edicoes));
         var concluida = Assert.Single(edicoes, tarefa => tarefa.IsCompletedSuccessfully);
         Assert.Equal(2, (await concluida).Versao);
 
-        await Assert.ThrowsAsync<RegraInvalida>(() =>
+        await Assert.ThrowsAsync<RegraInvalidaException>(() =>
             cartoesA.SalvarAsync(
                 usuario,
                 novo with {

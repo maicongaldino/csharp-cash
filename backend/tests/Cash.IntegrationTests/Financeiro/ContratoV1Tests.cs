@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using Cash.IntegrationTests.Fixtures;
+using Cash.IntegrationTests.TestHelpers;
 using Xunit;
 
 namespace Cash.IntegrationTests.Financeiro;

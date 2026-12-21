@@ -20,24 +20,22 @@ internal static class ConsultasDaContaEndpoints
             .Produces(StatusCodes.Status304NotModified);
     }
 
-    /// <summary>Consulta o recibo de uma operação já confirmada sem repetir a escrita.</summary>
     private static async Task<IResult> ConsultarReciboAsync(
         HttpContext contexto,
         Guid chave,
-        ILeituraFinanceira leitura,
+        IConsultaFinanceiraRepository consultaRepository,
         CancellationToken cancellationToken)
     {
-        var recibo = await leitura.ReciboAsync(contexto.ObterPessoaAutenticada(), chave, cancellationToken);
+        var recibo = await consultaRepository.ReciboAsync(contexto.ObterPessoaAutenticada(), chave, cancellationToken);
         return recibo is null ? Results.NotFound() : Results.Ok(recibo);
     }
 
-    /// <summary>Retorna o snapshot de cadastros da conta ou 304 quando a revisão já está em cache no cliente.</summary>
     private static async Task<IResult> ConsultarCadastrosAsync(
         HttpContext contexto,
-        ILeituraFinanceira leitura,
+        IConsultaFinanceiraRepository consultaRepository,
         CancellationToken cancellationToken)
     {
-        var resultado = await leitura.CadastrosAsync(
+        var resultado = await consultaRepository.CadastrosAsync(
             contexto.ObterPessoaAutenticada(),
             contexto.CriarVerificadorCondicional("cadastros"),
             cancellationToken);

@@ -1,4 +1,4 @@
-using Cash.Domain;
+using Cash.Domain.ValueObjects;
 
 namespace Cash.Application.Contratos.Lancamentos;
 

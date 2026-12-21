@@ -1,4 +1,4 @@
-using Cash.Api.Endpoints.Filtros;
+using Cash.Api.Filters;
 
 namespace Cash.Api.Endpoints;
 
@@ -13,7 +13,7 @@ public static class RotasFinanceiras
         var api = app.MapGroup("/api/v1")
             .WithTags("Cash.Api")
             .RequireAuthorization()
-            .AddEndpointFilter<FiltroOperacoesFinanceiras>();
+            .AddEndpointFilter<OperacoesFinanceirasFilter>();
 
         api.MapCartoes();
         api.MapPlanejamento();

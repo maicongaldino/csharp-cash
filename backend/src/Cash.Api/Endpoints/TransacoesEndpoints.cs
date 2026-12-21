@@ -1,6 +1,6 @@
 using Cash.Application.Consultas;
 using Cash.Application.Contratos.Operacoes;
-using Cash.Application.Transacoes;
+using Cash.Application.Transacoes.UseCases.Registrar;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Cash.Api.Endpoints;
@@ -29,17 +29,16 @@ internal static class TransacoesEndpoints
     private static async Task<Ok<Recibo>> RegistrarAsync(
         HttpContext contexto,
         NovaTransacao entrada,
-        RegistrarTransacao handler,
+        RegistrarTransacaoHandler handler,
         CancellationToken cancellationToken)
     {
         var recibo = await handler.ExecutarAsync(contexto.ObterPessoaAutenticada(), entrada, cancellationToken);
         return TypedResults.Ok(recibo);
     }
 
-    /// <summary>Retorna uma página do histórico com totais agregados da conta na mesma revisão, ou 304 quando inalterado.</summary>
     private static async Task<IResult> ConsultarAsync(
         HttpContext contexto,
-        ILeituraFinanceira leitura,
+        IConsultaFinanceiraRepository consultaRepository,
         CancellationToken cancellationToken,
         int pagina = 1,
         int tamanho = 50)
@@ -49,7 +48,7 @@ internal static class TransacoesEndpoints
             return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity);
         }
 
-        var resultado = await leitura.HistoricoAsync(
+        var resultado = await consultaRepository.HistoricoAsync(
             contexto.ObterPessoaAutenticada(),
             pagina,
             tamanho,

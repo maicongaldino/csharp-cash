@@ -1,4 +1,7 @@
-using Cash.Domain;
+using Cash.Domain.Entities;
+using Cash.Domain.Exceptions;
+using Cash.Domain.Rules;
+using Cash.Domain.ValueObjects;
 using Xunit;
 
 namespace Cash.UnitTests;
@@ -50,7 +53,7 @@ public sealed class LancamentoTests
 
         lancamento.Validar(Dinheiro.LimiteCentavos - 1);
 
-        Assert.Throws<RegraInvalida>(() => lancamento.Validar(Dinheiro.LimiteCentavos));
+        Assert.Throws<RegraInvalidaException>(() => lancamento.Validar(Dinheiro.LimiteCentavos));
     }
 
     [Fact]
@@ -70,7 +73,7 @@ public sealed class LancamentoTests
 
         foreach (var invalido in invalidos)
         {
-            Assert.Throws<RegraInvalida>(() => invalido.Validar(totalAcumuladoCentavos: 0));
+            Assert.Throws<RegraInvalidaException>(() => invalido.Validar(totalAcumuladoCentavos: 0));
         }
     }
 

@@ -1,5 +1,5 @@
-using Cash.Api.Autenticacao;
-using Cash.Api.Endpoints.Contratos;
+using Cash.Api.Authentication;
+using Cash.Api.Endpoints.Contracts;
 using Cash.Application.Contratos.Autenticacao;
 using Microsoft.AspNetCore.Antiforgery;
 
@@ -40,8 +40,8 @@ public static class AutenticacaoEndpoints
         HttpContext contexto,
         IConfiguration configuracao,
         IAntiforgery antiforgery,
-        IProvedorIdentidade provedor,
-        ISessoesWeb sessoesWeb,
+        IIdentidadeProvider identidadeProvider,
+        ISessaoWebService sessaoWebService,
         Login login,
         CancellationToken cancellationToken)
     {
@@ -55,13 +55,13 @@ public static class AutenticacaoEndpoints
             return Results.BadRequest();
         }
 
-        var credencial = await provedor.EntrarAsync(login.Email, login.Senha, cancellationToken);
+        var credencial = await identidadeProvider.EntrarAsync(login.Email, login.Senha, cancellationToken);
         if (credencial is null)
         {
             return Results.Unauthorized();
         }
 
-        var referencia = await sessoesWeb.AbrirAsync(credencial, cancellationToken);
+        var referencia = await sessaoWebService.AbrirAsync(credencial, cancellationToken);
         if (referencia is null)
         {
             return Results.Unauthorized();
@@ -74,7 +74,7 @@ public static class AutenticacaoEndpoints
     private static async Task<IResult> RenovarAsync(
         HttpContext contexto,
         IAntiforgery antiforgery,
-        ISessoesWeb sessoesWeb,
+        ISessaoWebService sessaoWebService,
         CancellationToken cancellationToken)
     {
         if (PoliticaDeEntrada.Esquema(contexto.Request) != PoliticaDeEntrada.EsquemaWeb
@@ -84,7 +84,7 @@ public static class AutenticacaoEndpoints
         }
 
         var identidade = contexto.IdentidadeDaSessao();
-        if (identidade is null || !await sessoesWeb.RenovarAsync(identidade, cancellationToken))
+        if (identidade is null || !await sessaoWebService.RenovarAsync(identidade, cancellationToken))
         {
             return Results.Unauthorized();
         }
