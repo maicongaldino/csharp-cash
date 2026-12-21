@@ -142,6 +142,9 @@ jobs:
       - name: Testar aplicação compilada no Chrome
         if: ${{ success() && steps.build.outcome == 'success' }}
         run: npm --prefix frontend run test:app
+      - name: Testar Web autenticada, proxy e tempo real no Chrome
+        if: ${{ success() && steps.build.outcome == 'success' }}
+        run: npm --prefix frontend run test:auth
       - name: Validar interface com dados fictícios
         id: demonstracao
         env:
