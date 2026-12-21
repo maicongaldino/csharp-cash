@@ -1,4 +1,4 @@
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 using Cash.Infrastructure.Data;
 using Cash.IntegrationTests.TestHelpers;
 using Npgsql;

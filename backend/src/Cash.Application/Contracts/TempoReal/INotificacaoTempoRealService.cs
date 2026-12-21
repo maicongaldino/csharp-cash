@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.TempoReal;
+namespace Cash.Application.Contracts.TempoReal;
 
 /// <summary>
 /// Encaminha avisos de atualização apenas às conexões ativas cuja sessão permaneça válida.

@@ -2,7 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 

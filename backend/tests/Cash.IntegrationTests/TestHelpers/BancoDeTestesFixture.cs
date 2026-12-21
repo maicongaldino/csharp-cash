@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 using Cash.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;

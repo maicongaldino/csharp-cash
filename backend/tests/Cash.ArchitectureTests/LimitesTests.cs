@@ -22,8 +22,8 @@ public sealed class LimitesTests
     [InlineData("Cash.Api", "Cash.Api.Endpoints.Cartoes", "Cash.Infrastructure.Banco", "composição")]
     [InlineData("Cash.Api", "Cash.Api.Endpoints.Cartoes", "Microsoft.EntityFrameworkCore.DbContext", "persistência")]
     [InlineData("Cash.Application", "Cash.Application.Cartoes.Salvar", "Cash.Application.Fixos.Interno", "lateral")]
-    [InlineData("Cash.Application", "Cash.Application.Cartoes.Salvar", "Cash.Application.Contratos.Operacoes.Recibo", null)]
-    [InlineData("Cash.Application", "Cash.Application.Contratos.Operacoes.Recibo", "Cash.Application.Cartoes.Salvar", "lateral")]
+    [InlineData("Cash.Application", "Cash.Application.Cartoes.Salvar", "Cash.Application.Contracts.Operacoes.Recibo", null)]
+    [InlineData("Cash.Application", "Cash.Application.Contracts.Operacoes.Recibo", "Cash.Application.Cartoes.Salvar", "lateral")]
     public void AvaliarViolacao_QuandoDependenciaProibida_DeveClassificarFronteira(
         string projeto,
         string tipo,
@@ -165,7 +165,7 @@ public sealed class LimitesTests
         return origem.Length > 3
             && destino.Length > 3
             && origem[2] != destino[2]
-            && destino[2] != "Contratos";
+            && destino[2] != "Contracts";
     }
 
     private static IEnumerable<TypeReference> ObterTiposReferenciados(TypeDefinition tipo)

@@ -1,8 +1,8 @@
-using Cash.Application.Contratos.Autenticacao;
-using Cash.Application.Contratos.Operacoes;
+using Cash.Application.Contracts.Autenticacao;
+using Cash.Application.Contracts.Operacoes;
 using Cash.Domain.Entities;
 
-namespace Cash.Application.Contratos.Lancamentos;
+namespace Cash.Application.Contracts.Lancamentos;
 
 /// <summary>
 /// Coordena idempotência, validação transacional de teto/cartão e persistência de lançamentos no contexto da conta.

@@ -1,5 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using Cash.Application.Contratos.Exceptions;
+using Cash.Application.Contracts.Exceptions;
 using Cash.Domain.Exceptions;
 using Cash.Domain.ValueObjects;
 using Npgsql;

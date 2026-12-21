@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.TempoReal;
+namespace Cash.Application.Contracts.TempoReal;
 
 /// <summary>
 /// Notificação leve enviada via SignalR indicando qual revisão consultar sem expor valores ou descrições financeiras.

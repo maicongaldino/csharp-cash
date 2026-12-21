@@ -1,4 +1,4 @@
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 using Microsoft.Net.Http.Headers;
 
 namespace Cash.Api.Endpoints;

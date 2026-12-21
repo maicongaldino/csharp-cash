@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.Exceptions;
+namespace Cash.Application.Contracts.Exceptions;
 
 /// <summary>
 /// Indica que a versão esperada enviada pelo cliente não corresponde ao estado atual do registro.

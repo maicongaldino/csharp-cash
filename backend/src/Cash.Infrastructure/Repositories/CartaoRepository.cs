@@ -1,7 +1,7 @@
 using Cash.Application.Cartoes;
 using Cash.Application.Cartoes.UseCases.Salvar;
-using Cash.Application.Contratos.Autenticacao;
-using Cash.Application.Contratos.Operacoes;
+using Cash.Application.Contracts.Autenticacao;
+using Cash.Application.Contracts.Operacoes;
 using Cash.Infrastructure.Data;
 
 namespace Cash.Infrastructure.Repositories;

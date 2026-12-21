@@ -1,7 +1,7 @@
 using Cash.Application.Cartoes;
 using Cash.Application.Consultas;
-using Cash.Application.Contratos.Autenticacao;
-using Cash.Application.Contratos.Lancamentos;
+using Cash.Application.Contracts.Autenticacao;
+using Cash.Application.Contracts.Lancamentos;
 using Cash.Application.GastosFixos;
 using Cash.Application.Planejamento;
 using Cash.Infrastructure.Data;

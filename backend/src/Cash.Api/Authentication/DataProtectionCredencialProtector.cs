@@ -1,5 +1,5 @@
 using System.Text;
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Cash.Api.Authentication;

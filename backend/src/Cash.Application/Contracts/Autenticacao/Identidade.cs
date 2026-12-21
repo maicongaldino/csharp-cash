@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.Autenticacao;
+namespace Cash.Application.Contracts.Autenticacao;
 
 /// <summary>
 /// Vincula a sessão autenticada ao usuário que delimita o isolamento dos dados financeiros.

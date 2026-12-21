@@ -1,6 +1,6 @@
 using Cash.Domain.ValueObjects;
 
-namespace Cash.Application.Contratos.Lancamentos;
+namespace Cash.Application.Contracts.Lancamentos;
 
 /// <summary>
 /// Condições comerciais e de versão da recorrência aplicáveis à competência de um pagamento.

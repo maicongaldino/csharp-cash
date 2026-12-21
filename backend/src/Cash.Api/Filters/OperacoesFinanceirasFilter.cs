@@ -1,6 +1,6 @@
 using Cash.Api.Authentication;
 using Cash.Api.Endpoints;
-using Cash.Application.Contratos.Exceptions;
+using Cash.Application.Contracts.Exceptions;
 using Microsoft.AspNetCore.Antiforgery;
 
 namespace Cash.Api.Filters;

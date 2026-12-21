@@ -1,5 +1,5 @@
 using Cash.Application.Consultas;
-using Cash.Application.Contratos.Operacoes;
+using Cash.Application.Contracts.Operacoes;
 
 namespace Cash.Api.Endpoints;
 

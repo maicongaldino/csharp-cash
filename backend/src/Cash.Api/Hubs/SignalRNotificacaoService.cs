@@ -1,5 +1,5 @@
-using Cash.Application.Contratos.Autenticacao;
-using Cash.Application.Contratos.TempoReal;
+using Cash.Application.Contracts.Autenticacao;
+using Cash.Application.Contracts.TempoReal;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Cash.Api.Hubs;

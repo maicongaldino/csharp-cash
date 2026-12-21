@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.Operacoes;
+namespace Cash.Application.Contracts.Operacoes;
 
 /// <summary>
 /// Identifica o registro gravado, sua nova versão e a revisão confirmada para uma chave de idempotência.

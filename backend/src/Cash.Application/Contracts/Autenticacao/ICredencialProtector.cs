@@ -1,4 +1,4 @@
-namespace Cash.Application.Contratos.Autenticacao;
+namespace Cash.Application.Contracts.Autenticacao;
 
 /// <summary>
 /// Cifra e decifra credenciais de renovação vinculando a finalidade criptográfica à sessão específica.

@@ -1,7 +1,7 @@
-using Cash.Application.Contratos.Autenticacao;
-using Cash.Application.Contratos.Exceptions;
-using Cash.Application.Contratos.Lancamentos;
-using Cash.Application.Contratos.Operacoes;
+using Cash.Application.Contracts.Autenticacao;
+using Cash.Application.Contracts.Exceptions;
+using Cash.Application.Contracts.Lancamentos;
+using Cash.Application.Contracts.Operacoes;
 using Cash.Domain.Entities;
 using Cash.Domain.Exceptions;
 

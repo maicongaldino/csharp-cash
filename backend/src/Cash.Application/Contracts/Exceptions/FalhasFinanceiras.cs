@@ -1,6 +1,6 @@
 using Cash.Domain.Exceptions;
 
-namespace Cash.Application.Contratos.Exceptions;
+namespace Cash.Application.Contracts.Exceptions;
 
 /// <summary>
 /// Expõe classificação de violações de domínio à camada de API sem acoplar a API diretamente ao assembly de domínio.

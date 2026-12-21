@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Cash.Application.Contratos.Autenticacao;
+using Cash.Application.Contracts.Autenticacao;
 
 namespace Cash.Api.Hubs;
 

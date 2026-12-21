@@ -1,4 +1,8 @@
-# Manter o checkout compatível com o Prettier, inclusive no Windows.
+# Manter o checkout compatível com Prettier e dotnet format, inclusive no Windows.
+*.cs text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.slnx text eol=lf
 *.ts text eol=lf
 *.js text eol=lf
 *.mjs text eol=lf
