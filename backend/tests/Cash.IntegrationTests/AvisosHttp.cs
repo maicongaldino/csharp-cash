@@ -7,6 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using System.Net.WebSockets;
+using System.Net.Http.Json;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -61,6 +63,7 @@ public partial class EntradaTests
     await using var host = baseHost.WithWebHostBuilder(h =>
     {
       h.UseSetting("Auth:OrigemWeb", "https://localhost");
+      h.UseSetting("Outbox:Ativa", "true");
       h.ConfigureServices(s =>
       {
         s.AddSingleton(app);
@@ -69,9 +72,10 @@ public partial class EntradaTests
     });
     using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(12));
     var ct = limite.Token;
-    async Task<WebSocket> ConectarAsync(bool navegador, string origem)
+    async Task<WebSocket> ConectarAsync(bool navegador, string origem, string? token = null,
+      Microsoft.AspNetCore.TestHost.TestServer? servidor = null)
     {
-      var cliente = host.Server.CreateWebSocketClient();
+      var cliente = (servidor ?? host.Server).CreateWebSocketClient();
       cliente.ConfigureRequest = req =>
       {
         req.Headers.Origin = origem;
@@ -80,7 +84,7 @@ public partial class EntradaTests
           req.Headers.Cookie = "__Host-cash-session=" + cookie;
           req.Headers["X-Cash-Proxy"] = prova;
         }
-        else req.Headers.Authorization = "Bearer " + Token(chave);
+        else req.Headers.Authorization = "Bearer " + (token ?? Token(chave));
       };
       return await cliente.ConnectAsync(new Uri("wss://localhost/hub/avisos"), ct);
     }
@@ -88,11 +92,13 @@ public partial class EntradaTests
     await Assert.ThrowsAsync<InvalidOperationException>(() => ConectarAsync(true, "https://fora.invalid"));
     using var navegador = await ConectarAsync(true, "https://localhost");
     using var mobile = await ConectarAsync(false, "https://localhost");
-    foreach (var socket in new[] { navegador, mobile })
+    async Task IniciarAsync(WebSocket socket)
     {
       await socket.SendAsync("{\"protocol\":\"json\",\"version\":1}\u001e"u8.ToArray(), WebSocketMessageType.Text, true, ct);
       Assert.Equal("{}", await LerAsync(socket, ct));
     }
+    await IniciarAsync(navegador);
+    await IniciarAsync(mobile);
     await using var escopo = host.Services.CreateAsyncScope();
     var enviar = escopo.ServiceProvider.GetRequiredService<INotificador>();
     var conexoes = host.Services.GetRequiredService<Cash.Api.TempoReal.Conexoes>();
@@ -108,13 +114,86 @@ public partial class EntradaTests
       Assert.Equal(1, dados["revisao"]!.GetValue<long>());
     }
     var sessoes = new Sessoes(app);
+    using var http = host.CreateClient();
+    http.DefaultRequestHeaders.Authorization = new("Bearer", Token(chave));
+    const string rota = "/api/v1/transacoes";
+    var inicial = await http.GetAsync(rota, ct);
+    http.DefaultRequestHeaders.IfNoneMatch.Add(inicial.Headers.ETag!);
     await sessoes.RevogarAsync(web, false, ct);
-    await enviar.EnviarAsync(pessoa.Usuario, aviso with { Revisao = 2 }, ct);
+    var nova = new Cash.Application.Transacoes.NovaTransacao(Guid.NewGuid(), Guid.NewGuid(), 0,
+      "receita", "Teste", "Geral", 50, "dinheiro");
+    (await http.PostAsJsonAsync(rota, nova, ct)).EnsureSuccessStatusCode();
     Assert.Contains("\"revisao\":2", await LerAsync(mobile, ct));
     await EncerradaAsync(navegador, ct);
+    mobile.Abort();
+    while (conexoes.Quantidade != 0) await Task.Delay(10, ct);
+    (await http.PostAsJsonAsync(rota, nova with { Chave = Guid.NewGuid(), Id = Guid.NewGuid() }, ct))
+      .EnsureSuccessStatusCode();
+    while (await banco.Database.SqlQuery<bool>($"""
+      SELECT EXISTS (SELECT FROM financeiro.outbox WHERE usuario={pessoa.Usuario}
+        AND concluido IS NULL) AS "Value"
+      """).SingleAsync(ct)) await Task.Delay(10, ct);
+    using var retomada = await ConectarAsync(false, "https://localhost");
+    await IniciarAsync(retomada);
+    while (conexoes.Quantidade != 1) await Task.Delay(10, ct);
+    var recuperado = await http.GetFromJsonAsync<Historico>(rota, ct);
+    Assert.Equal(3, recuperado!.Revisao);
+    Assert.Equal(3, recuperado.Quantidade);
+    foreach (var revisao in new long[] { 3, 3, 2 })
+    {
+      await enviar.EnviarAsync(pessoa.Usuario, aviso with { Revisao = revisao }, ct);
+      Assert.Contains($"\"revisao\":{revisao}", await LerAsync(retomada, ct));
+    }
+    Assert.Equal(3, (await http.GetFromJsonAsync<Historico>(rota, ct))!.Quantidade);
+    var outra = new EntradaTests { pessoa = new(pessoa.Usuario, Guid.NewGuid()) };
+    await banco.Database.ExecuteSqlAsync($"""
+      INSERT INTO auth.sessions(id,user_id) VALUES ({outra.pessoa.Sessao},{pessoa.Usuario})
+      """, ct);
+    using var paralela = await ConectarAsync(false, "https://localhost", outra.Token(chave));
+    await IniciarAsync(paralela);
+    while (conexoes.Quantidade != 2) await Task.Delay(10, ct);
     await banco.Database.ExecuteSqlAsync($"DELETE FROM auth.sessions WHERE id={pessoa.Sessao}", ct);
+    var tempo = Stopwatch.StartNew();
     await enviar.EnviarAsync(pessoa.Usuario, aviso with { Revisao = 3 }, ct);
-    await EncerradaAsync(mobile, ct);
+    await EncerradaAsync(retomada, ct);
+    Assert.True(tempo.Elapsed < TimeSpan.FromSeconds(2));
+    Assert.Contains("\"revisao\":3", await LerAsync(paralela, ct));
+    await using var substituta = baseHost.WithWebHostBuilder(h =>
+    {
+      h.UseSetting("Auth:OrigemWeb", "https://localhost");
+      h.ConfigureServices(s =>
+      {
+        s.AddSingleton(app);
+        s.AddScoped<ISessoes, Sessoes>();
+      });
+    });
+    using var migrada = await ConectarAsync(false, "https://localhost", outra.Token(chave), substituta.Server);
+    await IniciarAsync(migrada);
+    var novas = substituta.Services.GetRequiredService<Cash.Api.TempoReal.Conexoes>();
+    while (novas.Quantidade != 1) await Task.Delay(10, ct);
+    await using var segundo = substituta.Services.CreateAsyncScope();
+    var outroEnvio = segundo.ServiceProvider.GetRequiredService<INotificador>();
+    await outroEnvio.EnviarAsync(pessoa.Usuario, aviso, ct);
+    Assert.Contains("\"revisao\":1", await LerAsync(migrada, ct));
+    await sessoes.RevogarAsync(outra.pessoa, true, ct);
+    tempo.Restart();
+    await Task.WhenAll(enviar.EnviarAsync(pessoa.Usuario, aviso, ct),
+      outroEnvio.EnviarAsync(pessoa.Usuario, aviso, ct));
+    await EncerradaAsync(paralela, ct);
+    await EncerradaAsync(migrada, ct);
+    Assert.True(tempo.Elapsed < TimeSpan.FromSeconds(2));
+    var temporaria = new EntradaTests();
+    await banco.Database.ExecuteSqlAsync($"""
+      INSERT INTO auth.sessions(id,user_id) VALUES ({temporaria.pessoa.Sessao},{temporaria.pessoa.Usuario})
+      """, ct);
+    using var curta = await ConectarAsync(false, "https://localhost", temporaria.Token(chave), substituta.Server);
+    await IniciarAsync(curta);
+    while (novas.Quantidade != 1) await Task.Delay(10, ct);
+    await banco.Database.ExecuteSqlAsync($"""
+      UPDATE privado.sessoes SET expira=now() WHERE id={temporaria.pessoa.Sessao}
+      """, ct);
+    await outroEnvio.EnviarAsync(temporaria.pessoa.Usuario, aviso, ct);
+    await EncerradaAsync(curta, ct);
   }
 
   private static async Task<string> LerAsync(WebSocket socket, CancellationToken ct)

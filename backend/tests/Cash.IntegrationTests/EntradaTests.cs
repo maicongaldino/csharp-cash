@@ -22,7 +22,7 @@ public partial class EntradaTests
 {
   private const string Emissor = "https://auth.example.invalid/auth/v1";
   private const string Rota = "/api/sessao/";
-  private readonly Identidade pessoa = new(Guid.NewGuid(), Guid.NewGuid());
+  private Identidade pessoa { get; init; } = new(Guid.NewGuid(), Guid.NewGuid());
   private readonly string cookie = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
   private readonly string prova = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
