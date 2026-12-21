@@ -16,7 +16,7 @@ public class Lancamentos
   public void DescricaoAceitaNoCadastroTambemPermitePagamento()
   {
     var nome = string.Concat(Enumerable.Repeat("🧾", 200));
-    Cadastro.Nome(nome, 200);
+    RegrasDeCadastro.Nome(nome, 200);
     new Lancamento(Guid.NewGuid(), "despesa", nome, "Geral", 1, new(2026, 1, 1),
       "pix", null, Guid.NewGuid(), new(2026, 1, 1)).Validar(0);
   }

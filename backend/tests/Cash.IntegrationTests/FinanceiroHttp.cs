@@ -1,3 +1,5 @@
+using Cash.Application.Cartoes;
+using Cash.Application.Planejamento;
 using Cash.Application;
 using Cash.Application.Transacoes;
 using Cash.Application.GastosFixos;

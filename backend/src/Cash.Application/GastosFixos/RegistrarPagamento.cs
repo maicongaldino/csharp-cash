@@ -2,10 +2,7 @@ using Cash.Domain;
 
 namespace Cash.Application.GastosFixos;
 
-public sealed record Pagamento(Guid Chave, Guid Id, Guid Fixo, long VersaoEsperada,
-  DateOnly Competencia, string Meio, DateOnly? Data = null, Guid? Cartao = null);
-
-public sealed class RegistrarPagamento(IRegistro registro, TimeProvider relogio)
+public sealed class RegistrarPagamento(IRegistroLancamento registro, TimeProvider relogio)
 {
   public Task<Recibo> ExecutarAsync(Identidade pessoa, Pagamento entrada, CancellationToken ct) =>
     registro.ExecutarAsync(pessoa, entrada.Chave, entrada, async (consulta, token) =>

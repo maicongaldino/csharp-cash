@@ -2,11 +2,7 @@ using Cash.Domain;
 
 namespace Cash.Application.Transacoes;
 
-public sealed record NovaTransacao(Guid Chave, Guid Id,
-  [property: System.Text.Json.Serialization.JsonRequired] long VersaoEsperada, string Tipo,
-  string Descricao, string Categoria, long Centavos, string Meio, DateOnly? Data = null, Guid? Cartao = null);
-
-public sealed class Registrar(IRegistro registro, TimeProvider relogio)
+public sealed class Registrar(IRegistroLancamento registro, TimeProvider relogio)
 {
   public Task<Recibo> ExecutarAsync(Identidade pessoa, NovaTransacao entrada, CancellationToken ct) =>
     registro.ExecutarAsync(pessoa, entrada.Chave, entrada, (_, _) =>

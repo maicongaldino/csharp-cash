@@ -42,7 +42,7 @@ public partial class EntradaTests
     observador.SetMeasurementEventCallback<long>((instrumento, _, _, _) => medidas[instrumento.Name] = 1);
     observador.Start();
     var destino = new Destino();
-    var lote = new Lote(app, destino);
+    var lote = new LoteDeAvisos(app, destino);
     while (await lote.ProcessarAsync(default) > 0) { }
     destino.Recebidos.Clear();
     var web = new Identidade(pessoa.Usuario, Guid.NewGuid());
@@ -52,7 +52,7 @@ public partial class EntradaTests
       INSERT INTO privado.sessoes(id,usuario,referencia,credencial)
         VALUES ({web.Sessao},{web.Usuario},{referencia},decode('01','hex'));
       """);
-    var registro = new Cash.Application.Transacoes.Registrar(new RegistroFinanceiro(new(app)), TimeProvider.System);
+    var registro = new Cash.Application.Transacoes.Registrar(new RegistroLancamento(new(new(app))), TimeProvider.System);
     await registro.ExecutarAsync(pessoa, new(Guid.NewGuid(), Guid.NewGuid(), 0,
       "despesa", "Teste", "Geral", 1, "pix"), default);
     destino.Falhar = true;
@@ -64,7 +64,7 @@ public partial class EntradaTests
       Assert.Equal(aviso.Id, await reservar.ExecuteScalarAsync());
     Assert.Equal(0, await lote.ProcessarAsync(default));
     await banco.Database.ExecuteSqlAsync($"UPDATE financeiro.outbox SET proxima=now() WHERE id={aviso.Id}");
-    Assert.Equal(1, await new Lote(app, destino).ProcessarAsync(default));
+    Assert.Equal(1, await new LoteDeAvisos(app, destino).ProcessarAsync(default));
     Assert.Equal(aviso, destino.Recebidos.Last());
     Assert.Equal(0, await lote.ProcessarAsync(default));
     foreach (var nome in new[] { "idade_pendente", "falhas", "retentativas", "atraso" })
@@ -130,7 +130,7 @@ public partial class EntradaTests
     await IniciarAsync(mobile);
     await using var escopo = host.Services.CreateAsyncScope();
     var enviar = escopo.ServiceProvider.GetRequiredService<INotificador>();
-    var conexoes = host.Services.GetRequiredService<Cash.Api.TempoReal.Conexoes>();
+    var conexoes = host.Services.GetRequiredService<Cash.Api.TempoReal.ConexoesAtivas>();
     while (conexoes.Quantidade != 2) await Task.Delay(10, ct);
     await enviar.EnviarAsync(Guid.NewGuid(), aviso with { Revisao = 99 }, ct);
     await enviar.EnviarAsync(pessoa.Usuario, aviso, ct);
@@ -198,7 +198,7 @@ public partial class EntradaTests
     });
     using var migrada = await ConectarAsync(false, "https://localhost", outra.Token(chave), substituta.Server);
     await IniciarAsync(migrada);
-    var novas = substituta.Services.GetRequiredService<Cash.Api.TempoReal.Conexoes>();
+    var novas = substituta.Services.GetRequiredService<Cash.Api.TempoReal.ConexoesAtivas>();
     while (novas.Quantidade != 1) await Task.Delay(10, ct);
     await using var segundo = substituta.Services.CreateAsyncScope();
     var outroEnvio = segundo.ServiceProvider.GetRequiredService<INotificador>();

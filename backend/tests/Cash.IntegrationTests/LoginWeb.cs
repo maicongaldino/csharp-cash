@@ -11,7 +11,7 @@ using Xunit;
 
 internal static class LoginWeb
 {
-  private sealed class Provedor(Identidade id) : IProvedor
+  private sealed class Provedor(Identidade id) : IProvedorIdentidade
   {
     public Task<Credencial?> EntrarAsync(string email, string senha, CancellationToken ct) =>
       Task.FromResult<Credencial?>(new(id, "segredo-sintetico"));
@@ -35,7 +35,7 @@ internal static class LoginWeb
       {
         s.AddDataProtection().UseEphemeralDataProtectionProvider();
         s.AddSingleton(app);
-        s.AddSingleton<IProvedor>(new Provedor(id));
+        s.AddSingleton<IProvedorIdentidade>(new Provedor(id));
       });
     });
     using var cliente = host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });

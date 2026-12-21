@@ -1,19 +1,12 @@
 using Cash.Application;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
-using System.Collections.Concurrent;
 
 namespace Cash.Api.TempoReal;
 
-public sealed class Conexoes
-{
-  internal sealed record Conexao(Identidade Pessoa, long? Expira, Action Encerrar);
-  internal ConcurrentDictionary<string, Conexao> Ativas { get; } = new();
-  public int Quantidade => Ativas.Count;
-}
-
+/// <summary>Associa conexões SignalR autenticadas à sessão até a desconexão.</summary>
 [Authorize]
-public sealed class Avisos(Conexoes conexoes) : Hub
+public sealed class Avisos(ConexoesAtivas conexoes) : Hub
 {
   public const string Caminho = "/hub/avisos";
 
@@ -32,24 +25,5 @@ public sealed class Avisos(Conexoes conexoes) : Hub
   {
     conexoes.Ativas.TryRemove(Context.ConnectionId, out _);
     return base.OnDisconnectedAsync(erro);
-  }
-}
-
-public sealed class Notificador(Conexoes conexoes, IHubContext<Avisos> hub,
-  IValidadeSessao sessoes, TimeProvider relogio) : INotificador
-{
-  public async Task EnviarAsync(Guid usuario, Aviso aviso, CancellationToken ct)
-  {
-    foreach (var (id, conexao) in conexoes.Ativas)
-    {
-      if (conexao.Pessoa.Usuario != usuario) continue;
-      if (!await sessoes.AtivaAsync(conexao.Pessoa, ct) ||
-          conexao.Expira <= relogio.GetUtcNow().ToUnixTimeSeconds())
-      {
-        conexao.Encerrar();
-        continue;
-      }
-      await hub.Clients.Client(id).SendAsync(aviso.Nome, aviso, ct);
-    }
   }
 }

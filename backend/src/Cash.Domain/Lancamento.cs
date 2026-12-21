@@ -1,7 +1,6 @@
 namespace Cash.Domain;
 
-public sealed class RegraInvalida : Exception;
-
+/// <summary>Movimento financeiro avulso ou associado a uma parcela de gasto fixo.</summary>
 public sealed record Lancamento(Guid Id, string Tipo, string Descricao, string Categoria, long Centavos,
   DateOnly Data, string Meio, Guid? Cartao, Guid? Fixo, DateOnly? Competencia)
 {
@@ -12,8 +11,8 @@ public sealed record Lancamento(Guid Id, string Tipo, string Descricao, string C
 
   public void Validar(long total)
   {
-    Cadastro.Categoria(Categoria);
-    Cadastro.Nome(Descricao, 200);
+    RegrasDeCadastro.Categoria(Categoria);
+    RegrasDeCadastro.Nome(Descricao, 200);
     if (Id == Guid.Empty || Tipo is not ("receita" or "despesa") ||
         Centavos is <= 0 or > Dinheiro.LimiteCentavos || total > Dinheiro.LimiteCentavos - Centavos ||
         Data == default || Data == DateOnly.MaxValue || Meio is not ("pix" or "dinheiro" or "cartao") ||

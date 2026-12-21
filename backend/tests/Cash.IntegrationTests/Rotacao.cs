@@ -11,7 +11,7 @@ using Xunit;
 
 public class Rotacao
 {
-  private sealed class FalhaAposRotacao(IProtecao protecao) : IProtecao
+  private sealed class FalhaAposRotacao(IProtecaoCredencial protecao) : IProtecaoCredencial
   {
     public string Abrir(Guid sessao, byte[] valor) => protecao.Abrir(sessao, valor);
 
@@ -22,7 +22,7 @@ public class Rotacao
     }
   }
 
-  private sealed class ProvedorTeste(Identidade id) : IProvedor
+  private sealed class ProvedorTeste(Identidade id) : IProvedorIdentidade
   {
     public TaskCompletionSource Inicio { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource Continuar { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -58,7 +58,7 @@ public class Rotacao
     var id = new Identidade(Guid.Parse(partes[0]), Guid.Parse(partes[1]));
     await using var fonte = NpgsqlDataSource.Create(conexao);
     var provedor = new ProvedorTeste(id);
-    var replica = new RegistroWeb(fonte, new Protecao(new EphemeralDataProtectionProvider()), provedor);
+    var replica = new RegistroSessaoWeb(fonte, new Protecao(new EphemeralDataProtectionProvider()), provedor);
     Assert.False(await replica.RenovarAsync(id, default));
     Assert.False(provedor.Inicio.Task.IsCompleted);
   }
@@ -83,15 +83,15 @@ public class Rotacao
         inserir.Parameters.AddWithValue(id.Usuario);
         await inserir.ExecuteNonQueryAsync();
         var provedor = new ProvedorTeste(id);
-        var primeira = new RegistroWeb(app, Reiniciar(), provedor);
+        var primeira = new RegistroSessaoWeb(app, Reiniciar(), provedor);
         var cookie = await primeira.AbrirAsync(new(id, "sintetico"), default);
         Assert.NotNull(cookie);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(cookie));
         var sessoes = new Sessoes(replica);
         Assert.Equal(id, await sessoes.ConsultarAsync(null, hash, default));
-        IProtecao protecao = Reiniciar();
+        IProtecaoCredencial protecao = Reiniciar();
         if (caso == "antes-do-commit") protecao = new FalhaAposRotacao(protecao);
-        var segunda = new RegistroWeb(replica, protecao, provedor);
+        var segunda = new RegistroSessaoWeb(replica, protecao, provedor);
         var tarefa = segunda.RenovarAsync(id, default);
         await provedor.Inicio.Task.WaitAsync(TimeSpan.FromSeconds(10));
         if (caso == "sucesso")

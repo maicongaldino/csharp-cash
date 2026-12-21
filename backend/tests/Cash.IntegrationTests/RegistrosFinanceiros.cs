@@ -1,3 +1,4 @@
+using Cash.Application.Cartoes;
 using Cash.Application;
 using Cash.Application.GastosFixos;
 using Cash.Application.Transacoes;
@@ -23,8 +24,8 @@ internal static class RegistrosFinanceiros
       INSERT INTO financeiro.cartoes(usuario,id,nome,arquivado) VALUES ({a.Usuario},{cartao},'Teste',true);
       """);
     await using var outra = NpgsqlDataSource.Create(conexao);
-    var primeira = new RegistroFinanceiro(new(app));
-    var segunda = new RegistroFinanceiro(new(outra));
+    var primeira = new RegistroLancamento(new(new(app)));
+    var segunda = new RegistroLancamento(new(new(outra)));
     var registrar = new Registrar(primeira, TimeProvider.System);
     var repetir = new Registrar(segunda, TimeProvider.System);
     var entrada = new NovaTransacao(Guid.NewGuid(), Guid.NewGuid(), 0, "receita", "Teste",
@@ -71,14 +72,16 @@ internal static class RegistrosFinanceiros
       return true;
     }, default);
     Assert.Equal(3, (await registrar.ExecutarAsync(a, despesa, default)).Revisao);
+    var cartoes = new EscritaCartao(new(new(app)));
+    var outrosCartoes = new EscritaCartao(new(new(outra)));
     var novo = new DadosCartao(Guid.NewGuid(), Guid.NewGuid(), 0, "Teste", false, 1);
-    await primeira.SalvarAsync(a, novo, default);
+    await cartoes.SalvarAsync(a, novo, default);
     var editar = novo with { Chave = Guid.NewGuid(), VersaoEsperada = 1 };
-    var edicoes = new[] { primeira.SalvarAsync(a, editar, default),
-      segunda.SalvarAsync(a, editar with { Chave = Guid.NewGuid(), Arquivado = true }, default) };
+    var edicoes = new[] { cartoes.SalvarAsync(a, editar, default),
+      outrosCartoes.SalvarAsync(a, editar with { Chave = Guid.NewGuid(), Arquivado = true }, default) };
     await Assert.ThrowsAsync<VersaoDivergente>(() => Task.WhenAll(edicoes));
     Assert.Equal(2, (await Assert.Single(edicoes, tarefa => tarefa.IsCompletedSuccessfully)).Versao);
-    await Assert.ThrowsAsync<RegraInvalida>(() => primeira.SalvarAsync(a,
+    await Assert.ThrowsAsync<RegraInvalida>(() => cartoes.SalvarAsync(a,
       novo with { Id = Guid.NewGuid(), Chave = Guid.NewGuid(), LimiteCentavos = Dinheiro.LimiteCentavos }, default));
     await using var restricoes = app.CreateCommand("""
       SELECT NOT has_table_privilege(current_user,'financeiro.outbox','UPDATE')
