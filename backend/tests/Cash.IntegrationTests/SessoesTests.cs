@@ -53,6 +53,7 @@ public class SessoesTests(ITestOutputHelper saida)
       await LoginWeb.VerificarAsync(admin, app);
       await Isolamento.VerificarAsync(admin, app, a, b);
       await Revisoes.VerificarAsync(app, config.ConnectionString, a, b);
+      await RegistrosFinanceiros.VerificarAsync(banco, app, config.ConnectionString);
       await Rotacao.VerificarAsync(admin, app, config.ConnectionString);
       await Validade.VerificarAsync(banco, app, saida);
       var sessoes = new Sessoes(app);
