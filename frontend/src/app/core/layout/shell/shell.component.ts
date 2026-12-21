@@ -4,6 +4,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  viewChild,
   ChangeDetectionStrategy,
   HostListener,
 } from '@angular/core';
@@ -21,18 +22,30 @@ import { NotificacoesService } from '../../services/notificacoes.service';
 import type { InsightFinanceiro } from '../../services/insights-financeiros';
 import { BackupService } from '../../services/backup.service';
 import { PrivacidadeService } from '../../services/privacidade.service';
+import { SessaoService } from '../../auth/sessao.service';
+import { SincronizacaoService } from '../../sync/sincronizacao.service';
 import { FundoDialogoDirective } from '../../../design-system/directives/fundo-dialogo.directive';
 import { AvisoRecolhivelComponent } from '../../../design-system/components/aviso-recolhivel/aviso-recolhivel.component';
+import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterModule, HeaderComponent, AvisoRecolhivelComponent, FundoDialogoDirective],
+  imports: [
+    RouterModule,
+    HeaderComponent,
+    AvisoRecolhivelComponent,
+    FundoDialogoDirective,
+    DialogoConfirmacaoComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './shell.component.css',
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {
   readonly privacidade = inject(PrivacidadeService);
+  readonly sessao = inject(SessaoService);
+  readonly sincronizacao = inject(SincronizacaoService);
+  readonly confirmacao = viewChild(DialogoConfirmacaoComponent);
   readonly versao = VERSAO_APLICACAO;
   readonly build = METADADOS_BUILD;
   readonly exibirMetadadosTecnicos = EXIBIR_METADADOS_TECNICOS;
@@ -41,6 +54,7 @@ export class ShellComponent {
   readonly online = signal(navigator.onLine);
   readonly backupOcupado = this.backup.ocupado;
   readonly situacaoBackup = computed(() => {
+    if (this.sessao.modoAutenticado) return { texto: 'Conta conectada', atencao: false };
     const ultimo = this.backup.historico()[0];
     if (this.backup.precisaAtencao()) return { texto: 'Revisar backup', atencao: true };
     if (this.backup.ocupado()) return { texto: 'Backup em operação', atencao: false };
@@ -57,7 +71,24 @@ export class ShellComponent {
         return { texto: 'Backup', atencao: false };
     }
   });
-  readonly backupPendente = computed(() => this.situacaoBackup().atencao);
+  readonly situacaoSincronizacao = computed(() => {
+    if (!this.online()) return { texto: 'Sem conexão', atencao: true };
+    switch (this.sincronizacao.estado()) {
+      case 'conectado':
+        return { texto: 'Tempo real ativo', atencao: false };
+      case 'conectando':
+        return { texto: 'Conectando…', atencao: false };
+      case 'reconectando':
+        return { texto: 'Reconectando…', atencao: true };
+      case 'offline':
+        return { texto: 'Sem conexão', atencao: true };
+      default:
+        return { texto: 'Sincronizando', atencao: false };
+    }
+  });
+  readonly backupPendente = computed(
+    () => !this.sessao.modoAutenticado && this.situacaoBackup().atencao,
+  );
   readonly backupRecolhido = linkedSignal({
     source: this.backupPendente,
     computation: () => false,
@@ -162,5 +193,30 @@ export class ShellComponent {
     evento.preventDefault();
     conteudo.focus();
     conteudo.scrollIntoView({ block: 'start' });
+  }
+
+  tratarSaida(todas: boolean): void {
+    if (!this.sessao.modoAutenticado) return;
+    if (!todas) {
+      void this.executarSaida(false);
+      return;
+    }
+    this.confirmacao()?.abrir({
+      titulo: 'Sair de todos os dispositivos?',
+      descricao:
+        'Todas as sessões ativas da sua conta serão encerradas. Será necessário entrar novamente em cada dispositivo.',
+      acao: 'Sair de todos',
+      destrutiva: true,
+      executar: () => this.executarSaida(true),
+    });
+  }
+
+  private async executarSaida(todas: boolean): Promise<void> {
+    try {
+      await this.sessao.sair(todas);
+      await this.router.navigateByUrl('/entrar');
+    } catch (erro) {
+      this.toast.erro(erro instanceof Error ? erro.message : 'Não foi possível encerrar a sessão.');
+    }
   }
 }

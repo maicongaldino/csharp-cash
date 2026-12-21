@@ -1,6 +1,19 @@
 {
   "$schema": "./node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/**/*__*",
+    "!/**/*__*/**",
+    "!/auth",
+    "!/auth/**",
+    "!/api",
+    "!/api/**",
+    "!/hub",
+    "!/hub/**",
+    "!/health"
+  ],
   "assetGroups": [
     {
       "name": "app",

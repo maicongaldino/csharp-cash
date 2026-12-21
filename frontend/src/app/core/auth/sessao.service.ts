@@ -1,0 +1,220 @@
+import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { MODO_OPERACAO } from './modo-operacao';
+import {
+  ADAPTADOR_SESSAO,
+  ErroAutenticacao,
+  type DadosSessao,
+  type EstadoSessao,
+} from './sessao.model';
+
+interface EventoSessaoAba {
+  readonly tipo: 'entrou' | 'saiu';
+  readonly usuario?: string;
+}
+
+const CANAL_SESSAO = 'cash-sessao-web';
+
+@Injectable({ providedIn: 'root' })
+export class SessaoService implements OnDestroy {
+  private readonly modo = inject(MODO_OPERACAO);
+  private readonly adaptador = inject(ADAPTADOR_SESSAO, { optional: true });
+
+  private readonly _estado = signal<EstadoSessao>(
+    this.modo === 'autenticado' ? 'desconhecido' : 'nao_autenticada',
+  );
+  private readonly _usuario = signal<string | null>(null);
+  private readonly _ocupado = signal(false);
+  private readonly _erro = signal('');
+  private readonly _geracaoSessao = signal(0);
+
+  private restauracaoEmCurso?: Promise<EstadoSessao>;
+  private readonly canal?: BroadcastChannel;
+
+  readonly modoAutenticado = this.modo === 'autenticado';
+  readonly estado = this._estado.asReadonly();
+  readonly usuario = this._usuario.asReadonly();
+  readonly ocupado = this._ocupado.asReadonly();
+  readonly erro = this._erro.asReadonly();
+  readonly geracaoSessao = this._geracaoSessao.asReadonly();
+
+  readonly autenticada = computed(
+    () => this._estado() === 'autenticada' && this._usuario() !== null,
+  );
+  readonly restaurando = computed(() => this._estado() === 'restaurando');
+  readonly indisponivel = computed(() => this._estado() === 'indisponivel');
+
+  constructor() {
+    if (this.modoAutenticado && typeof BroadcastChannel !== 'undefined') {
+      try {
+        this.canal = new BroadcastChannel(CANAL_SESSAO);
+        this.canal.onmessage = (evento: MessageEvent<EventoSessaoAba>) => {
+          this.tratarEventoDeOutraAba(evento.data);
+        };
+      } catch {
+        // Sem BroadcastChannel, cada aba reconcilia com o servidor normalmente.
+      }
+    }
+  }
+
+  async restaurar(): Promise<EstadoSessao> {
+    if (!this.modoAutenticado) return 'nao_autenticada';
+    if (this.restauracaoEmCurso) return this.restauracaoEmCurso;
+
+    this._estado.set('restaurando');
+    this._erro.set('');
+
+    this.restauracaoEmCurso = this.executarRestauracao().finally(() => {
+      this.restauracaoEmCurso = undefined;
+    });
+    return this.restauracaoEmCurso;
+  }
+
+  async entrar(email: string, senha: string): Promise<DadosSessao> {
+    this.exigirAdaptador();
+    if (this._ocupado() || this.restaurando()) {
+      throw new ErroAutenticacao('indisponivel', 'Aguarde a verificação de sessão em andamento.');
+    }
+
+    this._ocupado.set(true);
+    this._erro.set('');
+    try {
+      const dados = await this.adaptador!.entrar(email.trim(), senha);
+      const usuarioAnterior = this._usuario();
+      this._usuario.set(dados.usuario);
+      this._estado.set('autenticada');
+      if (usuarioAnterior !== dados.usuario) {
+        this._geracaoSessao.update((valor) => valor + 1);
+      }
+      this.notificarOutrasAbas({ tipo: 'entrou', usuario: dados.usuario });
+      return dados;
+    } catch (erro) {
+      const falha = this.normalizarErro(erro, 'Não foi possível entrar na sua conta.');
+      this._erro.set(falha.message);
+      throw falha;
+    } finally {
+      this._ocupado.set(false);
+    }
+  }
+
+  async renovar(): Promise<boolean> {
+    if (!this.modoAutenticado || !this.adaptador || !this.autenticada()) return false;
+    try {
+      const renovada = await this.adaptador.renovar();
+      if (!renovada) {
+        this.marcarExpirada('Sua sessão expirou. Entre novamente para continuar.');
+      }
+      return renovada;
+    } catch (erro) {
+      if (erro instanceof ErroAutenticacao && erro.codigo === 'nao_autenticado') {
+        this.marcarExpirada('Sua sessão expirou. Entre novamente para continuar.');
+        return false;
+      }
+      return false;
+    }
+  }
+
+  async sair(todas = false): Promise<void> {
+    if (!this.modoAutenticado) return;
+    if (this._ocupado()) return;
+
+    this._ocupado.set(true);
+    this._erro.set('');
+    try {
+      if (this.adaptador) {
+        await this.adaptador.sair(todas).catch((erro) => {
+          if (erro instanceof ErroAutenticacao && erro.codigo === 'nao_autenticado') return;
+          throw erro;
+        });
+      }
+      this.encerrarEstadoLocal('');
+      this.notificarOutrasAbas({ tipo: 'saiu' });
+    } catch (erro) {
+      const falha = this.normalizarErro(erro, 'Não foi possível encerrar a sessão.');
+      this._erro.set(falha.message);
+      throw falha;
+    } finally {
+      this._ocupado.set(false);
+    }
+  }
+
+  marcarExpirada(mensagem = 'Sua sessão expirou. Entre novamente para continuar.'): void {
+    if (!this.modoAutenticado) return;
+    const estavaAutenticada = this._estado() === 'autenticada' || this._usuario() !== null;
+    this.encerrarEstadoLocal(mensagem);
+    if (estavaAutenticada) {
+      this.notificarOutrasAbas({ tipo: 'saiu' });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.canal?.close();
+  }
+
+  private async executarRestauracao(): Promise<EstadoSessao> {
+    try {
+      this.exigirAdaptador();
+      const dados = await this.adaptador!.consultar();
+      const usuarioAnterior = this._usuario();
+      if (dados) {
+        this._usuario.set(dados.usuario);
+        this._estado.set('autenticada');
+        if (usuarioAnterior !== dados.usuario) {
+          this._geracaoSessao.update((valor) => valor + 1);
+        }
+        return 'autenticada';
+      }
+      this.encerrarEstadoLocal('');
+      return 'nao_autenticada';
+    } catch (erro) {
+      const falha = this.normalizarErro(
+        erro,
+        'Serviço indisponível no momento. Tente novamente em instantes.',
+      );
+      if (falha.codigo === 'nao_autenticado') {
+        this.encerrarEstadoLocal('');
+        return 'nao_autenticada';
+      }
+      this._usuario.set(null);
+      this._estado.set('indisponivel');
+      this._erro.set(falha.message);
+      return 'indisponivel';
+    }
+  }
+
+  private encerrarEstadoLocal(mensagem: string): void {
+    this._usuario.set(null);
+    this._estado.set('nao_autenticada');
+    this._erro.set(mensagem);
+    this._geracaoSessao.update((valor) => valor + 1);
+  }
+
+  private tratarEventoDeOutraAba(evento: EventoSessaoAba | null | undefined): void {
+    if (!evento) return;
+    if (evento.tipo === 'saiu') {
+      this.encerrarEstadoLocal('Sessão encerrada em outra aba.');
+      return;
+    }
+    if (evento.tipo === 'entrou' && evento.usuario && evento.usuario !== this._usuario()) {
+      void this.restaurar();
+    }
+  }
+
+  private notificarOutrasAbas(evento: EventoSessaoAba): void {
+    try {
+      this.canal?.postMessage(evento);
+    } catch {
+      // Falha de broadcast entre abas não interrompe o fluxo local.
+    }
+  }
+
+  private exigirAdaptador(): void {
+    if (!this.adaptador) {
+      throw new ErroAutenticacao('indisponivel', 'Adaptador de sessão não configurado.');
+    }
+  }
+
+  private normalizarErro(erro: unknown, padrao: string): ErroAutenticacao {
+    if (erro instanceof ErroAutenticacao) return erro;
+    return new ErroAutenticacao('indisponivel', erro instanceof Error ? erro.message : padrao);
+  }
+}

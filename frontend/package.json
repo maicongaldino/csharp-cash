@@ -12,6 +12,7 @@
     "test:unit": "node tools/testes/executar-unitarios.mjs",
     "test:smoke": "node tools/testes/executar-smoke.mjs",
     "test:app": "node tools/testes/executar-aplicacao.mjs",
+    "test:auth": "node tools/testes/executar-autenticado.mjs",
     "test:coverage": "node tools/testes/executar-unitarios.mjs --coverage",
     "demo:capturas": "node tools/testes/executar-aplicacao.mjs --demonstracao",
     "audit:codigo": "node tools/qualidade/inventario.mjs"

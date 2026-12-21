@@ -13,6 +13,7 @@
     [tabs]="tabs"
     [totalNaoLidos]="totalNaoLidos()"
     (notificar)="abrirNotificacoes(centralDialogo)"
+    (sairSessao)="tratarSaida($event)"
   ></app-header>
   <div
     #rolagem
@@ -24,6 +25,17 @@
       tabindex="-1"
       class="cash-container py-5 sm:py-8"
     >
+      @if (sessao.modoAutenticado && !online()) {
+        <aside
+          data-aviso-offline
+          class="cash-panel mb-6 text-sm"
+          role="status"
+          aria-label="Conexão indisponível"
+        >
+          Sem conexão com a internet. Você pode consultar os dados carregados nesta sessão; novas
+          alterações exigem conexão e seus rascunhos permanecem preservados na tela.
+        </aside>
+      }
       @if (privacidade.valoresOcultos()) {
         <aside
           data-valores-ocultos
@@ -105,52 +117,70 @@
   >
     <div class="cash-rodape-conteudo">
       <div class="cash-rodape-grupo">
-        <span
-          class="cash-rodape-item"
-          title="Dados financeiros armazenados neste dispositivo"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            aria-hidden="true"
+        @if (sessao.modoAutenticado) {
+          <span
+            class="cash-rodape-item"
+            title="Conta autenticada sem persistência financeira local no navegador"
           >
-            <ellipse
-              cx="12"
-              cy="5"
-              rx="8"
-              ry="3"
-            />
-            <path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0" />
-          </svg>
-          Dados locais
-        </span>
-        <a
-          class="cash-rodape-item cash-rodape-acao"
-          routerLink="/configuracoes"
-          fragment="backup-dados"
-          [attr.data-atencao]="situacaoBackup().atencao"
-          title="Consultar histórico e opções de backup"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+            Conta conectada
+          </span>
+          <a
+            class="cash-rodape-item cash-rodape-acao"
+            routerLink="/configuracoes"
+            fragment="conta"
+            [attr.data-atencao]="situacaoSincronizacao().atencao"
+            title="Consultar estado da sessão e da sincronização"
           >
-            <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4" />
-          </svg>
-          <span data-backup>{{ situacaoBackup().texto }}</span>
-        </a>
+            <span data-sincronizacao>{{ situacaoSincronizacao().texto }}</span>
+          </a>
+        } @else {
+          <span
+            class="cash-rodape-item"
+            title="Dados financeiros armazenados neste dispositivo"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <ellipse
+                cx="12"
+                cy="5"
+                rx="8"
+                ry="3"
+              />
+              <path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0" />
+            </svg>
+            Dados locais
+          </span>
+          <a
+            class="cash-rodape-item cash-rodape-acao"
+            routerLink="/configuracoes"
+            fragment="backup-dados"
+            [attr.data-atencao]="situacaoBackup().atencao"
+            title="Consultar histórico e opções de backup"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4" />
+            </svg>
+            <span data-backup>{{ situacaoBackup().texto }}</span>
+          </a>
+        }
       </div>
       <div class="cash-rodape-grupo cash-rodape-grupo-final">
         <span
@@ -302,7 +332,11 @@
       } @else if (exibirMetadadosTecnicos) {
         <p>Build local</p>
       }
-      <p>Seus dados ficam neste dispositivo. Guarde uma cópia de backup fora do navegador.</p>
+      @if (sessao.modoAutenticado) {
+        <p>Conta conectada ao servidor. Nenhum banco financeiro local é gravado neste navegador.</p>
+      } @else {
+        <p>Seus dados ficam neste dispositivo. Guarde uma cópia de backup fora do navegador.</p>
+      }
       <a
         routerLink="/configuracoes"
         fragment="sobre"
@@ -618,4 +652,5 @@
       </div>
     }
   </div>
+  <app-dialogo-confirmacao />
 </div>

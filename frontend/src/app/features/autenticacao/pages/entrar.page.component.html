@@ -1,0 +1,148 @@
+<main class="cash-acesso-pagina">
+  <section
+    class="cash-acesso-caixa"
+    aria-labelledby="titulo-acesso"
+  >
+    <header class="space-y-2">
+      <div class="cash-acesso-marca">
+        <svg
+          class="shrink-0"
+          viewBox="0 0 36 36"
+          width="36"
+          height="36"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect
+            width="36"
+            height="36"
+            rx="8"
+            fill="var(--acao-primaria)"
+          />
+          <text
+            x="18"
+            y="23"
+            font-size="15"
+            font-weight="700"
+            text-anchor="middle"
+            fill="var(--texto-acao-primaria)"
+          >
+            C#
+          </text>
+        </svg>
+        <h1 id="titulo-acesso">Entrar no C#ASH</h1>
+      </div>
+      <p class="cash-acesso-subtitulo">
+        Acesse sua conta financeira sincronizada. Seus dados permanecem protegidos no servidor, sem
+        cópia financeira gravada neste navegador.
+      </p>
+    </header>
+
+    @if (motivoIndisponivel() || sessao.indisponivel()) {
+      <app-painel titulo="Serviço temporariamente indisponível">
+        <p
+          role="alert"
+          class="text-sm text-(--texto-secundario)"
+        >
+          {{
+            sessao.erro() ||
+              'Não foi possível confirmar sua sessão agora. Seus dados permanecem seguros.'
+          }}
+        </p>
+        <app-botao
+          [carregando]="verificando()"
+          [cheio]="true"
+          (aoClicar)="tentarReconectar()"
+        >
+          Tentar reconectar
+        </app-botao>
+      </app-painel>
+    }
+
+    <app-painel titulo="Acesso à conta">
+      @if (!online()) {
+        <p
+          role="alert"
+          class="cash-acesso-alerta"
+        >
+          Você está sem conexão com a internet. Conecte-se para entrar na sua conta.
+        </p>
+      }
+
+      @if (mensagemErro()) {
+        <p
+          role="alert"
+          class="cash-acesso-alerta"
+          data-erro-acesso
+        >
+          {{ mensagemErro() }}
+        </p>
+      }
+
+      <form
+        class="cash-acesso-formulario"
+        [formGroup]="formulario"
+        (ngSubmit)="enviar()"
+        novalidate
+      >
+        <app-campo-formulario
+          rotulo="E-mail"
+          nomeControle="email"
+          idInput="acesso-email"
+          [obrigatorio]="true"
+          [mensagensErro]="{
+            required: 'Informe o e-mail da sua conta.',
+            email: 'Informe um endereço de e-mail válido.',
+          }"
+        >
+          <input
+            id="acesso-email"
+            type="email"
+            class="cash-acesso-campo"
+            formControlName="email"
+            autocomplete="username"
+            inputmode="email"
+            required
+          />
+        </app-campo-formulario>
+
+        <app-campo-formulario
+          rotulo="Senha"
+          nomeControle="senha"
+          idInput="acesso-senha"
+          [obrigatorio]="true"
+          [mensagensErro]="{
+            required: 'Informe a senha da sua conta.',
+          }"
+        >
+          <input
+            id="acesso-senha"
+            type="password"
+            class="cash-acesso-campo"
+            formControlName="senha"
+            autocomplete="current-password"
+            maxlength="1024"
+            required
+          />
+        </app-campo-formulario>
+
+        <app-botao
+          tipoHtml="submit"
+          [cheio]="true"
+          [carregando]="enviando()"
+          [desabilitado]="!online() || sessao.restaurando() || enviando()"
+        >
+          Entrar
+        </app-botao>
+      </form>
+
+      <div class="cash-acesso-acoes-auxiliares">
+        <a
+          class="cash-acesso-link"
+          routerLink="/recuperar-acesso"
+          >Esqueci minha senha</a
+        >
+      </div>
+    </app-painel>
+  </section>
+</main>

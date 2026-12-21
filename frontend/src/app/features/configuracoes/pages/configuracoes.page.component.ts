@@ -2,7 +2,7 @@ import { NotificacoesService } from '../../../core/services/notificacoes.service
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { TemaService } from '../../../core/services/tema.service';
 import { MovimentoService } from '../../../core/services/movimento.service';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   DATA_BUILD_APLICACAO,
   EXIBIR_METADADOS_TECNICOS,
@@ -17,12 +17,17 @@ import {
   OnDestroy,
   inject,
   signal,
+  viewChild,
   ChangeDetectionStrategy,
   computed,
 } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
+import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { AppStateService } from '../../../core/services/app-state.service';
+import { SessaoService } from '../../../core/auth/sessao.service';
+import { SincronizacaoService } from '../../../core/sync/sincronizacao.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { InstalacaoPwaService } from '../../../core/services/instalacao-pwa.service';
 import { BackupService } from '../../../core/services/backup.service';
 import { CopiasSegurancaComponent } from '../../../shared/components/copias-seguranca/copias-seguranca.component';
@@ -45,6 +50,7 @@ interface BackupPreparado {
     RouterLink,
     SeletorArquivoComponent,
     BotaoComponent,
+    DialogoConfirmacaoComponent,
     DestinoBackupComponent,
     SenhaBackupComponent,
     CopiasSegurancaComponent,
@@ -60,6 +66,11 @@ export class ConfiguracoesPageComponent implements OnDestroy {
   readonly dataBuild = DATA_BUILD_APLICACAO;
   private readonly backup = inject(BackupService);
   private readonly estado = inject(AppStateService);
+  private readonly router = inject(Router);
+  private readonly avisos = inject(AvisosService);
+  readonly sessao = inject(SessaoService);
+  readonly sincronizacao = inject(SincronizacaoService);
+  readonly confirmacao = viewChild(DialogoConfirmacaoComponent);
   readonly tema = inject(TemaService);
   readonly movimento = inject(MovimentoService);
   readonly notificacoes = inject(NotificacoesService);
@@ -69,19 +80,28 @@ export class ConfiguracoesPageComponent implements OnDestroy {
     { id: 'transacoes', nome: 'Comparação de gastos', descricao: 'Variações nas despesas.' },
   ] as const;
   readonly instalacao = inject(InstalacaoPwaService);
-  readonly secoes = [
-    { id: 'backup-dados', nome: 'Backup' },
-    { id: 'restaurar-dados', nome: 'Restaurar' },
-    { id: 'aparencia', nome: 'Aparência' },
-    { id: 'notificacoes', nome: 'Notificações' },
-    { id: 'sobre', nome: 'Sobre' },
-  ] as const;
+  readonly secoes = this.sessao.modoAutenticado
+    ? ([
+        { id: 'conta', nome: 'Conta' },
+        { id: 'aparencia', nome: 'Aparência' },
+        { id: 'notificacoes', nome: 'Notificações' },
+        { id: 'sobre', nome: 'Sobre' },
+      ] as const)
+    : ([
+        { id: 'backup-dados', nome: 'Backup' },
+        { id: 'restaurar-dados', nome: 'Restaurar' },
+        { id: 'aparencia', nome: 'Aparência' },
+        { id: 'notificacoes', nome: 'Notificações' },
+        { id: 'sobre', nome: 'Sobre' },
+      ] as const);
   private readonly fragmento = toSignal(inject(ActivatedRoute).fragment);
-  readonly secaoAtiva = computed(
-    () =>
+  readonly secaoAtiva = computed(() => {
+    const padrao = this.sessao.modoAutenticado ? 'conta' : 'backup-dados';
+    return (
       this.secoes.find((secao) => secao.id === this.fragmento())?.id ??
-      (this.fragmento() === 'instalar-aplicativo' ? 'sobre' : 'backup-dados'),
-  );
+      (this.fragmento() === 'instalar-aplicativo' ? 'sobre' : padrao)
+    );
+  });
   readonly backupOcupado = this.backup.ocupado;
   readonly restaurando = signal(false);
   readonly arquivoRestauracao = signal<File | null>(null);
@@ -222,6 +242,39 @@ export class ConfiguracoesPageComponent implements OnDestroy {
       this.senhaRestauracao.set('');
       this.restaurando.set(false);
     }
+  }
+
+  async sairDestDispositivo(): Promise<void> {
+    if (!this.sessao.modoAutenticado || this.sessao.ocupado()) return;
+    try {
+      await this.sessao.sair(false);
+      await this.router.navigateByUrl('/entrar');
+    } catch (erro) {
+      this.avisos.erro(
+        erro instanceof Error ? erro.message : 'Não foi possível encerrar a sessão.',
+      );
+    }
+  }
+
+  confirmarSaidaGlobal(): void {
+    if (!this.sessao.modoAutenticado || this.sessao.ocupado()) return;
+    this.confirmacao()?.abrir({
+      titulo: 'Sair de todos os dispositivos?',
+      descricao:
+        'Todas as sessões ativas serão encerradas no servidor. Será necessário entrar novamente em cada dispositivo.',
+      acao: 'Sair de todos',
+      destrutiva: true,
+      executar: async () => {
+        try {
+          await this.sessao.sair(true);
+          await this.router.navigateByUrl('/entrar');
+        } catch (erro) {
+          this.avisos.erro(
+            erro instanceof Error ? erro.message : 'Não foi possível encerrar todas as sessões.',
+          );
+        }
+      },
+    });
   }
 
   ngOnDestroy(): void {

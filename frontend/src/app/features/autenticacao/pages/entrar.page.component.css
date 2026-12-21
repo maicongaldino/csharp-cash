@@ -1,0 +1,79 @@
+.cash-acesso-pagina {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 1rem;
+  background: var(--fundo-pagina);
+  color: var(--texto-principal);
+}
+
+.cash-acesso-caixa {
+  width: 100%;
+  max-width: 26rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.cash-acesso-marca {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cash-acesso-marca h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cash-acesso-subtitulo {
+  color: var(--texto-secundario);
+  font-size: 0.9375rem;
+}
+
+.cash-acesso-formulario {
+  display: grid;
+  gap: 1rem;
+}
+
+.cash-acesso-campo {
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--borda-campo, var(--borda-padrao, #475569));
+  background: var(--fundo-campo, transparent);
+  color: var(--texto-principal);
+  padding: 0.75rem 0.875rem;
+  font-size: 1rem;
+}
+
+.cash-acesso-campo:focus-visible {
+  outline: 2px solid var(--acao-primaria);
+  outline-offset: 2px;
+}
+
+.cash-acesso-alerta {
+  border-radius: 0.5rem;
+  border: 1px solid var(--cor-erro, #f87171);
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+  color: var(--texto-principal);
+}
+
+.cash-acesso-acoes-auxiliares {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.cash-acesso-link {
+  color: var(--texto-principal);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}

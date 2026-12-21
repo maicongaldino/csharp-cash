@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { MODO_OPERACAO } from '../auth/modo-operacao';
 import { InsightsService } from './insights.service';
 import { AppStateService } from './app-state.service';
 import {
@@ -30,6 +31,7 @@ function salvar(chave: string, valor: unknown): void {
 
 @Injectable({ providedIn: 'root' })
 export class NotificacoesService {
+  private readonly persistirRegistros = inject(MODO_OPERACAO) !== 'autenticado';
   private readonly estado = inject(AppStateService);
   private readonly fonte = inject(InsightsService);
   private readonly registros = signal<RegistroNotificacao[]>([]);
@@ -59,28 +61,30 @@ export class NotificacoesService {
     if (Array.isArray(preferencias)) {
       this.desativadas.set(preferencias.filter((p) => CATEGORIAS.includes(p)));
     }
-    const anteriores = ler<unknown>(CHAVE_ANTERIOR, []);
-    const registros = ler<unknown>(CHAVE, null);
-    const migrando = registros === null;
-    const origem = migrando ? anteriores : registros;
-    if (Array.isArray(origem)) {
-      this.registros.set(
-        origem
-          .filter(
-            (r): r is RegistroNotificacao =>
-              !!r &&
-              typeof r.chave === 'string' &&
-              /^[0-9a-f]{64}$/.test(r.chave) &&
-              typeof r.lida === 'boolean' &&
-              typeof r.ativa === 'boolean' &&
-              CATEGORIAS.includes(r.categoria) &&
-              (!migrando || r.categoria !== 'planejamento') &&
-              Number.isFinite(r.ultimaOcorrencia),
-          )
-          .slice(0, 100)
-          .map(metadadosNotificacao),
-      );
-      if (!migrando) salvar(CHAVE, this.registros());
+    if (this.persistirRegistros) {
+      const anteriores = ler<unknown>(CHAVE_ANTERIOR, []);
+      const registros = ler<unknown>(CHAVE, null);
+      const migrando = registros === null;
+      const origem = migrando ? anteriores : registros;
+      if (Array.isArray(origem)) {
+        this.registros.set(
+          origem
+            .filter(
+              (r): r is RegistroNotificacao =>
+                !!r &&
+                typeof r.chave === 'string' &&
+                /^[0-9a-f]{64}$/.test(r.chave) &&
+                typeof r.lida === 'boolean' &&
+                typeof r.ativa === 'boolean' &&
+                CATEGORIAS.includes(r.categoria) &&
+                (!migrando || r.categoria !== 'planejamento') &&
+                Number.isFinite(r.ultimaOcorrencia),
+            )
+            .slice(0, 100)
+            .map(metadadosNotificacao),
+        );
+        if (!migrando) salvar(CHAVE, this.registros());
+      }
     }
     let geracao = this.estado.geracaoDados();
     let objetivoAnterior: { valor: number; nome: string } | undefined;
@@ -91,9 +95,10 @@ export class NotificacoesService {
       const revisao = ++this.revisao;
       if (atual !== geracao) {
         geracao = atual;
+        objetivoAnterior = undefined;
         this.registros.set([]);
         this.chaves.set(new Map());
-        salvar(CHAVE, []);
+        if (this.persistirRegistros) salvar(CHAVE, []);
       }
       if (pronto) {
         const config = this.estado.dados().config;
@@ -128,8 +133,10 @@ export class NotificacoesService {
       if (revisao !== this.revisao) return;
       this.chaves.set(new Map(pares.map((p) => [p.id, p.chave])));
       this.registros.update((r) => reconciliarNotificacoes(r, pares, Date.now()));
-      localStorage.setItem(CHAVE, JSON.stringify(this.registros()));
-      localStorage.removeItem(CHAVE_ANTERIOR);
+      if (this.persistirRegistros) {
+        localStorage.setItem(CHAVE, JSON.stringify(this.registros()));
+        localStorage.removeItem(CHAVE_ANTERIOR);
+      }
     } catch {
       // Sem suporte criptográfico, não gravar identificadores financeiros em claro.
     }
@@ -138,7 +145,7 @@ export class NotificacoesService {
   marcarLido(id: string): void {
     const chave = this.chaves().get(id);
     this.registros.update((r) => r.map((i) => (i.chave === chave ? { ...i, lida: true } : i)));
-    salvar(CHAVE, this.registros());
+    if (this.persistirRegistros) salvar(CHAVE, this.registros());
   }
 
   marcarTodosLidos(): void {
@@ -147,7 +154,7 @@ export class NotificacoesService {
         i.ativa && !this.desativadas().includes(i.categoria) ? { ...i, lida: true } : i,
       ),
     );
-    salvar(CHAVE, this.registros());
+    if (this.persistirRegistros) salvar(CHAVE, this.registros());
   }
 
   alternarCategoria(categoria: string): void {
