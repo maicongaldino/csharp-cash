@@ -333,10 +333,11 @@ jobs:
             dotnet test "tests/$suite" -c Release --no-build --logger "trx;LogFileName=$suite.trx" --results-directory TestResults
             grep -Eq '<Counters total="[1-9][0-9]*" executed="[1-9][0-9]*"' "TestResults/$suite.trx"
           done
-      - name: Verificar execução da imagem sem privilégios
+      - name: Verificar execução da imagem sem privilégios e sem testes
         run: |
           docker build -t cash-api:teste .
           test "$(docker run --rm --entrypoint id cash-api:teste -u)" -gt 0
+          docker run --rm --entrypoint sh cash-api:teste -c 'ls /app/*Tests.dll 2>/dev/null && exit 1 || exit 0'
 
   validar-aplicacao:
     name: Validação da aplicação
