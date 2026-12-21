@@ -2,7 +2,7 @@
 
 ## Próxima evolução
 
-Direção aprovada em 17/12/2026. [Plano full-stack e multiplataforma](roadmap/evolucao-full-stack-multiplataforma.md) com decisões, dependências e critérios. Primeiro lote exclusivo de [autocontenção do frontend](tarefas/CASH-0094.md). [Autenticação híbrida e proxy de mesma origem](decisoes/ADR-0010.md) aprovados. Lote A integrado na PR #85 em `a94407c`. Lote B integrado na PR #86 em `a2659ac`. [Lote C iniciado](tarefas/CASH-0100.md) em `feature/CASH-0100`. O lote B contou com [fundação .NET](tarefas/CASH-0098.md) e [contratos financeiros](tarefas/CASH-0099.md). Consulte os [comandos locais](infraestrutura/desenvolvimento-local/testes.md). A estratégia de [recuperação dos dados novos](decisoes/ADR-0009.md) ainda exige ensaio e aprovação.
+Direção aprovada em 17/12/2026. [Plano full-stack e multiplataforma](roadmap/evolucao-full-stack-multiplataforma.md) com decisões, dependências e critérios. Primeiro lote exclusivo de [autocontenção do frontend](tarefas/CASH-0094.md). [Autenticação híbrida e proxy de mesma origem](decisoes/ADR-0010.md) aprovados. Lote A integrado na PR #85 em `a94407c`. Lote B integrado na PR #86 em `a2659ac`. [Operações financeiras](tarefas/CASH-0100.md) e [avisos](tarefas/CASH-0101.md) na [PR #87](https://github.com/maicongaldino/csharp-cash/pull/87). O lote B contou com [fundação .NET](tarefas/CASH-0098.md) e [contratos financeiros](tarefas/CASH-0099.md). Consulte os [comandos locais](infraestrutura/desenvolvimento-local/testes.md). A estratégia de [recuperação dos dados novos](decisoes/ADR-0009.md) ainda exige ensaio e aprovação.
 
 ## Estado vigente — 2026-12-17
 

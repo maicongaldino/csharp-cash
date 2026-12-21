@@ -2,7 +2,7 @@
 
 ## Arquitetura de destino
 
-- [ ] Executar o [plano por lotes](roadmap/evolucao-full-stack-multiplataforma.md) a partir do lote C. Lotes A e B integrados nas PRs #85 e #86. A aprovação dos objetivos de recuperação se aplica aos dados novos e não bloqueia esse primeiro lote.
+- [ ] Executar o [plano por lotes](roadmap/evolucao-full-stack-multiplataforma.md) conferindo a integração do lote C na [PR #87](https://github.com/maicongaldino/csharp-cash/pull/87) antes do lote D. Lotes A e B integrados nas PRs #85 e #86. A aprovação dos objetivos de recuperação se aplica aos dados novos e não bloqueia esse primeiro lote.
 
 - [ ] Validar a integração da [autenticação híbrida](decisoes/ADR-0010.md) com a infraestrutura no lote D após o ensaio do [lote B](tarefas/CASH-0098.md); política de confiança offline no lote F. Provas e medições pendentes, sem impacto no lote A.
 

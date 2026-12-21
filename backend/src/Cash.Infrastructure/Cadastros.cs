@@ -1,6 +1,7 @@
 using Cash.Application;
 using Cash.Domain;
 using Npgsql;
+using System.Globalization;
 
 namespace Cash.Infrastructure;
 
@@ -41,7 +42,7 @@ public sealed partial class RegistroFinanceiro
     }, ct);
 
   public Task<Recibo> SalvarAsync(Identidade pessoa, Plano dados, CancellationToken ct) =>
-    ConfirmarAsync(pessoa, dados.Chave, dados, async (conexao, token) =>
+    ConfirmarAsync(pessoa, dados.Chave, PlanoCanonico(dados), async (conexao, token) =>
     {
       await GravarAsync(conexao, dados.VersaoEsperada == 0 ? """
         INSERT INTO financeiro.planos(id,versao,renda,guardado,objetivo,percentual,nome)
@@ -53,6 +54,13 @@ public sealed partial class RegistroFinanceiro
         dados.ObjetivoCentavos, dados.Percentual, dados.NomeObjetivo);
       return (dados.Id, dados.VersaoEsperada + 1);
     }, ct);
+
+  // A escala decimal de entrada não distingue operações de planejamento.
+  private static Plano PlanoCanonico(Plano dados) => dados with
+  {
+    Percentual = decimal.Parse(dados.Percentual.ToString("G29", CultureInfo.InvariantCulture),
+      NumberStyles.Float, CultureInfo.InvariantCulture)
+  };
 
   private static async Task GravarAsync(NpgsqlConnection conexao, string sql, CancellationToken ct,
     params object?[] parametros)

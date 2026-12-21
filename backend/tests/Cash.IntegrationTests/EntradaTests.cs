@@ -138,6 +138,7 @@ public partial class EntradaTests
     }
     cliente.DefaultRequestHeaders.Authorization = new("Bearer", Token(chave));
     Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync(Rota)).StatusCode);
+    Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync(Rota + "?access_token=invalido")).StatusCode);
     cliente.DefaultRequestHeaders.Add("Cookie", "__Host-cash-session=" + cookie);
     cliente.DefaultRequestHeaders.Add("X-Cash-Proxy", prova);
     Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync(Rota)).StatusCode);

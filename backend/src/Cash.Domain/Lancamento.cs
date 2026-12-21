@@ -13,8 +13,8 @@ public sealed record Lancamento(Guid Id, string Tipo, string Descricao, string C
   public void Validar(long total)
   {
     Cadastro.Categoria(Categoria);
+    Cadastro.Nome(Descricao, 200);
     if (Id == Guid.Empty || Tipo is not ("receita" or "despesa") ||
-        string.IsNullOrWhiteSpace(Descricao) || Descricao.Length > 200 || Descricao.Contains('\0') ||
         Centavos is <= 0 or > Dinheiro.LimiteCentavos || total > Dinheiro.LimiteCentavos - Centavos ||
         Data == default || Data == DateOnly.MaxValue || Meio is not ("pix" or "dinheiro" or "cartao") ||
         (Meio == "cartao") != Cartao.HasValue || Cartao == Guid.Empty ||

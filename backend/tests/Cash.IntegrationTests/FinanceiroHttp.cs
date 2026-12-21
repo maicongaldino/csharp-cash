@@ -77,6 +77,8 @@ public partial class EntradaTests
     const string cartoes = "/api/v1/cartoes";
     var plano = new Plano(Guid.NewGuid(), Guid.NewGuid(), 0, 5000, 25, 750, 15.5m, "Teste");
     (await cliente.PostAsJsonAsync("/api/v1/planejamento", plano)).EnsureSuccessStatusCode();
+    (await cliente.PostAsJsonAsync("/api/v1/planejamento", plano with { Percentual = 15.50m }))
+      .EnsureSuccessStatusCode();
     var cartao = new DadosCartao(Guid.NewGuid(), Guid.NewGuid(), 0, "Teste", false, 250);
     (await cliente.PostAsJsonAsync(cartoes, cartao)).EnsureSuccessStatusCode();
     var fixo = new DadosFixo(Guid.NewGuid(), pagamento.Fixo, 0, "Teste", "Geral", 31, 77, pagamento.Competencia);

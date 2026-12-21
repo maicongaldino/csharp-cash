@@ -9,6 +9,8 @@ using Npgsql;
 using System.Net.WebSockets;
 using System.Net.Http.Json;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -30,6 +32,15 @@ public partial class EntradaTests
 
   internal async Task VerificarAvisosAsync(NpgsqlDataSource app, Banco banco)
   {
+    var medidas = new ConcurrentDictionary<string, int>();
+    using var observador = new MeterListener();
+    observador.InstrumentPublished = (instrumento, listener) =>
+    {
+      if (instrumento.Meter.Name == "Cash.Outbox") listener.EnableMeasurementEvents(instrumento);
+    };
+    observador.SetMeasurementEventCallback<double>((instrumento, _, _, _) => medidas[instrumento.Name] = 1);
+    observador.SetMeasurementEventCallback<long>((instrumento, _, _, _) => medidas[instrumento.Name] = 1);
+    observador.Start();
     var destino = new Destino();
     var lote = new Lote(app, destino);
     while (await lote.ProcessarAsync(default) > 0) { }
@@ -56,10 +67,27 @@ public partial class EntradaTests
     Assert.Equal(1, await new Lote(app, destino).ProcessarAsync(default));
     Assert.Equal(aviso, destino.Recebidos.Last());
     Assert.Equal(0, await lote.ProcessarAsync(default));
+    foreach (var nome in new[] { "idade_pendente", "falhas", "retentativas", "atraso" })
+      Assert.True(medidas.ContainsKey(nome), nome);
 
     using var rsa = RSA.Create(2048);
     var chave = new RsaSecurityKey(rsa);
     await using var baseHost = Criar(chave);
+    // Encerrar o primeiro host após commit, com o despacho suspenso.
+    var anterior = new Identidade(Guid.NewGuid(), Guid.NewGuid());
+    await using (var parado = baseHost.WithWebHostBuilder(h =>
+      h.ConfigureServices(s => s.AddSingleton(app))))
+    {
+      await using var escopoAnterior = parado.Services.CreateAsyncScope();
+      var incluir = escopoAnterior.ServiceProvider.GetRequiredService<Cash.Application.Transacoes.Registrar>();
+      await incluir.ExecutarAsync(anterior, new(Guid.NewGuid(), Guid.NewGuid(), 0,
+        "despesa", "Teste", "Geral", 1, "pix"), default);
+    }
+    async Task<bool> PendenteAsync() => await banco.Database.SqlQuery<bool>($"""
+      SELECT EXISTS (SELECT FROM financeiro.outbox WHERE usuario={anterior.Usuario}
+        AND concluido IS NULL) AS "Value"
+      """).SingleAsync();
+    Assert.True(await PendenteAsync());
     await using var host = baseHost.WithWebHostBuilder(h =>
     {
       h.UseSetting("Auth:OrigemWeb", "https://localhost");
@@ -90,6 +118,7 @@ public partial class EntradaTests
     }
 
     await Assert.ThrowsAsync<InvalidOperationException>(() => ConectarAsync(true, "https://fora.invalid"));
+    while (await PendenteAsync()) await Task.Delay(10, ct);
     using var navegador = await ConectarAsync(true, "https://localhost");
     using var mobile = await ConectarAsync(false, "https://localhost");
     async Task IniciarAsync(WebSocket socket)

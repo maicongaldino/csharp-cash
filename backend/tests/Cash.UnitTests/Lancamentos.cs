@@ -13,6 +13,15 @@ public class Lancamentos
     Assert.Equal(new DateOnly(2026, 2, 28), Lancamento.Hoje(new Relogio()));
 
   [Fact]
+  public void DescricaoAceitaNoCadastroTambemPermitePagamento()
+  {
+    var nome = string.Concat(Enumerable.Repeat("🧾", 200));
+    Cadastro.Nome(nome, 200);
+    new Lancamento(Guid.NewGuid(), "despesa", nome, "Geral", 1, new(2026, 1, 1),
+      "pix", null, Guid.NewGuid(), new(2026, 1, 1)).Validar(0);
+  }
+
+  [Fact]
   public void RegrasDeLancamento()
   {
     var item = new Lancamento(Guid.NewGuid(), "receita", "Teste", "Geral", 1,

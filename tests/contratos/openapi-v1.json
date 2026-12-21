@@ -7,9 +7,7 @@
   "paths": {
     "/api/sessao": {
       "get": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "responses": {
           "200": {
             "description": "OK"
@@ -19,9 +17,7 @@
     },
     "/api/sessao/sair": {
       "post": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "requestBody": {
           "content": {
             "application/json": {
@@ -41,9 +37,7 @@
     },
     "/api/v1/transacoes": {
       "post": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "requestBody": {
           "content": {
             "application/json": {
@@ -98,19 +92,14 @@
         }
       },
       "get": {
-        "tags": [
-          "Financeiro"
-        ],
+        "tags": ["Financeiro"],
         "parameters": [
           {
             "name": "pagina",
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": ["integer", "string"],
               "format": "int32",
               "default": 1
             }
@@ -120,10 +109,7 @@
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": ["integer", "string"],
               "format": "int32",
               "default": 50
             }
@@ -148,9 +134,7 @@
     },
     "/api/v1/cartoes": {
       "post": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "requestBody": {
           "content": {
             "application/json": {
@@ -207,9 +191,7 @@
     },
     "/api/v1/planejamento": {
       "post": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "requestBody": {
           "content": {
             "application/json": {
@@ -266,9 +248,7 @@
     },
     "/api/v1/gastos-fixos": {
       "post": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "requestBody": {
           "content": {
             "application/json": {
@@ -325,9 +305,7 @@
     },
     "/api/v1/gastos-fixos/pagamentos": {
       "post": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "requestBody": {
           "content": {
             "application/json": {
@@ -384,9 +362,7 @@
     },
     "/api/v1/recibos/{chave}": {
       "get": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "parameters": [
           {
             "name": "chave",
@@ -417,9 +393,7 @@
     },
     "/api/v1/cadastros": {
       "get": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "responses": {
           "200": {
             "description": "OK",
@@ -439,9 +413,7 @@
     },
     "/auth/csrf": {
       "get": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "responses": {
           "200": {
             "description": "OK"
@@ -451,9 +423,7 @@
     },
     "/auth/entrar": {
       "post": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "requestBody": {
           "content": {
             "application/json": {
@@ -473,9 +443,7 @@
     },
     "/auth/renovar": {
       "post": {
-        "tags": [
-          "Cash.Api"
-        ],
+        "tags": ["Cash.Api"],
         "responses": {
           "200": {
             "description": "OK"
@@ -487,13 +455,7 @@
   "components": {
     "schemas": {
       "CadastrosConta": {
-        "required": [
-          "geracao",
-          "revisao",
-          "planejamento",
-          "cartoes",
-          "condicoes"
-        ],
+        "required": ["geracao", "revisao", "planejamento", "cartoes", "condicoes"],
         "type": "object",
         "properties": {
           "geracao": {
@@ -502,10 +464,7 @@
           },
           "revisao": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "planejamento": {
@@ -533,13 +492,7 @@
         }
       },
       "CartaoConta": {
-        "required": [
-          "id",
-          "versao",
-          "nome",
-          "arquivado",
-          "limiteCentavos"
-        ],
+        "required": ["id", "versao", "nome", "arquivado", "limiteCentavos"],
         "type": "object",
         "properties": {
           "id": {
@@ -548,10 +501,7 @@
           },
           "versao": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "nome": {
@@ -562,23 +512,13 @@
           },
           "limiteCentavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
+            "type": ["null", "integer", "string"],
             "format": "int64"
           }
         }
       },
       "DadosCartao": {
-        "required": [
-          "chave",
-          "id",
-          "versaoEsperada",
-          "nome",
-          "arquivado"
-        ],
+        "required": ["chave", "id", "versaoEsperada", "nome", "arquivado"],
         "type": "object",
         "properties": {
           "chave": {
@@ -591,10 +531,7 @@
           },
           "versaoEsperada": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "nome": {
@@ -605,11 +542,7 @@
           },
           "limiteCentavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
+            "type": ["null", "integer", "string"],
             "format": "int64"
           }
         }
@@ -637,10 +570,7 @@
           },
           "versaoEsperada": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "descricao": {
@@ -651,18 +581,12 @@
           },
           "dia": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int32"
           },
           "centavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "inicio": {
@@ -670,25 +594,13 @@
             "format": "date"
           },
           "fim": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": ["null", "string"],
             "format": "date"
           }
         }
       },
       "FixoConta": {
-        "required": [
-          "id",
-          "versao",
-          "descricao",
-          "categoria",
-          "dia",
-          "centavos",
-          "inicio",
-          "fim"
-        ],
+        "required": ["id", "versao", "descricao", "categoria", "dia", "centavos", "inicio", "fim"],
         "type": "object",
         "properties": {
           "id": {
@@ -697,10 +609,7 @@
           },
           "versao": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "descricao": {
@@ -711,18 +620,12 @@
           },
           "dia": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int32"
           },
           "centavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "inicio": {
@@ -730,10 +633,7 @@
             "format": "date"
           },
           "fim": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": ["null", "string"],
             "format": "date"
           }
         }
@@ -755,34 +655,22 @@
           },
           "revisao": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "receitasCentavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "despesasCentavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "quantidade": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "itens": {
@@ -794,10 +682,7 @@
         }
       },
       "Login": {
-        "required": [
-          "email",
-          "senha"
-        ],
+        "required": ["email", "senha"],
         "type": "object",
         "properties": {
           "email": {
@@ -830,10 +715,7 @@
           },
           "versao": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "tipo": {
@@ -847,10 +729,7 @@
           },
           "centavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "data": {
@@ -861,24 +740,15 @@
             "type": "string"
           },
           "cartao": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": ["null", "string"],
             "format": "uuid"
           },
           "fixo": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": ["null", "string"],
             "format": "uuid"
           },
           "competencia": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": ["null", "string"],
             "format": "date"
           }
         }
@@ -906,10 +776,7 @@
           },
           "versaoEsperada": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "tipo": {
@@ -923,40 +790,24 @@
           },
           "centavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "meio": {
             "type": "string"
           },
           "data": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": ["null", "string"],
             "format": "date"
           },
           "cartao": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": ["null", "string"],
             "format": "uuid"
           }
         }
       },
       "Pagamento": {
-        "required": [
-          "chave",
-          "id",
-          "fixo",
-          "versaoEsperada",
-          "competencia",
-          "meio"
-        ],
+        "required": ["chave", "id", "fixo", "versaoEsperada", "competencia", "meio"],
         "type": "object",
         "properties": {
           "chave": {
@@ -973,10 +824,7 @@
           },
           "versaoEsperada": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "competencia": {
@@ -987,17 +835,11 @@
             "type": "string"
           },
           "data": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": ["null", "string"],
             "format": "date"
           },
           "cartao": {
-            "type": [
-              "null",
-              "string"
-            ],
+            "type": ["null", "string"],
             "format": "uuid"
           }
         }
@@ -1025,42 +867,27 @@
           },
           "versaoEsperada": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "rendaCentavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "guardadoCentavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "objetivoCentavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "percentual": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
+            "type": ["number", "string"],
             "format": "double"
           },
           "nomeObjetivo": {
@@ -1086,42 +913,27 @@
           },
           "versao": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "rendaCentavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "guardadoCentavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "objetivoCentavos": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "percentual": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
+            "type": ["number", "string"],
             "format": "double"
           },
           "nomeObjetivo": {
@@ -1133,46 +945,26 @@
         "type": "object",
         "properties": {
           "type": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": ["null", "string"]
           },
           "title": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": ["null", "string"]
           },
           "status": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
+            "type": ["null", "integer", "string"],
             "format": "int32"
           },
           "detail": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": ["null", "string"]
           },
           "instance": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": ["null", "string"]
           }
         }
       },
       "Recibo": {
-        "required": [
-          "id",
-          "versao",
-          "revisao"
-        ],
+        "required": ["id", "versao", "revisao"],
         "type": "object",
         "properties": {
           "id": {
@@ -1181,26 +973,18 @@
           },
           "versao": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           },
           "revisao": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": ["integer", "string"],
             "format": "int64"
           }
         }
       },
       "Saida": {
-        "required": [
-          "todas"
-        ],
+        "required": ["todas"],
         "type": "object",
         "properties": {
           "todas": {
