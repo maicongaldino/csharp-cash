@@ -52,6 +52,10 @@ public class SessoesTests(ITestOutputHelper saida)
       await using var app = NpgsqlDataSource.Create(config.ConnectionString);
       await LoginWeb.VerificarAsync(admin, app);
       await Isolamento.VerificarAsync(admin, app, a, b);
+      await Revisoes.VerificarAsync(app, config.ConnectionString, a, b);
+      await RegistrosFinanceiros.VerificarAsync(banco, app, config.ConnectionString);
+      await new EntradaTests().VerificarFinanceiroAsync(app);
+      await new EntradaTests().VerificarAvisosAsync(app, banco);
       await Rotacao.VerificarAsync(admin, app, config.ConnectionString);
       await Validade.VerificarAsync(banco, app, saida);
       var sessoes = new Sessoes(app);

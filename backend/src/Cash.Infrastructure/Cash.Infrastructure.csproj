@@ -3,5 +3,6 @@
     <ProjectReference Include="../Cash.Domain/Cash.Domain.csproj" />
     <ProjectReference Include="../Cash.Application/Cash.Application.csproj" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
   </ItemGroup>
 </Project>

@@ -18,11 +18,11 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
-public class EntradaTests
+public partial class EntradaTests
 {
   private const string Emissor = "https://auth.example.invalid/auth/v1";
   private const string Rota = "/api/sessao/";
-  private readonly Identidade pessoa = new(Guid.NewGuid(), Guid.NewGuid());
+  private Identidade pessoa { get; init; } = new(Guid.NewGuid(), Guid.NewGuid());
   private readonly string cookie = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
   private readonly string prova = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
@@ -138,6 +138,7 @@ public class EntradaTests
     }
     cliente.DefaultRequestHeaders.Authorization = new("Bearer", Token(chave));
     Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync(Rota)).StatusCode);
+    Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync(Rota + "?access_token=invalido")).StatusCode);
     cliente.DefaultRequestHeaders.Add("Cookie", "__Host-cash-session=" + cookie);
     cliente.DefaultRequestHeaders.Add("X-Cash-Proxy", prova);
     Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync(Rota)).StatusCode);
