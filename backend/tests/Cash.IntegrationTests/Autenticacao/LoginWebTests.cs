@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
-using Cash.Api.Autenticacao;
+using Cash.Api.Authentication;
 using Cash.Application.Contratos.Autenticacao;
-using Cash.IntegrationTests.Fixtures;
+using Cash.IntegrationTests.TestHelpers;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -18,7 +18,7 @@ namespace Cash.IntegrationTests.Autenticacao;
 [Collection(ColecaoPostgres.Nome)]
 public sealed class LoginWebTests(BancoDeTestesFixture banco)
 {
-    private sealed class ProvedorFixoStub(Identidade identidade) : IProvedorIdentidade
+    private sealed class ProvedorFixoStub(Identidade identidade) : IIdentidadeProvider
     {
         public Task<Credencial?> EntrarAsync(string email, string senha, CancellationToken cancellationToken) =>
             Task.FromResult<Credencial?>(new Credencial(identidade, "segredo-sintetico"));
@@ -42,7 +42,7 @@ public sealed class LoginWebTests(BancoDeTestesFixture banco)
             {
                 servicos.AddDataProtection().UseEphemeralDataProtectionProvider();
                 servicos.AddSingleton(banco.App);
-                servicos.AddSingleton<IProvedorIdentidade>(new ProvedorFixoStub(identidade));
+                servicos.AddSingleton<IIdentidadeProvider>(new ProvedorFixoStub(identidade));
             });
         });
 

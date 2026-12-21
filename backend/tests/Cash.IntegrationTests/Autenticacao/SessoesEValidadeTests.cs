@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Cash.Application.Contratos.Autenticacao;
-using Cash.Infrastructure.Autenticacao;
-using Cash.IntegrationTests.Fixtures;
+using Cash.Infrastructure.Repositories;
+using Cash.IntegrationTests.TestHelpers;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 using Xunit.Abstractions;
@@ -23,7 +23,7 @@ public sealed class SessoesEValidadeTests(BancoDeTestesFixture banco, ITestOutpu
         await banco.InserirSessaoCompletaAsync(usuarioA);
         await banco.InserirSessaoCompletaAsync(usuarioB);
 
-        var sessoes = new Sessoes(banco.App);
+        var sessoes = new SessaoRepository(banco.App);
 
         Assert.Equal(usuarioA, await sessoes.ConsultarPorBearerAsync(usuarioA, default));
         Assert.Null(await sessoes.ConsultarPorBearerAsync(new Identidade(usuarioB.Usuario, usuarioA.Sessao), default));
@@ -45,7 +45,7 @@ public sealed class SessoesEValidadeTests(BancoDeTestesFixture banco, ITestOutpu
         var sessaoA = await CriarSessaoNoAuthAsync(usuario);
         var sessaoB = await CriarSessaoNoAuthAsync(usuario);
         var sessaoC = await CriarSessaoNoAuthAsync(usuario);
-        var sessoes = new Sessoes(banco.App);
+        var sessoes = new SessaoRepository(banco.App);
 
         Assert.Equal(sessaoA, await sessoes.ConsultarPorBearerAsync(sessaoA, default));
         Assert.Equal(sessaoB, await sessoes.ConsultarPorBearerAsync(sessaoB, default));
@@ -64,7 +64,7 @@ public sealed class SessoesEValidadeTests(BancoDeTestesFixture banco, ITestOutpu
     {
         var usuario = Guid.NewGuid();
         var sessaoInativa = await CriarSessaoNoAuthAsync(usuario);
-        var sessoes = new Sessoes(banco.App);
+        var sessoes = new SessaoRepository(banco.App);
 
         var latenciasMs = new List<double>(100);
         for (var indice = 0; indice < 100; indice++)

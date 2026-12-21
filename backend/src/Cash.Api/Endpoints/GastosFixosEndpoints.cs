@@ -1,5 +1,6 @@
 using Cash.Application.Contratos.Operacoes;
-using Cash.Application.GastosFixos;
+using Cash.Application.GastosFixos.UseCases.Pagar;
+using Cash.Application.GastosFixos.UseCases.Salvar;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Cash.Api.Endpoints;
@@ -20,7 +21,7 @@ internal static class GastosFixosEndpoints
     private static async Task<Ok<Recibo>> SalvarAsync(
         HttpContext contexto,
         DadosFixo entrada,
-        SalvarFixo handler,
+        SalvarFixoHandler handler,
         CancellationToken cancellationToken)
     {
         var recibo = await handler.ExecutarAsync(contexto.ObterPessoaAutenticada(), entrada, cancellationToken);
@@ -30,7 +31,7 @@ internal static class GastosFixosEndpoints
     private static async Task<Ok<Recibo>> PagarAsync(
         HttpContext contexto,
         Pagamento entrada,
-        RegistrarPagamento handler,
+        RegistrarPagamentoHandler handler,
         CancellationToken cancellationToken)
     {
         var recibo = await handler.ExecutarAsync(contexto.ObterPessoaAutenticada(), entrada, cancellationToken);

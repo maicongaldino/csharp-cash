@@ -1,6 +1,6 @@
 using Cash.Application.Contratos.Autenticacao;
-using Cash.Infrastructure.Persistencia;
-using Cash.IntegrationTests.Fixtures;
+using Cash.Infrastructure.Data;
+using Cash.IntegrationTests.TestHelpers;
 using Npgsql;
 using Xunit;
 

@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Cash.Api.Autenticacao;
-using Cash.IntegrationTests.Fixtures;
+using Cash.Api.Authentication;
+using Cash.IntegrationTests.TestHelpers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -57,7 +57,7 @@ public sealed class EntradaHttpTests
     }
 
     [Fact]
-    public async Task ProvedorSupabaseAuth_LoginERenovacaoDevemRespeitarValidadeDoBearerAsync()
+    public async Task SupabaseAuthProvider_LoginERenovacaoDevemRespeitarValidadeDoBearerAsync()
     {
         using var contexto = new ContextoHttpDeTeste();
         await using var host = contexto.CriarHost();
@@ -67,10 +67,10 @@ public sealed class EntradaHttpTests
         foreach (var minutos in new[] { 5, 120, -2 })
         {
             using var http = new HttpClient(new RespostaTokenStub(contexto.GerarTokenBearer(minutosValidade: minutos)));
-            var provedor = new ProvedorSupabaseAuth(http, configuracao, opcoesJwt);
+            var provider = new SupabaseAuthProvider(http, configuracao, opcoesJwt);
 
-            var login = await provedor.EntrarAsync("teste@example.invalid", "sintetica", default);
-            var renovacao = await provedor.RenovarAsync("anterior", default);
+            var login = await provider.EntrarAsync("teste@example.invalid", "sintetica", default);
+            var renovacao = await provider.RenovarAsync("anterior", default);
 
             var esperado = minutos == 5 ? contexto.Pessoa : null;
             Assert.Equal(esperado, login?.Identidade);

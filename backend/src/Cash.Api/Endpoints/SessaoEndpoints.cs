@@ -1,5 +1,5 @@
-using Cash.Api.Autenticacao;
-using Cash.Api.Endpoints.Contratos;
+using Cash.Api.Authentication;
+using Cash.Api.Endpoints.Contracts;
 using Cash.Application.Contratos.Autenticacao;
 using Microsoft.AspNetCore.Antiforgery;
 
@@ -21,7 +21,6 @@ public static class SessaoEndpoints
         grupo.MapPost("/sair", SairAsync);
     }
 
-    /// <summary>Identifica o usuário autenticado e fornece token antiforgery quando o esquema ativo é Web.</summary>
     private static IResult Consultar(HttpContext contexto, IAntiforgery antiforgery)
     {
         var ehWeb = PoliticaDeEntrada.Esquema(contexto.Request) == PoliticaDeEntrada.EsquemaWeb;
@@ -32,11 +31,10 @@ public static class SessaoEndpoints
         });
     }
 
-    /// <summary>Revoga a sessão atual ou todas as sessões da conta e remove o cookie local quando aplicável.</summary>
     private static async Task<IResult> SairAsync(
         HttpContext contexto,
         IAntiforgery antiforgery,
-        ISessoes sessoes,
+        ISessaoRepository sessaoRepository,
         Saida dados,
         CancellationToken cancellationToken)
     {
@@ -52,7 +50,7 @@ public static class SessaoEndpoints
             return Results.Unauthorized();
         }
 
-        await sessoes.RevogarAsync(identidade, dados.Todas, cancellationToken);
+        await sessaoRepository.RevogarAsync(identidade, dados.Todas, cancellationToken);
 
         if (ehWeb)
         {

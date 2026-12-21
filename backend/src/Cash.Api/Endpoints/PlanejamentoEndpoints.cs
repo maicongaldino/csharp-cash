@@ -1,5 +1,5 @@
 using Cash.Application.Contratos.Operacoes;
-using Cash.Application.Planejamento;
+using Cash.Application.Planejamento.UseCases.Salvar;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Cash.Api.Endpoints;
@@ -19,7 +19,7 @@ internal static class PlanejamentoEndpoints
     private static async Task<Ok<Recibo>> SalvarAsync(
         HttpContext contexto,
         Plano entrada,
-        SalvarPlano handler,
+        SalvarPlanoHandler handler,
         CancellationToken cancellationToken)
     {
         var recibo = await handler.ExecutarAsync(contexto.ObterPessoaAutenticada(), entrada, cancellationToken);

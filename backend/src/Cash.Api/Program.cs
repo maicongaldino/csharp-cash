@@ -1,8 +1,8 @@
-using Cash.Api.Configuracao;
+using Cash.Api.Configurations;
 using Cash.Api.Endpoints;
+using Cash.Api.Hubs;
 using Cash.Api.Middleware;
-using Cash.Api.TempoReal;
-using Cash.Infrastructure;
+using Cash.Infrastructure.Configurations;
 using Microsoft.AspNetCore.Http.Connections;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,7 +12,7 @@ builder.Services.AddHealthChecks();
 
 builder.ConfigurarLogs();
 builder.ConfigurarProtecaoDeDados();
-builder.Services.RegistrarInfraestrutura(
+builder.Services.AddCashInfrastructure(
     () => builder.Configuration.GetConnectionString("Cash")
         ?? throw new InvalidOperationException("Banco não configurado."),
     builder.Configuration.GetValue<bool>("Outbox:Ativa"));
@@ -22,7 +22,7 @@ builder.ConfigurarAutenticacao();
 
 var app = builder.Build();
 
-app.UsarProtecaoDeEntrada(DependenciasInfraestrutura.EhFalhaDeBanco);
+app.UseEntrada(InfrastructureConfiguration.EhFalhaDeBanco);
 app.UseAuthentication();
 app.UseAuthorization();
 
