@@ -2,7 +2,7 @@
 
 ## Arquitetura de destino
 
-- [ ] Executar o [plano por lotes](roadmap/evolucao-full-stack-multiplataforma.md) conferindo a integração do lote C na [PR #87](https://github.com/maicongaldino/csharp-cash/pull/87) antes do lote D. Lotes A e B integrados nas PRs #85 e #86. A aprovação dos objetivos de recuperação se aplica aos dados novos e não bloqueia esse primeiro lote.
+- [ ] Executar o [plano por lotes](roadmap/evolucao-full-stack-multiplataforma.md): lotes A (PR #85), B (PR #86), C (PR #87) e refatoração C# [CASH-0112](tarefas/CASH-0112.md) (PRs #88–#90) integrados e homologados. No lote D, ensaio local de recuperação ([CASH-0102](tarefas/CASH-0102.md)) e migrations isoladas ([CASH-0104](tarefas/CASH-0104.md)) concluídos localmente; aguardando decisão formal do proprietário sobre RPO/RTO e orçamento da [ADR-0009](decisoes/ADR-0009.md), implementação da Web autenticada ([CASH-0103](tarefas/CASH-0103.md)) e autorização de infraestrutura remota para homologação integrada. Dados reais e produção seguem bloqueados.
 
 - [ ] Validar a integração da [autenticação híbrida](decisoes/ADR-0010.md) com a infraestrutura no lote D após o ensaio do [lote B](tarefas/CASH-0098.md); política de confiança offline no lote F. Provas e medições pendentes, sem impacto no lote A.
 
