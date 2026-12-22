@@ -9,7 +9,7 @@ namespace Cash.Api.Authentication;
 /// <summary>
 /// Provedor HTTP do Supabase Auth que troca credenciais e valida criptograficamente o access token antes de abrir ou renovar a sessão Web.
 /// </summary>
-public sealed class SupabaseAuthProvider(
+public sealed partial class SupabaseAuthProvider(
     HttpClient cliente,
     IConfiguration configuracao,
     IOptionsMonitor<JwtBearerOptions> opcoesJwt) : IIdentidadeProvider

@@ -200,6 +200,29 @@ export async function iniciarServidorTesteAutenticado({
       return;
     }
 
+    if (
+      metodo === 'POST' &&
+      [
+        '/auth/registrar',
+        '/auth/confirmar-email',
+        '/auth/recuperar-senha',
+        '/auth/redefinir-senha',
+      ].includes(path)
+    ) {
+      const corpo = JSON.parse(await lerCorpo(req));
+      const codigo = path === '/auth/confirmar-email' || path === '/auth/redefinir-senha';
+      const senha = path === '/auth/registrar' || path === '/auth/redefinir-senha';
+      if (!csrfPreLogin.has(req.headers['x-xsrf-token'])) res.writeHead(403).end();
+      else if (
+        !corpo.email ||
+        !!corpo.senha !== senha ||
+        corpo.confirmacao ||
+        (codigo && corpo.codigo !== '01234567')
+      )
+        res.writeHead(400).end();
+      else res.writeHead(codigo ? 204 : 202).end();
+      return;
+    }
     if (metodo === 'POST' && path === '/auth/entrar') {
       const csrf = req.headers['x-xsrf-token'];
       if (!csrf || !csrfPreLogin.has(String(csrf))) {

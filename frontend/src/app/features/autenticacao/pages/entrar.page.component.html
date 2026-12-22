@@ -1,7 +1,7 @@
 <main class="cash-acesso-pagina">
   <section
     class="cash-acesso-caixa"
-    aria-labelledby="titulo-acesso"
+    aria-label="Acesso à conta"
   >
     <header class="space-y-2">
       <div class="cash-acesso-marca">
@@ -30,15 +30,17 @@
             C#
           </text>
         </svg>
-        <h1 id="titulo-acesso">Entrar no C#ASH</h1>
+        <strong>C#ASH</strong>
       </div>
-      <p class="cash-acesso-subtitulo">
-        Acesse sua conta financeira sincronizada. Seus dados permanecem protegidos no servidor, sem
-        cópia financeira gravada neste navegador.
-      </p>
+      <h1
+        tabindex="-1"
+        id="titulo-acesso"
+      >
+        {{ titulo() }}
+      </h1>
     </header>
 
-    @if (motivoIndisponivel() || sessao.indisponivel()) {
+    @if (login && (motivoIndisponivel() || sessao.indisponivel())) {
       <app-painel titulo="Serviço temporariamente indisponível">
         <p
           role="alert"
@@ -59,90 +61,207 @@
       </app-painel>
     }
 
-    <app-painel titulo="Acesso à conta">
-      @if (!online()) {
-        <p
-          role="alert"
-          class="cash-acesso-alerta"
-        >
-          Você está sem conexão com a internet. Conecte-se para entrar na sua conta.
+    <div class="cash-panel space-y-4">
+      @if (etapa() === 'fim') {
+        <p role="status">
+          {{
+            cadastro
+              ? 'Seu e-mail foi confirmado. Você já pode entrar.'
+              : 'As sessões anteriores foram encerradas. Entre novamente com sua nova senha.'
+          }}
         </p>
+      } @else {
+        @if (codigo()) {
+          <p class="cash-acesso-subtitulo">
+            {{
+              cadastro
+                ? 'Se o cadastro estiver pendente, você receberá um código por e-mail.'
+                : 'Se houver uma conta com esse e-mail, você receberá um código para redefinir sua senha.'
+            }}
+            Confira também a pasta de spam. Nunca compartilhe o código.
+          </p>
+          <p role="status">{{ aviso() }}</p>
+        } @else if (!login && !cadastro) {
+          <p class="cash-acesso-subtitulo">
+            Informe o e-mail da sua conta para solicitar um código de verificação.
+          </p>
+        }
+        @if (!online()) {
+          <p
+            role="alert"
+            class="cash-acesso-alerta"
+          >
+            Você está sem conexão com a internet. Conecte-se para continuar.
+          </p>
+        }
+
+        @if (mensagemErro()) {
+          <p
+            role="alert"
+            class="cash-acesso-alerta"
+            data-erro-acesso
+          >
+            {{ mensagemErro() }}
+          </p>
+        }
+
+        <form
+          class="cash-acesso-formulario"
+          [formGroup]="formulario"
+          (ngSubmit)="enviar()"
+          novalidate
+        >
+          <app-campo-formulario
+            rotulo="E-mail"
+            nomeControle="email"
+            idInput="acesso-email"
+            [obrigatorio]="true"
+            [mensagensErro]="{
+              required: 'Informe o e-mail da sua conta.',
+              email: 'Informe um endereço de e-mail válido.',
+            }"
+          >
+            <input
+              id="acesso-email"
+              type="email"
+              [readOnly]="codigo() || enviando()"
+              aria-describedby="acesso-email-erro"
+              [attr.aria-invalid]="campos.email.touched && campos.email.invalid"
+              maxlength="254"
+              class="cash-acesso-campo"
+              formControlName="email"
+              autocomplete="username"
+              inputmode="email"
+              required
+            />
+          </app-campo-formulario>
+
+          @if (codigo()) {
+            <app-campo-formulario
+              rotulo="Código de verificação"
+              nomeControle="codigo"
+              idInput="acesso-codigo"
+              [obrigatorio]="true"
+              [mensagensErro]="{
+                required: 'Informe o código recebido.',
+                pattern: 'Use de 6 a 10 dígitos.',
+              }"
+            >
+              <input
+                id="acesso-codigo"
+                class="cash-acesso-campo codigo"
+                formControlName="codigo"
+                type="text"
+                autocomplete="one-time-code"
+                inputmode="numeric"
+                aria-describedby="acesso-codigo-erro"
+                [attr.aria-invalid]="campos.codigo.touched && campos.codigo.invalid"
+                required
+              />
+            </app-campo-formulario>
+          }
+          @if (login || novaSenha()) {
+            <app-campo-formulario
+              [rotulo]="login || cadastro ? 'Senha' : 'Nova senha'"
+              nomeControle="senha"
+              idInput="acesso-senha"
+              [obrigatorio]="true"
+              [mensagensErro]="{
+                required: 'Informe sua senha.',
+                requisitos: 'Confira os requisitos da senha.',
+              }"
+            >
+              <app-campo-senha
+                [controle]="campos.senha"
+                idCampo="acesso-senha"
+                [nova]="!login"
+                [descricao]="login ? 'acesso-senha-erro' : 'acesso-senha-erro requisitos'"
+              />
+            </app-campo-formulario>
+          }
+          @if (novaSenha()) {
+            <ul
+              class="cash-acesso-subtitulo"
+              id="requisitos"
+              aria-live="polite"
+            >
+              <li>{{ requisitos().comprimento ? '✓' : '○' }} Pelo menos 15 caracteres</li>
+              <li>
+                {{ campos.senha.value && requisitos().bytes ? '✓' : '○' }} Até 72 bytes (acentos e
+                emojis ocupam mais espaço)
+              </li>
+            </ul>
+            <app-campo-formulario
+              rotulo="Confirme a senha"
+              nomeControle="confirmacao"
+              idInput="acesso-confirmacao"
+              [obrigatorio]="true"
+              [mensagensErro]="{
+                required: 'Repita a senha.',
+                diferente: 'As senhas não coincidem.',
+              }"
+            >
+              <app-campo-senha
+                [controle]="campos.confirmacao"
+                idCampo="acesso-confirmacao"
+                [nova]="true"
+                descricao="acesso-confirmacao-erro"
+              />
+            </app-campo-formulario>
+          }
+          @if (login) {
+            <a
+              class="cash-acesso-link esqueci"
+              routerLink="/recuperar-acesso"
+              >Esqueci minha senha</a
+            >
+          }
+          <app-botao
+            tipoHtml="submit"
+            [cheio]="true"
+            [carregando]="enviando()"
+            [desabilitado]="!online() || sessao.restaurando() || enviando()"
+          >
+            {{ acao() }}
+          </app-botao>
+        </form>
+        @if (codigo()) {
+          <div class="cash-acesso-acoes-auxiliares">
+            <button
+              class="cash-acesso-link"
+              type="button"
+              (click)="reenviar()"
+              [disabled]="!!segundos() || enviando() || !online()"
+            >
+              {{ segundos() ? 'Reenviar em ' + segundos() + ' s' : 'Reenviar código' }}
+            </button>
+            <button
+              class="cash-acesso-link"
+              type="button"
+              (click)="mudarEtapa('inicio')"
+              [disabled]="enviando()"
+            >
+              Alterar e-mail
+            </button>
+          </div>
+        }
       }
-
-      @if (mensagemErro()) {
-        <p
-          role="alert"
-          class="cash-acesso-alerta"
-          data-erro-acesso
-        >
-          {{ mensagemErro() }}
-        </p>
-      }
-
-      <form
-        class="cash-acesso-formulario"
-        [formGroup]="formulario"
-        (ngSubmit)="enviar()"
-        novalidate
-      >
-        <app-campo-formulario
-          rotulo="E-mail"
-          nomeControle="email"
-          idInput="acesso-email"
-          [obrigatorio]="true"
-          [mensagensErro]="{
-            required: 'Informe o e-mail da sua conta.',
-            email: 'Informe um endereço de e-mail válido.',
-          }"
-        >
-          <input
-            id="acesso-email"
-            type="email"
-            class="cash-acesso-campo"
-            formControlName="email"
-            autocomplete="username"
-            inputmode="email"
-            required
-          />
-        </app-campo-formulario>
-
-        <app-campo-formulario
-          rotulo="Senha"
-          nomeControle="senha"
-          idInput="acesso-senha"
-          [obrigatorio]="true"
-          [mensagensErro]="{
-            required: 'Informe a senha da sua conta.',
-          }"
-        >
-          <input
-            id="acesso-senha"
-            type="password"
-            class="cash-acesso-campo"
-            formControlName="senha"
-            autocomplete="current-password"
-            maxlength="1024"
-            required
-          />
-        </app-campo-formulario>
-
-        <app-botao
-          tipoHtml="submit"
-          [cheio]="true"
-          [carregando]="enviando()"
-          [desabilitado]="!online() || sessao.restaurando() || enviando()"
-        >
-          Entrar
-        </app-botao>
-      </form>
-
-      <div class="cash-acesso-acoes-auxiliares">
-        <a
-          class="cash-acesso-link"
-          routerLink="/recuperar-acesso"
-          >Esqueci minha senha</a
-        >
+      <div class="alternar">
+        @if (login) {
+          Ainda não tem conta?
+          <a
+            class="cash-acesso-link"
+            routerLink="/entrar/criar-conta"
+            >Criar conta</a
+          >
+        } @else {
+          <a
+            class="cash-acesso-link"
+            routerLink="/entrar"
+            >Voltar para entrar</a
+          >
+        }
       </div>
-    </app-painel>
+    </div>
   </section>
 </main>

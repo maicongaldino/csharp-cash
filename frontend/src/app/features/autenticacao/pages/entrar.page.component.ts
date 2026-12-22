@@ -2,13 +2,20 @@ import {
   ChangeDetectionStrategy,
   Component,
   HostListener,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  Injector,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ContaService, requisitosSenha, senhaValida } from './conta';
+import { ErroHttpApi } from '../../../core/http/cliente-http';
+import { CampoSenhaComponent } from '../../../design-system/components/campo-senha/campo-senha.component';
 import { SessaoService } from '../../../core/auth/sessao.service';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
@@ -18,6 +25,7 @@ import { CampoFormularioComponent } from '../../../shared/components/campo-formu
   selector: 'app-entrar-page',
   imports: [
     ReactiveFormsModule,
+    CampoSenhaComponent,
     RouterLink,
     PainelComponent,
     BotaoComponent,
@@ -39,12 +47,146 @@ export class EntrarPageComponent {
   readonly erroFormulario = signal('');
 
   readonly motivoIndisponivel = computed(() => this.parametros()?.get('motivo') === 'indisponivel');
-  readonly mensagemErro = computed(() => this.erroFormulario() || this.sessao.erro());
+  readonly mensagemErro = computed(
+    () => this.erroFormulario() || (this.login ? this.sessao.erro() : ''),
+  );
 
-  readonly formulario = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
-    senha: ['', [Validators.required]],
+  private readonly conta = inject(ContaService);
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly destruido = inject(DestroyRef);
+  private readonly fluxo: unknown = inject(ActivatedRoute).snapshot.data['fluxo'];
+  readonly cadastro = this.fluxo === 'cadastro';
+  readonly login = !this.fluxo;
+  readonly etapa = signal<'inicio' | 'codigo' | 'fim'>('inicio');
+  readonly codigo = computed(() => this.etapa() === 'codigo');
+  readonly novaSenha = computed(
+    () => !this.login && this.etapa() !== 'fim' && this.cadastro !== this.codigo(),
+  );
+  readonly segundos = signal(0);
+  readonly aviso = signal('');
+  readonly titulo = computed(() => {
+    if (this.login) return 'Entre na sua conta';
+    if (this.etapa() === 'fim') return this.cadastro ? 'Conta confirmada' : 'Senha redefinida';
+    if (this.codigo()) return this.cadastro ? 'Confirme seu e-mail' : 'Crie uma nova senha';
+    return this.cadastro ? 'Crie sua conta' : 'Recupere seu acesso';
   });
+  readonly acao = computed(() =>
+    this.login
+      ? 'Entrar'
+      : this.codigo()
+        ? this.cadastro
+          ? 'Confirmar e-mail'
+          : 'Redefinir senha'
+        : this.cadastro
+          ? 'Criar conta'
+          : 'Enviar código',
+  );
+  readonly formulario = this.fb.nonNullable.group({
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    senha: ['', [Validators.required]],
+    confirmacao: ['', [Validators.required]],
+    codigo: ['', [Validators.required, Validators.pattern(/^[0-9]{6,10}$/)]],
+  });
+  readonly campos = this.formulario.controls;
+  private readonly senha = toSignal(this.campos.senha.valueChanges, { initialValue: '' });
+  readonly requisitos = computed(() => requisitosSenha(this.senha()));
+  private timer?: ReturnType<typeof setInterval>;
+
+  constructor() {
+    const { senha, confirmacao } = this.campos;
+    confirmacao.addValidators(() =>
+      !confirmacao.value || confirmacao.value === senha.value ? null : { diferente: true },
+    );
+    senha.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => confirmacao.updateValueAndValidity({ emitEvent: false }));
+    this.configurarCampos();
+    afterNextRender(() => this.focar('h1'));
+    this.destruido.onDestroy(() => clearInterval(this.timer));
+  }
+
+  private configurarCampos() {
+    const { senha, confirmacao, codigo } = this.campos;
+    senha.setValidators(
+      this.login
+        ? Validators.required
+        : () => (senhaValida(senha.value) ? null : { requisitos: true }),
+    );
+    if (this.login || this.novaSenha()) senha.enable();
+    else senha.disable();
+    if (this.novaSenha()) confirmacao.enable();
+    else confirmacao.disable();
+    if (this.codigo()) codigo.enable();
+    else codigo.disable();
+  }
+
+  private focar(seletor: string) {
+    this.elemento.nativeElement.querySelector<HTMLElement>(seletor)?.focus();
+  }
+
+  mudarEtapa(etapa: 'inicio' | 'codigo' | 'fim') {
+    this.etapa.set(etapa);
+    this.erroFormulario.set('');
+    this.aviso.set('');
+    this.formulario.reset({ email: etapa === 'fim' ? '' : this.campos.email.value });
+    this.configurarCampos();
+    afterNextRender(() => this.focar('h1'), { injector: this.injector });
+  }
+
+  private aguardarReenvio() {
+    clearInterval(this.timer);
+    this.segundos.set(60);
+    this.timer = setInterval(() => {
+      this.segundos.update((n) => n - 1);
+      if (!this.segundos()) clearInterval(this.timer);
+    }, 1000);
+  }
+
+  async reenviar() {
+    if (this.enviando() || this.segundos() || !this.online()) return;
+    await this.operarConta(true);
+  }
+
+  private async operarConta(reenvio = false) {
+    this.enviando.set(true);
+    this.erroFormulario.set('');
+    this.aviso.set('');
+    const { email, senha, codigo } = this.formulario.getRawValue();
+    try {
+      if (reenvio || !this.codigo()) {
+        if (this.cadastro && !reenvio) await this.conta.enviar({ rota: 'registrar', email, senha });
+        else
+          await this.conta.enviar({
+            rota: this.cadastro ? 'reenviar-confirmacao' : 'recuperar-senha',
+            email,
+          });
+        if (this.destruido.destroyed) return;
+        this.aguardarReenvio();
+        if (reenvio) {
+          this.campos.codigo.reset();
+          this.aviso.set('Solicitação enviada. Use o código mais recente.');
+          this.focar('#acesso-codigo');
+        } else this.mudarEtapa('codigo');
+      } else {
+        if (this.cadastro) await this.conta.enviar({ rota: 'confirmar-email', email, codigo });
+        else await this.conta.enviar({ rota: 'redefinir-senha', email, senha, codigo });
+        if (!this.destruido.destroyed) this.mudarEtapa('fim');
+      }
+    } catch (erro) {
+      const status = erro instanceof ErroHttpApi ? erro.status : 0;
+      this.erroFormulario.set(
+        status === 429
+          ? 'Muitas tentativas. Aguarde dez minutos e tente novamente.'
+          : status === 400 && this.codigo()
+            ? 'Confira o código e os requisitos. Se o código expirou, solicite outro.'
+            : 'Não foi possível concluir a solicitação. Tente novamente em instantes.',
+      );
+      if (this.codigo()) this.focar('#acesso-codigo');
+    } finally {
+      this.enviando.set(false);
+    }
+  }
 
   @HostListener('window:online')
   @HostListener('window:offline')
@@ -56,9 +198,11 @@ export class EntrarPageComponent {
     if (this.enviando() || this.sessao.restaurando() || !this.online()) return;
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
+      afterNextRender(() => this.focar('input.ng-invalid'), { injector: this.injector });
       return;
     }
 
+    if (!this.login) return this.operarConta();
     this.enviando.set(true);
     this.erroFormulario.set('');
     const { email, senha } = this.formulario.getRawValue();

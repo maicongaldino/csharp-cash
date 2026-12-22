@@ -19,6 +19,7 @@ public static class AutenticacaoEndpoints
 
         grupo.MapGet("/csrf", EmitirTokenAntiforgery).AllowAnonymous();
         grupo.MapPost("/entrar", EntrarAsync).AllowAnonymous();
+        ContaEndpoints.Mapear(grupo);
         grupo.MapPost("/renovar", RenovarAsync).RequireAuthorization();
     }
 
@@ -92,7 +93,7 @@ public static class AutenticacaoEndpoints
         return Results.NoContent();
     }
 
-    private static bool PodeIniciarLoginWeb(HttpContext contexto, IConfiguration configuracao) =>
+    internal static bool PodeIniciarLoginWeb(HttpContext contexto, IConfiguration configuracao) =>
         PoliticaDeEntrada.ProxyValido(contexto.Request, configuracao)
         && !contexto.Request.Headers.ContainsKey("Authorization")
         && contexto.User.Identity?.IsAuthenticated != true;

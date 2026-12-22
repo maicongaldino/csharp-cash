@@ -1,0 +1,37 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3rem;
+  align-items: center;
+}
+input {
+  min-width: 0;
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--texto-secundario);
+  background: var(--fundo-campo, transparent);
+  color: var(--texto-principal);
+  padding: 0.75rem 0.875rem;
+  grid-area: 1/1/2/3;
+  padding-right: 3.25rem;
+}
+button {
+  grid-area: 1/2;
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  cursor: pointer;
+  color: var(--texto-secundario);
+  border-radius: 0.5rem;
+}
+button:hover {
+  color: var(--texto-principal);
+}
+button:focus-visible {
+  outline: 2px solid var(--acao-primaria);
+  outline-offset: -4px;
+}
+input:focus-visible {
+  outline: 2px solid var(--acao-primaria);
+  outline-offset: 2px;
+}
