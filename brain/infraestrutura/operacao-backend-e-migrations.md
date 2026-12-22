@@ -130,14 +130,16 @@ O job consolidador **`Validação da aplicação`** bloqueia o merge se `validar
    - **Health checks (readiness + liveness):** `GET /health` esperando `200 OK`.
    - **Volume persistente:** montar um volume durável em `/var/cash/keys` para Data Protection.
    - **Variáveis de ambiente / segredos:**
-     - `ASPNETCORE_ENVIRONMENT=Homologacao`
-     - `ConnectionStrings__Cash=Host=...;Port=5432;Database=postgres;Username=cash_api_runtime;Password=<SENHA>;SSL Mode=Require;Maximum Pool Size=10;Minimum Pool Size=1`
+     - `ASPNETCORE_ENVIRONMENT=Production` (ou `Homologacao`, isolando o nome da aplicação de Data Protection)
+     - `ConnectionStrings__Cash=Host=aws-2-us-east-1.pooler.supabase.com;Port=5432;Database=postgres;Username=cash_api_runtime.<PROJETO>;Password=<SENHA>;SSL Mode=Require;Maximum Pool Size=8;Timeout=15` *(no plano gratuito Supabase, o host direto `db.*.supabase.co` é IPv6-only; para conectividade IPv4 a partir do Northflank, usar o **Session Pooler** na porta `5432` com `Username=cash_api_runtime.<project_ref>`)*
      - `Auth__Issuer=https://<PROJETO_HOMOLOGACAO>.supabase.co/auth/v1`
+     - `Auth__PublicKey=<SUPABASE_PUBLISHABLE_KEY>`
      - `Auth__OrigemWeb=https://csharp-cash-homologacao.<SUBDOMINIO>.workers.dev`
      - `Auth__Proxy=<SEGREDO_PROXY_64_HEX>` (e `Auth__ProxyAnterior` somente durante rotação)
-     - `Chaves__Pasta=/var/cash/keys`
+     - `Chaves__Pasta=/var/cash/keys` *(volume persistente recomendado; em ensaio efêmero `/tmp/dp-keys` funciona mas exige novo login após restart)*
      - `Chaves__Certificado=/run/secrets/dp.crt` e `Chaves__Privada=/run/secrets/dp.key` (e `*Anterior` durante rotação)
      - `Outbox__Ativa=true`
+   - **Terminação TLS:** o `EntradaMiddleware.cs` já reconhece `X-Forwarded-Proto: https` (`ForwardLimit = 1`) emitido pelo ingress TLS do PaaS, permitindo que `IAntiforgery` (`CookieSecurePolicy.Always`) emita `XSRF-TOKEN` seguro sem expor `X-Forwarded-Host` ou `X-Forwarded-For`.
 3. **Rollback sem rebuild:** basta apontar o serviço Northflank para o `@sha256:...` da imagem anterior homologada (migrations por expansão mantêm compatibilidade).
 
 ---
