@@ -117,14 +117,23 @@ test('Proxy_QuandoCaminhoSuspeitoOuAccessTokenNaQueryOuOrigemExterna_DeveRejeita
   );
   assert.equal(tokenQuery.status, 401);
 
-  const origemCruzada = await proxy(
-    new Request('https://app.cash.invalid/auth/entrar', {
-      method: 'POST',
-      headers: { Origin: 'https://externo.invalid' },
-    }),
-    ENV_ATIVO,
-  );
-  assert.equal(origemCruzada.status, 403);
+  for (const rota of [
+    'entrar',
+    'registrar',
+    'recuperar-senha',
+    'confirmar-email',
+    'reenviar-confirmacao',
+    'redefinir-senha',
+  ]) {
+    const origemCruzada = await proxy(
+      new Request('https://app.cash.invalid/auth/' + rota, {
+        method: 'POST',
+        headers: { Origin: 'https://externo.invalid' },
+      }),
+      ENV_ATIVO,
+    );
+    assert.equal(origemCruzada.status, 403);
+  }
 
   const upgradeForaHub = await proxy(
     new Request('https://app.cash.invalid/api/v1/cadastros', {

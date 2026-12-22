@@ -9,18 +9,20 @@
 
 .cash-acesso-caixa {
   width: 100%;
-  max-width: 26rem;
+  max-width: 28rem;
   display: grid;
   gap: 1.25rem;
 }
 
 .cash-acesso-marca {
+  letter-spacing: 0.04em;
+  font-size: 1.125rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-.cash-acesso-marca h1 {
+h1 {
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.2;
@@ -40,7 +42,7 @@
   width: 100%;
   min-height: 3rem;
   border-radius: 0.5rem;
-  border: 1px solid var(--borda-campo, var(--borda-padrao, #475569));
+  border: 1px solid var(--texto-secundario);
   background: var(--fundo-campo, transparent);
   color: var(--texto-principal);
   padding: 0.75rem 0.875rem;
@@ -73,7 +75,46 @@
   color: var(--texto-principal);
   text-decoration: underline;
   text-underline-offset: 0.2em;
-  min-height: 2.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 3rem;
   display: inline-flex;
   align-items: center;
+}
+.esqueci {
+  justify-self: end;
+  margin-block: -0.75rem;
+}
+.alternar {
+  text-align: center;
+  font-size: 0.9375rem;
+}
+.cash-acesso-link:disabled {
+  color: var(--texto-secundario);
+  cursor: default;
+  text-decoration: none;
+}
+.codigo {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.19em;
+  font-weight: 600;
+}
+:host-context([data-movimento='completo']) .cash-panel {
+  animation: entrada 0.22s ease-out;
+}
+@keyframes entrada {
+  from {
+    transform: translateY(0.4rem);
+  }
+}
+h1:focus-visible {
+  outline: 2px solid var(--acao-primaria);
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+}
+h1 {
+  scroll-margin-top: 1rem;
+}
+:host-context([data-movimento='completo']) h1 {
+  transition: color 0.18s ease-out;
 }

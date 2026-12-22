@@ -179,6 +179,11 @@ try {
 
   // 2. Auditoria Axe na tela de entrada e recuperação de acesso.
   await auditoria.auditar(nav1, 'entrar-escuro');
+  if (process.env.CASH_CAPTURAS_CONTA) {
+    const { writeFile } = await import('node:fs/promises');
+    const foto = await nav1('Page.captureScreenshot', { captureBeyondViewport: true });
+    await writeFile(join(tmpdir(), 'cash-entrar.png'), Buffer.from(foto.data, 'base64'));
+  }
   await avaliar(nav1, 'document.querySelector(\'a[href="/recuperar-acesso"]\').click()');
   await esperar(
     nav1,
@@ -189,6 +194,82 @@ try {
   await avaliar(nav1, 'document.querySelector(\'a[href="/entrar"]\').click()');
   await esperar(nav1, "location.pathname === '/entrar'", 'Retorno para /entrar falhou');
 
+  for (const cadastro of [true, false]) {
+    const rota = cadastro ? '/entrar/criar-conta' : '/recuperar-acesso';
+    const clicar = (seletor) => avaliar(nav1, `document.querySelector('${seletor}').click()`);
+    const enviar = () => clicar('button[type="submit"]');
+    const aguardarCampo = (id) =>
+      esperar(nav1, `!!document.querySelector('#${id}')`, id + ' ausente');
+    await clicar('a[href="' + rota + '"]');
+    await esperar(
+      nav1,
+      `location.pathname==='${rota}' && document.activeElement.tagName==='H1'`,
+      'Foco ausente',
+    );
+    for (const type of ['keyDown', 'keyUp']) {
+      await nav1('Input.dispatchKeyEvent', {
+        type,
+        key: 'Tab',
+        code: 'Tab',
+        windowsVirtualKeyCode: 9,
+      });
+    }
+    await esperar(nav1, "document.activeElement.id==='acesso-email'", 'Tab não chegou ao e-mail');
+    await preencherInput(nav1, '#acesso-email', 'nova@cash.invalid');
+    if (!cadastro) {
+      await enviar();
+      await aguardarCampo('acesso-codigo');
+    }
+    await aguardarCampo('acesso-confirmacao');
+    await auditoria.auditar(nav1, cadastro ? 'cadastro-escuro' : 'redefinir-escuro');
+    await clicar('button[aria-controls="acesso-senha"]');
+    await esperar(
+      nav1,
+      "document.querySelector('#acesso-senha').type==='text'",
+      'Senha não revelada',
+    );
+    await clicar('button[aria-controls="acesso-senha"]');
+    await esperar(
+      nav1,
+      "document.querySelector('#acesso-senha').type==='password'",
+      'Senha não ocultada',
+    );
+    await nav1('Emulation.setDeviceMetricsOverride', {
+      width: 320,
+      height: 800,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    await avaliar(nav1, "document.documentElement.dataset.tema='claro'");
+    await aguardar(350);
+    assert.ok(await avaliar(nav1, 'document.documentElement.scrollWidth<=innerWidth'));
+    await auditoria.auditar(nav1, cadastro ? 'cadastro-claro' : 'redefinir-claro');
+    if (process.env.CASH_CAPTURAS_CONTA) {
+      const { writeFile } = await import('node:fs/promises');
+      const foto = await nav1('Page.captureScreenshot', { captureBeyondViewport: true });
+      await writeFile(
+        join(tmpdir(), cadastro ? 'cash-cadastro.png' : 'cash-redefinir.png'),
+        Buffer.from(foto.data, 'base64'),
+      );
+    }
+    await nav1('Emulation.clearDeviceMetricsOverride');
+    await avaliar(nav1, "document.documentElement.dataset.tema='escuro'");
+    await preencherInput(nav1, '#acesso-senha', 'senha fictícia de teste');
+    await preencherInput(nav1, '#acesso-confirmacao', 'senha fictícia de teste');
+    if (cadastro) {
+      await enviar();
+      await aguardarCampo('acesso-codigo');
+    }
+    await preencherInput(nav1, '#acesso-codigo', '01234567');
+    await enviar();
+    await esperar(
+      nav1,
+      `document.querySelector('h1').textContent.includes('${cadastro ? 'Conta confirmada' : 'Senha redefinida'}')`,
+      'Conclusão ausente',
+    );
+    await clicar('a[href="/entrar"]');
+    await aguardarCampo('acesso-senha');
+  }
   // 3. Erro distinto para credenciais inválidas (401) e indisponibilidade (503).
   await preencherInput(nav1, '#acesso-email', 'conta-a@cash.invalid');
   await preencherInput(nav1, '#acesso-senha', 'errada');

@@ -20,8 +20,11 @@ internal static class AutenticacaoConfiguration
     {
         builder.Services.AddSingleton<ICredencialProtector, DataProtectionCredencialProtector>();
 
+        builder.Services.AddSingleton<LimiteCodigo>();
+        builder.Services.AddTransient<IIdentidadeProvider>(sp => sp.GetRequiredService<SupabaseAuthProvider>());
+        builder.Services.AddTransient<IContaProvider>(sp => sp.GetRequiredService<SupabaseAuthProvider>());
         builder.Services
-            .AddHttpClient<IIdentidadeProvider, SupabaseAuthProvider>(http => http.Timeout = TimeoutProvedorIdentidade)
+            .AddHttpClient<SupabaseAuthProvider>(http => http.Timeout = TimeoutProvedorIdentidade)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler {
                 AllowAutoRedirect = false,
                 UseCookies = false

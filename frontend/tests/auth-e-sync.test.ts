@@ -1,3 +1,4 @@
+import { senhaValida } from '../src/app/features/autenticacao/pages/conta.js';
 import '@angular/compiler';
 import { Injector, NgZone, runInInjectionContext } from '@angular/core';
 import { test } from 'node:test';
@@ -440,4 +441,11 @@ test('AcessoFinanceiroRemotoESincronizacao_QuandoOperaEmMemoria_DeveIsolarContas
   } finally {
     sessao.ngOnDestroy();
   }
+});
+test('Novas senhas contam caracteres Unicode e respeitam o limite em bytes', () => {
+  assert.equal(senhaValida(' '.repeat(15)), false);
+  assert.equal(senhaValida('a'.repeat(13) + '🌙'), false);
+  assert.equal(senhaValida('a'.repeat(14) + '🌙'), true);
+  assert.equal(senhaValida('á'.repeat(36)), true);
+  assert.equal(senhaValida('á'.repeat(37)), false);
 });

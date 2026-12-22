@@ -12,9 +12,10 @@ export const APP_ROUTES: Routes = [
   {
     path: 'recuperar-acesso',
     canActivate: [apenasVisitanteGuard],
+    data: { fluxo: 'recuperar' },
     loadComponent: () =>
-      import('./features/autenticacao/pages/recuperar-acesso.page.component').then(
-        (m) => m.RecuperarAcessoPageComponent,
+      import('./features/autenticacao/pages/entrar.page.component').then(
+        (m) => m.EntrarPageComponent,
       ),
   },
   {
