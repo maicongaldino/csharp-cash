@@ -86,6 +86,30 @@ public sealed class LoginWebTests(BancoDeTestesFixture banco)
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/sessao/")).StatusCode);
     }
 
+    [Fact]
+    public async Task CsrfAtrasDeTerminacaoTls_DeveAceitarXForwardedProtoHttpsAsync()
+    {
+        var provaProxy = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        await using var host = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Testing");
+            builder.UseSetting("Auth:Proxy", provaProxy);
+            builder.ConfigureServices(servicos =>
+            {
+                servicos.AddDataProtection().UseEphemeralDataProtectionProvider();
+                servicos.AddSingleton(banco.App);
+            });
+        });
+
+        using var cliente = host.CreateClient(new WebApplicationFactoryClientOptions {
+            BaseAddress = new Uri("http://localhost")
+        });
+        cliente.DefaultRequestHeaders.Add(PoliticaDeEntrada.CabecalhoProxy, provaProxy);
+        cliente.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+
+        await AtualizarTokenCsrfAsync(cliente);
+    }
+
     private static async Task AtualizarTokenCsrfAsync(HttpClient cliente)
     {
         var resposta = await cliente.GetAsync("/auth/csrf");

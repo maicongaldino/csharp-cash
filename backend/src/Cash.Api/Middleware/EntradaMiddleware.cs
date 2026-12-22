@@ -1,11 +1,12 @@
 using Cash.Api.Authentication;
 using Cash.Api.Hubs;
+using Microsoft.AspNetCore.HttpOverrides;
 
 namespace Cash.Api.Middleware;
 
 /// <summary>
-/// Middleware inicial que aplica <c>Cache-Control: no-store</c>, valida origem do hub WebSocket, bloqueia credenciais ambíguas
-/// e traduz falhas transitórias de dependência externa para HTTP 503.
+/// Middleware inicial que reconhece terminação TLS de proxy reverso, aplica <c>Cache-Control: no-store</c>,
+/// valida origem do hub WebSocket, bloqueia credenciais ambíguas e traduz falhas transitórias de dependência externa para HTTP 503.
 /// </summary>
 internal static class EntradaMiddleware
 {
@@ -18,6 +19,15 @@ internal static class EntradaMiddleware
         this WebApplication app,
         Func<Exception, bool> ehIndisponibilidadeDeBanco)
     {
+        var opcoesEncaminhamento = new ForwardedHeadersOptions {
+            ForwardedHeaders = ForwardedHeaders.XForwardedProto,
+            ForwardLimit = 1
+        };
+        opcoesEncaminhamento.KnownIPNetworks.Clear();
+        opcoesEncaminhamento.KnownProxies.Clear();
+
+        app.UseForwardedHeaders(opcoesEncaminhamento);
+
         app.Use(async (contexto, proximo) =>
         {
             contexto.Response.Headers.CacheControl = "no-store";
