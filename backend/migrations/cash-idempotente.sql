@@ -346,3 +346,27 @@ BEGIN
     END IF;
 END $EF$;
 COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261222000100_ChavesProtecaoDados') THEN
+    CREATE TABLE privado.chaves_protecao_dados (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        nome text NOT NULL,
+        xml text NOT NULL,
+        criado_em timestamptz NOT NULL DEFAULT now()
+    );
+    GRANT SELECT, INSERT ON privado.chaves_protecao_dados TO cash_app;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261222000100_ChavesProtecaoDados') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261222000100_ChavesProtecaoDados', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;

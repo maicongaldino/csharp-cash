@@ -10,7 +10,7 @@ Referência de configuração e operação reversível para homologação integr
 | Destino API (Northflank) | `http://127.0.0.1:<porta>` (`CASH_PROXY_PERMITIR_LOCAL=true`) | `https://p01--cash-api-homologacao--dft9lqp4l4jc.code.run` (`US - Central`, Free) | Origem HTTPS fixa dedicada de produção |
 | Provedor Auth (Supabase) | Stub determinístico / projeto local | `csharp-cash-homologacao` (`tgallfahlwhrorlsocsh`, `us-east-1`, Free) | Projeto Supabase exclusivo de produção |
 | Pool PostgreSQL (`Cash.Api`) | `MaxPoolSize=5` | `Maximum Pool Size=8` via IPv4 Session Pooler (`5432`) | Ajustar após medição em homologação |
-| SMTP (e-mails Auth) | Desativado / local | SMTP próprio pendente para evitar limites do plano gratuito | SMTP próprio verificado (SPF/DKIM/DMARC) |
+| SMTP (e-mails Auth) | Desativado / local | Candidato portátil: **Resend** (`smtp.resend.com:465`, mesmo padrão de `analu-atelie`); opcional em homologação com *Auto Confirm User* | **Resend** (ou SMTP próprio verificado SPF/DKIM/DMARC) obrigatório antes de abrir produção |
 | Probes Northflank | `GET /health` (`200 OK`, `no-store`) | Readiness em `GET /health` (`200 Healthy`) sem executar migrations | Readiness e liveness em `GET /health` com promoção por digest |
 | Modo Web publicado | Web autenticada (`servidor-api-teste.mjs`) | Web autenticada (SQLite retirado na PR #95) | v1.1.2 preservada em `master` até aprovação formal |
 
@@ -23,7 +23,7 @@ Referência de configuração e operação reversível para homologação integr
 - **API .NET (`backend/src/Cash.Api`):**
   - `ConnectionStrings:Cash`: conexão da role restrita `cash_app` (com TLS obrigatório em ambientes remotos e pool inicial `5–10`). Migrations usam papel `NOSUPERUSER` dedicado fora do startup ([cash-idempotente.sql](../../backend/migrations/cash-idempotente.sql)).
   - `Auth:Issuer`, `Auth:OrigemWeb`, `Auth:Proxy` e `Auth:ProxyAnterior` (opcional durante rotação).
-  - `Chaves:Pasta` (volume durável fora do filesystem efêmero), `Chaves:Certificado`, `Chaves:Privada`, e opcionais `Chaves:CertificadoAnterior` + `Chaves:PrivadaAnterior` durante rotação.
+  - `Chaves:Certificado`, `Chaves:Privada` e opcionais `Chaves:CertificadoAnterior` + `Chaves:PrivadaAnterior` durante rotação; persistência padrão das chaves XML cifradas em `privado.chaves_protecao_dados` no PostgreSQL (container stateless sem volume em disco; `Chaves:Pasta` permanece opcional para overrides em disco).
   - `Outbox:Ativa=true` para executar HTTP, SignalR (`/hub/avisos`, somente `WebSockets`) e `OutboxAvisosWorker` no mesmo processo sem privilégios (`UID 1654`).
 
 ## Rotação sem downtime

@@ -136,8 +136,7 @@ O job consolidador **`Validação da aplicação`** bloqueia o merge se `validar
      - `Auth__PublicKey=<SUPABASE_PUBLISHABLE_KEY>`
      - `Auth__OrigemWeb=https://csharp-cash-homologacao.<SUBDOMINIO>.workers.dev`
      - `Auth__Proxy=<SEGREDO_PROXY_64_HEX>` (e `Auth__ProxyAnterior` somente durante rotação)
-     - `Chaves__Pasta=/var/cash/keys` *(volume persistente recomendado; em ensaio efêmero `/tmp/dp-keys` funciona mas exige novo login após restart)*
-     - `Chaves__Certificado=/run/secrets/dp.crt` e `Chaves__Privada=/run/secrets/dp.key` (e `*Anterior` durante rotação)
+     - `Chaves__Certificado=/run/secrets/dp.crt` e `Chaves__Privada=/run/secrets/dp.key` (e `*Anterior` durante rotação). **Opcional:** `Chaves__Pasta` — quando omitida, as chaves XML cifradas pelo certificado X.509 são persistidas automaticamente em `privado.chaves_protecao_dados` no PostgreSQL (container 100% stateless e sem custo de volume em PaaS).
      - `Outbox__Ativa=true`
    - **Terminação TLS:** o `EntradaMiddleware.cs` já reconhece `X-Forwarded-Proto: https` (`ForwardLimit = 1`) emitido pelo ingress TLS do PaaS, permitindo que `IAntiforgery` (`CookieSecurePolicy.Always`) emita `XSRF-TOKEN` seguro sem expor `X-Forwarded-Host` ou `X-Forwarded-For`.
 3. **Rollback sem rebuild:** basta apontar o serviço Northflank para o `@sha256:...` da imagem anterior homologada (migrations por expansão mantêm compatibilidade).
