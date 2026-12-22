@@ -4,15 +4,15 @@ Referência de configuração e operação reversível para homologação integr
 
 ## Matriz de ambientes e origens
 
-| Dimensão | Local (dados sintéticos) | Homologação (aguardando autorização) | Produção (bloqueada) |
+| Dimensão | Local (dados sintéticos) | Homologação (ativa — validada em 22/12/2026) | Produção (bloqueada) |
 | --- | --- | --- | --- |
-| Origem Web (Cloudflare) | `http://127.0.0.1:<porta>` | `https://csharp-cash-homologacao.<subdominio>.workers.dev` | `https://csharp-cash.<subdominio>.workers.dev` (ou domínio próprio aprovado) |
-| Destino API (Northflank) | `http://127.0.0.1:<porta>` (`CASH_PROXY_PERMITIR_LOCAL=true`) | Origem HTTPS fixa dedicada de homologação | Origem HTTPS fixa dedicada de produção |
-| Provedor Auth (Supabase) | Stub determinístico / projeto local | Projeto Supabase exclusivo de homologação | Projeto Supabase exclusivo de produção |
-| Pool PostgreSQL (`Cash.Api`) | `MaxPoolSize=5` | Hipótese inicial `5–10` conexões por instância (medir sob carga) | Ajustar após medição em homologação |
-| SMTP (e-mails Auth) | Desativado / local | SMTP próprio dedicado para evitar limites do plano gratuito | SMTP próprio verificado (SPF/DKIM/DMARC) |
-| Probes Northflank | `GET /health` (`200 OK`, `no-store`) | Readiness e liveness em `GET /health` sem executar migrations | Readiness e liveness em `GET /health` com promoção por digest |
-| Modo Web publicado | `'local'` padrão; `'autenticado'` em `test:auth` | `'local'` até autorização para ativar Web autenticada | `'local'` (v1.1.2) até aprovação formal |
+| Origem Web (Cloudflare) | `http://127.0.0.1:<porta>` | `https://csharp-cash-homologacao.baseweb.workers.dev` | `https://csharp-cash.<subdominio>.workers.dev` (ou domínio próprio aprovado) |
+| Destino API (Northflank) | `http://127.0.0.1:<porta>` (`CASH_PROXY_PERMITIR_LOCAL=true`) | `https://p01--cash-api-homologacao--dft9lqp4l4jc.code.run` (`US - Central`, Free) | Origem HTTPS fixa dedicada de produção |
+| Provedor Auth (Supabase) | Stub determinístico / projeto local | `csharp-cash-homologacao` (`tgallfahlwhrorlsocsh`, `us-east-1`, Free) | Projeto Supabase exclusivo de produção |
+| Pool PostgreSQL (`Cash.Api`) | `MaxPoolSize=5` | `Maximum Pool Size=8` via IPv4 Session Pooler (`5432`) | Ajustar após medição em homologação |
+| SMTP (e-mails Auth) | Desativado / local | SMTP próprio pendente para evitar limites do plano gratuito | SMTP próprio verificado (SPF/DKIM/DMARC) |
+| Probes Northflank | `GET /health` (`200 OK`, `no-store`) | Readiness em `GET /health` (`200 Healthy`) sem executar migrations | Readiness e liveness em `GET /health` com promoção por digest |
+| Modo Web publicado | Web autenticada (`servidor-api-teste.mjs`) | Web autenticada (SQLite retirado na PR #95) | v1.1.2 preservada em `master` até aprovação formal |
 
 ## Variáveis e segredos por camada (sem rebuild do candidato)
 
