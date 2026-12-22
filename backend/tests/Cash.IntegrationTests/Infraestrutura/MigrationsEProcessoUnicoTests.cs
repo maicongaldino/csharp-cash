@@ -76,7 +76,7 @@ public sealed class MigrationsEProcessoUnicoTests(BancoDeTestesFixture banco)
                 }
 
                 await using var contagem = migradorVazio.CreateCommand("""SELECT count(*) FROM "__EFMigrationsHistory" """);
-                Assert.Equal(7L, await contagem.ExecuteScalarAsync());
+                Assert.Equal(8L, await contagem.ExecuteScalarAsync());
             }
 
             // Confirma que a role de aplicação restrita opera normalmente sob RLS no banco migrado pelo script.
@@ -123,7 +123,7 @@ public sealed class MigrationsEProcessoUnicoTests(BancoDeTestesFixture banco)
                 }
 
                 await using var contagem = migradorInc.CreateCommand("""SELECT count(*) FROM "__EFMigrationsHistory" """);
-                Assert.Equal(7L, await contagem.ExecuteScalarAsync());
+                Assert.Equal(8L, await contagem.ExecuteScalarAsync());
             }
 
             var versaoPosUpgrade = await transacaoInc.ExecutarAsync(

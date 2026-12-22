@@ -31,6 +31,7 @@ public static class InfrastructureConfiguration
     {
         servicos.AddSingleton(_ => NpgsqlDataSource.Create(obterConexao()));
         servicos.AddSingleton(TimeProvider.System);
+        servicos.AddSingleton<IChavesProtecaoDadosRepository, ChavesProtecaoDadosRepository>();
 
         servicos.AddScoped<TransacaoDoUsuario>();
         servicos.AddScoped<ConfirmacaoFinanceira>();

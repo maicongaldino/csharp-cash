@@ -158,6 +158,41 @@ public sealed class SegurancaOperacionalTests(BancoDeTestesFixture banco)
     }
 
     [Fact]
+    public async Task DataProtectionNoPostgres_DeveSobreviverAReinicioSemVolumeLocalAsync()
+    {
+        var diretorioTemp = Path.Combine(Path.GetTempPath(), "cash-dp-pg-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(diretorioTemp);
+
+        try
+        {
+            var (cert, chave) = GerarCertificadoPem(diretorioTemp, "pg");
+            var sessaoId = Guid.NewGuid();
+            const string credencialOriginal = "refresh-stateless-postgres-cash0104";
+
+            byte[] cifrado;
+            await using (var hostInicial = CriarHostComCertificados(null, cert, chave))
+            {
+                var protetor = hostInicial.Services.GetRequiredService<ICredencialProtector>();
+                cifrado = protetor.Cifrar(sessaoId, credencialOriginal);
+            }
+
+            // Novo host sem volume em disco deve recuperar a chave cifrada de privado.chaves_protecao_dados.
+            await using (var hostReiniciado = CriarHostComCertificados(null, cert, chave))
+            {
+                var protetor = hostReiniciado.Services.GetRequiredService<ICredencialProtector>();
+                Assert.Equal(credencialOriginal, protetor.Abrir(sessaoId, cifrado));
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(diretorioTemp))
+            {
+                Directory.Delete(diretorioTemp, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task LogsOperacionais_NaoDevemExporCredenciaisCookiesTokensOuDadosFinanceirosAsync()
     {
         var identidade = new Identidade(Guid.NewGuid(), Guid.NewGuid());
@@ -273,7 +308,7 @@ public sealed class SegurancaOperacionalTests(BancoDeTestesFixture banco)
     }
 
     private WebApplicationFactory<Program> CriarHostComCertificados(
-        string pastaChaves,
+        string? pastaChaves,
         string certificadoAtual,
         string chaveAtual,
         string? certificadoAnterior = null,
@@ -282,7 +317,11 @@ public sealed class SegurancaOperacionalTests(BancoDeTestesFixture banco)
         {
             builder.UseEnvironment("Homologacao");
             builder.UseSetting("ConnectionStrings:Cash", banco.ConexaoApp);
-            builder.UseSetting("Chaves:Pasta", pastaChaves);
+            if (!string.IsNullOrWhiteSpace(pastaChaves))
+            {
+                builder.UseSetting("Chaves:Pasta", pastaChaves);
+            }
+
             builder.UseSetting("Chaves:Certificado", certificadoAtual);
             builder.UseSetting("Chaves:Privada", chaveAtual);
             if (certificadoAnterior is not null && chaveAnterior is not null)
