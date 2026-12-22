@@ -1,5 +1,4 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
-import { MODO_OPERACAO } from './modo-operacao';
 import {
   ADAPTADOR_SESSAO,
   ErroAutenticacao,
@@ -16,12 +15,9 @@ const CANAL_SESSAO = 'cash-sessao-web';
 
 @Injectable({ providedIn: 'root' })
 export class SessaoService implements OnDestroy {
-  private readonly modo = inject(MODO_OPERACAO);
   private readonly adaptador = inject(ADAPTADOR_SESSAO, { optional: true });
 
-  private readonly _estado = signal<EstadoSessao>(
-    this.modo === 'autenticado' ? 'desconhecido' : 'nao_autenticada',
-  );
+  private readonly _estado = signal<EstadoSessao>('desconhecido');
   private readonly _usuario = signal<string | null>(null);
   private readonly _ocupado = signal(false);
   private readonly _erro = signal('');
@@ -30,7 +26,6 @@ export class SessaoService implements OnDestroy {
   private restauracaoEmCurso?: Promise<EstadoSessao>;
   private readonly canal?: BroadcastChannel;
 
-  readonly modoAutenticado = this.modo === 'autenticado';
   readonly estado = this._estado.asReadonly();
   readonly usuario = this._usuario.asReadonly();
   readonly ocupado = this._ocupado.asReadonly();
@@ -44,7 +39,7 @@ export class SessaoService implements OnDestroy {
   readonly indisponivel = computed(() => this._estado() === 'indisponivel');
 
   constructor() {
-    if (this.modoAutenticado && typeof BroadcastChannel !== 'undefined') {
+    if (typeof BroadcastChannel !== 'undefined') {
       try {
         this.canal = new BroadcastChannel(CANAL_SESSAO);
         this.canal.onmessage = (evento: MessageEvent<EventoSessaoAba>) => {
@@ -57,7 +52,6 @@ export class SessaoService implements OnDestroy {
   }
 
   async restaurar(): Promise<EstadoSessao> {
-    if (!this.modoAutenticado) return 'nao_autenticada';
     if (this.restauracaoEmCurso) return this.restauracaoEmCurso;
 
     this._estado.set('restaurando');
@@ -97,7 +91,7 @@ export class SessaoService implements OnDestroy {
   }
 
   async renovar(): Promise<boolean> {
-    if (!this.modoAutenticado || !this.adaptador || !this.autenticada()) return false;
+    if (!this.adaptador || !this.autenticada()) return false;
     try {
       const renovada = await this.adaptador.renovar();
       if (!renovada) {
@@ -114,7 +108,6 @@ export class SessaoService implements OnDestroy {
   }
 
   async sair(todas = false): Promise<void> {
-    if (!this.modoAutenticado) return;
     if (this._ocupado()) return;
 
     this._ocupado.set(true);
@@ -138,7 +131,6 @@ export class SessaoService implements OnDestroy {
   }
 
   marcarExpirada(mensagem = 'Sua sessão expirou. Entre novamente para continuar.'): void {
-    if (!this.modoAutenticado) return;
     const estavaAutenticada = this._estado() === 'autenticada' || this._usuario() !== null;
     this.encerrarEstadoLocal(mensagem);
     if (estavaAutenticada) {

@@ -39,8 +39,8 @@ const DESTINOS_BUSCA: readonly DestinoBusca[] = [
   {
     rota: 'configuracoes',
     titulo: 'Configurações',
-    descricao: 'Preferências e proteção dos dados',
-    termos: 'backup restaurar offline pwa ajustes',
+    descricao: 'Conta, aparência e notificações',
+    termos: 'conta sessao tema aparencia notificacoes pwa ajustes',
   },
 ];
 

@@ -117,7 +117,7 @@ export async function executarDemonstracao({
           primeiro,
           `(() => {
           const paineis = [...document.querySelectorAll('#aparencia > app-painel.cash-panel')];
-          const referencia = getComputedStyle(document.querySelector('#restaurar-dados'));
+          const referencia = getComputedStyle(document.querySelector('#conta app-painel.cash-panel'));
           if (paineis.length !== 2) return false;
           const [tema, movimento] = paineis.map(painel => painel.getBoundingClientRect());
           return paineis.every(painel => {
@@ -176,7 +176,7 @@ export async function executarDemonstracao({
         const estado = rodape.querySelector('[data-conexao]');
         return rodape.checkVisibility() && rodape.getBoundingClientRect().height <= 44 &&
           estado.dataset.conexao === (navigator.onLine ? 'online' : 'offline') &&
-          !!rodape.querySelector('a[href$="#backup-dados"]');
+          !!rodape.querySelector('a[href$="#conta"]');
       })()`,
       ),
       'Barra de estado fora do contrato',
@@ -846,7 +846,7 @@ export async function executarDemonstracao({
           );
           assert.deepEqual(
             abas,
-            ['backup-dados', 'restaurar-dados', 'aparencia', 'notificacoes', 'sobre'],
+            ['conta', 'aparencia', 'notificacoes', 'sobre'],
             'Seções de Configurações divergentes',
           );
           // Visitar todas as seções e retornar à inicial, sem manter uma segunda lista parcial.
@@ -888,99 +888,11 @@ export async function executarDemonstracao({
                 buildEsperado.execucao,
               );
             }
-            if (aba !== 'backup-dados') {
+            if (aba !== 'conta') {
               await auditoria?.auditar(primeiro, 'configuracoes/' + aba + '/390/' + tema);
               await salvarCaptura('configuracoes-' + aba + '-390-' + tema + '.png');
             }
           }
-        }
-        if (rota === 'configuracoes' && [390, 1440].includes(largura)) {
-          const abrirSenha =
-            "Array.from(document.querySelectorAll('#backup-dados button')).find(b => b.textContent.trim() === 'Criar backup')";
-          const dialogoSenhaDemo = "document.querySelector('app-senha-backup dialog[open]')";
-          const coresProgresso = `Array.from(
-            (${dialogoSenhaDemo}).querySelectorAll('.cash-senha-progresso div > span'),
-            etapa => getComputedStyle(etapa).backgroundColor
-          )`;
-          await avaliar(primeiro, abrirSenha + '.focus(); ' + abrirSenha + '.click()');
-          await esperar(
-            primeiro,
-            "!!document.getElementById('senha-backup-manual')",
-            'Jornada indisponível na demonstração',
-          );
-          await aguardarLayoutEstavel(primeiro, 'backup/jornada/' + largura + '/' + tema);
-          if (
-            !(await avaliar(
-              primeiro,
-              `(() => {
-              const progresso = document.querySelector('app-senha-backup dialog[open] .cash-senha-progresso');
-              return progresso?.getAttribute('role') === 'group'
-                && progresso.getAttribute('aria-label') === 'Progresso da criação'
-                && progresso.querySelector('.cash-senha-estado')?.textContent.trim() === 'Etapa 1 de 2'
-                && progresso.querySelector('div')?.getAttribute('aria-hidden') === 'true';
-            })()`,
-            ))
-          )
-            throw new Error('Semântica inválida no progresso da senha: etapa 1');
-          const coresPrimeiraEtapa = await avaliar(primeiro, coresProgresso);
-          assert.equal(coresPrimeiraEtapa.length, 2);
-          assert.notEqual(
-            coresPrimeiraEtapa[0],
-            coresPrimeiraEtapa[1],
-            'A etapa ativa precisa ter destaque visual',
-          );
-          await auditoria?.auditar(primeiro, 'backup/jornada-criacao/' + largura + '/' + tema);
-          await salvarCaptura('backup-jornada-criacao-' + largura + '-' + tema + '.png');
-          await avaliar(
-            primeiro,
-            `(() => {
-              const campo = document.getElementById('senha-backup-manual');
-              campo.value = 'Senha fictícia exclusiva demo 27!';
-              campo.dispatchEvent(new Event('input', { bubbles: true }));
-            })()`,
-          );
-          const continuar = dialogoSenhaDemo + ".querySelector('button[type=submit]')";
-          await esperar(
-            primeiro,
-            '!' + continuar + '.disabled',
-            'Requisitos não habilitaram continuação na demonstração',
-          );
-          await avaliar(primeiro, continuar + '.click()');
-          await esperar(
-            primeiro,
-            "!!document.getElementById('confirmar-senha-backup-manual')",
-            'Confirmação não abriu na demonstração',
-          );
-          await aguardarLayoutEstavel(primeiro, 'backup/confirmacao/' + largura + '/' + tema);
-          if (
-            !(await avaliar(
-              primeiro,
-              `(() => {
-              const progresso = document.querySelector('app-senha-backup dialog[open] .cash-senha-progresso');
-              return progresso?.getAttribute('role') === 'group'
-                && progresso.getAttribute('aria-label') === 'Progresso da criação'
-                && progresso.querySelector('.cash-senha-estado')?.textContent.trim() === 'Etapa 2 de 2'
-                && progresso.querySelector('div')?.getAttribute('aria-hidden') === 'true';
-            })()`,
-            ))
-          )
-            throw new Error('Semântica inválida no progresso da senha: etapa 2');
-          assert.deepEqual(
-            await avaliar(primeiro, coresProgresso),
-            [coresPrimeiraEtapa[0], coresPrimeiraEtapa[0]],
-            'As duas etapas devem ter destaque visual na confirmação',
-          );
-          await auditoria?.auditar(primeiro, 'backup/jornada-confirmacao/' + largura + '/' + tema);
-          await salvarCaptura('backup-jornada-confirmacao-' + largura + '-' + tema + '.png');
-          await avaliar(
-            primeiro,
-            dialogoSenhaDemo + ".dispatchEvent(new Event('cancel', { cancelable: true }))",
-          );
-          await esperar(
-            primeiro,
-            '!' + dialogoSenhaDemo + ' && document.activeElement === ' + abrirSenha,
-            'Jornada não restaurou foco na demonstração',
-          );
         }
         if (rota === 'dashboard' && [390, 1440].includes(largura)) {
           await avaliar(
@@ -1616,7 +1528,7 @@ export async function executarDemonstracao({
   await avaliar(primeiro, "document.querySelector('.cash-notificacoes-abrir').click()");
   await esperar(
     primeiro,
-    "!!document.querySelector('.cash-central[open] [data-notificacoes-ocultas]') && !document.querySelector('.cash-central .cash-central-item:not([data-notificacao-backup])')",
+    "!!document.querySelector('.cash-central[open] [data-notificacoes-ocultas]') && !document.querySelector('.cash-central .cash-central-item')",
     'Detalhes financeiros de notificações expostos',
   );
   await avaliar(
@@ -2522,315 +2434,6 @@ export async function executarDemonstracao({
     );
   }
   console.log('Proteção de rascunhos e descarte explícito: Fixos, Carteira e novo gasto.');
-  await primeiro('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-  });
-  await abrirAparenciaMovimento();
-  await escolherMovimento('completas', 'completo');
-  await navegar('Dashboard');
-  await recarregar(primeiro);
-  const lembrete = 'aside[aria-label="Proteção dos dados"]';
-  await esperar(
-    primeiro,
-    '!!document.querySelector(' + JSON.stringify(lembrete) + ')',
-    'Lembrete de backup indisponível',
-  );
-  const avisoPresente = '!!document.querySelector(' + JSON.stringify(lembrete) + ')';
-  const sino = "document.querySelector('.cash-notificacoes-abrir')";
-  const contarNaoLidos = () =>
-    avaliar(
-      primeiro,
-      `Number(${sino}?.querySelector('.cash-notificacoes-contador')?.textContent || 0)`,
-    );
-  const contadorInicial = await contarNaoLidos();
-  await avaliar(primeiro, `document.querySelector(${JSON.stringify(lembrete + ' a')}).focus()`);
-  for (const largura of [320, 390, 768, 2560, 3440, 1440]) {
-    await primeiro('Emulation.setDeviceMetricsOverride', {
-      width: largura,
-      height: 900,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
-    await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport do aviso não aplicado');
-    // O aviso fixo usa a largura útil, que exclui a barra de rolagem vertical.
-    const tamanho = await avaliar(
-      primeiro,
-      `(() => {
-        const aviso = document.querySelector(${JSON.stringify(lembrete)});
-        const caixa = aviso.getBoundingClientRect();
-        const host = aviso.closest('app-aviso-recolhivel');
-        const sino = document.querySelector('.cash-notificacoes-abrir').getBoundingClientRect();
-        const nav = document.querySelector('.cash-nav').getBoundingClientRect();
-        return { larguraUtil: document.documentElement.clientWidth, altura: caixa.height, largura: caixa.width, esquerda: caixa.left, direita: caixa.right, topo: caixa.top, fundo: caixa.bottom, fixo: getComputedStyle(host).position, sinoFundo: sino.bottom, navTopo: nav.top, controles: [...aviso.querySelectorAll('a, button')].map(item => item.getBoundingClientRect().height) };
-      })()`,
-    );
-    assert.equal(tamanho.fixo, 'fixed', 'Aviso não flutua sobre a página');
-    assert.ok(
-      tamanho.altura >= 70 &&
-        tamanho.altura <= 144 &&
-        tamanho.largura >= 280 &&
-        tamanho.largura <= 352,
-      'Tamanho do aviso inadequado: ' + largura,
-    );
-    assert.ok(
-      tamanho.esquerda >= 8 &&
-        tamanho.direita <= tamanho.larguraUtil - 8 &&
-        tamanho.topo > tamanho.sinoFundo,
-      'Aviso fora da área útil: ' + largura,
-    );
-    if (largura < 768) {
-      assert.ok(tamanho.fundo <= tamanho.navTopo - 8, 'Aviso encobre navegação mobile');
-      assert.ok(
-        Math.abs(tamanho.esquerda - (tamanho.larguraUtil - tamanho.direita)) <= 1,
-        'Aviso descentralizado no mobile: ' + largura + ' ' + JSON.stringify(tamanho),
-      );
-    } else {
-      const margemEsperada = Math.max(12, Math.min(largura * 0.02, 28));
-      assert.ok(
-        Math.abs(tamanho.larguraUtil - tamanho.direita - margemEsperada) <= 1,
-        'Aviso perdeu alinhamento à direita no desktop: ' + largura + ' ' + JSON.stringify(tamanho),
-      );
-    }
-    assert.ok(
-      tamanho.controles.every((altura) => altura >= 44),
-      'Alvo do lembrete de backup pequeno: ' + largura,
-    );
-    if (largura === 390) await salvarCaptura('backup-aviso-390.png');
-  }
-  await aguardar(5100);
-  assert.equal(await avaliar(primeiro, avisoPresente), true, 'Lembrete sumiu com foco no controle');
-  await salvarCaptura('backup-aviso-1440.png');
-  const topoConteudo = await avaliar(
-    primeiro,
-    "document.querySelector('app-dashboard-page h1').getBoundingClientRect().top",
-  );
-  const movimento = await avaliar(
-    primeiro,
-    `new Promise(resolve => {
-      const aviso = document.querySelector('app-aviso-recolhivel .aviso');
-      const inicial = aviso.getBoundingClientRect();
-      const destino = ${sino}.getBoundingClientRect();
-      const distancia = caixa => Math.hypot(caixa.x + caixa.width / 2 - destino.x - destino.width / 2, caixa.y + caixa.height / 2 - destino.y - destino.height / 2);
-      const prazo = performance.now() + 8500;
-      const medir = () => {
-        const animacao = aviso.getAnimations().find(item => item.effect?.getTiming().duration === 1000);
-        if (animacao && Number(animacao.currentTime) >= 430 && Number(animacao.currentTime) <= 650) {
-          const atual = aviso.getBoundingClientRect();
-          animacao.pause();
-          return resolve({ original: aviso.isConnected && aviso.contains(document.querySelector(${JSON.stringify(lembrete)})), visivel: Number(getComputedStyle(aviso).opacity), distancia: distancia(atual), inicial: distancia(inicial), largura: atual.width, larguraInicial: inicial.width, subiu: atual.top < inicial.top });
-        }
-        if (performance.now() > prazo || !aviso.isConnected) return resolve(null);
-        requestAnimationFrame(medir);
-      };
-      ${sino}.focus();
-      requestAnimationFrame(medir);
-    })`,
-    11000,
-  );
-  assert.ok(
-    movimento?.original && movimento.visivel >= 0.9 && movimento.subiu,
-    'O aviso deve subir visível, sem trocar de elemento',
-  );
-  assert.ok(
-    movimento.distancia < movimento.inicial * 0.75 &&
-      movimento.distancia > movimento.inicial * 0.15 &&
-      movimento.largura < movimento.larguraInicial &&
-      movimento.largura > movimento.larguraInicial * 0.5,
-    'Trajetória intermediária ilegível',
-  );
-  assert.equal(await contarNaoLidos(), contadorInicial, 'Contador mudou antes da chegada');
-  await salvarCaptura('backup-trajeto-1440.png');
-  const chegada = await avaliar(
-    primeiro,
-    `new Promise(resolve => {
-      const aviso = document.querySelector('app-aviso-recolhivel .aviso');
-      const destino = ${sino};
-      const animacao = aviso.getAnimations().find(item => item.effect?.getTiming().duration === 1000);
-      if (!animacao) return resolve(null);
-      const prazo = performance.now() + 3000;
-      let proximo = null;
-      const medir = () => {
-        const tempo = Number(animacao.currentTime);
-        if (aviso.isConnected && tempo >= 840 && tempo < 990) {
-          const atual = aviso.getBoundingClientRect();
-          const alvo = destino.getBoundingClientRect();
-          proximo = { distancia: Math.hypot(atual.x + atual.width / 2 - alvo.x - alvo.width / 2, atual.y + atual.height / 2 - alvo.y - alvo.height / 2), opacidade: Number(getComputedStyle(aviso).opacity) };
-        }
-        if (!aviso.isConnected) {
-          const pulso = destino.getAnimations().some(item => item.effect?.getTiming().duration === 360);
-          if (pulso) return resolve({ proximo, pulso });
-        }
-        if (performance.now() > prazo) return resolve(null);
-        requestAnimationFrame(medir);
-      };
-      animacao.play();
-      requestAnimationFrame(medir);
-    })`,
-  );
-  assert.ok(
-    chegada?.pulso &&
-      chegada.proximo?.distancia < movimento.inicial * 0.15 &&
-      chegada.proximo.opacidade >= 0.8,
-    'Aviso deve chegar visível ao sino e provocar feedback de chegada',
-  );
-  await salvarCaptura('backup-chegada-1440.png');
-  await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu');
-  assert.equal(
-    await avaliar(
-      primeiro,
-      "document.querySelector('app-dashboard-page h1').getBoundingClientRect().top",
-    ),
-    topoConteudo,
-    'Recolhimento deslocou o conteúdo',
-  );
-  assert.equal(await contarNaoLidos(), contadorInicial + 1, 'Sino não recebeu o aviso');
-  assert.equal(
-    await avaliar(primeiro, 'document.documentElement.dataset.avisoRecolhimento'),
-    'trajeto-concluido',
-    'Diagnóstico não confirmou a conclusão da trajetória',
-  );
-  await avaliar(primeiro, `${sino}.click()`);
-  const avisoCentral = '[data-notificacao-backup]';
-  await esperar(
-    primeiro,
-    `!!document.querySelector('.cash-central[open] ${avisoCentral}')`,
-    'Backup indisponível na central',
-  );
-  for (const largura of [320, 390, 1440, 3440]) {
-    await primeiro('Emulation.setDeviceMetricsOverride', {
-      width: largura,
-      height: 900,
-      deviceScaleFactor: 1,
-      mobile: false,
-    });
-    await esperar(
-      primeiro,
-      `innerWidth === ${largura} && (() => {
-        const central = document.querySelector('.cash-central');
-        const caixa = central.getBoundingClientRect();
-        return caixa.left >= -1 && caixa.right <= innerWidth + 1 && caixa.top >= -1 && caixa.bottom <= innerHeight + 1 && central.scrollWidth <= central.clientWidth + 1;
-      })()`,
-      'Central fora da tela: ' + largura,
-    );
-    assert.equal(
-      await avaliar(primeiro, "document.querySelectorAll('.cash-central details').length"),
-      0,
-    );
-    if (largura === 390 || largura === 1440) {
-      await auditoria?.auditar(primeiro, 'central/' + largura);
-      await salvarCaptura('backup-central-' + largura + '.png');
-      await clicarFundoDialogo(
-        primeiro,
-        "document.querySelector('.cash-central[open]')",
-        largura === 390,
-      );
-      await esperar(
-        primeiro,
-        "!document.querySelector('.cash-central[open]')",
-        'Clique fora não fechou a central: ' + largura,
-      );
-      await avaliar(primeiro, `${sino}.focus(); ${sino}.click()`);
-      await esperar(
-        primeiro,
-        `!!document.querySelector('.cash-central[open] ${avisoCentral}')`,
-        'Central não reabriu após clique fora',
-      );
-    }
-  }
-  await primeiro('Emulation.setDeviceMetricsOverride', {
-    width: 1440,
-    height: 900,
-    deviceScaleFactor: 1,
-    mobile: false,
-  });
-  await avaliar(primeiro, "document.querySelectorAll('.cash-central-filtros button')[2].click()");
-  await esperar(
-    primeiro,
-    "document.querySelectorAll('.cash-central-filtros button')[2].getAttribute('aria-pressed') === 'true' && !document.querySelector('.cash-central [data-notificacao-backup]') && !!document.querySelector('.cash-central-lista')",
-    'Histórico não substituiu a lista ativa',
-  );
-  await avaliar(primeiro, "document.querySelectorAll('.cash-central-filtros button')[0].click()");
-  await esperar(
-    primeiro,
-    `!!document.querySelector('.cash-central[open] ${avisoCentral}')`,
-    'Retorno ao filtro Todas perdeu o backup',
-  );
-  await avaliar(primeiro, `document.querySelector('${avisoCentral} a').click()`);
-  await esperar(
-    primeiro,
-    "location.pathname === '/configuracoes' && location.hash === '#backup-dados'",
-    'Lembrete não abriu as opções de backup',
-  );
-  assert.equal(
-    await contarNaoLidos(),
-    contadorInicial,
-    'Revisar backup não marcou a notificação como lida',
-  );
-  await primeiro('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
-  });
-  await abrirAparenciaMovimento();
-  await escolherMovimento('reduzidas', 'reduzido');
-  await avaliar(
-    primeiro,
-    `document.querySelector('.cash-configuracoes-abas a[href$="#backup-dados"]').click()`,
-  );
-  await esperar(primeiro, "location.hash === '#backup-dados'", 'Backup indisponível');
-  await recarregar(primeiro);
-  await esperar(primeiro, avisoPresente, 'Lembrete indisponível após reabrir');
-  await avaliar(
-    primeiro,
-    `(() => {
-      const aviso = document.querySelector('app-aviso-recolhivel .aviso');
-      window.cashAnimouBackup = false;
-      const observar = () => {
-        if (!aviso?.isConnected) return;
-        if (aviso.getAnimations().length) window.cashAnimouBackup = true;
-        requestAnimationFrame(observar);
-      };
-      observar();
-    })()`,
-  );
-  await esperar(primeiro, '!' + avisoPresente, 'Lembrete não recolheu em movimento reduzido');
-  assert.equal(
-    await avaliar(primeiro, 'window.cashAnimouBackup'),
-    false,
-    'Movimento reduzido ativou a animação',
-  );
-  assert.equal(
-    await avaliar(primeiro, 'document.documentElement.dataset.avisoRecolhimento'),
-    'movimento-reduzido',
-    'Motivo de ausência de trajetória divergente',
-  );
-  await avaliar(primeiro, `${sino}.click()`);
-  await avaliar(
-    primeiro,
-    `(() => {
-      const botao = document.querySelector('${avisoCentral} button[aria-label="Dispensar lembretes de backup"]');
-      botao.focus();
-      botao.click();
-    })()`,
-  );
-  await esperar(
-    primeiro,
-    `!document.querySelector('${avisoCentral}') && document.activeElement.id === 'cash-central-titulo'`,
-    'Dispensa não devolveu o foco à central',
-  );
-  await recarregar(primeiro);
-  await esperar(
-    primeiro,
-    `(() => {
-      const rotulo = [...document.querySelectorAll('app-destino-backup label')].find(item => item.textContent.includes('Lembrar de proteger meus dados'));
-      const preferencia = rotulo?.querySelector('input');
-      return preferencia && !preferencia.disabled && !preferencia.checked && !document.querySelector(${JSON.stringify(lembrete)});
-    })()`,
-    'Dispensa do lembrete não persistiu após recarregar',
-  );
-  await abrirAparenciaMovimento();
-  await escolherMovimento('sistema', 'completo');
-  console.log(
-    'Lembrete de backup: trajetória com opção completa, ausência de trajetória com opção reduzida, foco e dispensa persistente confirmados.',
-  );
   // Manter a base mínima das regressões anteriores; esta segunda base exercita séries preenchidas.
   await restaurarHistorico();
   for (const tema of ['escuro', 'claro']) {

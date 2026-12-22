@@ -1,7 +1,5 @@
 import { MOVIMENTO } from './app/design-system/movimento';
 import { MovimentoService } from './app/core/services/movimento.service';
-import { COPIAS_SEGURANCA } from './app/shared/models/copias-seguranca';
-import { acessoCopias } from './app/core/backup/copias-seguranca';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { LOCALE_ID, isDevMode } from '@angular/core';
 import { provideZoneChangeDetection } from '@angular/core';
@@ -21,7 +19,6 @@ bootstrapApplication(AppComponent, {
     provideRouter(APP_ROUTES),
     providePlataformaWeb(),
     { provide: MOVIMENTO, useExisting: MovimentoService },
-    { provide: COPIAS_SEGURANCA, useValue: acessoCopias },
     provideZoneChangeDetection({ eventCoalescing: true, runCoalescing: true }),
     { provide: LOCALE_ID, useValue: 'pt' },
     provideServiceWorker('ngsw-worker.js', {

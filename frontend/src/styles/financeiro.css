@@ -189,17 +189,6 @@ app-top-categorias-apex .apexcharts-datalabels rect {
   margin-top: 6px;
   font-size: 0.8125rem;
 }
-.cash-orientacao {
-  border: 1px solid var(--borda-controle);
-  border-radius: var(--raio-controle);
-  padding: 12px;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-.cash-orientacao-perigo {
-  color: var(--cor-erro);
-}
 
 /* Ajustes da primeira rodada de inspeção visual (18 capturas). */
 .cash-resumo-item p.tabular-nums {

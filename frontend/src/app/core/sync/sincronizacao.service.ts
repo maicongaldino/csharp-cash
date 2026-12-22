@@ -1,6 +1,5 @@
 import { Injectable, InjectionToken, NgZone, OnDestroy, inject, signal } from '@angular/core';
 import type { AppData } from '../../shared/models/app-data.model';
-import { MODO_OPERACAO } from '../auth/modo-operacao';
 import { SessaoService } from '../auth/sessao.service';
 import { AcessoFinanceiroRemotoService } from '../http/acesso-financeiro-remoto.service';
 import type { AvisoTempoRealDto } from '../http/contratos-api';
@@ -48,7 +47,6 @@ export function resolverUrlHubMesmaOrigem(
 
 @Injectable({ providedIn: 'root' })
 export class SincronizacaoService implements OnDestroy {
-  private readonly modo = inject(MODO_OPERACAO);
   private readonly sessao = inject(SessaoService);
   private readonly acesso = inject(AcessoFinanceiroRemotoService);
   private readonly fabricaSocket = inject(FABRICA_WEBSOCKET);
@@ -99,7 +97,7 @@ export class SincronizacaoService implements OnDestroy {
   readonly ultimaSincronizacao = this._ultimaSincronizacao.asReadonly();
 
   conectar(aoAplicarDados: (dados: AppData, trocaGeracao: boolean) => void): void {
-    if (this.modo !== 'autenticado' || !this.sessao.autenticada()) return;
+    if (!this.sessao.autenticada()) return;
     this.desconectar();
 
     this.ativo = true;

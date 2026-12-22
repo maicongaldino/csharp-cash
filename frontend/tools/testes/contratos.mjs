@@ -5,10 +5,9 @@ const dados = JSON.parse(readFileSync(0, 'utf8'));
 const { outputFiles } = await build({
   stdin: {
     contents: `
-export {paraCentavos} from './src/app/shared/utils/monetario.util';
+export {paraCentavos,somarCentavos} from './src/app/shared/utils/monetario.util';
 export {vencimentoNaCompetencia,fixoNaCompetencia,competenciaDoPagamento} from './src/app/shared/utils/vigencia-fixo.util';
 export {calcularProjecaoObjetivo} from './src/app/shared/utils/objetivo-financeiro.util';
-export {validarLimitesFinanceiros} from './src/app/core/persistence/sqlite/limites-financeiros';
 export {cartaoAtivo} from './src/app/shared/utils/cartao.util';
 `,
     resolveDir: process.cwd(),
@@ -23,14 +22,9 @@ const api = await import(
 );
 for (const v of dados.valores) assert.equal(api.paraCentavos(v.reais), v.centavos);
 for (const t of dados.totais) {
-  const soma = t.parcelas.reduce((a, b) => a + b, 0);
-  const validar = () =>
-    api.validarLimitesFinanceiros({ selectValue: (sql) => (sql.includes('COUNT(*)') ? 1 : soma) });
-  if (t.total === null) assert.throws(validar, /precisão/);
-  else {
-    validar();
-    assert.equal(soma, t.total);
-  }
+  const calcular = () => t.parcelas.reduce((acc, parcela) => api.somarCentavos(acc, parcela), 0);
+  if (t.total === null) assert.throws(calcular, /limite seguro/);
+  else assert.equal(calcular(), t.total);
 }
 for (const m of dados.meses) {
   assert.equal(api.vencimentoNaCompetencia(dados.recorrencia, m.competencia), m.vencimento);

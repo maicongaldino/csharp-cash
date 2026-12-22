@@ -76,10 +76,6 @@ jobs:
       - name: Testes unitários da aplicação
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm --prefix frontend run test:coverage
-      - name: Testar schema e migrations SQLite
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        working-directory: frontend
-        run: node --test tests/sqlite-migrations.test.mjs
       - name: Conferir contratos financeiros do frontend
         working-directory: frontend
         run: node tools/testes/contratos.mjs < ../tests/contratos/financeiro.json
@@ -94,9 +90,6 @@ jobs:
       - name: Verificar código com ESLint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm --prefix frontend run lint
-      - name: Testar SQLite WASM e OPFS no Chrome
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm --prefix frontend run test:smoke
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node tools/testes/executar-infraestrutura.mjs

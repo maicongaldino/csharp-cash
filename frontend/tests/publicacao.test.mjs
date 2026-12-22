@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -12,11 +12,8 @@ import {
 async function fixture(t) {
   const pasta = await mkdtemp(resolve(tmpdir(), 'cash-pwa-'));
   t.after(() => rm(pasta, { recursive: true, force: true }));
-  await mkdir(resolve(pasta, 'assets/sqlite/vendor'), { recursive: true });
   const recursos = {
     'index.html': '<html><head><base href="/"></head></html>',
-    'assets/sqlite/vendor/sqlite3.wasm': 'wasm fictício',
-    'assets/sqlite/vendor/index.mjs': 'export {};',
     'ngsw-worker.js': '// worker fictício',
     'metadados-build.json': '{}',
     'manifest.webmanifest': JSON.stringify({ scope: './', start_url: './' }),
@@ -41,7 +38,7 @@ async function fixture(t) {
 test('PWA_QuandoCandidatoValido_DeveConferirHashesSemAlterarArquivos', async (t) => {
   const pasta = await fixture(t);
   const anterior = await readFile(resolve(pasta, 'ngsw.json'));
-  assert.equal(await validarPwaCandidato(pasta), 5);
+  assert.equal(await validarPwaCandidato(pasta), 3);
   assert.deepEqual(await readFile(resolve(pasta, 'ngsw.json')), anterior);
 });
 
@@ -51,10 +48,19 @@ test('PWA_QuandoBaseIncorreta_DeveRejeitar', async (t) => {
   await assert.rejects(validarPwaCandidato(pasta), /Base href/);
 });
 
-test('PWA_QuandoWasmModificado_DeveRejeitar', async (t) => {
+test('PWA_QuandoRecursoModificado_DeveRejeitar', async (t) => {
   const pasta = await fixture(t);
-  await writeFile(resolve(pasta, 'assets/sqlite/vendor/sqlite3.wasm'), 'alterado');
+  await writeFile(resolve(pasta, 'metadados-build.json'), '{"alterado":true}');
   await assert.rejects(validarPwaCandidato(pasta), /Integridade inválida/);
+});
+
+test('PWA_QuandoWasmLegadoNoManifesto_DeveRejeitar', async (t) => {
+  const pasta = await fixture(t);
+  await writeFile(resolve(pasta, 'sqlite3.wasm'), 'wasm');
+  const manifesto = JSON.parse(await readFile(resolve(pasta, 'ngsw.json'), 'utf8'));
+  manifesto.hashTable['/sqlite3.wasm'] = createHash('sha1').update('wasm').digest('hex');
+  await writeFile(resolve(pasta, 'ngsw.json'), JSON.stringify(manifesto));
+  await assert.rejects(validarPwaCandidato(pasta), /SQLite\/WASM legado/);
 });
 
 test('PWA_QuandoEscopoIncorretoOuExterno_DeveRejeitar', async (t) => {
@@ -79,7 +85,7 @@ test('PWA_QuandoPrefetchIncompleto_DeveRejeitar', async (t) => {
   const pasta = await fixture(t);
   const manifesto = JSON.parse(await readFile(resolve(pasta, 'ngsw.json'), 'utf8'));
   manifesto.assetGroups[0].urls = manifesto.assetGroups[0].urls.filter(
-    (url) => !url.endsWith('.wasm'),
+    (url) => !url.endsWith('.webmanifest'),
   );
   await writeFile(resolve(pasta, 'ngsw.json'), JSON.stringify(manifesto));
   await assert.rejects(validarPwaCandidato(pasta), /prefetch/);
@@ -106,7 +112,7 @@ test('PWA_QuandoBaseRaizComSintaxeHtmlEquivalente_DeveAceitar', async (t) => {
     await writeFile(resolve(pasta, 'index.html'), html);
     manifesto.hashTable['/index.html'] = createHash('sha1').update(html).digest('hex');
     await writeFile(resolve(pasta, 'ngsw.json'), JSON.stringify(manifesto));
-    assert.equal(await validarPwaCandidato(pasta), 5);
+    assert.equal(await validarPwaCandidato(pasta), 3);
   }
 });
 

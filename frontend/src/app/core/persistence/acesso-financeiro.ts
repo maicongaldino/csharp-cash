@@ -23,12 +23,5 @@ export interface AcessoFinanceiro {
   readonly fixos: Remocao & {
     salvar(registro: GastoFixo, anterior?: CondicoesGastoFixo): Promise<void>;
   };
-  exportarBackup(): Promise<ArrayBuffer>;
-  restaurar(
-    arquivo: File,
-    aguardar: () => Promise<unknown>,
-    aplicar: (dados: AppData) => void,
-  ): Promise<string>;
-  recuperar(arquivo: ArrayBuffer): Promise<AppData>;
 }
 export const ACESSO_FINANCEIRO = new InjectionToken<AcessoFinanceiro>('Acesso financeiro');

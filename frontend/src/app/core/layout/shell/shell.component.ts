@@ -2,7 +2,6 @@ import {
   Component,
   computed,
   inject,
-  linkedSignal,
   signal,
   viewChild,
   ChangeDetectionStrategy,
@@ -17,26 +16,17 @@ import {
   VERSAO_APLICACAO,
 } from '../../versao-aplicacao';
 import { AvisosService } from '../../services/avisos.service';
-
 import { NotificacoesService } from '../../services/notificacoes.service';
 import type { InsightFinanceiro } from '../../services/insights-financeiros';
-import { BackupService } from '../../services/backup.service';
 import { PrivacidadeService } from '../../services/privacidade.service';
 import { SessaoService } from '../../auth/sessao.service';
 import { SincronizacaoService } from '../../sync/sincronizacao.service';
 import { FundoDialogoDirective } from '../../../design-system/directives/fundo-dialogo.directive';
-import { AvisoRecolhivelComponent } from '../../../design-system/components/aviso-recolhivel/aviso-recolhivel.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [
-    RouterModule,
-    HeaderComponent,
-    AvisoRecolhivelComponent,
-    FundoDialogoDirective,
-    DialogoConfirmacaoComponent,
-  ],
+  imports: [RouterModule, HeaderComponent, FundoDialogoDirective, DialogoConfirmacaoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './shell.component.css',
   templateUrl: './shell.component.html',
@@ -50,27 +40,7 @@ export class ShellComponent {
   readonly build = METADADOS_BUILD;
   readonly exibirMetadadosTecnicos = EXIBIR_METADADOS_TECNICOS;
   readonly dataBuild = DATA_BUILD_APLICACAO;
-  private readonly backup = inject(BackupService);
   readonly online = signal(navigator.onLine);
-  readonly backupOcupado = this.backup.ocupado;
-  readonly situacaoBackup = computed(() => {
-    if (this.sessao.modoAutenticado) return { texto: 'Conta conectada', atencao: false };
-    const ultimo = this.backup.historico()[0];
-    if (this.backup.precisaAtencao()) return { texto: 'Revisar backup', atencao: true };
-    if (this.backup.ocupado()) return { texto: 'Backup em operação', atencao: false };
-    switch (ultimo?.estado) {
-      case 'gravado':
-        return { texto: 'Backup gravado', atencao: false };
-      case 'download_solicitado':
-        return { texto: 'Download solicitado', atencao: false };
-      case 'falha':
-      case 'sem_destino':
-      case 'sem_permissao':
-        return { texto: 'Revisar backup', atencao: this.backup.lembretes() };
-      default:
-        return { texto: 'Backup', atencao: false };
-    }
-  });
   readonly situacaoSincronizacao = computed(() => {
     if (!this.online()) return { texto: 'Sem conexão', atencao: true };
     switch (this.sincronizacao.estado()) {
@@ -86,30 +56,6 @@ export class ShellComponent {
         return { texto: 'Sincronizando', atencao: false };
     }
   });
-  readonly backupPendente = computed(
-    () => !this.sessao.modoAutenticado && this.situacaoBackup().atencao,
-  );
-  readonly backupRecolhido = linkedSignal({
-    source: this.backupPendente,
-    computation: () => false,
-  });
-  readonly backupLido = linkedSignal({ source: this.backupPendente, computation: () => false });
-  readonly mostrarBackupNaCentral = computed(
-    () =>
-      this.backupPendente() &&
-      (!this.apenasNaoLidos() || (this.backupRecolhido() && !this.backupLido())),
-  );
-
-  async dispensarLembreteBackup(conteudo: HTMLElement, botao: HTMLButtonElement): Promise<void> {
-    try {
-      await this.backup.configurarLembretes(false);
-      if (document.activeElement === botao || document.activeElement === document.body) {
-        conteudo.focus();
-      }
-    } catch {
-      this.toast.erro('Não foi possível dispensar o lembrete de backup. Tente novamente.');
-    }
-  }
 
   @HostListener('window:online')
   @HostListener('window:offline')
@@ -124,11 +70,7 @@ export class ShellComponent {
   readonly mostrarHistorico = signal(false);
   readonly apenasNaoLidos = signal(false);
   readonly naoLidos = computed(() => this.insights().filter((i) => !this.lidos().has(i.id)));
-  readonly totalNaoLidos = computed(
-    () =>
-      this.naoLidos().length +
-      Number(this.backupPendente() && this.backupRecolhido() && !this.backupLido()),
-  );
+  readonly totalNaoLidos = computed(() => this.naoLidos().length);
   readonly notificacoes = computed(() =>
     this.apenasNaoLidos() ? this.naoLidos() : this.insights(),
   );
@@ -144,13 +86,6 @@ export class ShellComponent {
 
   marcarTodosLidos(): void {
     this.central.marcarTodosLidos();
-    if (this.backupPendente()) this.backupLido.set(true);
-  }
-
-  revisarBackup(dialogo?: HTMLDialogElement): void {
-    this.backupLido.set(true);
-    this.backupRecolhido.set(true);
-    dialogo?.close();
   }
 
   abrirNotificacoes(dialogo: HTMLDialogElement): void {
@@ -196,7 +131,6 @@ export class ShellComponent {
   }
 
   tratarSaida(todas: boolean): void {
-    if (!this.sessao.modoAutenticado) return;
     if (!todas) {
       void this.executarSaida(false);
       return;
