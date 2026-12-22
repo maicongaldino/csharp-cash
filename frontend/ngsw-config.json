@@ -33,14 +33,6 @@
       }
     },
     {
-      "name": "sqlite",
-      "installMode": "prefetch",
-      "updateMode": "prefetch",
-      "resources": {
-        "files": ["/assets/sqlite/**"]
-      }
-    },
-    {
       "name": "assets",
       "installMode": "lazy",
       "updateMode": "prefetch",

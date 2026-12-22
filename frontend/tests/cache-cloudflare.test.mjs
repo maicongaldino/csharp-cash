@@ -10,7 +10,6 @@ test('Cache_QuandoRecursoSemHash_DeveRevalidar', () => {
     'ngsw-worker.js',
     'manifest.webmanifest',
     'metadados-build.json',
-    'sqlite3.wasm',
     'styles.css',
   ]);
   assert.ok(
@@ -28,7 +27,7 @@ test('Cache_QuandoBundleComHash_DeveSerImutavelSemDiretivasConflitantes', () => 
     'main-ABCD2345.js',
     'styles-HGFEDCBA.css',
     'main-ABCD2345.js',
-    'assets/sqlite/vendor/index.mjs',
+    'assets/icones/icone-192.png',
   ]);
   assert.match(
     headers,
@@ -52,8 +51,9 @@ test('Cache_QuandoMuitosBundles_DeveRespeitarLimiteDeRegras', () => {
 test('Seguranca_QuandoGerarPolitica_DeveRestringirConexoesEScripts', () => {
   const csp = HEADERS_SEGURANCA['Content-Security-Policy'];
   assert.match(csp, /connect-src 'self'(;|$)/);
-  assert.match(csp, /script-src 'self' 'wasm-unsafe-eval'(;|$)/);
+  assert.match(csp, /script-src 'self'(;|$)/);
+  assert.match(csp, /worker-src 'self'(;|$)/);
   assert.match(csp, /frame-ancestors 'none'/);
-  assert.doesNotMatch(csp, /'unsafe-eval'|https:|http:\/\//);
+  assert.doesNotMatch(csp, /'wasm-unsafe-eval'|'unsafe-eval'|https:|http:\/\//);
   assert.equal(HEADERS_SEGURANCA['X-Content-Type-Options'], 'nosniff');
 });

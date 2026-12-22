@@ -4,14 +4,7 @@ import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const origem = 'https://candidato.invalid';
-const essenciais = [
-  'index.html',
-  'ngsw-worker.js',
-  'manifest.webmanifest',
-  'metadados-build.json',
-  'assets/sqlite/vendor/sqlite3.wasm',
-  'assets/sqlite/vendor/index.mjs',
-];
+const essenciais = ['index.html', 'ngsw-worker.js', 'manifest.webmanifest', 'metadados-build.json'];
 
 /** O Angular pode manter a sintaxe original quando inlineCritical está desativado. */
 export function validarBaseHref(html) {
@@ -84,6 +77,9 @@ export async function validarPwaCandidato(pasta) {
   for (const [url, hash] of hashes) {
     if (!url.startsWith('/') || url.startsWith('//') || /[?#\\]/.test(url))
       throw new Error('URL de recurso inválida: ' + url);
+    if (/\.wasm$/i.test(url) || url.startsWith('/assets/sqlite/')) {
+      throw new Error('Recurso SQLite/WASM legado presente no candidato: ' + url);
+    }
     const nome = decodeURIComponent(url.slice(1));
     if (
       nome.split('/').some((parte) => !parte || parte === '.' || parte === '..') ||

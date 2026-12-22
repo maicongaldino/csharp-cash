@@ -240,9 +240,9 @@
       <button
         type="button"
         class="cash-header-icone cash-perfil-abrir"
-        [attr.aria-label]="sessao.modoAutenticado ? 'Conta conectada' : 'Perfil local'"
+        aria-label="Conta conectada"
         aria-haspopup="dialog"
-        [attr.title]="sessao.modoAutenticado ? 'Conta conectada' : 'Perfil local'"
+        title="Conta conectada"
         popovertarget="cash-perfil"
         [attr.aria-expanded]="perfilAberto()"
         aria-controls="cash-perfil"
@@ -305,7 +305,7 @@
       [attr.aria-activedescendant]="
         destinos()[selecionado()] ? 'cash-destino-' + destinos()[selecionado()].rota : null
       "
-      placeholder="Ex.: contas, cartões, backup"
+      placeholder="Ex.: contas, cartões, ajustes"
       [value]="consulta()"
       (input)="pesquisar(campo.value)"
       (keydown)="navegarBusca($event)"
@@ -349,21 +349,12 @@
     (keydown.escape)="fecharComEscape($event, perfil)"
   >
     <div class="cash-busca-cabecalho">
-      <h2 id="cash-perfil-titulo">
-        {{ sessao.modoAutenticado ? 'Conta conectada' : 'Perfil local' }}
-      </h2>
+      <h2 id="cash-perfil-titulo">Conta conectada</h2>
     </div>
     <div class="cash-perfil-conteudo">
-      @if (sessao.modoAutenticado) {
-        <p>
-          Sessão autenticada na nuvem. Seus dados financeiros ficam apenas em memória neste
-          navegador.
-        </p>
-      } @else {
-        <p>
-          Você usa o C#ASH neste dispositivo. Seus dados financeiros são armazenados no navegador.
-        </p>
-      }
+      <p>
+        Sessão autenticada na nuvem. Seus dados financeiros ficam apenas em memória neste navegador.
+      </p>
       <button
         type="button"
         #botaoTema
@@ -386,28 +377,26 @@
       </button>
       <a
         routerLink="/configuracoes"
-        [fragment]="sessao.modoAutenticado ? 'conta' : 'aparencia'"
+        fragment="conta"
         (click)="perfil.hidePopover()"
         >Configurações</a
       >
-      @if (sessao.modoAutenticado) {
-        <button
-          type="button"
-          class="cash-acao-secundaria"
-          [disabled]="sessao.ocupado()"
-          (click)="solicitarSaida(false)"
-        >
-          Sair deste dispositivo
-        </button>
-        <button
-          type="button"
-          class="cash-acao-secundaria"
-          [disabled]="sessao.ocupado()"
-          (click)="solicitarSaida(true)"
-        >
-          Sair de todos os dispositivos
-        </button>
-      }
+      <button
+        type="button"
+        class="cash-acao-secundaria"
+        [disabled]="sessao.ocupado()"
+        (click)="solicitarSaida(false)"
+      >
+        Sair deste dispositivo
+      </button>
+      <button
+        type="button"
+        class="cash-acao-secundaria"
+        [disabled]="sessao.ocupado()"
+        (click)="solicitarSaida(true)"
+      >
+        Sair de todos os dispositivos
+      </button>
       <p class="cash-perfil-versao">
         Versão {{ versao }}
         @if (exibirMetadadosTecnicos && build.commit; as commit) {

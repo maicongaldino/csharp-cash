@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -42,7 +42,7 @@ test('CachePublicado_QuandoGerarHeaders_DeveConferirSomenteBundlesComFingerprint
     'main-ABCD2345.js',
     'styles-HGFEDCBA.css',
     'ngsw-worker.js',
-    'sqlite3.wasm',
+    'manifest.webmanifest',
   ]);
   assert.deepEqual(listarBundles(headers), ['main-ABCD2345.js', 'styles-HGFEDCBA.css']);
 });
@@ -56,10 +56,8 @@ async function candidato(t) {
     'ngsw-worker.js',
     'manifest.webmanifest',
     'metadados-build.json',
-    'assets/sqlite/vendor/sqlite3.wasm',
     'main-ABCD2345.js',
   ];
-  await mkdir(join(pasta, 'assets/sqlite/vendor'), { recursive: true });
   for (const nome of arquivos) await writeFile(join(pasta, nome), nome);
   await writeFile(join(pasta, '_headers'), gerarHeaders(arquivos));
   return pasta;
@@ -74,7 +72,7 @@ const responder = (nome, imutavel = false) => ({
     'cache-control': imutavel
       ? 'public, max-age=31536000, immutable'
       : 'public, max-age=0, must-revalidate',
-    'content-type': nome.endsWith('.wasm') ? 'application/wasm' : 'text/plain',
+    'content-type': 'text/plain',
   }),
 });
 
@@ -99,7 +97,6 @@ test('Publicacao_QuandoVerificar_DeveConsultarCadaRecursoUmaVezEAcessarRotaComoN
     '/ngsw-worker.js',
     '/manifest.webmanifest',
     '/metadados-build.json',
-    '/assets/sqlite/vendor/sqlite3.wasm',
     '/main-ABCD2345.js',
   ]);
 });

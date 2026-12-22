@@ -25,7 +25,7 @@
       tabindex="-1"
       class="cash-container py-5 sm:py-8"
     >
-      @if (sessao.modoAutenticado && !online()) {
+      @if (!online()) {
         <aside
           data-aviso-offline
           class="cash-panel mb-6 text-sm"
@@ -55,138 +55,33 @@
       <router-outlet (activate)="rolagem.scrollTop = 0"></router-outlet>
     </main>
   </div>
-  @if (backupPendente() && !backupRecolhido()) {
-    <app-aviso-recolhivel
-      [destino]="cabecalho.botaoNotificacoes()?.nativeElement"
-      (recolhido)="backupRecolhido.set(true)"
-    >
-      <aside
-        class="cash-lembrete-backup"
-        aria-label="Proteção dos dados"
-      >
-        <a
-          routerLink="/configuracoes"
-          fragment="backup-dados"
-          (click)="revisarBackup()"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4" />
-          </svg>
-          <span class="cash-lembrete-backup-texto">
-            <strong>Backup pendente</strong>
-            <span>Revise as opções para proteger seus dados.</span>
-          </span>
-        </a>
-        <button
-          #dispensarBackup
-          type="button"
-          aria-label="Dispensar lembretes de backup"
-          title="Dispensar lembretes de backup"
-          [disabled]="backupOcupado()"
-          (click)="dispensarLembreteBackup(conteudo, dispensarBackup)"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
-        </button>
-      </aside>
-    </app-aviso-recolhivel>
-  }
   <footer
     class="cash-rodape"
     aria-label="Estado da aplicação"
   >
     <div class="cash-rodape-conteudo">
       <div class="cash-rodape-grupo">
-        @if (sessao.modoAutenticado) {
-          <span
-            class="cash-rodape-item"
-            title="Conta autenticada sem persistência financeira local no navegador"
-          >
-            Conta conectada
-          </span>
-          <a
-            class="cash-rodape-item cash-rodape-acao"
-            routerLink="/configuracoes"
-            fragment="conta"
-            [attr.data-atencao]="situacaoSincronizacao().atencao"
-            title="Consultar estado da sessão e da sincronização"
-          >
-            <span data-sincronizacao>{{ situacaoSincronizacao().texto }}</span>
-          </a>
-        } @else {
-          <span
-            class="cash-rodape-item"
-            title="Dados financeiros armazenados neste dispositivo"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <ellipse
-                cx="12"
-                cy="5"
-                rx="8"
-                ry="3"
-              />
-              <path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0" />
-            </svg>
-            Dados locais
-          </span>
-          <a
-            class="cash-rodape-item cash-rodape-acao"
-            routerLink="/configuracoes"
-            fragment="backup-dados"
-            [attr.data-atencao]="situacaoBackup().atencao"
-            title="Consultar histórico e opções de backup"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 16v4h16v-4M12 3v12m-4-4 4 4 4-4" />
-            </svg>
-            <span data-backup>{{ situacaoBackup().texto }}</span>
-          </a>
-        }
+        <span
+          class="cash-rodape-item"
+          title="Conta autenticada sem persistência financeira local no navegador"
+        >
+          Conta conectada
+        </span>
+        <a
+          class="cash-rodape-item cash-rodape-acao"
+          routerLink="/configuracoes"
+          fragment="conta"
+          [attr.data-atencao]="situacaoSincronizacao().atencao"
+          title="Consultar estado da sessão e da sincronização"
+        >
+          <span data-sincronizacao>{{ situacaoSincronizacao().texto }}</span>
+        </a>
       </div>
       <div class="cash-rodape-grupo cash-rodape-grupo-final">
         <span
           class="cash-rodape-item cash-rodape-conexao"
           [attr.data-conexao]="online() ? 'online' : 'offline'"
-          title="Estado da conexão informado pelo navegador; os dados continuam locais"
+          title="Estado da conexão informado pelo navegador"
           role="status"
         >
           <span
@@ -332,11 +227,7 @@
       } @else if (exibirMetadadosTecnicos) {
         <p>Build local</p>
       }
-      @if (sessao.modoAutenticado) {
-        <p>Conta conectada ao servidor. Nenhum banco financeiro local é gravado neste navegador.</p>
-      } @else {
-        <p>Seus dados ficam neste dispositivo. Guarde uma cópia de backup fora do navegador.</p>
-      }
+      <p>Conta conectada ao servidor. Nenhum banco financeiro local é gravado neste navegador.</p>
       <a
         routerLink="/configuracoes"
         fragment="sobre"
@@ -463,98 +354,51 @@
               <p>O histórico aparecerá aqui quando uma situação deixar de estar ativa.</p>
             </div>
           }
-        } @else {
-          @if (mostrarBackupNaCentral()) {
+        } @else if (!privacidade.valoresOcultos()) {
+          @for (insight of notificacoes(); track insight.id) {
             <article
               class="cash-central-item"
-              data-tipo="atencao"
-              data-notificacao-backup
+              [attr.data-tipo]="insight.tipo"
             >
               <div>
                 <p class="cash-central-estado">
-                  {{ backupLido() ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}
+                  {{ lidos().has(insight.id) ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}
                 </p>
-                <h3>Backup pendente</h3>
-                <p>Confira suas opções para guardar uma cópia fora do navegador.</p>
+                <h3>{{ insight.titulo }}</h3>
+                <p>{{ insight.descricao }}</p>
               </div>
               <div class="cash-central-acoes">
-                <a
+                <button
+                  type="button"
                   class="cash-acao-secundaria"
-                  routerLink="/configuracoes"
-                  fragment="backup-dados"
-                  (click)="revisarBackup(centralDialogo)"
-                  >Revisar backup</a
+                  (click)="abrirInsight(insight, centralDialogo)"
                 >
-                @if (!backupLido()) {
+                  {{ insight.acao }}
+                </button>
+                @if (!lidos().has(insight.id)) {
                   <button
                     type="button"
-                    (click)="backupLido.set(true); tituloCentral.focus()"
+                    (click)="marcarLido(insight.id); tituloCentral.focus()"
                   >
                     Marcar como lida
                   </button>
                 }
-                <button
-                  #dispensarNaCentral
-                  type="button"
-                  aria-label="Dispensar lembretes de backup"
-                  [disabled]="backupOcupado()"
-                  (click)="dispensarLembreteBackup(tituloCentral, dispensarNaCentral)"
-                >
-                  Dispensar lembretes de backup
-                </button>
               </div>
             </article>
-          }
-          @if (!privacidade.valoresOcultos()) {
-            @for (insight of notificacoes(); track insight.id) {
-              <article
-                class="cash-central-item"
-                [attr.data-tipo]="insight.tipo"
-              >
-                <div>
-                  <p class="cash-central-estado">
-                    {{
-                      lidos().has(insight.id) ? 'Lida · Situação ativa' : 'Nova · Situação ativa'
-                    }}
-                  </p>
-                  <h3>{{ insight.titulo }}</h3>
-                  <p>{{ insight.descricao }}</p>
-                </div>
-                <div class="cash-central-acoes">
-                  <button
-                    type="button"
-                    class="cash-acao-secundaria"
-                    (click)="abrirInsight(insight, centralDialogo)"
-                  >
-                    {{ insight.acao }}
-                  </button>
-                  @if (!lidos().has(insight.id)) {
-                    <button
-                      type="button"
-                      (click)="marcarLido(insight.id); tituloCentral.focus()"
-                    >
-                      Marcar como lida
-                    </button>
-                  }
-                </div>
-              </article>
-            } @empty {
-              @if (!mostrarBackupNaCentral()) {
-                <div
-                  class="cash-central-vazio"
-                  role="status"
-                >
-                  <h3>{{ apenasNaoLidos() ? 'Tudo lido por aqui' : 'Nenhum aviso no momento' }}</h3>
-                  <p>
-                    {{
-                      apenasNaoLidos()
-                        ? 'Você não tem notificações não lidas.'
-                        : 'Novas informações aparecem conforme seus registros mudam.'
-                    }}
-                  </p>
-                </div>
-              }
-            }
+          } @empty {
+            <div
+              class="cash-central-vazio"
+              role="status"
+            >
+              <h3>{{ apenasNaoLidos() ? 'Tudo lido por aqui' : 'Nenhum aviso no momento' }}</h3>
+              <p>
+                {{
+                  apenasNaoLidos()
+                    ? 'Você não tem notificações não lidas.'
+                    : 'Novas informações aparecem conforme seus registros mudam.'
+                }}
+              </p>
+            </div>
           }
         }
       </div>

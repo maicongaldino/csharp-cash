@@ -2,7 +2,6 @@ import '@angular/compiler';
 import { Injector, NgZone, runInInjectionContext } from '@angular/core';
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
-import { MODO_OPERACAO, resolverModoOperacao } from '../src/app/core/auth/modo-operacao.js';
 import {
   ADAPTADOR_SESSAO,
   ErroAutenticacao,
@@ -50,38 +49,6 @@ function criarZonaSincrona(): NgZone {
     runOutsideAngular: <T>(fn: () => T) => fn(),
   } as unknown as NgZone;
 }
-
-test('resolverModoOperacao_QuandoSemConfiguracaoOuHostPublico_DevePreservarModoLocal', () => {
-  const docSemMeta = {
-    querySelector: () => null,
-    documentElement: { dataset: {} },
-  } as unknown as Document;
-
-  assert.equal(
-    resolverModoOperacao(docSemMeta, {
-      hostname: 'csharp-cash.baseweb.workers.dev',
-      search: '?modo=autenticado',
-    }),
-    'local',
-  );
-  assert.equal(resolverModoOperacao(docSemMeta, { hostname: '127.0.0.1', search: '' }), 'local');
-  assert.equal(
-    resolverModoOperacao(docSemMeta, { hostname: '127.0.0.1', search: '?modo=autenticado' }),
-    'autenticado',
-  );
-
-  const docComMeta = {
-    querySelector: () => ({ getAttribute: () => 'autenticado' }),
-    documentElement: { dataset: {} },
-  } as unknown as Document;
-  assert.equal(
-    resolverModoOperacao(docComMeta, {
-      hostname: 'csharp-cash-homologacao.baseweb.workers.dev',
-      search: '',
-    }),
-    'autenticado',
-  );
-});
 
 test('mapeadorFinanceiro_QuandoCadastrosVaziosEComVigencias_DeveConverterEmCentavosEHistorico', () => {
   assert.equal(competenciaParaDataApi('2026-12'), '2026-12-01');
@@ -389,7 +356,6 @@ test('AcessoFinanceiroRemotoESincronizacao_QuandoOperaEmMemoria_DeveIsolarContas
 
   const injetor = Injector.create({
     providers: [
-      { provide: MODO_OPERACAO, useValue: 'autenticado' },
       { provide: FETCH_HTTP, useValue: fetchMock },
       { provide: ADAPTADOR_SESSAO, useValue: adaptadorStub },
       { provide: FABRICA_WEBSOCKET, useValue: fabricaSocket },
@@ -423,10 +389,6 @@ test('AcessoFinanceiroRemotoESincronizacao_QuandoOperaEmMemoria_DeveIsolarContas
   // Escrita atualiza revisão e versão.
   await acesso.cartoes.salvar({ id: 'c-1', nome: 'Inter', cor: '#f97316', limite: 2000 });
   assert.equal(acesso.revisaoConta(), 2);
-
-  // Rejeita backup/restauração legada (ADR-0008).
-  await assert.rejects(() => acesso.exportarBackup(), /modo autenticado/i);
-  await assert.rejects(() => acesso.restaurar(), /cashbackup/i);
 
   // Simula atualização remota + troca de geração (ADR-0009) via SignalR.
   const aplicacoes: { cartoes: number; trocaGeracao: boolean }[] = [];

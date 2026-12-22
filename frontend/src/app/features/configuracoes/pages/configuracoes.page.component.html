@@ -14,220 +14,48 @@
       >
     }
   </nav>
-  @if (sessao.modoAutenticado) {
-    <section
-      id="conta"
-      class="cash-configuracoes-coluna"
-      [hidden]="secaoAtiva() !== 'conta'"
-      aria-label="Conta e sessão"
-    >
-      <app-painel titulo="Sessão autenticada">
-        <p class="text-sm text-(--texto-secundario)">
-          Seus dados financeiros ficam sincronizados com o servidor e permanecem apenas em memória
-          neste navegador. Arquivos legados (.cashbackup ou .db) não são lidos nem importados.
-        </p>
-        <p
-          role="status"
-          class="text-sm text-(--texto-secundario)"
-        >
-          Sincronização em tempo real:
-          <strong>{{
-            sincronizacao.estado() === 'conectado'
-              ? 'ativa'
-              : sincronizacao.estado() === 'offline'
-                ? 'sem conexão'
-                : 'reconectando'
-          }}</strong>
-        </p>
-        <div class="flex flex-wrap gap-3">
-          <app-botao
-            tipo="secundario"
-            [desabilitado]="sessao.ocupado()"
-            (aoClicar)="sairDestDispositivo()"
-          >
-            Sair deste dispositivo
-          </app-botao>
-          <app-botao
-            tipo="perigo"
-            [desabilitado]="sessao.ocupado()"
-            (aoClicar)="confirmarSaidaGlobal()"
-          >
-            Sair de todos os dispositivos
-          </app-botao>
-        </div>
-      </app-painel>
-    </section>
-  } @else {
-    <div
-      class="cash-configuracoes-coluna"
-      [hidden]="secaoAtiva() !== 'backup-dados'"
-    >
-      <app-painel
-        id="backup-dados"
-        titulo="Backup dos seus dados"
+  <section
+    id="conta"
+    class="cash-configuracoes-coluna"
+    [hidden]="secaoAtiva() !== 'conta'"
+    aria-label="Conta e sessão"
+  >
+    <app-painel titulo="Sessão autenticada">
+      <p class="text-sm text-(--texto-secundario)">
+        Seus dados financeiros ficam sincronizados com o servidor e permanecem apenas em memória
+        neste navegador. Arquivos legados (.cashbackup ou .db) não são lidos nem importados.
+      </p>
+      <p
+        role="status"
+        class="text-sm text-(--texto-secundario)"
       >
-        <p class="text-sm text-(--texto-secundario)">
-          Crie uma cópia criptografada para guardar fora do navegador.
-        </p>
-        <p class="text-sm text-(--texto-secundario)">
-          A cópia é protegida com AES-256. Você escolhe onde guardar o arquivo e a senha.
-        </p>
+        Sincronização em tempo real:
+        <strong>{{
+          sincronizacao.estado() === 'conectado'
+            ? 'ativa'
+            : sincronizacao.estado() === 'offline'
+              ? 'sem conexão'
+              : 'reconectando'
+        }}</strong>
+      </p>
+      <div class="flex flex-wrap gap-3">
         <app-botao
-          [desabilitado]="preparando() || restaurando() || backupOcupado()"
-          (aoClicar)="abrirJornadaBackup()"
-          >Criar backup</app-botao
+          tipo="secundario"
+          [desabilitado]="sessao.ocupado()"
+          (aoClicar)="sairDestDispositivo()"
         >
-        @if (jornadaBackupAberta()) {
-          <app-senha-backup
-            idSenha="senha-backup-manual"
-            idConfirmacao="confirmar-senha-backup-manual"
-            titulo="Criar backup"
-            acao="Gerar backup criptografado"
-            [(senha)]="senhaBackup"
-            [(confirmacao)]="confirmacaoSenhaBackup"
-            [desabilitado]="preparando() || restaurando() || backupOcupado()"
-            [concluido]="!!arquivo()"
-            [erro]="erro()"
-            (confirmar)="prepararBackup()"
-            (fechar)="fecharJornadaBackup()"
-          >
-            @if (arquivo(); as copia) {
-              <div
-                resultado-backup
-                class="grid gap-3"
-              >
-                <p>Seu arquivo criptografado está pronto. Salve-o fora do navegador.</p>
-                <a
-                  [href]="copia.url"
-                  [attr.download]="copia.nome"
-                  (click)="informarDownloadSolicitado()"
-                  class="cash-acao-secundaria"
-                  >Baixar backup (.cashbackup)</a
-                >
-                <p role="status">{{ mensagem() }}</p>
-              </div>
-            }
-          </app-senha-backup>
-        } @else {
-          @if (arquivo(); as copia) {
-            <a
-              [href]="copia.url"
-              [attr.download]="copia.nome"
-              (click)="informarDownloadSolicitado()"
-              class="cash-acao-secundaria"
-              >Baixar backup (.cashbackup)</a
-            >
-          }
-          <p
-            role="status"
-            class="wrap-break-word text-sm text-(--texto-secundario)"
-          >
-            {{ mensagem() }}
-          </p>
-          @if (erro()) {
-            <p
-              role="alert"
-              class="text-sm text-(--cor-erro)"
-            >
-              {{ erro() }}
-            </p>
-          }
-        }
-      </app-painel>
-
-      @if (!restaurando()) {
-        <app-destino-backup />
-        <app-diagnostico-armazenamento />
-      }
-    </div>
-    <div
-      class="cash-configuracoes-coluna"
-      [hidden]="secaoAtiva() !== 'restaurar-dados'"
-    >
-      <app-painel
-        id="restaurar-dados"
-        titulo="Restaurar dados"
-      >
-        <p class="cash-orientacao cash-orientacao-perigo">
-          Restaure um backup criptografado ou um arquivo .db anterior (banco de até 32 MiB). Os
-          registros financeiros atuais serão substituídos. Uma cópia de segurança local será criada
-          antes da alteração.
-        </p>
-        <app-seletor-arquivo
-          idCampo="arquivo-restauracao"
-          rotulo="Arquivo de backup"
-          aceita=".cashbackup,.db,application/octet-stream"
-          [arquivo]="arquivoRestauracao()"
-          [desabilitado]="restaurando()"
-          (alterado)="selecionarRestauracao($event)"
-        />
-        @if (arquivoRestauracao()) {
-          @if (restauracaoCriptografada()) {
-            <label
-              for="senha-restauracao"
-              class="grid gap-1 text-sm"
-            >
-              Senha de recuperação
-              <input
-                id="senha-restauracao"
-                type="password"
-                autocomplete="current-password"
-                class="w-full rounded-lg border border-slate-600 bg-transparent p-3"
-                #campoSenhaRestauracao
-                [value]="senhaRestauracao()"
-                [disabled]="restaurando()"
-                (input)="senhaRestauracao.set(campoSenhaRestauracao.value)"
-              />
-            </label>
-          }
-          <label class="flex items-start gap-3 text-sm text-white">
-            <input
-              class="mt-1 h-5 w-5 shrink-0 accent-purple-500"
-              type="checkbox"
-              #confirmacao
-              [checked]="confirmaRestauracao()"
-              [disabled]="restaurando()"
-              (change)="confirmaRestauracao.set(confirmacao.checked)"
-            />
-            Confirmo a substituição dos dados financeiros atuais.
-          </label>
-        }
+          Sair deste dispositivo
+        </app-botao>
         <app-botao
           tipo="perigo"
-          [carregando]="restaurando()"
-          [desabilitado]="
-            !arquivoRestauracao() ||
-            verificandoArquivo() ||
-            !confirmaRestauracao() ||
-            backupOcupado() ||
-            preparando() ||
-            (restauracaoCriptografada() && senhaRestauracao().length < 12)
-          "
-          (aoClicar)="restaurar()"
+          [desabilitado]="sessao.ocupado()"
+          (aoClicar)="confirmarSaidaGlobal()"
         >
-          Restaurar backup
+          Sair de todos os dispositivos
         </app-botao>
-        <p
-          role="status"
-          class="wrap-break-word text-sm text-slate-200"
-        >
-          {{ mensagemRestauracao() }}
-        </p>
-        @if (erroRestauracao()) {
-          <p
-            role="alert"
-            class="text-sm text-red-300"
-          >
-            {{ erroRestauracao() }}
-          </p>
-        }
-      </app-painel>
-
-      @if (!restaurando()) {
-        <app-copias-seguranca />
-      }
-    </div>
-  }
+      </div>
+    </app-painel>
+  </section>
   <section
     id="aparencia"
     class="cash-configuracoes-coluna"
@@ -367,19 +195,6 @@
         }
       </fieldset>
     </app-painel>
-    @if (!sessao.modoAutenticado) {
-      <app-painel titulo="Lembretes de backup">
-        <p class="text-sm text-(--texto-secundario)">
-          Gerencie os lembretes de proteção de dados nas opções de backup.
-        </p>
-        <a
-          class="cash-acao-secundaria"
-          routerLink="/configuracoes"
-          fragment="backup-dados"
-          >Configurar lembretes de backup</a
-        >
-      </app-painel>
-    }
   </section>
 
   <section
@@ -417,15 +232,9 @@
       } @else if (exibirMetadadosTecnicos) {
         <p class="text-sm text-(--texto-secundario)">Build local</p>
       }
-      @if (sessao.modoAutenticado) {
-        <p class="text-sm text-(--texto-secundario)">
-          Conta conectada ao servidor. Nenhum banco financeiro local é armazenado neste navegador.
-        </p>
-      } @else {
-        <p class="text-sm text-(--texto-secundario)">
-          Seus dados financeiros ficam neste dispositivo. Guarde um backup fora do navegador.
-        </p>
-      }
+      <p class="text-sm text-(--texto-secundario)">
+        Conta conectada ao servidor. Nenhum banco financeiro local é armazenado neste navegador.
+      </p>
       <p class="text-sm text-(--texto-secundario)">Licença a definir.</p>
     </div>
     <section

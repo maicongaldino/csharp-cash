@@ -23,7 +23,6 @@
             },
             "index": "src/index.html",
             "tsConfig": "tsconfig.app.json",
-            "webWorkerTsConfig": "tsconfig.worker.json",
             "inlineStyleLanguage": "css",
             "allowedCommonJsDependencies": ["apexcharts"],
             "assets": [
@@ -41,16 +40,6 @@
                 "glob": "**/*",
                 "input": "public/icons",
                 "output": "icons"
-              },
-              {
-                "glob": "index.mjs",
-                "input": "node_modules/@sqlite.org/sqlite-wasm/dist",
-                "output": "assets/sqlite/vendor"
-              },
-              {
-                "glob": "sqlite3.wasm",
-                "input": "node_modules/@sqlite.org/sqlite-wasm/dist",
-                "output": "assets/sqlite/vendor"
               },
               {
                 "glob": "metadados-build.json",

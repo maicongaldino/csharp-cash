@@ -274,20 +274,6 @@ export class AcessoFinanceiroRemotoService implements AcessoFinanceiro {
     },
   };
 
-  async exportarBackup(): Promise<ArrayBuffer> {
-    throw new Error(
-      'No modo autenticado, os dados são protegidos no servidor sem arquivo SQLite local.',
-    );
-  }
-
-  async restaurar(): Promise<string> {
-    throw new Error('Arquivos .cashbackup e .db locais não são importados no modo autenticado.');
-  }
-
-  async recuperar(): Promise<AppData> {
-    throw new Error('Recuperação por arquivo local não se aplica ao modo autenticado.');
-  }
-
   snapshotVazio(): AppData {
     return criarDadosVazios();
   }

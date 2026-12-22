@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { readFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { resolve, extname } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { setTimeout as aguardar } from 'node:timers/promises';
-import { createCipheriv, randomBytes, pbkdf2Sync } from 'node:crypto';
-import { HEADERS_SEGURANCA } from '../../frontend/tools/publicacao/headers-seguranca.mjs';
 import { validarPwaCandidato } from '../../frontend/tools/publicacao/validar-pwa-candidato.mjs';
 import { triarRollbackGit } from '../publicacao/validar-rollback.mjs';
-import { criarBancoDemonstracao } from '../../frontend/tools/testes/dados-demonstracao.mjs';
+import { criarDadosDemonstracao } from '../../frontend/tools/testes/dados-demonstracao.mjs';
+import {
+  SENHA_CONTA_TESTE,
+  iniciarServidorTesteAutenticado,
+} from '../../frontend/tools/testes/servidor-api-teste.mjs';
 import { validarRetornoRollback, validarRetornoHomologado } from './retorno-rollback.mjs';
 import { comHomologacoes } from '../publicacao/triar-rollback-homologado.mjs';
 
@@ -28,43 +28,13 @@ if (
   );
 }
 const driver = 'http://127.0.0.1:' + porta;
-const rotas = new Set([
-  '/',
-  '/dashboard',
-  '/fixos',
-  '/carteira',
-  '/transacoes',
-  '/planejamento',
-  '/configuracoes',
-]);
-const tipos = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript',
-  '.mjs': 'application/javascript',
-  '.css': 'text/css',
-  '.wasm': 'application/wasm',
-  '.json': 'application/json',
-  '.webmanifest': 'application/manifest+json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-};
 
 async function carregarCandidato(pasta) {
   const raiz = resolve(pasta);
   await validarPwaCandidato(raiz);
   const manifesto = JSON.parse(await readFile(resolve(raiz, 'ngsw.json'), 'utf8'));
   const identidade = JSON.parse(await readFile(resolve(raiz, 'metadados-build.json'), 'utf8'));
-  // Servir somente recursos do manifesto validado e os dois arquivos do SW.
-  const recursos = new Map();
-  for (const url of new Set([
-    ...Object.keys(manifesto.hashTable),
-    '/ngsw.json',
-    '/ngsw-worker.js',
-  ])) {
-    const nome = decodeURIComponent(url.slice(1));
-    recursos.set('/' + nome, await readFile(resolve(raiz, nome)));
-  }
-  return { manifesto, identidade, recursos };
+  return { pasta: raiz, manifesto, identidade };
 }
 
 let atual, anterior, retorno;
@@ -92,35 +62,12 @@ if (homologado) {
   if (retorno) validarRetornoRollback(atual, anterior, retorno);
   if (anterior) console.log(triarRollbackGit(atual.identidade.commit, anterior.identidade.commit));
 }
-let candidato = anterior ?? atual;
-let offline = false;
-const servidor = createServer((req, res) => {
-  if (offline) {
-    res.destroy();
-    return;
-  }
-  try {
-    const url = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.writeHead(405).end();
-      return;
-    }
-    const nome = rotas.has(url) ? '/index.html' : url;
-    const bytes = candidato.recursos.get(nome);
-    if (!bytes) {
-      res.writeHead(404).end();
-      return;
-    }
-    res.writeHead(200, {
-      ...HEADERS_SEGURANCA,
-      'Cache-Control': 'no-cache',
-      'Content-Type': tipos[extname(nome)] ?? 'application/octet-stream',
-    });
-    res.end(req.method === 'HEAD' ? undefined : bytes);
-  } catch {
-    res.writeHead(400).end();
-  }
-});
+
+const candidatoInicial = anterior ?? atual;
+const servidor = await iniciarServidorTesteAutenticado({ pastaDist: candidatoInicial.pasta });
+if (homologado) {
+  servidor.carregarConta('conta-a@cash.invalid', criarDadosDemonstracao());
+}
 
 async function chamar(metodo, caminho, corpo) {
   const resposta = await fetch(driver + caminho, {
@@ -172,16 +119,6 @@ async function recarregarPagina() {
   );
 }
 
-async function botao(rotulo) {
-  const localizar =
-    'return [...document.querySelectorAll("main button")].some(b => b.textContent.trim() === arguments[0] && !b.disabled && b.getClientRects().length);';
-  await esperar(localizar, 'Botão indisponível: ' + rotulo, rotulo);
-  await avaliar(
-    'Array.from(document.querySelectorAll("main button")).find(b => b.textContent.trim() === arguments[0] && !b.disabled && b.getClientRects().length).click();',
-    rotulo,
-  );
-}
-
 async function navegar(rotulo, seletor) {
   await clicar('nav a[aria-label="' + rotulo + '"]');
   await esperar(
@@ -206,6 +143,20 @@ async function preencher(seletor, valor) {
   );
 }
 
+async function autenticar() {
+  await esperar(
+    'return location.pathname === "/entrar" && !!document.querySelector("#acesso-email");',
+    'Tela de entrada indisponível.',
+  );
+  await preencher('#acesso-email', 'conta-a@cash.invalid');
+  await preencher('#acesso-senha', SENHA_CONTA_TESTE);
+  await clicar('button[type="submit"]');
+  await esperar(
+    'return location.pathname === "/dashboard" && !!document.querySelector("app-dashboard-page");',
+    'Login autenticado não abriu o Dashboard.',
+  );
+}
+
 async function conferirMeta(valor) {
   await navegar('Planejamento', '#editar-planejamento');
   await esperar(
@@ -227,24 +178,10 @@ async function gravarMeta(valor) {
 }
 
 async function conferirCache(build) {
-  try {
-    await esperar(
-      'return !!navigator.serviceWorker?.controller;',
-      'Service Worker não controla a página.',
-    );
-  } catch (erro) {
-    const estado = await avaliarAsync(`const done = arguments[arguments.length - 1];
-      if (!navigator.serviceWorker) return done({ contextoSeguro: isSecureContext, api: false });
-      navigator.serviceWorker.getRegistration().then(registro => done({
-        contextoSeguro: isSecureContext,
-        api: true,
-        instalando: registro?.installing?.state,
-        aguardando: registro?.waiting?.state,
-        ativo: registro?.active?.state,
-        escopo: registro?.scope,
-      }), falha => done({ erro: falha.message }));`);
-    throw new Error(erro.message + ' Diagnóstico: ' + JSON.stringify(estado), { cause: erro });
-  }
+  await esperar(
+    'return !!navigator.serviceWorker?.controller;',
+    'Service Worker não controla a página.',
+  );
   const recursos = [
     ...new Set(
       build.manifesto.assetGroups
@@ -252,6 +189,11 @@ async function conferirCache(build) {
         .flatMap((g) => g.urls),
     ),
   ];
+  assert.equal(
+    recursos.some((u) => /\.wasm$/i.test(u)),
+    false,
+    'WASM legado encontrado no prefetch.',
+  );
   const fim = Date.now() + 90_000;
   let faltantes;
   do {
@@ -277,7 +219,6 @@ async function conferirIdentidade(build) {
     'A versão em execução não corresponde ao candidato: ' + build.identidade.commit,
     build.identidade.commit,
   );
-  // No ciclo com três builds, também confirmar a identidade incorporada ao JS renderizado.
   if (retorno && (build === atual || build === retorno)) {
     await esperar(
       'return document.querySelector("#sobre [data-build-compilado-em]")?.getAttribute("data-build-compilado-em") === arguments[0];',
@@ -285,7 +226,6 @@ async function conferirIdentidade(build) {
       build.identidade.compiladoEm,
     );
   }
-  // Com o SW controlando, esta leitura distingue duas compilações do mesmo SHA.
   const identidadeServida = await avaliarAsync(`const done = arguments[arguments.length - 1];
     fetch('/metadados-build.json').then(r => {
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -295,8 +235,7 @@ async function conferirIdentidade(build) {
 }
 
 async function trocarCandidato(build, valor) {
-  candidato = build;
-  // O mesmo protocolo de atualização do smoke Chromium; não apagar cache ou OPFS.
+  servidor.estado.raiz = build.pasta;
   await avaliar(
     'navigator.serviceWorker.controller.postMessage({ action: "CHECK_FOR_UPDATES", nonce: Date.now() % 1000000000 });',
   );
@@ -308,23 +247,6 @@ async function trocarCandidato(build, valor) {
   await conferirIdentidade(build);
   await conferirMeta(valor);
   await conferirCache(build);
-}
-
-async function conferirExclusividade(origem) {
-  const primeira = await comando('GET', '/window');
-  const segunda = await comando('POST', '/window/new', { type: 'tab' });
-  assert.ok(segunda.handle && segunda.handle !== primeira, 'Segunda aba não criada.');
-  await comando('POST', '/window', { handle: segunda.handle });
-  try {
-    await comando('POST', '/url', { url: origem + '/planejamento' });
-    await esperar(
-      'return document.body.innerText.includes("outra aba");',
-      'A segunda aba não foi bloqueada pelo Web Lock.',
-    );
-  } finally {
-    await comando('DELETE', '/window');
-    await comando('POST', '/window', { handle: primeira });
-  }
 }
 
 async function conferirMovimentacoes(movimentacoes) {
@@ -352,18 +274,23 @@ async function gravarMovimentacao(descricao, centavos, valor) {
   await conferirMovimentacoes([[descricao, valor]]);
 }
 
-async function testarOffline(build, valor, movimentacoes = []) {
+async function testarOffline(build) {
   await conferirCache(build);
-  offline = true;
+  servidor.estado.offline = true;
   try {
     await recarregarPagina();
-    await conferirIdentidade(build);
-    await conferirMeta(valor);
-    await conferirMovimentacoes(movimentacoes);
-    await conferirMeta(valor);
+    await esperar(
+      'return location.pathname === "/entrar" && document.body.innerText.includes("Serviço temporariamente indisponível");',
+      'Casca PWA offline não comunicou indisponibilidade do servidor.',
+    );
   } finally {
-    offline = false;
+    servidor.estado.offline = false;
   }
+  await recarregarPagina();
+  await esperar(
+    'return location.pathname === "/dashboard" && !!document.querySelector("app-dashboard-page");',
+    'Sessão não foi restaurada após restabelecimento da conexão.',
+  );
 }
 
 const registrosFicticios = [
@@ -374,78 +301,8 @@ const registrosFicticios = [
   ['Renda extra exemplo', '350,00'],
 ];
 
-async function restaurarBancoFicticio(temporario, metaAnterior) {
-  // Importar um backup cifrado fictício produzido por implementação independente (Node).
-  const senha = 'senha ficticia compatibilidade';
-  const db = await criarBancoDemonstracao(temporario);
-  const salt = randomBytes(16);
-  const nonce = randomBytes(12);
-  const cabecalho = Buffer.concat([Buffer.from('CASHBKP1'), salt, nonce]);
-  const chave = pbkdf2Sync(senha, salt, 600_000, 32, 'sha256');
-  const cifra = createCipheriv('aes-256-gcm', chave, nonce);
-  cifra.setAAD(cabecalho);
-  const cifrado = Buffer.concat([
-    cabecalho,
-    cifra.update(await readFile(db)),
-    cifra.final(),
-    cifra.getAuthTag(),
-  ]);
-  chave.fill(0);
-  const arquivo = resolve(temporario, 'compatibilidade-ficticia.cashbackup');
-  await writeFile(arquivo, cifrado, { flag: 'wx', mode: 0o600 });
-
-  await navegar('Configurações', '#restaurar-dados');
-  await clicar('.cash-configuracoes-abas a[href$="#restaurar-dados"]');
-  const elemento = await comando('POST', '/element', {
-    using: 'css selector',
-    value: '#arquivo-restauracao',
-  });
-  const id = elemento['element-6066-11e4-a52e-4f735466cecf'];
-  assert.ok(id, 'Input de arquivo não encontrado pelo WebDriver.');
-  await comando('POST', '/element/' + encodeURIComponent(id) + '/value', { text: arquivo });
-  await preencher('#senha-restauracao', 'senha ficticia incorreta');
-  await avaliar(
-    'const campo = document.querySelector("#restaurar-dados input[type=checkbox]"); if (!campo.checked) campo.click();',
-  );
-  await botao('Restaurar backup');
-  await esperar(
-    'return document.body.innerText.includes("Senha incorreta ou backup danificado");',
-    'Senha incorreta não rejeitada.',
-  );
-  await conferirMeta(metaAnterior);
-  await navegar('Configurações', '#restaurar-dados');
-  await clicar('.cash-configuracoes-abas a[href$="#restaurar-dados"]');
-  const campoAposFalha = await comando('POST', '/element', {
-    using: 'css selector',
-    value: '#arquivo-restauracao',
-  });
-  await comando(
-    'POST',
-    '/element/' +
-      encodeURIComponent(campoAposFalha['element-6066-11e4-a52e-4f735466cecf']) +
-      '/value',
-    { text: arquivo },
-  );
-  await preencher('#senha-restauracao', senha);
-  await avaliar(
-    'const campo = document.querySelector("#restaurar-dados input[type=checkbox]"); if (!campo.checked) campo.click();',
-  );
-  await botao('Restaurar backup');
-  await esperar(
-    'return document.body.innerText.includes("Banco restaurado. Cópia de segurança:");',
-    'Restauração não confirmada.',
-  );
-  await conferirMeta(20);
-  await conferirMovimentacoes(registrosFicticios);
-}
-
-const temporario = await mkdtemp(resolve(tmpdir(), 'cash-compatibilidade-'));
 try {
-  await new Promise((resolver, rejeitar) => {
-    servidor.once('error', rejeitar);
-    servidor.listen(0, '127.0.0.1', resolver);
-  });
-  const origem = 'http://127.0.0.1:' + servidor.address().port;
+  const origem = servidor.origem;
   const capacidades = { browserName: navegador, acceptInsecureCerts: false };
   if (navegador === 'firefox') capacidades['moz:firefoxOptions'] = { args: ['-headless'] };
   if (navegador === 'chrome')
@@ -463,24 +320,20 @@ try {
   );
   await comando('POST', '/timeouts', { script: 60_000, pageLoad: 90_000 });
   await comando('POST', '/url', { url: origem + '/planejamento' });
-  await esperar(
-    'return !!document.querySelector("#editar-planejamento");',
-    'SQLite/OPFS ou aplicação indisponível.',
-  );
-  await conferirIdentidade(candidato);
+  await autenticar();
+  await conferirIdentidade(candidatoInicial);
   await gravarMeta(37);
+
   const workerAtivo = await avaliarAsync(`const done = arguments[arguments.length - 1];
     if (!navigator.serviceWorker) return done(false);
     navigator.serviceWorker.ready.then(registro => done(registro.active?.state === 'activated'), () => done(false));`);
   assert.ok(workerAtivo, 'Service Worker não ativou antes da primeira recarga.');
   await recarregarPagina();
   await conferirMeta(37);
-  await conferirCache(candidato);
+  await conferirCache(candidatoInicial);
+
   const preservadas = homologado ? registrosFicticios : [];
   if (homologado) {
-    // Restaurar antes da primeira troca, não apenas depois do ciclo.
-    await restaurarBancoFicticio(temporario, 37);
-    await gravarMeta(37);
     await conferirMovimentacoes(preservadas);
   }
   const novas = [];
@@ -495,58 +348,25 @@ try {
     await gravarMovimentacao(segundoGasto[0], '5678', segundoGasto[1]);
     novas.push(segundoGasto);
     await trocarCandidato(anterior, 42);
-    await testarOffline(anterior, 42, [...preservadas, ...novas]);
-    if (homologado) await conferirExclusividade(origem);
+    await testarOffline(anterior);
     console.log(
-      'REVERSAO_ANTERIOR_OK: atualização, escrita e reabertura offline no candidato anterior.',
+      'REVERSAO_ANTERIOR_OK: atualização, escrita remota e degradação offline no candidato anterior.',
     );
-    // Sem terceiro build, preservar o ensaio original, inclusive sua falha conhecida.
-    // Com terceiro build, testar estratégia operacional de avanço por novo manifesto do mesmo SHA.
     await trocarCandidato(retorno ?? atual, 42);
-    await testarOffline(retorno ?? atual, 42, [...preservadas, ...novas]);
+    await testarOffline(retorno ?? atual);
     console.log('ROLLBACK_LOCAL_OK: retorno ao código atual com identidade e dados preservados.');
   } else {
-    await testarOffline(atual, 37);
+    await testarOffline(atual);
   }
 
-  await conferirExclusividade(origem);
-  await conferirMeta(anterior ? 42 : 37);
-  if (!homologado) await restaurarBancoFicticio(temporario, anterior ? 42 : 37);
-  await navegar('Configurações', '#backup-dados');
-  await clicar('.cash-configuracoes-abas a[href$="#backup-dados"]');
-  // O arquivo restaurado acima conserva uma senha anterior à política de criação.
-  const novaSenha = 'Senha fictícia compatibilidade 27!';
-  await botao('Criar backup');
-  await preencher('#senha-backup-manual', novaSenha);
-  await botao('Continuar');
-  await preencher('#confirmar-senha-backup-manual', novaSenha);
-  await clicar('app-senha-backup input[type=checkbox]');
-  await botao('Gerar backup criptografado');
-  await esperar(
-    'return document.querySelector("#backup-dados a[download]")?.download.endsWith(".cashbackup");',
-    'Exportação cifrada não preparada.',
-  );
-  await botao('Concluir');
-  if (!(await avaliar('return typeof window.showDirectoryPicker === "function";'))) {
-    await esperar(
-      'return document.querySelector("app-destino-backup")?.innerText.includes("backup manual");',
-      'Alternativa manual não apresentada.',
-    );
-  }
-  await testarOffline(
-    candidato,
-    homologado ? 42 : 20,
-    homologado ? [...preservadas, ...novas] : [],
-  );
   console.log(
-    'COMPATIBILIDADE_OK: gravação, exclusividade, reload, cache, offline, restauração cifrada, senha inválida e preparação de exportação.',
+    'COMPATIBILIDADE_OK: autenticação, gravação remota, reload, cache PWA e degradação offline.',
   );
-  console.log('Ainda requer teste manual de instalação e gravação/download real no dispositivo.');
+  console.log('Ainda requer teste manual de instalação no dispositivo.');
 } finally {
   if (sessao)
     await comando('DELETE', '').catch((erro) =>
       console.error('Falha ao encerrar WebDriver:', erro.message),
     );
-  servidor.close();
-  await rm(temporario, { recursive: true, force: true });
+  servidor.fechar();
 }

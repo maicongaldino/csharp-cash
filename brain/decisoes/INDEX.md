@@ -9,11 +9,9 @@
 - [ADR-0009 — Recuperação dos dados novos e limites de perda](ADR-0009.md) — aceita
 - [ADR-0010 — Autenticação híbrida, sessões e segurança multiplataforma](ADR-0010.md) — aceita
 
-## Base da versão atual
+## Base histórica da v1
 
-- [Frontend local-first](ADR-0001.md)
-- [SQLite WASM e OPFS — decisão aprovada](ADR-0002.md)
-
-- [Modernização Angular — decisão aprovada](ADR-0003.md)
-
-- [Backup externo protegido e política por acesso — decisão aprovada](ADR-0004.md)
+- [Frontend local-first](ADR-0001.md) — substituída
+- [SQLite WASM e OPFS — decisão histórica](ADR-0002.md) — substituída
+- [Modernização Angular — decisão aprovada](ADR-0003.md) — aceita
+- [Backup externo protegido e política por acesso — decisão histórica](ADR-0004.md) — substituída

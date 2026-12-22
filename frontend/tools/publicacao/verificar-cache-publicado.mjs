@@ -108,7 +108,6 @@ export async function verificarCachePublicado(
     ['/ngsw-worker.js', 'ngsw-worker.js', false],
     ['/manifest.webmanifest', 'manifest.webmanifest', false],
     ['/metadados-build.json', 'metadados-build.json', false],
-    ['/assets/sqlite/vendor/sqlite3.wasm', 'assets/sqlite/vendor/sqlite3.wasm', false],
     ...bundles.map((nome) => ['/' + nome, nome, true]),
   ];
   for (const [rota, nome, imutavel] of recursos) {
@@ -122,12 +121,6 @@ export async function verificarCachePublicado(
         validarHeadersSeguranca(resposta.headers);
         // A rota SPA verifica navegação e bytes; o cache do HTML é conferido na raiz.
         if (imutavel !== null) validarCache(resposta.headers.get('cache-control'), imutavel);
-        if (
-          nome.endsWith('.wasm') &&
-          !/^application\/wasm(?:;|$)/i.test(resposta.headers.get('content-type') ?? '')
-        ) {
-          throw new Error('Content-Type WASM inválido.');
-        }
         falha = undefined;
         break;
       } catch (erro) {

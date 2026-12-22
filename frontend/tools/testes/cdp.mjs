@@ -249,7 +249,9 @@ export async function verificarCache(comando, pasta) {
         .flatMap((grupo) => grupo.urls),
     ),
   ];
-  if (!urls.some((url) => url.endsWith('.wasm'))) throw new Error('WASM ausente do prefetch.');
+  if (urls.some((url) => /\.wasm$/i.test(url) || url.startsWith('/assets/sqlite/'))) {
+    throw new Error('Recurso SQLite/WASM legado encontrado no prefetch da PWA.');
+  }
   const faltantes =
     'Promise.all(' +
     JSON.stringify(urls) +
@@ -259,5 +261,23 @@ export async function verificarCache(comando, pasta) {
     faltantes + '.then(itens => itens.length === 0)',
     'Prefetch da PWA incompleto',
   );
-  console.log('Cache da PWA confirmado: ' + urls.length + ' arquivos.');
+  const vazamentoCache = await avaliar(
+    comando,
+    `(async () => {
+      const nomes = await caches.keys();
+      const encontrados = [];
+      for (const nome of nomes) {
+        const cache = await caches.open(nome);
+        for (const req of await cache.keys()) {
+          const path = new URL(req.url).pathname;
+          if (path.startsWith('/api/') || path.startsWith('/auth/') || path.endsWith('.wasm')) {
+            encontrados.push(path);
+          }
+        }
+      }
+      return encontrados;
+    })()`,
+  );
+  assert.deepEqual(vazamentoCache, [], 'Cache da PWA contém rota autenticada ou WASM legado');
+  console.log('Cache da PWA confirmado: ' + urls.length + ' arquivos (sem WASM nem rotas /api).');
 }
