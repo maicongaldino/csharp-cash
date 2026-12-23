@@ -1,5 +1,44 @@
 # Changelog
 
+## v2.0.0 — 2026-12-23
+
+### Novidades
+
+- persistir chaves cifradas de Data Protection no PostgreSQL (container stateless) (#98)
+- adicionar rotação de segredos, test:auth na CI e matriz operacional (#93)
+- implementar Web autenticada, proxy e sync em memória (#92)
+- ensaiar recuperação cifrada e migrations isoladas (#91)
+- operações financeiras, outbox e SignalR (CASH-0100 e CASH-0101) (#87)
+- fundação .NET e contratos financeiros (CASH-0098 e CASH-0099) (#86)
+
+### Melhorias
+
+- refinar UX do cadastro, validação ao vivo e tema claro (#102)
+
+### Manutenção e qualidade
+
+- configurar CASH\_API\_ORIGEM de produção no producao.jsonc (#104)
+- retirar SQLite WASM/OPFS e backup local da Web (#95)
+- unificar Cash.Application/Contracts e LF em .gitattributes (CASH-0112) (#90)
+- alinhar pastas por responsabilidade e sufixos técnicos em inglês (CASH-0112) (#89)
+- padronizar legibilidade, organização e testes da solução C# (CASH-0112) (#88)
+- isolar workspace Angular e preservar entrega (CASH-0094–0097) (#85)
+- consolidar Angular e Wrangler (#84)
+
+### Documentação
+
+- registrar rollback sem rebuild e recibo da CASH-0104 (#103)
+- registrar ensaio SMTP, revogação e templates da CASH-0113 (#101)
+- registrar container stateless, auditoria de logs e latência da CASH-0104 (#99)
+- registrar homologação hospedada ponta a ponta da CASH-0104 (#97)
+- aprovar ADR-0009 (Opção A) e documentar operação do backend (#94)
+- consolidar aceite da v1.1.2 (#83)
+
+### Outras alterações
+
+- ✨ CASH-0113 Cadastro e recuperação de senha por código (#100)
+- 🐛 fix(backend,cloudflare): reconhecer X-Forwarded-Proto HTTPS atrás de terminação TLS e sincronizar CASH\_API\_ORIGEM na homologação (#96)
+
 ## v1.1.2 — 2026-12-17
 
 ### Novidades
