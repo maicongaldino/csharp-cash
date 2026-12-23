@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../../core/services/valor-privado.pipe';
+import { ValorPrivadoPipe } from '../../../../shared/privacidade/valor-privado.pipe';
 import { PainelGraficoComponent } from '../../../../design-system/components/painel-grafico/painel-grafico.component';
 import { ChangeDetectionStrategy, Component, Input, OnChanges, inject } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';

@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../../core/services/valor-privado.pipe';
+import { ValorPrivadoPipe } from '../../../../shared/privacidade/valor-privado.pipe';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,

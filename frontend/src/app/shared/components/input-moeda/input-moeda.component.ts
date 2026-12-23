@@ -1,4 +1,4 @@
-import { PrivacidadeService } from '../../../core/services/privacidade.service';
+import { PrivacidadeService } from '../../privacidade/privacidade.service';
 import {
   Component,
   forwardRef,

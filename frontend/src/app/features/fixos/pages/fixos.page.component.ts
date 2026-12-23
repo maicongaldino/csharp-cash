@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../core/services/valor-privado.pipe';
+import { ValorPrivadoPipe } from '../../../shared/privacidade/valor-privado.pipe';
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';

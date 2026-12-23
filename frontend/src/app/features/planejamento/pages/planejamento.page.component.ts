@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../core/services/valor-privado.pipe';
+import { ValorPrivadoPipe } from '../../../shared/privacidade/valor-privado.pipe';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
 import {
   Component,
@@ -28,7 +28,7 @@ import { AppStateService } from '../../../core/services/app-state.service';
 
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
-import { PrivacidadeService } from '../../../core/services/privacidade.service';
+import { PrivacidadeService } from '../../../shared/privacidade/privacidade.service';
 
 @Component({
   selector: 'app-planejamento-page',

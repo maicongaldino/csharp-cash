@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../core/services/valor-privado.pipe';
+import { ValorPrivadoPipe } from '../../../shared/privacidade/valor-privado.pipe';
 import { CentralAnalisesComponent } from '../../../design-system/components/central-analises/central-analises.component';
 import type { GrupoAnalises } from '../../../design-system/components/central-analises/navegacao-analises.util';
 import { AnaliseComparativaComponent } from '../../../shared/components/analise-comparativa/analise-comparativa.component';

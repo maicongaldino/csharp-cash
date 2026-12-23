@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../services/valor-privado.pipe';
+import { ValorPrivadoPipe } from '../../../shared/privacidade/valor-privado.pipe';
 import {
   Component,
   computed,
@@ -19,7 +19,7 @@ import {
 import { AvisosService } from '../../services/avisos.service';
 import { NotificacoesService } from '../../services/notificacoes.service';
 import type { InsightFinanceiro } from '../../services/insights-financeiros';
-import { PrivacidadeService } from '../../services/privacidade.service';
+import { PrivacidadeService } from '../../../shared/privacidade/privacidade.service';
 import { SessaoService } from '../../auth/sessao.service';
 import { SincronizacaoService } from '../../sync/sincronizacao.service';
 import { FundoDialogoDirective } from '../../../design-system/directives/fundo-dialogo.directive';

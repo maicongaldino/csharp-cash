@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../../core/services/valor-privado.pipe';
+import { ValorPrivadoPipe } from '../../../../shared/privacidade/valor-privado.pipe';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';

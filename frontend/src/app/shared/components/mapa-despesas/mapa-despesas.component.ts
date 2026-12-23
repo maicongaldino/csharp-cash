@@ -1,6 +1,6 @@
-import { ValorPrivadoPipe } from '../../../core/services/valor-privado.pipe';
+import { ValorPrivadoPipe } from '../../privacidade/valor-privado.pipe';
 import { inject } from '@angular/core';
-import { PrivacidadeService } from '../../../core/services/privacidade.service';
+import { PrivacidadeService } from '../../privacidade/privacidade.service';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';

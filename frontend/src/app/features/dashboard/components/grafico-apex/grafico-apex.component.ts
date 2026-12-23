@@ -1,5 +1,5 @@
-import { ValorPrivadoPipe } from '../../../../core/services/valor-privado.pipe';
-import { PrivacidadeService } from '../../../../core/services/privacidade.service';
+import { ValorPrivadoPipe } from '../../../../shared/privacidade/valor-privado.pipe';
+import { PrivacidadeService } from '../../../../shared/privacidade/privacidade.service';
 import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
 import { TemaService } from '../../../../core/services/tema.service';
