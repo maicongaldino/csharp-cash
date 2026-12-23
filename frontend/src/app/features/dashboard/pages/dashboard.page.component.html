@@ -199,7 +199,9 @@
           data-indicador="despesas"
         >
           @for (valor of [totalGastosDisplay()]; track valor) {
-            <span class="cash-valor-atualizado">{{ valor | currency: 'BRL' | valorPrivado }}</span>
+            <span class="cash-valor-atualizado"
+              ><app-valor-privado [texto]="valor | currency: 'BRL'"
+            /></span>
           }
         </p>
         @if (recorte().tipo !== 'receita') {
@@ -405,7 +407,7 @@
           <article class="cash-resumo-item">
             <h2 class="text-sm font-medium text-slate-400">Renda mensal cadastrada</h2>
             <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
-              {{ config.config().rendaMensal | currency: 'BRL' | valorPrivado }}
+              <app-valor-privado [texto]="config.config().rendaMensal | currency: 'BRL'" />
             </p>
             <a
               routerLink="/planejamento"
@@ -417,9 +419,9 @@
             <h2 class="text-sm font-medium text-slate-400">Gastos fixos previstos</h2>
             <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
               @for (valor of [totalFixos()]; track valor) {
-                <span class="cash-valor-atualizado">{{
-                  valor | currency: 'BRL' | valorPrivado
-                }}</span>
+                <span class="cash-valor-atualizado"
+                  ><app-valor-privado [texto]="valor | currency: 'BRL'"
+                /></span>
               }
             </p>
             <p class="mt-2 text-xs text-slate-400">
@@ -429,7 +431,7 @@
           <article class="cash-resumo-item">
             <h2 class="text-sm font-medium text-slate-400">Meta mensal de economia</h2>
             <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
-              {{ valorParaGuardar() | currency: 'BRL' | valorPrivado }}
+              <app-valor-privado [texto]="valorParaGuardar() | currency: 'BRL'" />
             </p>
             <p class="mt-2 text-xs text-slate-400">
               {{ config.config().metaEconomiaPorcentagem }}% da renda
@@ -449,9 +451,9 @@
             </div>
             <p class="wrap-break-word text-xl font-semibold tabular-nums">
               @for (valor of [diferencaRenda()]; track valor) {
-                <span class="cash-valor-atualizado">{{
-                  valor | currency: 'BRL' | valorPrivado
-                }}</span>
+                <span class="cash-valor-atualizado"
+                  ><app-valor-privado [texto]="valor | currency: 'BRL'"
+                /></span>
               }
             </p>
           </section>
@@ -514,32 +516,34 @@
           <dl class="cash-indicadores-metricas">
             <div>
               <dt>Despesas registradas até hoje</dt>
-              <dd>{{ compromisso.despesas | currency: 'BRL' | valorPrivado }}</dd>
+              <dd><app-valor-privado [texto]="compromisso.despesas | currency: 'BRL'" /></dd>
             </div>
             <div>
               <dt>Despesas com data futura neste mês</dt>
-              <dd>{{ compromisso.futuras | currency: 'BRL' | valorPrivado }}</dd>
+              <dd><app-valor-privado [texto]="compromisso.futuras | currency: 'BRL'" /></dd>
             </div>
             <div>
               <dt>Fixos sem registro de pagamento</dt>
-              <dd>{{ compromisso.pendentes | currency: 'BRL' | valorPrivado }}</dd>
+              <dd><app-valor-privado [texto]="compromisso.pendentes | currency: 'BRL'" /></dd>
             </div>
             <div>
               <dt>Receitas registradas</dt>
-              <dd>{{ compromisso.receitas | currency: 'BRL' | valorPrivado }}</dd>
+              <dd><app-valor-privado [texto]="compromisso.receitas | currency: 'BRL'" /></dd>
             </div>
           </dl>
           <dl class="cash-indicadores-metricas cash-indicadores-totais">
             @if (compromisso.comprometido !== null) {
               <div>
                 <dt>Total de compromissos conhecidos</dt>
-                <dd>{{ compromisso.comprometido | currency: 'BRL' | valorPrivado }}</dd>
+                <dd><app-valor-privado [texto]="compromisso.comprometido | currency: 'BRL'" /></dd>
               </div>
             }
             @if (compromisso.percentual !== null && compromisso.restantePrevisto !== null) {
               <div>
                 <dt>Renda menos compromissos conhecidos</dt>
-                <dd>{{ compromisso.restantePrevisto | currency: 'BRL' | valorPrivado }}</dd>
+                <dd>
+                  <app-valor-privado [texto]="compromisso.restantePrevisto | currency: 'BRL'" />
+                </dd>
               </div>
             }
           </dl>
@@ -553,16 +557,20 @@
             <dl class="cash-indicadores-metricas">
               <div>
                 <dt>Saldo das movimentações registradas</dt>
-                <dd>{{ compromisso.saldoRegistrado | currency: 'BRL' | valorPrivado }}</dd>
+                <dd>
+                  <app-valor-privado [texto]="compromisso.saldoRegistrado | currency: 'BRL'" />
+                </dd>
               </div>
               <div>
                 <dt>Aporte mensal planejado</dt>
-                <dd>{{ valorParaGuardar() | currency: 'BRL' | valorPrivado }}</dd>
+                <dd><app-valor-privado [texto]="valorParaGuardar() | currency: 'BRL'" /></dd>
               </div>
               @if (compromisso.saldoProjetado !== null) {
                 <div class="cash-indicadores-fechamento">
                   <dt>Fechamento com receitas registradas e compromissos conhecidos</dt>
-                  <dd>{{ compromisso.saldoProjetado | currency: 'BRL' | valorPrivado }}</dd>
+                  <dd>
+                    <app-valor-privado [texto]="compromisso.saldoProjetado | currency: 'BRL'" />
+                  </dd>
                 </div>
               }
             </dl>
@@ -573,8 +581,9 @@
               }
             </p>
             <p class="text-sm text-(--texto-secundario)">
-              Despesas com origem fixa: {{ compromisso.fixas | currency: 'BRL' | valorPrivado }} ·
-              Avulsas: {{ compromisso.avulsas | currency: 'BRL' | valorPrivado }}.
+              Despesas com origem fixa:
+              <app-valor-privado [texto]="compromisso.fixas | currency: 'BRL'" /> · Avulsas:
+              <app-valor-privado [texto]="compromisso.avulsas | currency: 'BRL'" />.
             </p>
           </div>
         </app-painel-grafico>
@@ -612,7 +621,7 @@
                     </div>
                     <p class="wrap-break-word font-semibold tabular-nums">
                       {{ t.tipo === 'despesa' ? '-' : '+' }}
-                      {{ t.valor | currency: 'BRL' | valorPrivado }}
+                      <app-valor-privado [texto]="t.valor | currency: 'BRL'" />
                     </p>
                   </li>
                 }
@@ -657,7 +666,9 @@
             >
               <article class="cash-analises-metrica cash-analises-receitas">
                 <h2>Receitas registradas</h2>
-                <strong>{{ receitasRegistradas() | currency: 'BRL' | valorPrivado }}</strong>
+                <strong
+                  ><app-valor-privado [texto]="receitasRegistradas() | currency: 'BRL'"
+                /></strong>
               </article>
               <article class="cash-analises-metrica">
                 <h2>Despesas do período</h2>
@@ -665,7 +676,7 @@
                   class="text-(--foco)"
                   data-indicador="despesas"
                 >
-                  {{ totalGastosDisplay() | currency: 'BRL' | valorPrivado }}
+                  <app-valor-privado [texto]="totalGastosDisplay() | currency: 'BRL'" />
                 </strong>
                 <p class="cash-periodo-aplicado">
                   {{ filtroTodoPeriodo() ? 'Todo o histórico' : mesFormatado() }}
@@ -673,7 +684,7 @@
               </article>
               <article class="cash-analises-metrica cash-analises-saldo">
                 <h2>Saldo registrado</h2>
-                <strong>{{ saldoRegistrado() | currency: 'BRL' | valorPrivado }}</strong>
+                <strong><app-valor-privado [texto]="saldoRegistrado() | currency: 'BRL'" /></strong>
               </article>
             </div>
             <div
@@ -782,9 +793,9 @@
                             [attr.aria-pressed]="recorte().pagamento === grupo.chave"
                             (click)="selecionarGrupo('pagamento', grupo.chave)"
                           >
-                            <span>{{ nomePagamento(grupo.chave) }}</span><strong>{{
-                              grupo.total | currency: 'BRL' | valorPrivado
-                            }}</strong>
+                            <span>{{ nomePagamento(grupo.chave) }}</span><strong
+                              ><app-valor-privado [texto]="grupo.total | currency: 'BRL'"
+                            /></strong>
                           </button>
                         }
                       </app-painel-grafico>
@@ -807,9 +818,9 @@
                           >
                             <span>{{
                               grupo.chave === 'fixo' ? 'Gastos fixos' : 'Avulsas'
-                            }}</span><strong>{{
-                              grupo.total | currency: 'BRL' | valorPrivado
-                            }}</strong>
+                            }}</span><strong
+                              ><app-valor-privado [texto]="grupo.total | currency: 'BRL'"
+                            /></strong>
                           </button>
                         }
                       </app-painel-grafico>
@@ -877,7 +888,7 @@
             <article [attr.data-tipo]="insight.tipo">
               <h3 class="font-semibold">{{ insight.titulo }}</h3>
               <p class="mt-1 text-sm text-(--texto-secundario)">
-                {{ insight.descricao | valorPrivado }}
+                <app-valor-privado [texto]="insight.descricao" />
               </p>
               <a
                 [routerLink]="['/', insight.rota]"

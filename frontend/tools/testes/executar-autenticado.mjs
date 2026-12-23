@@ -409,7 +409,7 @@ try {
   await avaliar(nav1, "document.querySelector('.cash-privacidade').click()");
   await esperar(
     nav1,
-    "document.querySelector('.cash-privacidade').ariaPressed==='true' && document.body.innerText.includes('Valor oculto')",
+    "document.querySelector('.cash-privacidade').ariaPressed==='true' && Array.from(document.querySelectorAll('app-valor-privado [aria-hidden=true]')).some(e=>e.innerText==='R$ •••••' && e.nextElementSibling?.textContent==='Valor oculto' && e.nextElementSibling.offsetWidth<=1)",
     'Máscara ausente',
   );
   for (const tema of ['escuro', 'claro']) {
@@ -432,6 +432,13 @@ try {
         ),
         /R\$\s*\d/,
       );
+      const arvore = await nav1('Accessibility.getFullAXTree');
+      const textos = arvore.nodes
+        .filter((n) => !n.ignored)
+        .map((n) => n.name?.value ?? '')
+        .join(' ');
+      assert.match(textos, /Valor oculto/);
+      assert.doesNotMatch(textos, /R\$\s*(?:•|\d)/);
       const nome = 'privacidade-' + tema + '-' + width;
       if (process.env.CASH_CAPTURAS_CONTA) {
         const { writeFile } = await import('node:fs/promises');

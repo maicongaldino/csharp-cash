@@ -160,11 +160,13 @@
                 <div>
                   <p class="text-xs text-white/90">Limite cadastrado</p>
                   <p class="mt-1 wrap-break-word text-2xl font-semibold tabular-nums">
-                    {{
-                      item.limite === undefined || item.limite === null
-                        ? 'Não informado'
-                        : (item.limite | currency: 'BRL' | valorPrivado)
-                    }}
+                    <app-valor-privado
+                      [texto]="
+                        item.limite === undefined || item.limite === null
+                          ? 'Não informado'
+                          : (item.limite | currency: 'BRL')
+                      "
+                    />
                   </p>
                 </div>
               </article>
@@ -336,7 +338,7 @@
                 </div>
                 <p class="wrap-break-word font-semibold tabular-nums">
                   {{ t.tipo === 'despesa' ? '-' : '+' }}
-                  {{ t.valor | currency: 'BRL' | valorPrivado }}
+                  <app-valor-privado [texto]="t.valor | currency: 'BRL'" />
                 </p>
               </li>
             }
@@ -375,9 +377,9 @@
         />
         <app-indicador-resumo
           rotulo="Limites dos cartões ativos"
-          [valor]="limiteTotal() | currency: 'BRL' | valorPrivado"
           dica="Não representa crédito disponível ou saldo da fatura."
-        />
+          ><app-valor-privado [texto]="limiteTotal() | currency: 'BRL'"
+        /></app-indicador-resumo>
       </div>
     </app-painel>
   } @else {

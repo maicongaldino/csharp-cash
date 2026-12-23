@@ -1499,7 +1499,7 @@ export async function executarDemonstracao({
   );
   await esperar(
     primeiro,
-    "!!document.querySelector('app-dashboard-page .cash-dashboard-graficos') && document.body.innerText.includes('Valor oculto')",
+    "!!document.querySelector('app-dashboard-page .cash-dashboard-graficos') && Array.from(document.querySelectorAll('app-valor-privado [aria-hidden=true]')).some(e=>e.innerText==='R$ •••••' && e.nextElementSibling?.textContent==='Valor oculto' && e.nextElementSibling.offsetWidth<=1)",
     'Gráficos ou máscara ausentes',
   );
   for (const [rotulo, pagina, seletor] of [

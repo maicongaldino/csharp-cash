@@ -7,7 +7,7 @@
     <dl class="cash-mapa-resumo">
       <div>
         <dt>Total registrado</dt>
-        <dd>{{ totalRegistrado() | currency: 'BRL' | valorPrivado }}</dd>
+        <dd><app-valor-privado [texto]="totalRegistrado() | currency: 'BRL'" /></dd>
       </div>
       <div>
         <dt>Dias com despesas</dt>
@@ -15,7 +15,9 @@
       </div>
       <div>
         <dt>Maior gasto diário</dt>
-        <dd>{{ diasMaioresGastos()[0]?.total ?? 0 | currency: 'BRL' | valorPrivado }}</dd>
+        <dd>
+          <app-valor-privado [texto]="diasMaioresGastos()[0]?.total ?? 0 | currency: 'BRL'" />
+        </dd>
       </div>
     </dl>
     <div
@@ -51,7 +53,7 @@
           <header class="cash-mapa-mes-cabecalho">
             <h4>{{ mes.rotulo }}</h4>
             @if (visaoMapa() === 'historico') {
-              <strong>{{ mes.total | currency: 'BRL' | valorPrivado }}</strong>
+              <strong><app-valor-privado [texto]="mes.total | currency: 'BRL'" /></strong>
             }
           </header>
           <div class="cash-mapa-semanas">
@@ -79,7 +81,9 @@
               >
                 <span class="cash-mapa-dia-texto">{{ numeroDia(dia.data) }}</span>
                 @if (visaoMapa() === 'mensal' && dia.total !== null) {
-                  <span class="cash-mapa-dia-valor">{{ formatarValorDia(dia.total) }}</span>
+                  <span class="cash-mapa-dia-valor"
+                    ><app-valor-privado [texto]="formatarValorDia(dia.total)"
+                  /></span>
                 }
                 <span class="sr-only">{{ contextoDia(dia.data, dia.total) }}</span>
               </button>
@@ -110,11 +114,11 @@
           <p class="text-sm text-(--texto-secundario)">Dia selecionado</p>
           <strong [attr.data-dia-consultado]="dia.data">{{ dia.data | date: 'dd/MM/yyyy' }}</strong>
           <p class="cash-mapa-valor">
-            {{
-              dia.total === null
-                ? 'Sem despesas registradas'
-                : (dia.total | currency: 'BRL' | valorPrivado)
-            }}
+            <app-valor-privado
+              [texto]="
+                dia.total === null ? 'Sem despesas registradas' : (dia.total | currency: 'BRL')
+              "
+            />
           </p>
         } @else {
           <p class="font-medium">Consulte um dia</p>
@@ -133,7 +137,9 @@
             (click)="selecionarDia.emit(dia.data)"
           >
             <span>{{ dia.data | date: 'dd/MM/yyyy' }}</span>
-            <strong class="tabular-nums">{{ dia.total | currency: 'BRL' | valorPrivado }}</strong>
+            <strong class="tabular-nums"
+              ><app-valor-privado [texto]="dia.total | currency: 'BRL'"
+            /></strong>
           </button>
         } @empty {
           <p class="text-sm text-(--texto-secundario)">Nenhuma despesa registrada neste período.</p>

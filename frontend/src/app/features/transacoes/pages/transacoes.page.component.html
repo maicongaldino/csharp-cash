@@ -335,7 +335,7 @@
           {{ transacoesFiltradas().length }}
           {{ transacoesFiltradas().length === 1 ? 'registro' : 'registros' }}
           <span aria-hidden="true">·</span>
-          <strong>{{ totalSelecionado() | currency: 'BRL' | valorPrivado }}</strong>
+          <strong><app-valor-privado [texto]="totalSelecionado() | currency: 'BRL'" /></strong>
         </p>
       </section>
 
@@ -419,9 +419,9 @@
                                       ? rotuloTemporal(grupo.chave)
                                       : grupo.chave
                                 }}</span>
-                                <span class="tabular-nums">{{
-                                  grupo.total | currency: 'BRL' | valorPrivado
-                                }}</span>
+                                <span class="tabular-nums"
+                                  ><app-valor-privado [texto]="grupo.total | currency: 'BRL'"
+                                /></span>
                               </span>
                               <span
                                 class="mt-2 block h-2 overflow-hidden rounded-sm bg-slate-800"
@@ -518,7 +518,7 @@
                   [style.color]="t.tipo === 'despesa' ? 'var(--cor-erro)' : 'var(--cor-sucesso)'"
                 >
                   {{ t.tipo === 'despesa' ? '-' : '+' }}
-                  {{ t.valor | currency: 'BRL' | valorPrivado }}
+                  <app-valor-privado [texto]="t.valor | currency: 'BRL'" />
                 </p>
                 <app-menu-acoes
                   [id]="'acoes-transacao-' + t.id"

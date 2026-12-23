@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../privacidade/valor-privado.pipe';
+import { ValorPrivadoComponent } from '../valor-privado/valor-privado.component';
 import { inject } from '@angular/core';
 import { PrivacidadeService } from '../../privacidade/privacidade.service';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
@@ -9,7 +9,7 @@ import type { intensidadeHistorica } from '../../utils/inteligencia-financeira.u
 
 @Component({
   selector: 'app-mapa-despesas',
-  imports: [ValorPrivadoPipe, CurrencyPipe, DatePipe, PainelGraficoComponent],
+  imports: [ValorPrivadoComponent, CurrencyPipe, DatePipe, PainelGraficoComponent],
   templateUrl: './mapa-despesas.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
@@ -50,7 +50,7 @@ export class MapaDespesasComponent {
   }
 
   formatarValorDia(total: number): string {
-    return this.privacidade.valoresOcultos() ? this.privacidade.mascara : this.moeda.format(total);
+    return this.moeda.format(total);
   }
 
   numeroDia(data: string): number {
@@ -61,7 +61,13 @@ export class MapaDespesasComponent {
     const dataCompleta = this.data.format(new Date(data + 'T12:00:00'));
     if (total === null) return dataCompleta + ' — Sem registros';
     if (this.visaoMapa() === 'mensal') return dataCompleta;
-    return dataCompleta + ' — ' + this.formatarValorDia(total);
+    return (
+      dataCompleta +
+      ' — ' +
+      (this.privacidade.valoresOcultos()
+        ? this.privacidade.descricao
+        : this.formatarValorDia(total))
+    );
   }
 
   diaFocavel(mes: string, data: string, primeiro: string | undefined): number {

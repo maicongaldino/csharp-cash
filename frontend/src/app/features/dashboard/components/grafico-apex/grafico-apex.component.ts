@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../../shared/privacidade/valor-privado.pipe';
+import { ValorPrivadoComponent } from '../../../../shared/components/valor-privado/valor-privado.component';
 import { PrivacidadeService } from '../../../../shared/privacidade/privacidade.service';
 import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
@@ -28,7 +28,7 @@ import {
 @Component({
   selector: 'app-grafico-apex',
   standalone: true,
-  imports: [ValorPrivadoPipe, DialogoAdaptativoComponent, BotaoComponent],
+  imports: [ValorPrivadoComponent, DialogoAdaptativoComponent, BotaoComponent],
   host: { class: 'block w-full min-w-0' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -73,7 +73,7 @@ import {
               @for (linha of linhas(); track $index) {
                 <tr>
                   <th scope="row">{{ linha.rotulo }}</th>
-                  <td>{{ linha.valor | valorPrivado }}</td>
+                  <td><app-valor-privado [texto]="linha.valor" /></td>
                 </tr>
               }
             </tbody>

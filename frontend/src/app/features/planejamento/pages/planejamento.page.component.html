@@ -171,12 +171,12 @@
         </h2>
         @if (config.config().objetivoFinanceiro > 0) {
           <p class="cash-objetivo-acumulado wrap-break-word tabular-nums">
-            <strong class="cash-objetivo-valor text-(--foco)">{{
-              config.config().dinheiroGuardadoAtual | currency: 'BRL' | valorPrivado
-            }}</strong>
+            <strong class="cash-objetivo-valor text-(--foco)"
+              ><app-valor-privado [texto]="config.config().dinheiroGuardadoAtual | currency: 'BRL'"
+            /></strong>
             <span class="block text-sm text-(--texto-secundario)">
-              de {{ config.config().objetivoFinanceiro | currency: 'BRL' | valorPrivado }}</span
-            >
+              de <app-valor-privado [texto]="config.config().objetivoFinanceiro | currency: 'BRL'"
+            /></span>
           </p>
           <p class="mt-2 text-sm text-(--texto-secundario)">
             {{ progresso() | number: '1.0-1' }}% do objetivo alcançado
@@ -194,7 +194,7 @@
           } @else {
             <p class="cash-objetivo-restante">
               <span>Falta para conquistar</span>
-              <strong>{{ valorRestante() | currency: 'BRL' | valorPrivado }}</strong>
+              <strong><app-valor-privado [texto]="valorRestante() | currency: 'BRL'" /></strong>
             </p>
           }
         } @else {
@@ -204,7 +204,7 @@
           <div>
             <p class="text-sm text-(--texto-secundario)">Meta mensal</p>
             <p class="cash-objetivo-indicador wrap-break-word tabular-nums">
-              {{ metaMensal() | currency: 'BRL' | valorPrivado }}
+              <app-valor-privado [texto]="metaMensal() | currency: 'BRL'" />
             </p>
             <p
               class="text-sm text-(--texto-secundario)"
