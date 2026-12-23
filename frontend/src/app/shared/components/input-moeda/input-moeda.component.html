@@ -13,13 +13,32 @@
     (blur)="handleBlur()"
     appSomenteNumeros
     inputmode="numeric"
-    class="w-full bg-slate-800 border border-slate-700 rounded-2xl min-h-11 px-4 py-2 text-sm text-white focus-visible:ring-2 focus-visible:ring-purple-300"
+    [class]="
+      destaque
+        ? 'cash-input-moeda-hero w-full rounded-2xl min-h-14 px-4 py-3 text-center text-2xl font-bold tabular-nums outline-hidden transition'
+        : 'w-full bg-slate-800 border border-slate-700 rounded-2xl min-h-11 px-4 py-2 text-sm text-white focus-visible:ring-2 focus-visible:ring-purple-300'
+    "
     [disabled]="disabled"
   />
+  @if (!exibicao && placeholder && !oculto) {
+    <span
+      aria-hidden="true"
+      [class]="
+        destaque
+          ? 'pointer-events-none absolute inset-0 flex items-center justify-center text-2xl font-bold tabular-nums text-(--texto-secundario) opacity-55'
+          : 'pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-(--texto-secundario) opacity-55'
+      "
+      >{{ placeholder }}</span
+    >
+  }
   @if (oculto) {
     <span
       aria-hidden="true"
-      class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm"
+      [class]="
+        destaque
+          ? 'pointer-events-none absolute inset-0 flex items-center justify-center text-2xl font-bold tabular-nums'
+          : 'pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm'
+      "
       >{{ privacidade.mascara }}</span
     >
   }

@@ -2,7 +2,7 @@
 .cash-avisos {
   position: fixed;
   z-index: 50;
-  inset: auto 12px calc(5rem + env(safe-area-inset-bottom, 0px)) auto;
+  inset: auto 12px calc(9.25rem + env(safe-area-inset-bottom, 0px)) auto;
   width: min(24rem, calc(100% - 24px));
   display: grid;
   gap: 8px;
@@ -55,7 +55,46 @@
 }
 @media (min-width: 768px) {
   .cash-avisos {
-    bottom: 52px;
-    right: 16px;
+    bottom: 124px;
+    right: 24px;
+  }
+}
+
+.cash-fab-lancamento {
+  position: fixed;
+  z-index: 40;
+  right: 16px;
+  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, #fff 16%, transparent);
+  background: var(--acao-primaria);
+  color: var(--texto-acao-primaria);
+  box-shadow:
+    0 10px 24px rgb(0 0 0 / 0.35),
+    0 2px 8px color-mix(in srgb, var(--acao-primaria) 40%, transparent);
+  cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.cash-fab-lancamento:hover {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.cash-fab-lancamento:active {
+  transform: scale(0.94);
+}
+
+@media (min-width: 768px) {
+  .cash-fab-lancamento {
+    right: 24px;
+    bottom: 58px;
   }
 }

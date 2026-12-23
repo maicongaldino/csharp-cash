@@ -140,3 +140,4 @@
 - [CASH-0114 — Revisar modo de privacidade (ocultar valores financeiros)](CASH-0114.md) — homologada em 11d193c com máscara compartilhada e menu de conta reorganizado.
 - [CASH-0115 — Reconciliar dependências](CASH-0115.md) — lote das PRs #106 a #113.
 - [CASH-0116 — Máscara monetária acessível](CASH-0116.md) — R$ ••••• na interface e anúncio “Valor oculto”.
+- [CASH-0117 — Lançamento rápido mobile-first e lista de movimentações renovada](CASH-0117.md) — bottom sheet fluido, chips táteis, FAB global e histórico agrupado por dia.

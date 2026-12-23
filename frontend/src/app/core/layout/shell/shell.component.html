@@ -475,5 +475,55 @@
       </div>
     }
   </div>
+  <button
+    type="button"
+    class="cash-fab-lancamento"
+    aria-label="Lançar gasto rápido"
+    title="Lançar gasto rápido (Shift+N)"
+    (click)="abrirLancamentoRapido()"
+  >
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.2"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  </button>
+  @if (lancamentoRapido.aberto()) {
+    <app-dialogo-adaptativo
+      titulo="Novo gasto rápido"
+      [ocupado]="salvandoRapido()"
+      (fechar)="fecharLancamentoRapido()"
+    >
+      <app-formulario-transacao
+        [form]="formRapido"
+        [cartoes]="cartoes()"
+        [categoriasDisponiveis]="categoriasDisponiveis()"
+        [salvando]="salvandoRapido()"
+        idContainer="formulario-lancamento-rapido"
+        idDescricao="rapido-descricao"
+        idValor="rapido-valor"
+        idData="rapido-data"
+        idCategoria="rapido-categoria"
+        idPagamento="rapido-pagamento"
+        rotuloSalvar="Registrar gasto"
+        rotuloCancelar="Cancelar"
+        [tipoBotaoCancelar]="TipoBotaoEnum.Secundario"
+        classeBotaoCancelar=""
+        [permitirContinuar]="true"
+        [continuarLancando]="continuarRapido()"
+        [avisoSucesso]="avisoRapido()"
+        (continuarAlterado)="continuarRapido.set($event)"
+        (enviar)="salvarLancamentoRapido($event)"
+        (cancelar)="fecharLancamentoRapido()"
+      />
+    </app-dialogo-adaptativo>
+  }
   <app-dialogo-confirmacao />
 </div>

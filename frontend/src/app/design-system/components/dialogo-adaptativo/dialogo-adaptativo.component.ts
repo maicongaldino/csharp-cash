@@ -29,6 +29,10 @@ import { FundoDialogoDirective } from '../../directives/fundo-dialogo.directive'
       (cliqueFora)="solicitarFechamento()"
     >
       <div class="cash-dialogo-estrutura">
+        <span
+          class="cash-dialogo-alca"
+          aria-hidden="true"
+        ></span>
         <header class="cash-dialogo-cabecalho">
           <h2>{{ titulo() }}</h2>
           <button
