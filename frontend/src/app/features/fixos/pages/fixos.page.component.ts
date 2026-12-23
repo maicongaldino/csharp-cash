@@ -1,3 +1,4 @@
+import { ValorPrivadoPipe } from '../../../shared/privacidade/valor-privado.pipe';
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
@@ -49,11 +50,10 @@ import {
 } from '../../../design-system/components/menu-acoes/menu-acoes.component';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 
-import { PrivacidadeService } from '../../../core/services/privacidade.service';
-
 @Component({
   selector: 'app-fixos-page',
   imports: [
+    ValorPrivadoPipe,
     BotaoFiltrosComponent,
     FiltroChipComponent,
     EstadoVazioComponent,
@@ -77,7 +77,6 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
   templateUrl: './fixos.page.component.html',
 })
 export class FixosPageComponent {
-  readonly privacidade = inject(PrivacidadeService);
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly fixos = inject(FixosService);
   private readonly transacoes = inject(TransacoesService);

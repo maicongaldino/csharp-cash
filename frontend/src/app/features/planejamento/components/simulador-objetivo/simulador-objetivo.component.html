@@ -166,7 +166,7 @@
       <div>
         <p class="text-sm text-(--texto-secundario)">Economia mensal simulada</p>
         <strong class="text-xl tabular-nums wrap-break-word">{{
-          resultado.aporteMensal | currency: 'BRL'
+          resultado.aporteMensal | currency: 'BRL' | valorPrivado
         }}</strong>
       </div>
     </div>
@@ -192,7 +192,7 @@
             y="19"
             text-anchor="end"
           >
-            Meta: {{ base()?.objetivoFinanceiro | currency: 'BRL' }}
+            Meta: {{ base()?.objetivoFinanceiro | currency: 'BRL' | valorPrivado }}
           </text>
           @if (comparavel() && plano().estado === 'projetavel') {
             <path
@@ -254,9 +254,10 @@
           }
         </div>
         <figcaption class="text-sm text-(--texto-secundario)">
-          Projeção de {{ base()?.dinheiroGuardadoAtual | currency: 'BRL' }} até
-          {{ base()?.objetivoFinanceiro | currency: 'BRL' }}, com aportes constantes, sem
-          rendimentos ou retiradas. Último aporte: {{ resultado.aporteFinal | currency: 'BRL' }}.
+          Projeção de {{ base()?.dinheiroGuardadoAtual | currency: 'BRL' | valorPrivado }} até
+          {{ base()?.objetivoFinanceiro | currency: 'BRL' | valorPrivado }}, com aportes constantes,
+          sem rendimentos ou retiradas. Último aporte:
+          {{ resultado.aporteFinal | currency: 'BRL' | valorPrivado }}.
           @if (comparavel() && plano().estado === 'projetavel') {
             Linha neutra: plano salvo de {{ plano().meses | number }}
             {{ plano().meses === 1 ? 'mês' : 'meses' }}.

@@ -18,8 +18,8 @@
       >
         <span class="min-w-0 wrap-break-word">{{ categoria.categoria }}</span>
         <span class="text-right tabular-nums">
-          {{ categoria.anterior | currency: 'BRL' }} →
-          {{ categoria.atual | currency: 'BRL' }}
+          {{ categoria.anterior | currency: 'BRL' | valorPrivado }} →
+          {{ categoria.atual | currency: 'BRL' | valorPrivado }}
           @if (categoria.percentual !== null) {
             <strong
               class="block"

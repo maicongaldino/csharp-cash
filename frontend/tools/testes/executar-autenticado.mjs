@@ -403,6 +403,75 @@ try {
   await avaliar(nav1, 'document.querySelector(\'nav a[href="/dashboard"]\').click()');
   await esperar(nav1, "location.pathname === '/dashboard'", 'Retorno ao Dashboard falhou');
   await auditoria.auditar(nav1, 'dashboard-autenticado-escuro');
+  const indicadores = "document.querySelectorAll('[data-indicador]').length";
+  const quantidade = await avaliar(nav1, indicadores);
+  assert.ok(quantidade > 0);
+  await avaliar(nav1, "document.querySelector('.cash-privacidade').click()");
+  await esperar(
+    nav1,
+    "document.querySelector('.cash-privacidade').ariaPressed==='true' && document.body.innerText.includes('Valor oculto')",
+    'Máscara ausente',
+  );
+  for (const tema of ['escuro', 'claro']) {
+    if (tema === 'claro')
+      await avaliar(nav1, "document.querySelector('.cash-tema-alternar').click()");
+    await esperar(nav1, "document.documentElement.dataset.tema==='" + tema + "'", 'Tema incorreto');
+    for (const width of [1280, 320]) {
+      await nav1('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await aguardar(350);
+      assert.equal(await avaliar(nav1, indicadores), quantidade);
+      assert.doesNotMatch(
+        await avaliar(
+          nav1,
+          "[document.body.innerText,...Array.from(document.querySelectorAll('[aria-label],[title],input'),e=>[e.ariaLabel,e.title,e.value].join(' '))].join(' ')",
+        ),
+        /R\$\s*\d/,
+      );
+      const nome = 'privacidade-' + tema + '-' + width;
+      if (process.env.CASH_CAPTURAS_CONTA) {
+        const { writeFile } = await import('node:fs/promises');
+        const foto = await nav1('Page.captureScreenshot', { captureBeyondViewport: true });
+        await writeFile(join(tmpdir(), nome + '.png'), Buffer.from(foto.data, 'base64'));
+      }
+      await auditoria.auditar(nav1, nome);
+      await avaliar(nav1, "document.querySelector('.cash-perfil-abrir').click()");
+      await aguardar(300);
+      await auditoria.auditar(nav1, 'perfil-' + nome);
+      if (process.env.CASH_CAPTURAS_CONTA) {
+        const { writeFile } = await import('node:fs/promises');
+        const foto = await nav1('Page.captureScreenshot');
+        await writeFile(
+          join(tmpdir(), 'perfil-' + nome + '.png'),
+          Buffer.from(foto.data, 'base64'),
+        );
+      }
+      await avaliar(nav1, "document.querySelector('#cash-perfil').hidePopover()");
+    }
+  }
+  for (const rota of ['carteira', 'transacoes', 'fixos', 'planejamento', 'dashboard']) {
+    await avaliar(nav1, `document.querySelector('nav a[href="/${rota}"]').click()`);
+    await esperar(
+      nav1,
+      `!!document.querySelector('app-${rota}-page h1')`,
+      'Página ausente ' + rota,
+    );
+    await aguardar(250);
+    assert.doesNotMatch(await avaliar(nav1, 'document.body.innerText'), /R\$\s*\d/);
+    if (rota === 'carteira')
+      assert.ok(
+        await avaliar(nav1, "document.querySelector('.cash-cartao-premium')?.checkVisibility()"),
+      );
+  }
+  await nav1('Emulation.clearDeviceMetricsOverride');
+  await avaliar(
+    nav1,
+    "document.querySelector('.cash-tema-alternar').click();document.querySelector('.cash-privacidade').click()",
+  );
 
   await avaliar(nav1, 'document.querySelector(\'nav a[href="/configuracoes"]\').click()');
   await esperar(nav1, "location.pathname === '/configuracoes'", 'Configurações não abriu');

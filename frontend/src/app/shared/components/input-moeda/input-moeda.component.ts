@@ -1,3 +1,4 @@
+import { PrivacidadeService } from '../../privacidade/privacidade.service';
 import {
   Component,
   forwardRef,
@@ -26,6 +27,7 @@ import { CampoFormularioComponent } from '../campo-formulario/campo-formulario.c
   templateUrl: './input-moeda.component.html',
 })
 export class InputMoedaComponent implements ControlValueAccessor {
+  readonly privacidade = inject(PrivacidadeService);
   private readonly detector = inject(ChangeDetectorRef);
   readonly campo = inject(CampoFormularioComponent, { optional: true });
   @Input() id = '';

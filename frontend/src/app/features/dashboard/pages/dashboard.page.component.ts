@@ -1,3 +1,4 @@
+import { ValorPrivadoPipe } from '../../../shared/privacidade/valor-privado.pipe';
 import { CentralAnalisesComponent } from '../../../design-system/components/central-analises/central-analises.component';
 import type { GrupoAnalises } from '../../../design-system/components/central-analises/navegacao-analises.util';
 import { AnaliseComparativaComponent } from '../../../shared/components/analise-comparativa/analise-comparativa.component';
@@ -32,7 +33,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { InsightsService } from '../../../core/services/insights.service';
 import { AvisosService } from '../../../core/services/avisos.service';
-import { PrivacidadeService } from '../../../core/services/privacidade.service';
+import { PrivacidadeService } from '../../../shared/privacidade/privacidade.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
@@ -74,6 +75,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    ValorPrivadoPipe,
     CentralAnalisesComponent,
     AnaliseComparativaComponent,
     MapaDespesasComponent,
