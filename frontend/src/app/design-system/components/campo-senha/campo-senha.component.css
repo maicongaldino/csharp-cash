@@ -3,35 +3,46 @@
   grid-template-columns: minmax(0, 1fr) 3rem;
   align-items: center;
 }
+
 input {
   min-width: 0;
   width: 100%;
   min-height: 3rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--texto-secundario);
-  background: var(--fundo-campo, transparent);
-  color: var(--texto-principal);
-  padding: 0.75rem 0.875rem;
-  grid-area: 1/1/2/3;
-  padding-right: 3.25rem;
+  border-radius: var(--raio-controle, 0.75rem);
+  border: 1px solid var(--borda-controle);
+  background: var(--fundo-aplicacao);
+  color: var(--texto);
+  padding: 0.75rem 3.25rem 0.75rem 0.875rem;
+  font-size: 1rem;
+  grid-area: 1 / 1 / 2 / 3;
+  transition: border-color 0.16s ease;
 }
+
+input:hover {
+  border-color: var(--texto-secundario);
+}
+
 button {
-  grid-area: 1/2;
+  grid-area: 1 / 2;
   display: grid;
   place-items: center;
   min-height: 3rem;
   cursor: pointer;
   color: var(--texto-secundario);
-  border-radius: 0.5rem;
+  border-radius: var(--raio-controle, 0.75rem);
 }
+
 button:hover {
-  color: var(--texto-principal);
+  color: var(--texto);
 }
+
 button:focus-visible {
-  outline: 2px solid var(--acao-primaria);
+  outline: 2px solid var(--foco);
   outline-offset: -4px;
 }
+
 input:focus-visible {
-  outline: 2px solid var(--acao-primaria);
+  outline: 2px solid var(--foco);
   outline-offset: 2px;
+  border-color: var(--foco);
 }

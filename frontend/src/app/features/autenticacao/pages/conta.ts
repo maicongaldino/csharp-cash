@@ -2,8 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { ClienteHttpWebService } from '../../../core/http/cliente-http';
 
 export function requisitosSenha(senha: string) {
+  const caracteres = Array.from(senha).length;
   return {
-    comprimento: !!senha.trim() && Array.from(senha).length >= 15,
+    caracteres,
+    comprimento: !!senha.trim() && caracteres >= 15,
     bytes: new TextEncoder().encode(senha).length <= 72,
   };
 }

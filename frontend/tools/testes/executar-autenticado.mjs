@@ -240,7 +240,8 @@ try {
       deviceScaleFactor: 1,
       mobile: true,
     });
-    await avaliar(nav1, "document.documentElement.dataset.tema='claro'");
+    await avaliar(nav1, "document.querySelector('.cash-acesso-tema').click()");
+    await esperar(nav1, "document.documentElement.dataset.tema==='claro'", 'Tema claro não ativou');
     await aguardar(350);
     assert.ok(await avaliar(nav1, 'document.documentElement.scrollWidth<=innerWidth'));
     await auditoria.auditar(nav1, cadastro ? 'cadastro-claro' : 'redefinir-claro');
@@ -253,9 +254,25 @@ try {
       );
     }
     await nav1('Emulation.clearDeviceMetricsOverride');
-    await avaliar(nav1, "document.documentElement.dataset.tema='escuro'");
+    await avaliar(nav1, "document.querySelector('.cash-acesso-tema').click()");
+    await esperar(
+      nav1,
+      "document.documentElement.dataset.tema==='escuro'",
+      'Tema escuro não restaurou',
+    );
+    await preencherInput(nav1, '#acesso-senha', 'curta');
+    await esperar(
+      nav1,
+      "document.querySelector('#requisitos')?.textContent?.includes('5 / 15 caracteres')",
+      'Contador de senha em tempo real não atualizou',
+    );
     await preencherInput(nav1, '#acesso-senha', 'senha fictícia de teste');
     await preencherInput(nav1, '#acesso-confirmacao', 'senha fictícia de teste');
+    await esperar(
+      nav1,
+      "document.querySelector('#requisitos')?.textContent?.includes('23 caracteres') && document.querySelector('#requisitos')?.textContent?.includes('As senhas coincidem')",
+      'Requisitos de senha e confirmação em tempo real não atualizaram',
+    );
     if (cadastro) {
       await enviar();
       await aguardarCampo('acesso-codigo');

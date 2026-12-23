@@ -17,6 +17,7 @@ import { ContaService, requisitosSenha, senhaValida } from './conta';
 import { ErroHttpApi } from '../../../core/http/cliente-http';
 import { CampoSenhaComponent } from '../../../design-system/components/campo-senha/campo-senha.component';
 import { SessaoService } from '../../../core/auth/sessao.service';
+import { TemaService } from '../../../core/services/tema.service';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { CampoFormularioComponent } from '../../../shared/components/campo-formulario/campo-formulario.component';
@@ -37,6 +38,7 @@ import { CampoFormularioComponent } from '../../../shared/components/campo-formu
 })
 export class EntrarPageComponent {
   readonly sessao = inject(SessaoService);
+  readonly tema = inject(TemaService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly parametros = toSignal(inject(ActivatedRoute).queryParamMap);
@@ -71,6 +73,23 @@ export class EntrarPageComponent {
     if (this.codigo()) return this.cadastro ? 'Confirme seu e-mail' : 'Crie uma nova senha';
     return this.cadastro ? 'Crie sua conta' : 'Recupere seu acesso';
   });
+  readonly subtitulo = computed(() => {
+    if (this.login) return 'Acesse suas finanças sincronizadas com segurança.';
+    if (this.etapa() === 'fim') {
+      return this.cadastro
+        ? 'Tudo pronto para começar a organizar suas finanças.'
+        : 'Sua nova senha já está ativa.';
+    }
+    if (this.codigo()) {
+      return this.cadastro
+        ? 'Digite o código enviado para o seu e-mail.'
+        : 'Informe o código recebido por e-mail e defina sua nova senha.';
+    }
+    return this.cadastro
+      ? 'Comece a acompanhar seus gastos, cartões e metas.'
+      : 'Informe seu e-mail para receber um código de redefinição.';
+  });
+  readonly temaClaro = computed(() => this.tema.tema() === 'claro');
   readonly acao = computed(() =>
     this.login
       ? 'Entrar'
@@ -89,9 +108,29 @@ export class EntrarPageComponent {
     codigo: ['', [Validators.required, Validators.pattern(/^[0-9]{6,10}$/)]],
   });
   readonly campos = this.formulario.controls;
-  private readonly senha = toSignal(this.campos.senha.valueChanges, { initialValue: '' });
-  readonly requisitos = computed(() => requisitosSenha(this.senha()));
+  readonly senhaAtual = toSignal(this.campos.senha.valueChanges, { initialValue: '' });
+  readonly confirmacaoAtual = toSignal(this.campos.confirmacao.valueChanges, { initialValue: '' });
+  readonly requisitos = computed(() => requisitosSenha(this.senhaAtual()));
+  readonly progressoSenha = computed(() =>
+    Math.min(100, Math.round((this.requisitos().caracteres / 15) * 100)),
+  );
+  readonly senhaExcedeLimite = computed(
+    () => this.requisitos().caracteres > 0 && !this.requisitos().bytes,
+  );
+  readonly senhasCoincidem = computed(
+    () =>
+      this.senhaAtual().length > 0 &&
+      this.confirmacaoAtual().length > 0 &&
+      this.senhaAtual() === this.confirmacaoAtual(),
+  );
+  readonly senhasDivergem = computed(
+    () => this.confirmacaoAtual().length > 0 && this.senhaAtual() !== this.confirmacaoAtual(),
+  );
   private timer?: ReturnType<typeof setInterval>;
+
+  alternarTema(): void {
+    this.tema.alterar(this.temaClaro() ? 'escuro' : 'claro');
+  }
 
   constructor() {
     const { senha, confirmacao } = this.campos;
