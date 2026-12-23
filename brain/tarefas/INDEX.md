@@ -134,4 +134,4 @@
 - [CASH-0093 — Simplificar publicação e governança de releases](CASH-0093.md) — consolidada na v1.1.2; Environments validados e flag temporária removida; verificações complementares em Pendências.
 
 ## Identidade Web
-- [CASH-0113 — Cadastro e recuperação por código](CASH-0113.md) — requer SMTP e templates de código em homologação.
+- [CASH-0113 — Cadastro e recuperação por código](CASH-0113.md) — concluída e validada com Resend Custom SMTP (`csharpcash.com.br`), OTP e revogação global em homologação.
