@@ -26,7 +26,7 @@ export function validarCapturaRelease(nome, dados) {
     throw new Error('Captura com dimensões incorretas: ' + nome);
   }
   let bytesImagem = 0;
-  for (let inicio = 8; inicio < dados.length; ) {
+  for (let inicio = 8; inicio < dados.length;) {
     if (dados.length - inicio < 12) throw new Error('PNG com bloco truncado: ' + nome);
     const tamanho = dados.readUInt32BE(inicio);
     const fim = inicio + 12 + tamanho;

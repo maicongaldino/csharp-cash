@@ -1,3 +1,4 @@
+import { ValorPrivadoComponent } from '../../../../shared/components/valor-privado/valor-privado.component';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -5,7 +6,7 @@ import { somarValores } from '../../../../shared/utils/monetario.util';
 
 @Component({
   selector: 'app-objetivo-economia-card',
-  imports: [CommonModule, RouterLink],
+  imports: [ValorPrivadoComponent, CommonModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="cash-panel cash-objetivo-destaque">
@@ -19,11 +20,13 @@ import { somarValores } from '../../../../shared/utils/monetario.util';
         <div class="min-w-0 space-y-2">
           <p class="text-sm text-(--texto-secundario)">Total guardado</p>
           <p class="cash-objetivo-destaque-valor font-semibold tabular-nums">
-            {{ dinheiroGuardadoAtual | currency: 'BRL' }}
+            <app-valor-privado [texto]="dinheiroGuardadoAtual | currency: 'BRL'" />
           </p>
           @if (objetivoFinanceiro > 0) {
             <div class="flex flex-wrap justify-between gap-2 text-sm text-(--texto-secundario)">
-              <span>Objetivo: {{ objetivoFinanceiro | currency: 'BRL' }}</span>
+              <span
+                >Objetivo: <app-valor-privado [texto]="objetivoFinanceiro | currency: 'BRL'"
+              /></span>
               <span>{{ progresso() | number: '1.0-1' }}%</span>
             </div>
             <progress
@@ -41,12 +44,12 @@ import { somarValores } from '../../../../shared/utils/monetario.util';
         <dl class="cash-indicadores-metricas">
           <div>
             <dt>Meta mensal ({{ metaEconomiaPorcentagem }}%)</dt>
-            <dd>{{ valorParaGuardar | currency: 'BRL' }}</dd>
+            <dd><app-valor-privado [texto]="valorParaGuardar | currency: 'BRL'" /></dd>
           </div>
           @if (objetivoFinanceiro > 0) {
             <div>
               <dt>Falta para conquistar</dt>
-              <dd>{{ valorRestante() | currency: 'BRL' }}</dd>
+              <dd><app-valor-privado [texto]="valorRestante() | currency: 'BRL'" /></dd>
             </div>
             @if (valorRestante() === 0) {
               <div class="cash-indicadores-fechamento">

@@ -1,3 +1,4 @@
+import { ValorPrivadoComponent } from '../../../../shared/components/valor-privado/valor-privado.component';
 import { PainelGraficoComponent } from '../../../../design-system/components/painel-grafico/painel-grafico.component';
 import { ChangeDetectionStrategy, Component, Input, OnChanges, inject } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
@@ -14,7 +15,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
 @Component({
   selector: 'app-grafico-saldo-acumulado-apex',
-  imports: [CurrencyPipe, GraficoApexComponent, PainelGraficoComponent],
+  imports: [ValorPrivadoComponent, CurrencyPipe, GraficoApexComponent, PainelGraficoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-painel-grafico
@@ -29,7 +30,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
             class="cash-analise-valor"
             [style.color]="saldo < 0 ? 'var(--cor-erro)' : 'var(--cor-sucesso)'"
           >
-            {{ saldo | currency: 'BRL' }}
+            <app-valor-privado [texto]="saldo | currency: 'BRL'" />
           </strong>
         </div>
         <app-grafico-apex

@@ -1,3 +1,4 @@
+import { ValorPrivadoComponent } from '../../../../shared/components/valor-privado/valor-privado.component';
 import { PainelGraficoComponent } from '../../../../design-system/components/painel-grafico/painel-grafico.component';
 import {
   ChangeDetectionStrategy,
@@ -25,7 +26,13 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
 
 @Component({
   selector: 'app-grafico-donut-apex',
-  imports: [GraficoApexComponent, PainelGraficoComponent, CurrencyPipe, DecimalPipe],
+  imports: [
+    ValorPrivadoComponent,
+    GraficoApexComponent,
+    PainelGraficoComponent,
+    CurrencyPipe,
+    DecimalPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './grafico-donut-apex.component.css',
   template: `
@@ -37,7 +44,9 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
         @if (dados[0]; as item) {
           <div class="cash-donut-unica">
             <p class="font-medium">Uma categoria registrada</p>
-            <strong class="cash-analise-valor">{{ item.valor | currency: 'BRL' }}</strong>
+            <strong class="cash-analise-valor"
+              ><app-valor-privado [texto]="item.valor | currency: 'BRL'"
+            /></strong>
             @if (item.categoria !== null) {
               <button
                 type="button"
@@ -94,7 +103,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
                   </span>
                   <span class="cash-donut-valores tabular-nums">
                     <strong>{{ item.percentual | number: '1.0-1' }}%</strong>
-                    <small>{{ item.valor | currency: 'BRL' }}</small>
+                    <small><app-valor-privado [texto]="item.valor | currency: 'BRL'" /></small>
                   </span>
                   <span
                     class="cash-donut-barra"
@@ -113,7 +122,7 @@ import { GraficoApexComponent } from '../grafico-apex/grafico-apex.component';
                     [style.background]="cores()[i % cores().length]"
                     aria-hidden="true"
                   ></span>
-                  Demais categorias: {{ item.valor | currency: 'BRL' }} ·
+                  Demais categorias: <app-valor-privado [texto]="item.valor | currency: 'BRL'" /> ·
                   {{ item.percentual | number: '1.0-1' }}%
                 </p>
               }

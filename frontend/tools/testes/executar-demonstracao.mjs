@@ -1499,8 +1499,8 @@ export async function executarDemonstracao({
   );
   await esperar(
     primeiro,
-    "!document.querySelector('[data-indicador=despesas]') && !document.querySelector('app-objetivo-economia-card') && !document.querySelector('app-dashboard-page .cash-dashboard-graficos')",
-    'Privacidade visual não ocultou resumo, objetivo ou gráficos',
+    "!!document.querySelector('app-dashboard-page .cash-dashboard-graficos') && Array.from(document.querySelectorAll('app-valor-privado [aria-hidden=true]')).some(e=>e.innerText==='R$ •••••' && e.nextElementSibling?.textContent==='Valor oculto' && e.nextElementSibling.offsetWidth<=1)",
+    'Gráficos ou máscara ausentes',
   );
   for (const [rotulo, pagina, seletor] of [
     ['Transações', 'app-transacoes-page', '.cash-lista'],
@@ -1515,20 +1515,20 @@ export async function executarDemonstracao({
       'Privacidade global ausente em ' + rotulo,
     );
     assert.equal(
-      await avaliar(primeiro, `document.querySelector('${pagina} ${seletor}') === null`),
+      await avaliar(primeiro, `document.querySelector('${pagina} ${seletor}') !== null`),
       true,
     );
   }
   await recarregar(primeiro);
   await esperar(
     primeiro,
-    "!!document.querySelector('[data-valores-ocultos]') && !document.querySelector('app-planejamento-page progress')",
+    "!!document.querySelector('[data-valores-ocultos]') && !!document.querySelector('app-planejamento-page progress')",
     'Privacidade não persistiu após recarga',
   );
   await avaliar(primeiro, "document.querySelector('.cash-notificacoes-abrir').click()");
   await esperar(
     primeiro,
-    "!!document.querySelector('.cash-central[open] [data-notificacoes-ocultas]') && !document.querySelector('.cash-central .cash-central-item')",
+    "!!document.querySelector('.cash-central[open]') && !/R\\$\\s*\\d/.test(document.querySelector('.cash-central').innerText)",
     'Detalhes financeiros de notificações expostos',
   );
   await avaliar(

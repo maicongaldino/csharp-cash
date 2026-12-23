@@ -62,13 +62,75 @@
 .cash-acao-icone {
   border: 1px solid var(--borda-controle);
 }
+
 .cash-perfil-conteudo {
   display: grid;
-  justify-items: start;
-  gap: 8px;
   color: var(--texto-secundario);
-  line-height: 1.55;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  > p {
+    padding-bottom: 14px;
+  }
+  > button,
+  > a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 4px 8px;
+    margin-inline: -8px;
+    border: 0;
+    background: transparent;
+    color: var(--texto);
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+    border-radius: 8px;
+    &:hover {
+      background: color-mix(in srgb, var(--texto) 7%, transparent);
+    }
+  }
+  > a span {
+    font-size: 1.4rem;
+  }
+  > a + button {
+    margin-top: 12px;
+  }
+  > a {
+    position: relative;
+  }
+  > a::after {
+    content: '';
+    position: absolute;
+    inset: auto 8px -6px;
+    border-bottom: 1px solid var(--borda-superficie);
+  }
+  .cash-preferencia::after {
+    content: '';
+    flex: none;
+    width: 36px;
+    height: 22px;
+    border-radius: 20px;
+    background: radial-gradient(circle at 11px center, var(--superficie) 7px, transparent 8px)
+      var(--texto-secundario);
+  }
+  .cash-preferencia[aria-pressed='true']::after {
+    background: radial-gradient(circle at 25px center, var(--superficie) 7px, transparent 8px)
+      var(--foco);
+  }
 }
+.cash-perfil-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--borda-superficie);
+  margin-top: 6px;
+  font-size: 0.8125rem;
+}
+
 .cash-rodape {
   min-width: 0;
   border-block-start: 1px solid var(--borda-superficie);

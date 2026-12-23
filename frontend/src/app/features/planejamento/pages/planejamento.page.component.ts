@@ -1,3 +1,4 @@
+import { ValorPrivadoComponent } from '../../../shared/components/valor-privado/valor-privado.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
 import {
   Component,
@@ -27,11 +28,12 @@ import { AppStateService } from '../../../core/services/app-state.service';
 
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
-import { PrivacidadeService } from '../../../core/services/privacidade.service';
+import { PrivacidadeService } from '../../../shared/privacidade/privacidade.service';
 
 @Component({
   selector: 'app-planejamento-page',
   imports: [
+    ValorPrivadoComponent,
     DialogoConfirmacaoComponent,
     DialogoAdaptativoComponent,
     CabecalhoPaginaComponent,
@@ -96,11 +98,7 @@ export class PlanejamentoPageComponent implements OnDestroy {
   }
 
   aplicarSimulacao(percentual: number): void {
-    if (
-      !this.simulacaoAberta() ||
-      !this.podeAplicarSimulacao() ||
-      this.privacidade.valoresOcultos()
-    ) {
+    if (!this.simulacaoAberta() || !this.podeAplicarSimulacao()) {
       return;
     }
     this.simulacaoSolicitada.set(true);

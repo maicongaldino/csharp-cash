@@ -14,6 +14,9 @@ export class PrivacidadeService {
     }
   }
 
+  readonly mascara = 'R$ •••••';
+  readonly descricao = 'Valor oculto';
+
   alternar(): void {
     const ativa = !this.ativa();
     this.ativa.set(ativa);

@@ -1,3 +1,5 @@
+import { ValorPrivadoComponent } from '../../../../shared/components/valor-privado/valor-privado.component';
+import { PrivacidadeService } from '../../../../shared/privacidade/privacidade.service';
 import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
 import { TemaService } from '../../../../core/services/tema.service';
@@ -26,7 +28,7 @@ import {
 @Component({
   selector: 'app-grafico-apex',
   standalone: true,
-  imports: [DialogoAdaptativoComponent, BotaoComponent],
+  imports: [ValorPrivadoComponent, DialogoAdaptativoComponent, BotaoComponent],
   host: { class: 'block w-full min-w-0' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -71,7 +73,7 @@ import {
               @for (linha of linhas(); track $index) {
                 <tr>
                   <th scope="row">{{ linha.rotulo }}</th>
-                  <td>{{ linha.valor }}</td>
+                  <td><app-valor-privado [texto]="linha.valor" /></td>
                 </tr>
               }
             </tbody>
@@ -93,6 +95,7 @@ import {
   `,
 })
 export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy {
+  readonly privacidade = inject(PrivacidadeService);
   private readonly zona = inject(NgZone);
   private readonly tema = inject(TemaService);
   private readonly movimento = inject(MovimentoService);
@@ -142,6 +145,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
 
   constructor() {
     effect(() => {
+      this.privacidade.valoresOcultos();
       this.tema.tema();
       this.movimento.reduzido();
       if (this.pronto) this.atualizar();
@@ -182,7 +186,8 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
     if (this.destruido || this.somenteDados || largura <= 0) return;
     this.larguraGrafico = largura;
     const revisao = ++this.revisao;
-    const reduzir = this.movimento.reduzido();
+    const oculto = this.privacidade.valoresOcultos();
+    const reduzir = oculto || this.movimento.reduzido();
     const estilos = getComputedStyle(document.documentElement);
     const modo = this.tema.tema() === 'claro' ? 'light' : 'dark';
     const opcoes: OpcoesGrafico = {
@@ -222,10 +227,33 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
       },
       noData: { text: 'Sem dados para este gráfico' },
     };
+
+    if (oculto) {
+      const series = this.opcoes.series ?? [];
+      const valores = series.flatMap((item) =>
+        typeof item === 'number' ? [item] : item.data.map(Number),
+      );
+      const escala = Math.max(1, ...valores.map(Math.abs));
+      const relativo = (valor: number) => Math.round((valor / escala) * 100);
+      opcoes.series = series.map((item) =>
+        typeof item === 'number'
+          ? relativo(item)
+          : { ...item, data: item.data.map((v) => (v === null ? null : relativo(Number(v)))) },
+      ) as OpcoesGrafico['series'];
+      opcoes.tooltip = { enabled: false };
+      opcoes.yaxis = { labels: { show: false } };
+      opcoes.dataLabels = { enabled: false };
+      if (opcoes.chart?.type === 'donut')
+        opcoes.plotOptions = { pie: { donut: { labels: { show: false } } } };
+    }
     this.zona.runOutsideAngular(() => {
       this.fila = this.fila
         .then(async () => {
           if (this.destruido || revisao !== this.revisao || !this.elemento) return;
+          if (this.privado !== oculto) {
+            this.liberarGrafico();
+            this.privado = oculto;
+          }
           if (!this.grafico) {
             const { default: Construtor } = await import('apexcharts');
             if (this.destruido || revisao !== this.revisao) return;
@@ -243,6 +271,7 @@ export class GraficoApexComponent implements AfterViewInit, OnChanges, OnDestroy
     });
   }
 
+  private privado = false;
   private liberarGrafico(): void {
     const grafico = this.grafico;
     this.grafico = undefined;

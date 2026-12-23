@@ -37,20 +37,13 @@
         </aside>
       }
       @if (privacidade.valoresOcultos()) {
-        <aside
+        <p
           data-valores-ocultos
-          class="cash-panel mb-6 flex flex-wrap items-center justify-between gap-2 text-sm"
-          aria-label="Privacidade financeira"
+          class="sr-only"
+          role="status"
         >
-          <p role="status">Valores financeiros ocultos.</p>
-          <button
-            type="button"
-            class="cash-acao-secundaria"
-            (click)="privacidade.alternar(); conteudo.focus()"
-          >
-            Mostrar valores
-          </button>
-        </aside>
+          Valores financeiros ocultos.
+        </p>
       }
       <router-outlet (activate)="rolagem.scrollTop = 0"></router-outlet>
     </main>
@@ -273,60 +266,50 @@
           </svg>
         </button>
       </header>
-      @if (privacidade.valoresOcultos()) {
-        <p
-          class="cash-central-privacidade"
-          data-notificacoes-ocultas
-          role="status"
+      <div class="cash-central-controles">
+        <div
+          class="cash-historico-modos cash-central-filtros"
+          role="group"
+          aria-label="Filtrar notificações"
         >
-          Detalhes financeiros ocultos pelo modo de privacidade.
-        </p>
-      } @else {
-        <div class="cash-central-controles">
-          <div
-            class="cash-historico-modos cash-central-filtros"
-            role="group"
-            aria-label="Filtrar notificações"
+          <button
+            type="button"
+            [attr.aria-pressed]="!mostrarHistorico() && !apenasNaoLidos()"
+            (click)="mostrarHistorico.set(false); apenasNaoLidos.set(false)"
           >
+            Todas
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="!mostrarHistorico() && apenasNaoLidos()"
+            (click)="mostrarHistorico.set(false); apenasNaoLidos.set(true)"
+          >
+            Não lidas ({{ totalNaoLidos() }})
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="mostrarHistorico()"
+            (click)="mostrarHistorico.set(true)"
+          >
+            Histórico
+          </button>
+        </div>
+        @if (!mostrarHistorico()) {
+          <div class="cash-central-barra">
+            <span>Marcar como lida não resolve a situação.</span>
             <button
               type="button"
-              [attr.aria-pressed]="!mostrarHistorico() && !apenasNaoLidos()"
-              (click)="mostrarHistorico.set(false); apenasNaoLidos.set(false)"
+              class="cash-central-texto"
+              [disabled]="!totalNaoLidos()"
+              (click)="marcarTodosLidos()"
             >
-              Todas
-            </button>
-            <button
-              type="button"
-              [attr.aria-pressed]="!mostrarHistorico() && apenasNaoLidos()"
-              (click)="mostrarHistorico.set(false); apenasNaoLidos.set(true)"
-            >
-              Não lidas ({{ totalNaoLidos() }})
-            </button>
-            <button
-              type="button"
-              [attr.aria-pressed]="mostrarHistorico()"
-              (click)="mostrarHistorico.set(true)"
-            >
-              Histórico
+              Marcar todas como lidas
             </button>
           </div>
-          @if (!mostrarHistorico()) {
-            <div class="cash-central-barra">
-              <span>Marcar como lida não resolve a situação.</span>
-              <button
-                type="button"
-                class="cash-central-texto"
-                [disabled]="!totalNaoLidos()"
-                (click)="marcarTodosLidos()"
-              >
-                Marcar todas como lidas
-              </button>
-            </div>
-          }
-        </div>
-      }
+        }
+      </div>
       <div class="cash-dialogo-corpo cash-central-lista">
-        @if (mostrarHistorico() && !privacidade.valoresOcultos()) {
+        @if (mostrarHistorico()) {
           <p class="cash-central-descricao">Situações que não estão mais ativas.</p>
           @for (registro of central.historico(); track registro.chave) {
             <article
@@ -354,7 +337,7 @@
               <p>O histórico aparecerá aqui quando uma situação deixar de estar ativa.</p>
             </div>
           }
-        } @else if (!privacidade.valoresOcultos()) {
+        } @else {
           @for (insight of notificacoes(); track insight.id) {
             <article
               class="cash-central-item"
@@ -365,7 +348,7 @@
                   {{ lidos().has(insight.id) ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}
                 </p>
                 <h3>{{ insight.titulo }}</h3>
-                <p>{{ insight.descricao }}</p>
+                <p><app-valor-privado [texto]="insight.descricao" /></p>
               </div>
               <div class="cash-central-acoes">
                 <button
@@ -469,11 +452,7 @@
           [attr.role]="aviso.tipo === 'erro' ? 'alert' : 'status'"
         >
           <p class="cash-aviso-titulo">{{ aviso.titulo }}</p>
-          @if (privacidade.valoresOcultos()) {
-            <p>Detalhes do aviso ocultos.</p>
-          } @else {
-            <p>{{ aviso.texto }}</p>
-          }
+          <p><app-valor-privado [texto]="aviso.texto" /></p>
         </div>
         <button
           type="button"

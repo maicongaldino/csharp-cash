@@ -10,11 +10,7 @@ import {
 } from './protocolo-signalr';
 
 export type EstadoSincronizacao =
-  | 'inativo'
-  | 'conectando'
-  | 'conectado'
-  | 'reconectando'
-  | 'offline';
+  'inativo' | 'conectando' | 'conectado' | 'reconectando' | 'offline';
 
 export interface SocketTempoReal {
   readonly readyState: number;

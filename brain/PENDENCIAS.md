@@ -2,7 +2,8 @@
 
 ## Arquitetura de destino
 
-- [ ] Executar o [plano por lotes](roadmap/evolucao-full-stack-multiplataforma.md): lotes A (PR #85), B (PR #86), C (PR #87), refatoração C# [CASH-0112](tarefas/CASH-0112.md) (PRs #88–#90), lote D completo ([CASH-0102](tarefas/CASH-0102.md), [CASH-0103](tarefas/CASH-0103.md), [CASH-0104](tarefas/CASH-0104.md) e [CASH-0113](tarefas/CASH-0113.md), PRs #91–#102) integrados e homologados. Em 22/12/2026, a homologação hospedada (`Supabase + Northflank + Cloudflare + Resend`, `$0/mês`) foi validada de ponta a ponta (cadastro/recuperação OTP via `csharpcash.com.br`, UX claro/escuro com 0 violações Axe, revogação global em `privado.revogacoes`, PostgreSQL, SignalR tempo real entre abas, isolamento RLS, container 100% stateless com Data Protection cifrado, rollback reversível sem rebuild no Northflank, logs auditados sem vazamentos e latência p50 `49 ms` estático / `187 ms` API). Pendentes: qualificação mobile em hardware real (Lote E — [CASH-0105](tarefas/CASH-0105.md)) e autorização específica para produção. Dados reais e produção seguem bloqueados.
+- [ ] Executar o [plano por lotes](roadmap/evolucao-full-stack-multiplataforma.md): lotes A (PR #85), B (PR #86), C (PR #87), refatoração C# [CASH-0112](tarefas/CASH-0112.md) (PRs #88–#90), lote D completo ([CASH-0102](tarefas/CASH-0102.md), [CASH-0103](tarefas/CASH-0103.md), [CASH-0104](tarefas/CASH-0104.md) e [CASH-0113](tarefas/CASH-0113.md), PRs #91–#104) integrados e publicados na **`v2.0.0`** em `https://csharpcash.com.br` (`$0/mês`, PR #105, CD `#51219283377`, sincronização PR #114). Pendentes: revisão do modo de privacidade em [CASH-0114](tarefas/CASH-0114.md), revisão das PRs do Dependabot (#106–#113) e qualificação mobile em hardware real (Lote E — [CASH-0105](tarefas/CASH-0105.md)).
+- [x] [CASH-0114](tarefas/CASH-0114.md): corrigir **Ocultar valores financeiros** para mascarar apenas os números monetários (`R$ •••••`) mantendo cards e telas visíveis em vez de ocultar blocos inteiros (`display: none`).
 
 - [ ] Validar a integração da [autenticação híbrida](decisoes/ADR-0010.md) com a infraestrutura no lote D após o ensaio do [lote B](tarefas/CASH-0098.md); política de confiança offline no lote F. Provas e medições pendentes, sem impacto no lote A.
 
@@ -27,3 +28,8 @@ A v1.1.2 está publicada ([v1.1.2](https://github.com/maicongaldino/csharp-cash/
 - [x] Environment de homologação em release/v* e abertura inicial automática da PR comprovados na v1.1.2: [49960939035](https://github.com/maicongaldino/csharp-cash/actions/runs/49960939035), [49961020384](https://github.com/maicongaldino/csharp-cash/actions/runs/49961020384), [PR #81](https://github.com/maicongaldino/csharp-cash/pull/81).
 - [ ] Verificações complementares de entrega: ensaio controlado de retomada parcial e cenários negativos de produção sem risco para usuários, automação de hotfix; mediante autorização. Não são bloqueios do ciclo publicado.
 - [x] [CASH-0092](tarefas/CASH-0092.md): PR #67 integrada e homologada; verificações complementares manuais preservadas.
+
+## Manutenção após a v2.0.0
+
+- [CASH-0115](tarefas/CASH-0115.md) reúne as oito atualizações de dependências das PRs #106 a #113 e a adequação ao Prettier.
+- [x] [CASH-0116](tarefas/CASH-0116.md) separa a máscara visual R$ ••••• do texto acessível nas telas financeiras.

@@ -1,18 +1,10 @@
 import { InjectionToken } from '@angular/core';
 
 export type EstadoSessao =
-  | 'desconhecido'
-  | 'restaurando'
-  | 'autenticada'
-  | 'nao_autenticada'
-  | 'indisponivel';
+  'desconhecido' | 'restaurando' | 'autenticada' | 'nao_autenticada' | 'indisponivel';
 
 export type CodigoErroAutenticacao =
-  | 'credenciais_invalidas'
-  | 'nao_autenticado'
-  | 'antiforgery'
-  | 'indisponivel'
-  | 'offline';
+  'credenciais_invalidas' | 'nao_autenticado' | 'antiforgery' | 'indisponivel' | 'offline';
 
 export class ErroAutenticacao extends Error {
   constructor(

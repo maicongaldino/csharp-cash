@@ -1,3 +1,4 @@
+import { ValorPrivadoComponent } from '../valor-privado/valor-privado.component';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { PainelGraficoComponent } from '../../../design-system/components/painel-grafico/painel-grafico.component';
@@ -5,7 +6,7 @@ import type { compararJanelasDespesas } from '../../utils/inteligencia-financeir
 
 @Component({
   selector: 'app-analise-comparativa',
-  imports: [CurrencyPipe, DecimalPipe, PainelGraficoComponent],
+  imports: [ValorPrivadoComponent, CurrencyPipe, DecimalPipe, PainelGraficoComponent],
   templateUrl: './analise-comparativa.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },

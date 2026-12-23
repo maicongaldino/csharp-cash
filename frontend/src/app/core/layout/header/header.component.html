@@ -326,8 +326,7 @@
           [attr.aria-selected]="i === selecionado()"
           (click)="abrirDestino(destino)"
         >
-          <strong>{{ destino.titulo }}</strong
-          ><span>{{ destino.descricao }}</span>
+          <strong>{{ destino.titulo }}</strong><span>{{ destino.descricao }}</span>
         </button>
       }
     </div>
@@ -352,34 +351,29 @@
       <h2 id="cash-perfil-titulo">Conta conectada</h2>
     </div>
     <div class="cash-perfil-conteudo">
-      <p>
-        Sessão autenticada na nuvem. Seus dados financeiros ficam apenas em memória neste navegador.
-      </p>
+      <p>Seus dados ficam na nuvem e só permanecem na memória deste navegador durante a sessão.</p>
       <button
         type="button"
         #botaoTema
-        class="cash-tema-alternar cash-acao-secundaria"
-        [attr.aria-label]="nomeTemaAlternativo()"
+        class="cash-tema-alternar cash-preferencia"
+        [attr.aria-pressed]="tema.tema() === 'escuro'"
         (click)="alterarTema()"
       >
-        {{ nomeTemaAlternativo() }}
+        Tema escuro
       </button>
       <button
         type="button"
-        class="cash-acao-secundaria"
+        class="cash-preferencia"
+        [attr.aria-pressed]="privacidade.valoresOcultos()"
         (click)="privacidade.alternar()"
       >
-        {{
-          privacidade.valoresOcultos()
-            ? 'Mostrar valores financeiros'
-            : 'Ocultar valores financeiros'
-        }}
+        Ocultar valores financeiros
       </button>
       <a
         routerLink="/configuracoes"
         fragment="conta"
         (click)="perfil.hidePopover()"
-        >Configurações</a
+        >Configurações <span aria-hidden="true">›</span></a
       >
       <button
         type="button"
@@ -397,20 +391,22 @@
       >
         Sair de todos os dispositivos
       </button>
-      <p class="cash-perfil-versao">
-        Versão {{ versao }}
-        @if (exibirMetadadosTecnicos && build.commit; as commit) {
-          <span [attr.data-build-commit]="commit"> · {{ commit.slice(0, 7) }}</span>
-        } @else if (exibirMetadadosTecnicos) {
-          <span> · Build local</span>
-        }
-      </p>
-      <a
-        routerLink="/configuracoes"
-        fragment="sobre"
-        (click)="perfil.hidePopover()"
-        >Sobre o C#ASH</a
-      >
+      <div class="cash-perfil-rodape">
+        <p class="cash-perfil-versao">
+          Versão {{ versao }}
+          @if (exibirMetadadosTecnicos && build.commit; as commit) {
+            <span [attr.data-build-commit]="commit"> · {{ commit.slice(0, 7) }}</span>
+          } @else if (exibirMetadadosTecnicos) {
+            <span> · Build local</span>
+          }
+        </p>
+        <a
+          routerLink="/configuracoes"
+          fragment="sobre"
+          (click)="perfil.hidePopover()"
+          >Sobre o C#ASH</a
+        >
+      </div>
     </div>
   </section>
 </header>

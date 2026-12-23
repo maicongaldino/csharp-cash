@@ -16,7 +16,7 @@ import {
 import { Router, RouterModule } from '@angular/router';
 import { buscarDestinos, type DestinoBusca } from '../busca-navegacao';
 import { TemaService } from '../../services/tema.service';
-import { PrivacidadeService } from '../../services/privacidade.service';
+import { PrivacidadeService } from '../../../shared/privacidade/privacidade.service';
 import { SessaoService } from '../../auth/sessao.service';
 import {
   EXIBIR_METADADOS_TECNICOS,
@@ -57,9 +57,6 @@ export class HeaderComponent {
   readonly selecionado = signal(0);
   readonly destinos = computed(() => buscarDestinos(this.consulta()));
   readonly tema = inject(TemaService);
-  readonly nomeTemaAlternativo = computed(() =>
-    this.tema.tema() === 'escuro' ? 'Ativar tema claro' : 'Ativar tema escuro',
-  );
 
   constructor() {
     const destruir = inject(DestroyRef);
