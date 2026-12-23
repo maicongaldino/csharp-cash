@@ -135,3 +135,6 @@
 
 ## Identidade Web
 - [CASH-0113 — Cadastro e recuperação por código](CASH-0113.md) — concluída e validada com Resend Custom SMTP (`csharpcash.com.br`), OTP e revogação global em homologação.
+
+## Experiência e privacidade (pós-v2.0.0)
+- [CASH-0114 — Revisar modo de privacidade (ocultar valores financeiros)](CASH-0114.md) — planejada para substituir ocultação de blocos inteiros por mascaramento consistente dos valores monetários.
