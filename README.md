@@ -1,14 +1,40 @@
 # C#ASH
 
-**Controle financeiro pessoal no navegador.** Organize transações, despesas recorrentes, cartões e metas em uma PWA local-first que funciona offline após o primeiro carregamento.
+**Controle financeiro pessoal na Web.** Acompanhe quanto já gastou, o que ainda vence no mês, como estão os limites dos seus cartões e quanto pode reservar para suas metas — com sincronização em tempo real entre dispositivos e modo de privacidade para compartilhamento de tela.
 
-**[Experimentar o C#ASH](https://csharp-cash.baseweb.workers.dev/)** · [Releases](https://github.com/maicongaldino/csharp-cash/releases) · [Homologação](https://csharp-cash-homologacao.baseweb.workers.dev/)
+[**Abrir o C#ASH**](https://csharpcash.com.br/) · [Versão estável](https://github.com/maicongaldino/csharp-cash/releases/latest) · [Histórico de mudanças](CHANGELOG.md) · [Homologação](https://csharp-cash-homologacao.baseweb.workers.dev/)
 
-A versão estável está disponível no endereço principal. Use dados fictícios no ambiente público de homologação. Os dados de cada origem permanecem separados.
+> **Ambiente de homologação:** use apenas dados fictícios no endereço público de homologação.
+
+---
+
+## Funcionalidades e como usar
+
+Crie uma conta ou entre com seu e-mail e senha (com suporte a cadastro e recuperação de senha por código enviado por e-mail). Em navegadores compatíveis, o C#ASH pode ser instalado como **PWA**. **É preciso estar online para consultar dados atualizados e salvar alterações.**
+
+| Área              | O que você pode fazer                                                                                                                                                                                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**     | Conferir o resumo do período, indicadores de comprometimento da renda e saldo, gráficos de evolução, gastos por categoria, tendências e calendário de intensidade — todos com alternativa acessível em tabela —, além de comparação entre períodos e insights.         |
+| **Transações**    | Registrar receitas e despesas, aplicar filtros combinados, agrupar por período, navegar pelo histórico paginado, consultar gráficos do recorte e exportar a seleção em CSV.                                                                                            |
+| **Gastos fixos**  | Cadastrar despesas recorrentes, acompanhar vencimentos, registrar pagamentos e preservar o histórico de condições (distinguindo competência da data de pagamento).                                                                                                     |
+| **Carteira**      | Organizar cartões, acompanhar limites e movimentações vinculadas e arquivar cartões mantendo os vínculos históricos.                                                                                                                                                   |
+| **Planejamento**  | Definir renda mensal e metas de economia nomeadas, acompanhar projeções de aportes e simular cenários sem alterar o plano salvo.                                                                                                                                       |
+| **Configurações** | Gerenciar a sessão ativa (`Sair deste dispositivo` ou `Sair de todos os dispositivos`), alternar tema claro/escuro, controlar animações da interface (`Seguir o sistema`, `Completas` ou `Reduzidas`), filtrar categorias da central de notificações e instalar a PWA. |
+
+### Modo de privacidade (v2.0.1)
+
+Antes de compartilhar a tela ou usar o aplicativo em público, ative **Ocultar valores financeiros** no Dashboard ou no menu da conta:
+
+- Todos os valores monetários são substituídos visualmente por **`R$ •••••`**, preservando a estrutura dos cards, tabelas, datas, categorias e descrições.
+- Gráficos mantêm proporções relativas sem expor valores reais nos eixos, tooltips ou tabelas alternativas; campos monetários ficam somente leitura enquanto o modo está ativo.
+- Leitores de tela recebem **`Valor oculto`** sem exposição do valor real no texto ou em rótulos acessíveis.
+- Em dispositivos compartilhados, utilize **Sair deste dispositivo** ao finalizar (ou **Sair de todos os dispositivos** para revogar todas as sessões ativas).
+
+---
 
 ## Capturas da versão estável
 
-A galeria usa dados fictícios e acompanha a última release estável publicada.
+As capturas usam exclusivamente dados fictícios e são geradas a partir do mesmo candidato homologado da última release publicada.
 
 ![Dashboard desktop em tema escuro, com despesas do período e transações recentes](https://github.com/maicongaldino/csharp-cash/releases/latest/download/dashboard-1440-escuro.png)
 
@@ -16,71 +42,126 @@ A galeria usa dados fictícios e acompanha a última release estável publicada.
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Histórico de transações com filtros e valores fictícios](https://github.com/maicongaldino/csharp-cash/releases/latest/download/transacoes-1440-escuro.png) | ![Dashboard mobile com resumo financeiro e navegação inferior](https://github.com/maicongaldino/csharp-cash/releases/latest/download/dashboard-390-claro.png) |
 
-## Funcionalidades
+---
 
-- **Dashboard** com indicadores, gráficos com alternativa em tabela e acompanhamento de metas.
-- **Transações** com filtros, agrupamento por período, histórico paginado, gráficos e exportação CSV do recorte.
-- **Gastos fixos** para organizar recorrências e registrar pagamentos.
-- **Carteira e planejamento** com cartões, limites, movimentações vinculadas, renda e metas de economia.
-- **Experiência responsiva** com temas claro e escuro, busca por atalhos e notificações calculadas localmente.
+## Onde ficam os dados e segurança
 
-## Arquitetura local-first
+- **Persistência no servidor:** desde a versão 2, os registros financeiros confirmados são armazenados no **PostgreSQL** (Supabase), isolados por conta via **Row-Level Security (RLS)** e persistidos sempre em **centavos inteiros** (eliminando imprecisões de ponto flutuante).
+- **Sessão e proteção:** a autenticação utiliza **Supabase Auth**, com sessão Web gerenciada pelo backend por cookie seguro (`__Host-cash-session`, `HttpOnly`), proteção contra CSRF (`XSRF-TOKEN`) e chaves de Data Protection cifradas no PostgreSQL (permitindo execução stateless da API).
+- **Zero banco financeiro no navegador:** o navegador mantém os dados financeiros da sessão **apenas em memória**. O cache da PWA armazena somente os arquivos estáticos da aplicação.
+- **Sincronização em tempo real:** ao entrar com a mesma conta em outra aba ou dispositivo, as alterações são propagadas em tempo real via **SignalR** (`/hub/*`) apoiado por padrão **Outbox**.
+- **Nota para quem usava a v1:** preserve o perfil e a origem do navegador antigo, além das cópias externas que possuir. A versão 2 não lê nem importa bancos locais (`SQLite WASM/OPFS`) nem oferece restauração de arquivos `.cashbackup` ou `.db`.
 
-A interface usa Angular standalone, TypeScript, Signals, CSS moderno, Tailwind CSS e ApexCharts. Em develop, o Tailwind 4.3.5 está homologado; estilos exclusivos ficam junto aos componentes e contratos compartilhados permanecem globais. A galeria acima continua sendo da release estável. Um Web Worker executa SQLite WASM com migrações SQL, transações e valores inteiros em centavos. O arquivo do banco fica no [OPFS](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system), no perfil do navegador e vinculado à origem do site.
+---
+
+## Arquitetura
 
 ```mermaid
 flowchart LR
-    A["Interface Angular"] --> B["Serviços e repositórios"]
-    B --> C["Web Worker · SQLite WASM"]
-    C --> D[("Banco no OPFS")]
-    E["Service Worker da PWA"] --> F["Cache dos arquivos da aplicação"]
+    UI["Angular 22 · PWA"] -->|HTTPS| Worker["Cloudflare Worker"]
+    Worker --> Assets["Arquivos estáticos"]
+    Worker -->|"/auth/*, /api/*, /hub/*"| API["ASP.NET Core 10 · Northflank"]
+    API --> Auth["Supabase Auth"]
+    API --> DB[("PostgreSQL · Supabase")]
 ```
 
-O C#ASH funciona sem conta ou servidor de aplicação. Em navegadores compatíveis, a PWA pode ser instalada e reaberta offline após o carregamento e o cache iniciais.
+### Estrutura do repositório
 
-### Backup e recuperação
+- [`frontend/`](frontend/) — Aplicação **Angular 22** (standalone components, Signals, TypeScript 6), **Tailwind CSS 4** + CSS moderno, **ApexCharts** e **Angular Service Worker (PWA)**, organizada por features (`autenticacao`, `dashboard`, `transacoes`, `fixos`, `carteira`, `planejamento`, `configuracoes`).
+- [`frontend/tools/publicacao/wrangler/`](frontend/tools/publicacao/wrangler/) — **Cloudflare Worker** (`proxy-worker.mjs`) que serve os arquivos estáticos da SPA e atua como proxy reverso autenticado (`X-Cash-Proxy`) para `/auth/*`, `/api/*` e `/hub/*`, aplicando cabeçalhos de segurança (`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`) e bloqueando origens ou caminhos inválidos.
+- [`backend/`](backend/) — Solução **`.NET 10`** (`Cash.slnx`) dividida em `Cash.Domain`, `Cash.Application`, `Cash.Infrastructure` e `Cash.Api`, com Minimal APIs, **Entity Framework Core + Npgsql**, **SignalR**, Outbox, `Nullable`, `EnforceCodeStyleInBuild` e `TreatWarningsAsErrors`. As migrations nunca rodam no startup da API e são versionadas em [`backend/migrations/cash-idempotente.sql`](backend/migrations/cash-idempotente.sql).
+- [`backend/tests/`](backend/tests/) — Suítes `Cash.UnitTests`, `Cash.ArchitectureTests` e `Cash.IntegrationTests` (esta última executada contra PostgreSQL 18 real).
+- [`tests/`](tests/) e [`tools/`](tools/) — Validações de regras de Git, Project Brain, contratos financeiros compartilhados, integridade de candidatos, recibos de homologação e automação de release.
+- [`brain/`](brain/INDEX.md) — **Project Brain** com ADRs, requisitos, tarefas, critérios de aceite e guias operacionais.
 
-O backup externo usa arquivos `.cashbackup` criptografados com senha de recuperação. É possível baixar uma cópia manual ou, em navegadores com acesso a pastas, configurar a verificação automática durante o uso. A pasta é opcional e a política retém as cinco últimas cópias automáticas verificadas. A restauração também aceita arquivos `.db` legados.
+---
 
-A criptografia protege o backup externo. O banco ativo permanece no OPFS da origem, sem criptografia em repouso. Limpar os dados do site ou trocar de origem ou perfil pode interromper o acesso à base local. Consulte o [guia de backup e recuperação](brain/infraestrutura/backup-e-recuperacao.md).
+## Desenvolvimento local
 
-## Executar localmente
+### Requisitos
 
-| Ambiente         | Requisito                                                                                                                                                                                                  |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Referência do CI | Node.js **24.22.2** e npm **11.19.1**                                                                                                                                                                      |
-| Execução local   | Node.js **22.22.3+** na linha 22, **24.15.0+** na linha 24 ou **26+**, conforme o lockfile. Use npm **11.19.1** ou uma versão compatível que aplique `--strict-allow-scripts` e a política `allowScripts`. |
-| Navegador        | Contexto seguro (HTTPS ou localhost), WebAssembly, OPFS e Web Locks API para acesso exclusivo ao banco entre abas. Os runners locais de smoke e capturas usam Chrome, Chromium ou Edge compatível.         |
+| Componente              | Versão / detalhe                                                                                                       |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Node.js e npm**       | Node.js **24.22.2** e npm **11.19.1** (referência da CI; suporte a `--strict-allow-scripts` e `allowScripts`)          |
+| **.NET SDK**            | **.NET 10** (`10.0.401`, conforme [`backend/global.json`](backend/global.json))                                        |
+| **Navegador (E2E/Axe)** | Chrome, Chromium ou Edge instalado (opcionalmente indicado via variável `CHROME_BIN`)                                  |
+| **Docker (opcional)**   | Necessário para executar `Cash.IntegrationTests` com PostgreSQL 18 Alpine descartável e validar a imagem Docker da API |
 
-```bash
-git clone --branch develop https://github.com/maicongaldino/csharp-cash.git
+### Frontend
+
+Na raiz do repositório, instale as dependências pelo lockfile e inicie o servidor de desenvolvimento:
+
+```sh
+git clone https://github.com/maicongaldino/csharp-cash.git
 cd csharp-cash
 npm --prefix frontend ci --strict-peer-deps --strict-allow-scripts
 npm --prefix frontend start
 ```
 
-Abra [localhost:4300](http://localhost:4300/). Para compilar o candidato de produção, execute `npm --prefix frontend run build -- --configuration production`.
+Abra [http://localhost:4300/](http://localhost:4300/). O comando `start` sobe apenas a interface Angular. Para validar qualidade, build de produção e jornadas completas (incluindo autenticação, SignalR entre dois navegadores isolados, PWA e acessibilidade com Axe) usando a API simulada e dados fictícios do repositório:
 
-## Qualidade e entrega
-
-O GitHub Actions verifica regras do projeto, tipagem, lint, testes unitários e de migração, SQLite WASM/OPFS no navegador, fluxos offline, integridade da PWA, acessibilidade automatizada e dependências. O [CI da v1.1.1](https://github.com/maicongaldino/csharp-cash/actions/runs/49580119383) registrou 307 testes aprovados, 144 combinações responsivas e 112 cenários Axe sem violações automáticas. A [matriz de aceite da v1](brain/infraestrutura/aceite-v1.md) registra as verificações humanas de compatibilidade, acessibilidade, desempenho e rollback.
-
-```mermaid
-flowchart TD
-    A["Pull request"] --> B["CI · testes e build"]
-    B --> C["Develop · homologação contínua"]
-    C --> D["Preparar release/vX.Y.Z"]
-    D --> E["Homologação · candidato, recibo e galeria"]
-    E --> F["PR e merge em master"]
-    F --> G["CD automático · aprovação humana"]
-    G --> H["Produção verificada · mesmo candidato"]
-    H --> I["GitHub Release · pacote e galeria"]
-    I --> J["PR de sincronização com develop"]
-    J --> C
+```sh
+npm --prefix frontend run typecheck
+npm --prefix frontend run format:check
+npm --prefix frontend run lint
+npm --prefix frontend run test:unit
+npm --prefix frontend run build -- --configuration production
+npm --prefix frontend run test:app
+npm --prefix frontend run test:auth
+npm --prefix frontend run demo:capturas -- --sem-capturas --axe
 ```
 
-Consulte o [guia de publicação em homologação e produção](brain/infraestrutura/publicacao.md), os [controles de CI/CD](brain/infraestrutura/ci-cd.md) e o [fluxo de capturas](docs/screenshots/README.md).
+### Backend
 
-## Projeto
+A partir da raiz do repositório, restaure, verifique a formatação, compile em `Release` e execute as suítes unitária e de arquitetura:
 
-[Project Brain](brain/INDEX.md) · [Changelog](CHANGELOG.md) · [Contribuição](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Licença MIT](LICENSE)
+```sh
+cd backend
+dotnet restore Cash.slnx
+dotnet format Cash.slnx --verify-no-changes --no-restore
+dotnet build Cash.slnx -c Release --no-restore
+dotnet test tests/Cash.UnitTests -c Release --no-build
+dotnet test tests/Cash.ArchitectureTests -c Release --no-build
+```
+
+Para rodar `Cash.IntegrationTests` contra um PostgreSQL 18 Alpine descartável via Docker, validar a imagem Docker sem privilégios de root ou gerar/aplicar migrations EF Core, siga o [guia operacional do backend e migrations](brain/infraestrutura/operacao-backend-e-migrations.md).
+
+### Regras do repositório e Project Brain
+
+Para validar a integridade da documentação do Brain, regras de Git e suítes transversais de infraestrutura:
+
+```sh
+node tools/brain/validate.mjs
+node --test tests/git-rules.test.mjs tests/brain.test.mjs
+node tools/testes/executar-infraestrutura.mjs
+```
+
+A lista completa de gates executados pela CI está documentada em [testes locais](brain/infraestrutura/desenvolvimento-local/testes.md).
+
+---
+
+## Qualidade, CI/CD e entrega
+
+Em toda pull request para `develop`, `master` ou `release/v*`, o GitHub Actions executa o pipeline de validação completa:
+
+- **Frontend e infraestrutura (`validar-build`):** validação de versão, auditoria de dependências, Project Brain, regras de Git, cobertura unitária, contratos financeiros, tipagem TypeScript, Prettier, ESLint, inventário de código, build de produção, política de cache Cloudflare, validação da PWA com manifesto SHA-256, testes E2E (`test:app` e `test:auth`) e auditoria de acessibilidade Axe.
+- **Backend (`validar-backend`):** `dotnet format --verify-no-changes`, build `Release` com warnings como erro, `Cash.UnitTests`, `Cash.ArchitectureTests`, `Cash.IntegrationTests` em PostgreSQL 18 real e verificação do container Docker (UID não-root e ausência de assemblies de teste).
+
+### Fluxo de publicação
+
+O projeto segue um Gitflow simplificado com `develop` e `master` permanentes:
+
+1. PRs de trabalho entram em `develop` (via squash merge após revisão e CI verde) e atualizam automaticamente a [homologação](https://csharp-cash-homologacao.baseweb.workers.dev/).
+2. Cada release é preparada em uma branch temporária `release/vX.Y.Z`, que gera e homologa o candidato Web, o recibo criptográfico de homologação e a galeria de capturas fictícias.
+3. Na promoção para `master`, a CI verifica igualdade da árvore e integridade dos artefatos homologados; após aprovação humana no Environment de produção, o CD publica **os mesmos arquivos verificados** e cria a GitHub Release com a galeria.
+4. Uma PR de sincronização pós-release mantém `develop` alinhada à versão publicada.
+
+---
+
+## Documentação e projeto
+
+- [Project Brain](brain/INDEX.md) — índice de arquitetura, decisões (ADRs), tarefas e padrões
+- [Guia do backend e migrations](brain/infraestrutura/operacao-backend-e-migrations.md) — execução local, Docker, migrations idempotentes e Northflank
+- [Testes locais](brain/infraestrutura/desenvolvimento-local/testes.md) — todos os comandos de validação da CI
+- [Publicação em homologação e produção](brain/infraestrutura/publicacao.md) · [Controles de CI/CD](brain/infraestrutura/ci-cd.md) · [Capturas de release](docs/screenshots/README.md)
+- [Changelog](CHANGELOG.md) · [Contribuição](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Licença MIT](LICENSE)
