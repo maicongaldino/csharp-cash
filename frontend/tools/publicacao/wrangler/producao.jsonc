@@ -4,6 +4,9 @@
   "compatibility_date": "2026-12-05",
   "workers_dev": true,
   "preview_urls": false,
+  "vars": {
+    "CASH_API_ORIGEM": "https://p01--cash-api-producao--dft9lqp4l4jc.code.run",
+  },
   "assets": {
     "directory": "../../../dist/csharp-cash",
     "binding": "ASSETS",
