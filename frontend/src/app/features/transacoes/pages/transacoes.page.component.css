@@ -194,9 +194,35 @@
 }
 
 @media (max-width: 639px) {
+  .cash-barra-rapida {
+    gap: 6px;
+  }
+
   .cash-pills-tipo {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 2px;
+  }
+
+  .cash-pills-tipo button {
+    min-height: 36px;
+    padding: 4px 8px;
+  }
+
+  .cash-analise-transacoes {
+    margin-bottom: 6px;
+  }
+
+  .cash-analise-transacoes > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 6px;
+  }
+
+  .cash-grupo-dia {
+    gap: 4px;
+  }
+
+  .cash-grupo-dia-cabecalho {
+    gap: 2px 8px;
   }
 }
