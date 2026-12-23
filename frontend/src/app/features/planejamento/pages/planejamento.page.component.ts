@@ -1,3 +1,4 @@
+import { ValorPrivadoPipe } from '../../../core/services/valor-privado.pipe';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
 import {
   Component,
@@ -32,6 +33,7 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
 @Component({
   selector: 'app-planejamento-page',
   imports: [
+    ValorPrivadoPipe,
     DialogoConfirmacaoComponent,
     DialogoAdaptativoComponent,
     CabecalhoPaginaComponent,
@@ -96,11 +98,7 @@ export class PlanejamentoPageComponent implements OnDestroy {
   }
 
   aplicarSimulacao(percentual: number): void {
-    if (
-      !this.simulacaoAberta() ||
-      !this.podeAplicarSimulacao() ||
-      this.privacidade.valoresOcultos()
-    ) {
+    if (!this.simulacaoAberta() || !this.podeAplicarSimulacao()) {
       return;
     }
     this.simulacaoSolicitada.set(true);

@@ -3,7 +3,7 @@
 ## Arquitetura de destino
 
 - [ ] Executar o [plano por lotes](roadmap/evolucao-full-stack-multiplataforma.md): lotes A (PR #85), B (PR #86), C (PR #87), refatoração C# [CASH-0112](tarefas/CASH-0112.md) (PRs #88–#90), lote D completo ([CASH-0102](tarefas/CASH-0102.md), [CASH-0103](tarefas/CASH-0103.md), [CASH-0104](tarefas/CASH-0104.md) e [CASH-0113](tarefas/CASH-0113.md), PRs #91–#104) integrados e publicados na **`v2.0.0`** em `https://csharpcash.com.br` (`$0/mês`, PR #105, CD `#51219283377`, sincronização PR #114). Pendentes: revisão do modo de privacidade em [CASH-0114](tarefas/CASH-0114.md), revisão das PRs do Dependabot (#106–#113) e qualificação mobile em hardware real (Lote E — [CASH-0105](tarefas/CASH-0105.md)).
-- [ ] [CASH-0114](tarefas/CASH-0114.md): corrigir **Ocultar valores financeiros** para mascarar apenas os números monetários (`R$ •••••`) mantendo cards e telas visíveis em vez de ocultar blocos inteiros (`display: none`).
+- [x] [CASH-0114](tarefas/CASH-0114.md): corrigir **Ocultar valores financeiros** para mascarar apenas os números monetários (`R$ •••••`) mantendo cards e telas visíveis em vez de ocultar blocos inteiros (`display: none`).
 
 - [ ] Validar a integração da [autenticação híbrida](decisoes/ADR-0010.md) com a infraestrutura no lote D após o ensaio do [lote B](tarefas/CASH-0098.md); política de confiança offline no lote F. Provas e medições pendentes, sem impacto no lote A.
 

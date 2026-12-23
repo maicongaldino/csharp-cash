@@ -57,9 +57,6 @@ export class HeaderComponent {
   readonly selecionado = signal(0);
   readonly destinos = computed(() => buscarDestinos(this.consulta()));
   readonly tema = inject(TemaService);
-  readonly nomeTemaAlternativo = computed(() =>
-    this.tema.tema() === 'escuro' ? 'Ativar tema claro' : 'Ativar tema escuro',
-  );
 
   constructor() {
     const destruir = inject(DestroyRef);

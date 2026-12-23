@@ -1,3 +1,4 @@
+import { ValorPrivadoPipe } from '../../../core/services/valor-privado.pipe';
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
@@ -38,11 +39,10 @@ import { somarValores } from '../../../shared/utils/monetario.util';
 import { criarFormularioCartao } from '../forms/carteira.form';
 import { protegerFormularios } from '../../../core/utils/protecao-formulario.util';
 
-import { PrivacidadeService } from '../../../core/services/privacidade.service';
-
 @Component({
   selector: 'app-carteira-page',
   imports: [
+    ValorPrivadoPipe,
     BotaoFiltrosComponent,
     FiltroChipComponent,
     EstadoVazioComponent,
@@ -65,7 +65,6 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
   templateUrl: './carteira.page.component.html',
 })
 export class CarteiraPageComponent {
-  readonly privacidade = inject(PrivacidadeService);
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly carteira = inject(CarteiraService);
   private readonly transacoes = inject(TransacoesService);

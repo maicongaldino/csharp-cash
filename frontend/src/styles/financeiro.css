@@ -312,9 +312,6 @@ app-objetivo-economia-card progress::-moz-progress-bar {
     padding: 8px 4px;
   }
 }
-.cash-shell[data-privacidade='true'] .cash-cartao-premium {
-  display: none;
-}
 .cash-cartao-premium {
   display: flex;
   flex-direction: column;

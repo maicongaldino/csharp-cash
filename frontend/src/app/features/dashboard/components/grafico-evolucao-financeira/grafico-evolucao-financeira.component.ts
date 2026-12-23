@@ -1,3 +1,4 @@
+import { ValorPrivadoPipe } from '../../../../core/services/valor-privado.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,7 +30,13 @@ const moedaEixo = new Intl.NumberFormat('pt-BR', {
 
 @Component({
   selector: 'app-grafico-evolucao-financeira',
-  imports: [CurrencyPipe, PainelGraficoComponent, GraficoApexComponent, SeletorOpcoesComponent],
+  imports: [
+    ValorPrivadoPipe,
+    CurrencyPipe,
+    PainelGraficoComponent,
+    GraficoApexComponent,
+    SeletorOpcoesComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-painel-grafico
@@ -54,7 +61,11 @@ const moedaEixo = new Intl.NumberFormat('pt-BR', {
           <div>
             <p class="text-sm text-(--texto-secundario)">Média mensal de despesas</p>
             <strong class="cash-analise-valor text-(--foco)">
-              {{ mediaDespesas() === null ? 'Sem registros' : (mediaDespesas() | currency: 'BRL') }}
+              {{
+                mediaDespesas() === null
+                  ? 'Sem registros'
+                  : (mediaDespesas() | currency: 'BRL' | valorPrivado)
+              }}
             </strong>
             <p class="text-xs text-(--texto-secundario)">
               {{ mesesRegistrados() }} de 6 meses com registros
@@ -72,7 +83,11 @@ const moedaEixo = new Intl.NumberFormat('pt-BR', {
                     : 'var(--cor-sucesso)'
               "
             >
-              {{ saldoFinal() === null ? 'Sem registros' : (saldoFinal() | currency: 'BRL') }}
+              {{
+                saldoFinal() === null
+                  ? 'Sem registros'
+                  : (saldoFinal() | currency: 'BRL' | valorPrivado)
+              }}
             </strong>
             <p class="text-sm text-(--texto-secundario)">
               Receitas menos despesas registradas. Não representa saldo bancário.

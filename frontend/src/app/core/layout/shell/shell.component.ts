@@ -1,3 +1,4 @@
+import { ValorPrivadoPipe } from '../../services/valor-privado.pipe';
 import {
   Component,
   computed,
@@ -26,7 +27,13 @@ import { DialogoConfirmacaoComponent } from '../../../design-system/components/d
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterModule, HeaderComponent, FundoDialogoDirective, DialogoConfirmacaoComponent],
+  imports: [
+    ValorPrivadoPipe,
+    RouterModule,
+    HeaderComponent,
+    FundoDialogoDirective,
+    DialogoConfirmacaoComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './shell.component.css',
   templateUrl: './shell.component.html',

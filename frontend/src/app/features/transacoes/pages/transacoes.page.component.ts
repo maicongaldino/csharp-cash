@@ -1,3 +1,4 @@
+import { ValorPrivadoPipe } from '../../../core/services/valor-privado.pipe';
 import { CentralAnalisesComponent } from '../../../design-system/components/central-analises/central-analises.component';
 import type { GrupoAnalises } from '../../../design-system/components/central-analises/navegacao-analises.util';
 import { AnaliseComparativaComponent } from '../../../shared/components/analise-comparativa/analise-comparativa.component';
@@ -69,11 +70,10 @@ import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { Transacao } from '../../../shared/models/transacao.model';
 import { gerarCsvTransacoes } from '../utils/exportacao-csv.util';
 
-import { PrivacidadeService } from '../../../core/services/privacidade.service';
-
 @Component({
   selector: 'app-transacoes-page',
   imports: [
+    ValorPrivadoPipe,
     CentralAnalisesComponent,
     AnaliseComparativaComponent,
     MapaDespesasComponent,
@@ -101,7 +101,6 @@ import { PrivacidadeService } from '../../../core/services/privacidade.service';
   templateUrl: './transacoes.page.component.html',
 })
 export class TransacoesPageComponent {
-  readonly privacidade = inject(PrivacidadeService);
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
