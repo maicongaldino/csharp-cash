@@ -1,0 +1,419 @@
+<div class="sim-pagina">
+  <header class="sim-cabecalho">
+    <p class="sim-etiqueta">Simulador 2 de 3 · À vista vs. Parcelado</p>
+    <h1>Compensa o desconto no Pix ou parcelar?</h1>
+    <p class="sim-intro">
+      Compare o desconto imediato à vista contra o rendimento do dinheiro guardado enquanto você
+      paga as parcelas sem juros.
+    </p>
+  </header>
+
+  <section
+    class="sim-presets"
+    aria-label="Exemplos prontos de compra"
+  >
+    @for (preset of presets; track preset.id) {
+      <button
+        type="button"
+        class="sim-preset-chip"
+        [attr.aria-pressed]="presetAtivo() === preset.id"
+        (click)="aplicarPreset(preset)"
+      >
+        <span class="sim-preset-nome">{{ preset.rotulo }}</span>
+        <span class="sim-preset-detalhe">{{ preset.detalhe }}</span>
+      </button>
+    }
+  </section>
+
+  @let resumo = resultado();
+  @if (resumo.veredito !== 'invalido') {
+    <a
+      class="sim-resumo-mobile"
+      href="#resultado-parcelamento"
+    >
+      <div class="sim-resumo-mobile-texto">
+        <span class="sim-resumo-mobile-rotulo">
+          @if (resumo.veredito === 'avista') {
+            Pagar à vista compensa mais
+          } @else if (resumo.veredito === 'parcelado') {
+            Parcelar compensa mais
+          } @else {
+            Empate técnico
+          }
+        </span>
+        <span class="sim-resumo-mobile-valor tabular-nums">
+          Economia de {{ moeda(resumo.economiaLiquida) }}
+        </span>
+        <span class="sim-resumo-mobile-sub">
+          Equilíbrio: {{ percentual(resumo.descontoEquilibrioPercentual) }} de desconto
+        </span>
+      </div>
+      <span class="sim-resumo-mobile-acao">Detalhes ↓</span>
+    </a>
+  }
+
+  <div class="sim-grade">
+    <section
+      class="sim-controles"
+      aria-label="Dados da compra"
+    >
+      <div class="sim-campo">
+        <label for="sim-parc-valor">Valor da compra</label>
+        <app-input-moeda
+          id="sim-parc-valor"
+          [destaque]="true"
+          placeholder="R$ 3.500,00"
+          [formControl]="valorCompraControl"
+        />
+      </div>
+
+      <div class="sim-campo">
+        <div class="sim-campo-topo">
+          <label for="sim-parc-desconto">Desconto à vista (%)</label>
+          <span class="sim-valor-aux tabular-nums">{{ percentual(descontoAvista()) }}</span>
+        </div>
+        <div
+          class="sim-pills"
+          role="group"
+          aria-label="Atalhos de desconto à vista"
+        >
+          @for (d of atalhosDesconto; track d) {
+            <button
+              type="button"
+              class="sim-pill"
+              [attr.aria-pressed]="descontoAvista() === d"
+              (click)="definirDesconto(d)"
+            >
+              {{ d }}%
+            </button>
+          }
+        </div>
+        <div class="sim-par-controle">
+          <input
+            type="range"
+            class="sim-slider"
+            aria-label="Ajustar percentual de desconto à vista"
+            min="0"
+            max="30"
+            step="0.5"
+            [value]="descontoAvista()"
+            (input)="atualizarDesconto($event)"
+          />
+          <div class="sim-input-sufixo">
+            <input
+              id="sim-parc-desconto"
+              type="number"
+              min="0"
+              max="99"
+              step="0.5"
+              inputmode="decimal"
+              [value]="descontoAvista()"
+              (input)="atualizarDesconto($event)"
+            />
+            <span aria-hidden="true">%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-campo">
+        <div class="sim-campo-topo">
+          <label for="sim-parc-parcelas">Número de parcelas (sem juros)</label>
+          <span class="sim-valor-aux tabular-nums">{{ numeroParcelas() }}x</span>
+        </div>
+        <div
+          class="sim-pills"
+          role="group"
+          aria-label="Atalhos de número de parcelas"
+        >
+          @for (p of atalhosParcelas; track p) {
+            <button
+              type="button"
+              class="sim-pill"
+              [attr.aria-pressed]="numeroParcelas() === p"
+              (click)="definirParcelas(p)"
+            >
+              {{ p }}x
+            </button>
+          }
+        </div>
+        <div class="sim-par-controle">
+          <input
+            type="range"
+            class="sim-slider"
+            aria-label="Ajustar número de parcelas"
+            min="2"
+            max="24"
+            step="1"
+            [value]="numeroParcelas()"
+            (input)="atualizarParcelas($event)"
+          />
+          <div class="sim-input-sufixo">
+            <input
+              id="sim-parc-parcelas"
+              type="number"
+              min="2"
+              max="48"
+              step="1"
+              inputmode="numeric"
+              [value]="numeroParcelas()"
+              (input)="atualizarParcelas($event)"
+            />
+            <span aria-hidden="true">vezes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-campo">
+        <label for="sim-parc-rendimento">Rendimento do dinheiro guardado (% ao ano)</label>
+        <div class="sim-input-sufixo largo">
+          <input
+            id="sim-parc-rendimento"
+            type="number"
+            min="0"
+            max="100"
+            step="0.5"
+            inputmode="decimal"
+            [value]="rendimentoAnual()"
+            (input)="atualizarRendimento($event)"
+          />
+          <span aria-hidden="true">% a.a.</span>
+        </div>
+        <p class="sim-dica">
+          Padrão de 10,5% a.a. (referência simulada líquida próxima a 100% do CDI).
+        </p>
+      </div>
+    </section>
+
+    <section
+      id="resultado-parcelamento"
+      class="sim-resultado"
+      aria-label="Veredito da comparação"
+      aria-live="polite"
+    >
+      @let r = resultado();
+
+      <div
+        class="sim-veredito"
+        [attr.data-veredito]="r.veredito"
+      >
+        @if (r.veredito === 'invalido') {
+          <span class="sim-veredito-selo">Informe o valor</span>
+          <p class="sim-veredito-valor">Digite o preço da compra para comparar.</p>
+        } @else {
+          <span class="sim-veredito-selo">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle
+                cx="12"
+                cy="12"
+                r="10"
+              />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            @if (r.veredito === 'avista') {
+              Pagar à vista compensa mais
+            } @else if (r.veredito === 'parcelado') {
+              Parcelar compensa mais
+            } @else {
+              Empate técnico
+            }
+          </span>
+
+          @if (r.veredito === 'empate') {
+            <p class="sim-veredito-valor tabular-nums">Diferença de R$ 0,00</p>
+          } @else {
+            <p class="sim-veredito-valor tabular-nums">
+              Você economiza {{ moeda(r.economiaLiquida) }}
+            </p>
+          }
+
+          <p class="sim-veredito-equilibrio">
+            Neste cenário, pagar à vista só compensa a partir de
+            <strong>{{ percentual(r.descontoEquilibrioPercentual) }} de desconto</strong>.
+          </p>
+        }
+      </div>
+
+      @if (r.veredito !== 'invalido') {
+        <div class="sim-visoes">
+          <div class="sim-visoes-topo">
+            <h2>Comparativo detalhado</h2>
+            <div
+              class="sim-abas"
+              role="tablist"
+              aria-label="Visão do comparativo"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="tab-parc-resumo"
+                aria-controls="painel-parc-resumo"
+                [attr.aria-selected]="abaAtiva() === 'resumo'"
+                (click)="abaAtiva.set('resumo')"
+              >
+                Resumo
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-parc-meses"
+                aria-controls="painel-parc-meses"
+                [attr.aria-selected]="abaAtiva() === 'mes-a-mes'"
+                (click)="abaAtiva.set('mes-a-mes')"
+              >
+                Mês a mês
+              </button>
+            </div>
+          </div>
+
+          @if (abaAtiva() === 'resumo') {
+            <div
+              id="painel-parc-resumo"
+              role="tabpanel"
+              aria-labelledby="tab-parc-resumo"
+              class="sim-comparacao"
+            >
+              <article
+                class="sim-opcao"
+                [class.vencedor]="r.veredito === 'avista'"
+              >
+                <header class="sim-opcao-topo">
+                  <h3>À vista (Pix / dinheiro)</h3>
+                  @if (r.veredito === 'avista') {
+                    <span class="sim-badge-vencedor">Melhor opção</span>
+                  }
+                </header>
+                <p class="sim-opcao-valor tabular-nums">{{ moeda(r.valorAvista) }}</p>
+                <dl class="sim-opcao-detalhes tabular-nums">
+                  <div>
+                    <dt>Desconto aplicado</dt>
+                    <dd>{{ percentual(r.descontoAvistaPercentual) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Economia imediata</dt>
+                    <dd>{{ moeda(r.descontoAvistaValor) }}</dd>
+                  </div>
+                </dl>
+              </article>
+
+              <article
+                class="sim-opcao"
+                [class.vencedor]="r.veredito === 'parcelado'"
+              >
+                <header class="sim-opcao-topo">
+                  <h3>Parcelado sem juros</h3>
+                  @if (r.veredito === 'parcelado') {
+                    <span class="sim-badge-vencedor">Melhor opção</span>
+                  }
+                </header>
+                <p class="sim-opcao-valor tabular-nums">
+                  {{ r.numeroParcelas }}x de {{ moeda(r.valorParcela) }}
+                </p>
+                <dl class="sim-opcao-detalhes tabular-nums">
+                  <div>
+                    <dt>Total pago</dt>
+                    <dd>{{ moeda(r.totalParcelado) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Rendimento estimado</dt>
+                    <dd>+{{ moeda(r.rendimentoTotalParcelado) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Custo líquido efetivo</dt>
+                    <dd>{{ moeda(r.custoEfetivoParcelado) }}</dd>
+                  </div>
+                </dl>
+              </article>
+
+              <p class="sim-explicacao tabular-nums">
+                @if (r.veredito === 'avista') {
+                  <strong>Por quê?</strong> O desconto imediato de
+                  <strong>{{ moeda(r.descontoAvistaValor) }}</strong> supera em
+                  <strong>{{ moeda(r.economiaLiquida) }}</strong> o rendimento estimado de
+                  <strong>{{ moeda(r.rendimentoTotalParcelado) }}</strong> que você teria deixando o
+                  valor aplicado durante as {{ r.numeroParcelas }} parcelas.
+                } @else if (r.veredito === 'parcelado') {
+                  <strong>Por quê?</strong> Deixando o dinheiro rendendo enquanto paga as
+                  {{ r.numeroParcelas }} parcelas, você ganha
+                  <strong>{{ moeda(r.rendimentoTotalParcelado) }}</strong> — superando em
+                  <strong>{{ moeda(r.economiaLiquida) }}</strong> o desconto de
+                  <strong>{{ moeda(r.descontoAvistaValor) }}</strong> oferecido à vista.
+                } @else {
+                  <strong>Por quê?</strong> O desconto à vista e o rendimento estimado no
+                  parcelamento se equivalem neste cenário.
+                }
+              </p>
+            </div>
+          } @else {
+            <div
+              id="painel-parc-meses"
+              role="tabpanel"
+              aria-labelledby="tab-parc-meses"
+              class="sim-tabela-envoltorio"
+              tabindex="0"
+            >
+              <table class="sim-tabela tabular-nums">
+                <thead>
+                  <tr>
+                    <th scope="col">Mês</th>
+                    <th scope="col">Saldo aplicado</th>
+                    <th scope="col">Rendimento</th>
+                    <th scope="col">Parcela</th>
+                    <th scope="col">Saldo final</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (linha of r.meses; track linha.mes) {
+                    <tr>
+                      <td>Mês {{ linha.mes }}</td>
+                      <td>{{ moeda(linha.saldoInicial) }}</td>
+                      <td>+{{ moeda(linha.rendimentoMes) }}</td>
+                      <td>-{{ moeda(linha.parcelaPaga) }}</td>
+                      <td>
+                        <strong>{{ moeda(linha.saldoFinal) }}</strong>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="sim-acoes-resultado">
+        <button
+          type="button"
+          class="sim-btn-copiar"
+          (click)="copiarResultado()"
+        >
+          Copiar resultado
+        </button>
+        @if (feedbackCopia()) {
+          <span
+            class="sim-feedback-copia"
+            role="status"
+          >
+            {{ feedbackCopia() }}
+          </span>
+        }
+      </div>
+    </section>
+  </div>
+
+  <app-cta-cadastro-publico
+    titulo="Controle suas parcelas e limites de cartão no C#ASH (grátis)"
+    subtitulo="Veja o impacto de cada parcelamento nas próximas faturas e mantenha seu saldo sob controle."
+    textoBotao="Criar conta gratuita"
+    [queryParams]="{ origem: 'simulador-parcelamento' }"
+  />
+</div>

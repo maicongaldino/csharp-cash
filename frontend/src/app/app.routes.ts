@@ -4,6 +4,11 @@ import { ShellComponent } from './core/layout/shell/shell.component';
 
 export const APP_ROUTES: Routes = [
   {
+    path: 'simuladores',
+    loadChildren: () =>
+      import('./features/simuladores/simuladores.routes').then((m) => m.SIMULADORES_ROUTES),
+  },
+  {
     path: 'entrar',
     canActivate: [apenasVisitanteGuard],
     loadChildren: () =>

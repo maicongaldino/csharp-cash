@@ -73,7 +73,11 @@ export class AppComponent {
       const estadoSessao = this.sessao.estado();
       const url = this.router.url.split('?', 1)[0];
       const emRotaPublica =
-        url === '/entrar' || url.startsWith('/entrar/') || url === '/recuperar-acesso';
+        url === '/entrar' ||
+        url.startsWith('/entrar/') ||
+        url === '/recuperar-acesso' ||
+        url === '/simuladores' ||
+        url.startsWith('/simuladores/');
       if (estadoSessao === 'nao_autenticada' && !emRotaPublica) {
         void this.router.navigateByUrl('/entrar');
       }

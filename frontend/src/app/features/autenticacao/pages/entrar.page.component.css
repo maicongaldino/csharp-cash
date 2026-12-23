@@ -303,6 +303,19 @@ h1:focus-visible {
   color: var(--texto-secundario);
 }
 
+.cash-acesso-simuladores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.45rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--borda-superficie);
+  font-size: 0.875rem;
+  color: var(--texto-secundario);
+  text-align: center;
+}
+
 .cash-acesso-link:disabled {
   color: var(--texto-secundario);
   cursor: default;

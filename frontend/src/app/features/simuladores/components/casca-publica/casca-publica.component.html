@@ -1,0 +1,154 @@
+<div class="sim-casca">
+  <a
+    class="sim-pular"
+    href="#conteudo-simulador"
+    >Ir para o conteúdo principal</a
+  >
+
+  <header class="sim-topo">
+    <div class="sim-topo-interno">
+      <a
+        class="sim-marca"
+        routerLink="/simuladores"
+      >
+        <svg
+          class="shrink-0"
+          viewBox="0 0 36 36"
+          width="34"
+          height="34"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect
+            width="36"
+            height="36"
+            rx="10"
+            fill="var(--acao-primaria)"
+          />
+          <text
+            x="18"
+            y="23"
+            font-size="15"
+            font-weight="700"
+            text-anchor="middle"
+            fill="var(--texto-acao-primaria)"
+          >
+            C#
+          </text>
+        </svg>
+        <span class="sim-marca-texto">
+          <strong>C#ASH</strong>
+          <span class="sim-marca-selo">Simuladores</span>
+        </span>
+      </a>
+
+      <div class="sim-topo-acoes">
+        <button
+          type="button"
+          class="sim-btn-tema"
+          [attr.aria-pressed]="temaClaro()"
+          [attr.aria-label]="temaClaro() ? 'Ativar tema escuro' : 'Ativar tema claro'"
+          (click)="alternarTema()"
+        >
+          @if (temaClaro()) {
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          } @else {
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle
+                cx="12"
+                cy="12"
+                r="4"
+              />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+          }
+          <span class="sim-tema-rotulo">{{ temaClaro() ? 'Escuro' : 'Claro' }}</span>
+        </button>
+
+        <a
+          class="sim-link-entrar"
+          routerLink="/entrar"
+          >Entrar</a
+        >
+
+        <a
+          class="sim-btn-criar"
+          routerLink="/entrar/criar-conta"
+        >
+          <span class="sim-criar-completo">Criar conta grátis</span>
+          <span class="sim-criar-curto">Criar conta</span>
+        </a>
+      </div>
+    </div>
+
+    <nav
+      class="sim-trilho"
+      aria-label="Navegação dos simuladores"
+    >
+      <div class="sim-trilho-interno">
+        @for (item of atalhos; track item.rota) {
+          <a
+            class="sim-trilho-link"
+            [routerLink]="item.rota"
+            routerLinkActive="ativo"
+            [routerLinkActiveOptions]="{ exact: item.exato }"
+          >
+            <span class="sim-trilho-completo">{{ item.rotulo }}</span>
+            <span class="sim-trilho-curto">{{ item.rotuloCurto }}</span>
+          </a>
+        }
+      </div>
+    </nav>
+  </header>
+
+  <main
+    id="conteudo-simulador"
+    class="sim-main"
+    tabindex="-1"
+  >
+    <router-outlet />
+  </main>
+
+  <footer class="sim-rodape">
+    <div class="sim-rodape-interno">
+      <p class="sim-rodape-nota">
+        Cálculos executados 100% no seu navegador. Nenhum dado digitado nos simuladores é enviado ou
+        salvo em servidores.
+      </p>
+      <div class="sim-rodape-links">
+        <a routerLink="/simuladores">Todos os simuladores</a>
+        <a routerLink="/entrar">Entrar no C#ASH</a>
+        <a routerLink="/entrar/criar-conta">Criar conta gratuita</a>
+      </div>
+    </div>
+  </footer>
+</div>
