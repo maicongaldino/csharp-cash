@@ -1,0 +1,61 @@
+/* Avisos transitórios não cobrem a navegação inferior. */
+.cash-avisos {
+  position: fixed;
+  z-index: 50;
+  inset: auto 12px calc(5rem + env(safe-area-inset-bottom, 0px)) auto;
+  width: min(24rem, calc(100% - 24px));
+  display: grid;
+  gap: 8px;
+  max-height: 42dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cash-aviso {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: start;
+  padding: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-painel);
+  color: var(--texto);
+}
+.cash-aviso-icone {
+  color: var(--foco);
+  margin-top: 3px;
+}
+.cash-aviso[data-tipo='sucesso'] .cash-aviso-icone {
+  color: var(--cor-sucesso);
+}
+.cash-aviso[data-tipo='erro'] .cash-aviso-icone {
+  color: var(--cor-erro);
+}
+.cash-aviso[data-tipo='atencao'] .cash-aviso-icone {
+  color: var(--cor-atencao);
+}
+.cash-aviso-texto {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.cash-aviso-titulo {
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+.cash-aviso button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: var(--raio-controle);
+  color: var(--texto-secundario);
+}
+.cash-aviso button:hover {
+  background: var(--fundo-selecao);
+  color: var(--texto);
+}
+@media (min-width: 768px) {
+  .cash-avisos {
+    bottom: 52px;
+    right: 16px;
+  }
+}

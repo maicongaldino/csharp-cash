@@ -1,3 +1,4 @@
+import { manifestosGit } from './manifestos.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -5,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { verificarManifesto } from './integridade-candidato.mjs';
-import { validarPwaCandidato } from './validar-pwa-candidato.mjs';
+import { validarPwaCandidato } from '../../frontend/tools/publicacao/validar-pwa-candidato.mjs';
 import { validarPromocao } from './recibo-homologacao.mjs';
 import { triarRollbackGit } from './validar-rollback.mjs';
 
@@ -35,7 +36,7 @@ export function validarVinculoHomologado(dados, diretorio = process.cwd()) {
     'Histórico incompleto ou substituído.',
   );
   const arvore = git(diretorio, 'rev-parse', recibo.commit + '^{tree}');
-  const versao = JSON.parse(git(diretorio, 'show', recibo.commit + ':package.json')).version;
+  const versao = manifestosGit(recibo.commit, diretorio).pacote.version;
   validarPromocao({ ...dados, arvore, versao });
   exigir(
     integrado?.sha === recibo.commit &&

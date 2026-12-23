@@ -1,3 +1,4 @@
+import { manifestosLocais } from './manifestos.mjs';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -178,7 +179,7 @@ async function executar() {
     return;
   }
   if (!['pr', 'master'].includes(modo)) throw new Error('Modo de promoção inválido.');
-  const versao = JSON.parse(readFileSync('package.json', 'utf8')).version;
+  const versao = manifestosLocais().pacote.version;
   const integrado = api(raiz + '/git/commits/' + commit);
   let pr;
   if (modo === 'pr') {

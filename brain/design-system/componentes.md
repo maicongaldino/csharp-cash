@@ -16,7 +16,7 @@ Usar Angular standalone, OnPush, inputs e outputs tipados e projeção de conte�
 - Confirmar que reutilizações identificadas no escopo usam o mesmo componente, com API pequena e responsabilidade clara.
 - Validar os consumidores afetados nos testes e registrar alterações no Brain.
 
-Exemplo vigente: `PainelComponent` centraliza a superfície, o título e a projeção de conteúdo de Tema, Animações e Restaurar. Estender componentes existentes com composição quando necessário, em vez de duplicar estilos e estrutura.
+Exemplo vigente: `PainelComponent` centraliza a superfície, o título e a projeção de conteúdo de Conta, Tema, Animações e Notificações. Estender componentes existentes com composição quando necessário, em vez de duplicar estilos e estrutura.
 
 ## Estilos por componente
 
@@ -28,6 +28,4 @@ Ao mover uma regra existente, confira quem usa o seletor, incluindo conteúdo pr
 
 `FundoDialogoDirective` (`appFundoDialogo`, saída `cliqueFora`) centraliza a detecção de clique/toque no backdrop de diálogos nativos, incluindo o adaptativo, a central e os seletores. Não chama `close()` por conta própria: o consumidor mantém proteção de rascunhos, estado ocupado e ciclo de foco. Popovers nativos continuam usando o fechamento automático do navegador.
 
-`SenhaBackupComponent` (`app-senha-backup`) compartilha os campos de criação e confirmação, visibilidade opcional e checklist de requisitos do backup manual, automático e cópias locais. Modo `existente` apresenta só o campo de desbloqueio, sem política de criação. Recebe IDs de campos e modelos tipados, não persiste dados nem executa criptografia. Validação de criação central no domínio de backup, aplicada também na operação.
-
-`SenhaBackupComponent` passa a ser jornada compartilhada de proteção em duas etapas (uma para senha existente), com modelos de senha, entradas de título, ação, ocupação, erro e conclusão, saída de confirmar/fechar e projeção do resultado. Consumidores mantêm operações e arquivos. `DialogoAdaptativoComponent` oferece variante `jornada` e slot `[acoes-jornada]`, ações fora da região rolável, tela inteira no mobile com visualViewport e safe area, modal centralizado no desktop. Manter foco, cancelamento, limpeza de senha e compatibilidade anterior. Não reproduzir formulários de senha de backup em features.
+`DialogoAdaptativoComponent` oferece variante `jornada` e slot `[acoes-jornada]`, ações fora da região rolável, tela inteira no mobile com visualViewport e safe area, modal centralizado no desktop. Os antigos componentes `SenhaBackupComponent`, `CopiasSegurancaComponent`, `SeletorArquivoComponent` e `AvisoRecolhivelComponent` foram retirados junto com o mecanismo local SQLite/backup em [CASH-0103](../tarefas/CASH-0103.md).

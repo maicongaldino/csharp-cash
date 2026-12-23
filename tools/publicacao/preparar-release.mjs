@@ -1,3 +1,4 @@
+import { manifestosLocais, manifestosGit } from './manifestos.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -116,9 +117,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     execFileSync('git', args, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
   git('merge-base', '--is-ancestor', base, 'HEAD');
   if (git('status', '--porcelain').trim()) throw new Error('Working tree precisa estar limpa.');
-  const pacote = JSON.parse(readFileSync('package.json', 'utf8'));
-  const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-  const versaoBase = JSON.parse(git('show', base + ':package.json')).version;
+  const { pacote, lock } = manifestosLocais();
+  const versaoBase = manifestosGit(base).pacote.version;
   const mensagens = git('log', '--no-merges', '--format=%B%x00', base + '..HEAD')
     .split('\0')
     .map((m) => m.trim())
@@ -134,8 +134,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     data: new Date().toISOString().slice(0, 10),
   });
   if (opcoes.includes('--aplicar')) {
-    writeFileSync('package.json', JSON.stringify(resultado.pacote, null, 2) + '\n');
-    writeFileSync('package-lock.json', JSON.stringify(resultado.lock, null, 2) + '\n');
+    writeFileSync('frontend/package.json', JSON.stringify(resultado.pacote, null, 2) + '\n');
+    writeFileSync('frontend/package-lock.json', JSON.stringify(resultado.lock, null, 2) + '\n');
     writeFileSync('CHANGELOG.md', resultado.changelog);
   }
   console.log('Versão proposta: ' + resultado.versao + ' (' + resultado.incremento + ').');

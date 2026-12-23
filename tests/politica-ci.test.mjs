@@ -60,19 +60,22 @@ test('CI_QuandoManual_DeveRespeitarCapturasSolicitadas', () => {
 test('CI_QuandoCapturasDesabilitadas_DeveManterDemonstracaoObrigatoriaAntesDoArtefato', () => {
   const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const runner = readFileSync(
-    new URL('../tools/testes/executar-aplicacao.mjs', import.meta.url),
+    new URL('../frontend/tools/testes/executar-aplicacao.mjs', import.meta.url),
     'utf8',
   );
   const demonstracao = readFileSync(
-    new URL('../tools/testes/executar-demonstracao.mjs', import.meta.url),
+    new URL('../frontend/tools/testes/executar-demonstracao.mjs', import.meta.url),
     'utf8',
   );
-  assert.ok(ci.includes('npm run demo:capturas -- --sem-capturas'));
+  assert.ok(ci.includes('npm --prefix frontend run demo:capturas -- --sem-capturas'));
   assert.ok(
     ci.indexOf('Validar interface com dados fictícios') <
       ci.indexOf('Arquivar candidato Cloudflare'),
   );
-  assert.ok(ci.includes('needs: validar-build'));
+  assert.ok(
+    ci.includes('needs: [validar-build, validar-backend]') &&
+      ci.includes('test "$BACKEND" = success'),
+  );
   assert.ok(ci.includes('test "$BUILD" = success'));
   assert.equal((demonstracao.match(/Page\.captureScreenshot/g) ?? []).length, 1);
   assert.ok(demonstracao.includes('if (!capturas) return;'));
@@ -86,28 +89,40 @@ test('CI_QuandoCapturasDesabilitadas_DeveManterDemonstracaoObrigatoriaAntesDoArt
 test('CI_QuandoValidarCandidato_DeveConferirManifestoAntesDoDryRunETestarTodosOsCenarios', () => {
   const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const runner = readFileSync(
-    new URL('../tools/testes/executar-aplicacao.mjs', import.meta.url),
+    new URL('../frontend/tools/testes/executar-aplicacao.mjs', import.meta.url),
     'utf8',
   );
   const demonstracao = readFileSync(
-    new URL('../tools/testes/executar-demonstracao.mjs', import.meta.url),
+    new URL('../frontend/tools/testes/executar-demonstracao.mjs', import.meta.url),
     'utf8',
   );
   assert.ok(
-    ci.indexOf('integridade-candidato.mjs gerar dist') <
+    ci.indexOf('integridade-candidato.mjs gerar frontend/dist') <
       ci.indexOf('wrangler deploy --config wrangler.jsonc --dry-run'),
   );
   assert.ok(
-    ci.indexOf('integridade-candidato.mjs verificar dist') >
+    ci.indexOf('integridade-candidato.mjs verificar frontend/dist') >
       ci.indexOf('Validar interface com dados fictícios'),
   );
   assert.ok(demonstracao.includes('await aguardarLayoutEstavel(primeiro, rota'));
   assert.ok(demonstracao.includes('assert.equal(combinacoesDemonstracao, 144'));
   const jornadas = readFileSync(
-    new URL('../tools/testes/executar-jornadas.mjs', import.meta.url),
+    new URL('../frontend/tools/testes/executar-jornadas.mjs', import.meta.url),
     'utf8',
   );
   assert.ok(
     ![runner, demonstracao, jornadas].some((arquivo) => arquivo.includes('await aguardar(700)')),
   );
+});
+
+test('Frontend aciona capturas e validação de produção', () => {
+  const resultado = decidirValidacoes({
+    evento: 'pull_request',
+    destino: 'develop',
+    arquivos: [
+      'frontend/src/app/a.component.ts',
+      'frontend/tools/publicacao/wrangler/producao.jsonc',
+    ],
+  });
+  assert.ok(resultado.capturas && resultado.producao);
 });

@@ -1,0 +1,480 @@
+<main class="cash-acesso-pagina">
+  <section
+    class="cash-acesso-caixa"
+    aria-label="Acesso à conta"
+  >
+    <header class="cash-acesso-cabecalho">
+      <div class="cash-acesso-topo">
+        <div class="cash-acesso-marca">
+          <svg
+            class="shrink-0"
+            viewBox="0 0 36 36"
+            width="36"
+            height="36"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect
+              width="36"
+              height="36"
+              rx="10"
+              fill="var(--acao-primaria)"
+            />
+            <text
+              x="18"
+              y="23"
+              font-size="15"
+              font-weight="700"
+              text-anchor="middle"
+              fill="var(--texto-acao-primaria)"
+            >
+              C#
+            </text>
+          </svg>
+          <strong>C#ASH</strong>
+        </div>
+
+        <button
+          type="button"
+          class="cash-acesso-tema"
+          [attr.aria-pressed]="temaClaro()"
+          (click)="alternarTema()"
+        >
+          @if (temaClaro()) {
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <span>Modo escuro</span>
+          } @else {
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle
+                cx="12"
+                cy="12"
+                r="4"
+              />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+            <span>Modo claro</span>
+          }
+        </button>
+      </div>
+
+      <div class="cash-acesso-titulos">
+        <h1
+          tabindex="-1"
+          id="titulo-acesso"
+        >
+          {{ titulo() }}
+        </h1>
+        <p class="cash-acesso-subtitulo">{{ subtitulo() }}</p>
+      </div>
+    </header>
+
+    @if (login && (motivoIndisponivel() || sessao.indisponivel())) {
+      <app-painel titulo="Serviço temporariamente indisponível">
+        <p
+          role="alert"
+          class="text-sm text-(--texto-secundario)"
+        >
+          {{
+            sessao.erro() ||
+              'Não foi possível confirmar sua sessão agora. Seus dados permanecem seguros.'
+          }}
+        </p>
+        <app-botao
+          [carregando]="verificando()"
+          [cheio]="true"
+          (aoClicar)="tentarReconectar()"
+        >
+          Tentar reconectar
+        </app-botao>
+      </app-painel>
+    }
+
+    <div class="cash-panel cash-acesso-cartao">
+      @if (etapa() === 'fim') {
+        <div
+          class="cash-acesso-sucesso"
+          role="status"
+        >
+          <svg
+            class="cash-acesso-sucesso-icone"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle
+              cx="12"
+              cy="12"
+              r="10"
+            />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <p>
+            {{
+              cadastro
+                ? 'Seu e-mail foi confirmado. Você já pode entrar na sua conta.'
+                : 'As sessões anteriores foram encerradas por segurança. Entre novamente com sua nova senha.'
+            }}
+          </p>
+        </div>
+      } @else {
+        @if (codigo()) {
+          <p class="cash-acesso-aviso-codigo">
+            {{
+              cadastro
+                ? 'Se o cadastro estiver pendente, você receberá um código por e-mail.'
+                : 'Se houver uma conta com esse e-mail, você receberá um código para redefinir sua senha.'
+            }}
+            Confira também a pasta de spam e nunca compartilhe o código.
+          </p>
+          @if (aviso()) {
+            <p
+              role="status"
+              class="cash-acesso-status"
+            >
+              {{ aviso() }}
+            </p>
+          }
+        }
+        @if (!online()) {
+          <p
+            role="alert"
+            class="cash-acesso-alerta"
+          >
+            Você está sem conexão com a internet. Conecte-se para continuar.
+          </p>
+        }
+
+        @if (mensagemErro()) {
+          <p
+            role="alert"
+            class="cash-acesso-alerta"
+            data-erro-acesso
+          >
+            {{ mensagemErro() }}
+          </p>
+        }
+
+        <form
+          class="cash-acesso-formulario"
+          [formGroup]="formulario"
+          (ngSubmit)="enviar()"
+          novalidate
+        >
+          <app-campo-formulario
+            rotulo="E-mail"
+            nomeControle="email"
+            idInput="acesso-email"
+            [obrigatorio]="true"
+            [mensagensErro]="{
+              required: 'Informe o e-mail da sua conta.',
+              email: 'Informe um endereço de e-mail válido.',
+            }"
+          >
+            <input
+              id="acesso-email"
+              type="email"
+              [readOnly]="codigo() || enviando()"
+              aria-describedby="acesso-email-erro"
+              [attr.aria-invalid]="campos.email.touched && campos.email.invalid"
+              maxlength="254"
+              class="cash-acesso-campo"
+              formControlName="email"
+              autocomplete="username"
+              inputmode="email"
+              required
+            />
+          </app-campo-formulario>
+
+          @if (codigo()) {
+            <app-campo-formulario
+              rotulo="Código de verificação"
+              nomeControle="codigo"
+              idInput="acesso-codigo"
+              [obrigatorio]="true"
+              [mensagensErro]="{
+                required: 'Informe o código recebido.',
+                pattern: 'Use de 6 a 10 dígitos.',
+              }"
+            >
+              <input
+                id="acesso-codigo"
+                class="cash-acesso-campo codigo"
+                formControlName="codigo"
+                type="text"
+                autocomplete="one-time-code"
+                inputmode="numeric"
+                aria-describedby="acesso-codigo-erro"
+                [attr.aria-invalid]="campos.codigo.touched && campos.codigo.invalid"
+                required
+              />
+            </app-campo-formulario>
+          }
+          @if (login || novaSenha()) {
+            <app-campo-formulario
+              [rotulo]="login || cadastro ? 'Senha' : 'Nova senha'"
+              nomeControle="senha"
+              idInput="acesso-senha"
+              [obrigatorio]="true"
+              [mensagensErro]="{
+                required: 'Informe sua senha.',
+                requisitos: 'Confira os requisitos da senha.',
+              }"
+            >
+              <app-campo-senha
+                [controle]="campos.senha"
+                idCampo="acesso-senha"
+                [nova]="!login"
+                [descricao]="login ? 'acesso-senha-erro' : 'acesso-senha-erro requisitos'"
+              />
+            </app-campo-formulario>
+          }
+          @if (novaSenha()) {
+            <app-campo-formulario
+              rotulo="Confirme a senha"
+              nomeControle="confirmacao"
+              idInput="acesso-confirmacao"
+              [obrigatorio]="true"
+              [mensagensErro]="{
+                required: 'Repita a senha.',
+                diferente: 'As senhas não coincidem.',
+              }"
+            >
+              <app-campo-senha
+                [controle]="campos.confirmacao"
+                idCampo="acesso-confirmacao"
+                [nova]="true"
+                descricao="acesso-confirmacao-erro requisitos"
+              />
+            </app-campo-formulario>
+
+            <section
+              id="requisitos"
+              class="cash-acesso-requisitos"
+              aria-label="Requisitos da senha"
+              aria-live="polite"
+            >
+              <div class="cash-acesso-requisitos-topo">
+                <span class="cash-acesso-requisitos-titulo">Segurança da senha</span>
+                <span
+                  class="cash-acesso-requisitos-contador"
+                  [class.ok]="requisitos().comprimento && !senhaExcedeLimite()"
+                  [class.erro]="senhaExcedeLimite()"
+                >
+                  @if (senhaExcedeLimite()) {
+                    Limite excedido
+                  } @else if (requisitos().comprimento) {
+                    {{ requisitos().caracteres }} caracteres
+                  } @else {
+                    {{ requisitos().caracteres }} / 15 caracteres
+                  }
+                </span>
+              </div>
+
+              <div
+                class="cash-acesso-barra"
+                aria-hidden="true"
+              >
+                <div
+                  class="cash-acesso-barra-preenchimento"
+                  [class.ok]="requisitos().comprimento && !senhaExcedeLimite()"
+                  [class.erro]="senhaExcedeLimite()"
+                  [style.width.%]="progressoSenha()"
+                ></div>
+              </div>
+
+              <ul class="cash-acesso-requisitos-lista">
+                <li
+                  class="cash-acesso-requisito-item"
+                  [class.ok]="requisitos().comprimento"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    @if (requisitos().comprimento) {
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="10"
+                      />
+                      <path d="m9 12 2 2 4-4" />
+                    } @else {
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                      />
+                    }
+                  </svg>
+                  <span>Pelo menos 15 caracteres</span>
+                </li>
+
+                <li
+                  class="cash-acesso-requisito-item"
+                  [class.ok]="senhasCoincidem()"
+                  [class.erro]="senhasDivergem()"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    @if (senhasCoincidem()) {
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="10"
+                      />
+                      <path d="m9 12 2 2 4-4" />
+                    } @else if (senhasDivergem()) {
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="10"
+                      />
+                      <path d="m15 9-6 6" />
+                      <path d="m9 9 6 6" />
+                    } @else {
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                      />
+                    }
+                  </svg>
+                  <span>
+                    {{ senhasDivergem() ? 'As senhas não coincidem' : 'As senhas coincidem' }}
+                  </span>
+                </li>
+
+                @if (senhaExcedeLimite()) {
+                  <li class="cash-acesso-requisito-item erro">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="10"
+                      />
+                      <path d="M12 8v4" />
+                      <path d="M12 16h.01" />
+                    </svg>
+                    <span>A senha excedeu o tamanho máximo permitido</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+          @if (login) {
+            <a
+              class="cash-acesso-link esqueci"
+              routerLink="/recuperar-acesso"
+              >Esqueci minha senha</a
+            >
+          }
+          <app-botao
+            tipoHtml="submit"
+            [cheio]="true"
+            [carregando]="enviando()"
+            [desabilitado]="!online() || sessao.restaurando() || enviando()"
+          >
+            {{ acao() }}
+          </app-botao>
+        </form>
+        @if (codigo()) {
+          <div class="cash-acesso-acoes-auxiliares">
+            <button
+              class="cash-acesso-link"
+              type="button"
+              (click)="reenviar()"
+              [disabled]="!!segundos() || enviando() || !online()"
+            >
+              {{ segundos() ? 'Reenviar em ' + segundos() + ' s' : 'Reenviar código' }}
+            </button>
+            <button
+              class="cash-acesso-link"
+              type="button"
+              (click)="mudarEtapa('inicio')"
+              [disabled]="enviando()"
+            >
+              Alterar e-mail
+            </button>
+          </div>
+        }
+      }
+      <div class="alternar">
+        @if (login) {
+          <span>Ainda não tem conta?</span>
+          <a
+            class="cash-acesso-link"
+            routerLink="/entrar/criar-conta"
+            >Criar conta</a
+          >
+        } @else {
+          <a
+            class="cash-acesso-link"
+            routerLink="/entrar"
+            >Voltar para entrar</a
+          >
+        }
+      </div>
+    </div>
+  </section>
+</main>

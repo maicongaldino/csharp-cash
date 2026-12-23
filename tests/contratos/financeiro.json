@@ -1,0 +1,104 @@
+{
+  "valores": [
+    {
+      "reais": 1.005,
+      "centavos": 101
+    },
+    {
+      "reais": 0.005,
+      "centavos": 1
+    },
+    {
+      "reais": 1.004,
+      "centavos": 100
+    },
+    {
+      "reais": 19.99,
+      "centavos": 1999
+    }
+  ],
+  "totais": [
+    {
+      "parcelas": [10, 20],
+      "total": 30
+    },
+    {
+      "parcelas": [4503599627370494, 1],
+      "total": 4503599627370495
+    },
+    {
+      "parcelas": [4503599627370495, 1],
+      "total": null
+    }
+  ],
+  "recorrencia": {
+    "diaVencimento": 31,
+    "valor": 110,
+    "vigenteDesde": "2028-03",
+    "historico": [
+      {
+        "valor": 100,
+        "vigenteDesde": "2027-01",
+        "vigenteAte": "2028-02"
+      }
+    ]
+  },
+  "meses": [
+    {
+      "competencia": "2027-02",
+      "vencimento": "2027-02-28",
+      "valor": 100
+    },
+    {
+      "competencia": "2028-02",
+      "vencimento": "2028-02-29",
+      "valor": 100
+    },
+    {
+      "competencia": "2028-03",
+      "vencimento": "2028-03-31",
+      "valor": 110
+    }
+  ],
+  "pagamentos": [
+    {
+      "origemFixoId": "f1",
+      "data": "2028-03-02",
+      "competenciaFixo": "2028-02",
+      "esperado": "2028-02"
+    },
+    {
+      "origemFixoId": "f1",
+      "data": "2028-03-02",
+      "esperado": "2028-03"
+    }
+  ],
+  "cartoes": [
+    {
+      "id": "a",
+      "arquivado": true,
+      "disponivel": false
+    },
+    {
+      "id": "b",
+      "arquivado": false,
+      "disponivel": true
+    }
+  ],
+  "objetivos": [
+    {
+      "renda": 5000,
+      "objetivo": 10000,
+      "saldo": 2500,
+      "percentual": 10,
+      "meses": 15
+    },
+    {
+      "renda": 5000,
+      "objetivo": 10000,
+      "saldo": 0,
+      "percentual": 15,
+      "meses": 14
+    }
+  ]
+}

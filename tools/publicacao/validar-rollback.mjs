@@ -1,3 +1,4 @@
+import { manifestosGit } from './manifestos.mjs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
@@ -58,12 +59,12 @@ export function triarRollbackGit(atual, destino, diretorio = process.cwd()) {
     '--format=%H',
     destino + '..' + atual,
     '--',
-    ...caminhosCriticos,
+    ...caminhosCriticos.flatMap((nome) => [nome, 'frontend/' + nome]),
   )
     .split('\n')
     .filter(Boolean);
   const sqlite = (commit) => {
-    const pacote = JSON.parse(git('show', commit + ':package-lock.json'));
+    const pacote = manifestosGit(commit, diretorio).lock;
     const entrada = pacote.packages?.['node_modules/@sqlite.org/sqlite-wasm'];
     if (!entrada?.version || !entrada?.integrity) return null;
     return JSON.stringify(entrada);

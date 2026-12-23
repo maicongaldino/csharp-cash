@@ -26,4 +26,4 @@ Ao contribuir, você concorda em disponibilizar a contribuição sob a [licença
 
 ## Formatação
 
-Use `npm run format` antes de abrir a PR e `npm run format:check` para conferir. A configuração central é `.prettierrc.json`; atributos de templates Angular ficam um por linha. O editor pode formatar ao salvar. Não use formatação global de evidências históricas nem altere lockfiles manualmente.
+Use `npm --prefix frontend run format` antes de abrir a PR e `npm --prefix frontend run format:check` para conferir. A configuração central é `frontend/.prettierrc.json`; atributos de templates Angular ficam um por linha. O editor pode formatar ao salvar. Não use formatação global de evidências históricas nem altere lockfiles manualmente.

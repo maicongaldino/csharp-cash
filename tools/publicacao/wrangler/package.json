@@ -1,8 +1,0 @@
-{
-  "name": "cash-deploy-wrangler",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "wrangler": "4.171.0"
-  }
-}

@@ -25,3 +25,8 @@ Thumbs.db
 .test-build/
 
 .cloudflare/
+
+.wrangler/
+backend/**/bin/
+backend/**/obj/
+backend/**/TestResults/

@@ -9,7 +9,7 @@ import {
   capturasRelease,
   validarCapturaRelease,
   validarCapturasRelease,
-} from './capturas-release.mjs';
+} from '../../frontend/tools/publicacao/capturas-release.mjs';
 
 const semver = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const sha = /^[a-f0-9]{40}$/;

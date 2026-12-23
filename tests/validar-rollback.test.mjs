@@ -49,10 +49,13 @@ test('Rollback_QuandoAlterarRepositoryOuReverterMudanca_DeveBloquearHistorico', 
     git('config', 'user.name', 'Teste C#ASH');
     git('config', 'user.email', 'teste@example.invalid');
     git('config', 'commit.gpgsign', 'false');
+    gravar('package.json', '{"version":"0.0.1"}');
     gravar(
       'package-lock.json',
       JSON.stringify({
+        version: '0.0.1',
         packages: {
+          '': { version: '0.0.1' },
           'node_modules/@sqlite.org/sqlite-wasm': {
             version: '3.54.1',
             integrity: 'sha512-ficticio',
@@ -81,7 +84,9 @@ test('Rollback_QuandoAlterarRepositoryOuReverterMudanca_DeveBloquearHistorico', 
     gravar(
       'package-lock.json',
       JSON.stringify({
+        version: '0.0.1',
         packages: {
+          '': { version: '0.0.1' },
           'node_modules/@sqlite.org/sqlite-wasm': { version: '3.54.1', integrity: 'sha512-outro' },
         },
       }),

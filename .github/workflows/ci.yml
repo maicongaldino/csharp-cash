@@ -41,6 +41,7 @@ jobs:
         with:
           node-version: '24.22.2'
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Selecionar validações adicionais
         id: politica
         env:
@@ -49,93 +50,94 @@ jobs:
         run: node tools/publicacao/politica-ci.mjs
       - name: Instalar dependências (npm ci)
         id: install
-        run: npm ci --strict-peer-deps --strict-allow-scripts --no-audit
+        run: npm --prefix frontend ci --strict-peer-deps --strict-allow-scripts --no-audit
       - name: Versões do ambiente e dependências
         run: |
           node --version
           npm --version
-          npx --no-install ng version
+          npm --prefix frontend exec --offline -- ng version
       - name: Validar versão da aplicação
-        run: npm run version:check
+        run: node tools/publicacao/validar-versao.mjs
       - name: Exigir incremento na release de produção
         if: github.event_name == 'pull_request' && github.base_ref == 'master'
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: git show "$BASE_SHA:package.json" | npm run version:check -- --release
+        run: node tools/publicacao/validar-versao.mjs --release "$BASE_SHA"
       - name: Diagnosticar vulnerabilidades das dependências
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm audit --audit-level=low
+        run: npm --prefix frontend audit --audit-level=low
       - name: Validar Project Brain
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run brain:check
+        run: node tools/brain/validate.mjs
       - name: Testes das regras Git e Brain
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:rules
+        run: node --test tests/git-rules.test.mjs tests/brain.test.mjs
       - name: Testes unitários da aplicação
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:coverage
-      - name: Testar schema e migrations SQLite
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node --test tests/sqlite-migrations.test.mjs
+        run: npm --prefix frontend run test:coverage
+      - name: Conferir contratos financeiros do frontend
+        working-directory: frontend
+        run: node tools/testes/contratos.mjs < ../tests/contratos/financeiro.json
       - name: Verificar tipagem TypeScript
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run typecheck
+        run: npm --prefix frontend run typecheck
       - name: Verificar formatação do código e configurações
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run format:check
+        run: |
+          npm --prefix frontend run format:check
+          node frontend/node_modules/prettier/bin/prettier.cjs --config frontend/.prettierrc.json --check --ignore-unknown tools tests .github .vscode/settings.json
       - name: Verificar código com ESLint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run lint
-      - name: Testar SQLite WASM e OPFS no Chrome
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:smoke
+        run: npm --prefix frontend run lint
       - name: Testar integridade e regras de release
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:publicacao
-      - name: Inventariar candidatos à limpeza quando solicitado
+        run: node tools/testes/executar-infraestrutura.mjs
+      - name: Verificar fronteiras e inventário do frontend
         id: inventario
-        if: ${{ success() && github.event_name == 'pull_request' && (steps.politica.outputs.capturas == 'true' || contains(github.event.pull_request.labels.*.name, 'inventario-codigo')) }}
-        run: npm run audit:codigo
+        run: npm --prefix frontend run audit:codigo
       - name: Arquivar inventário de código
         if: ${{ !cancelled() && steps.inventario.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cash-inventario-${{ github.sha }}
-          path: .test-build/inventario-codigo.json
+          path: frontend/.test-build/inventario-codigo.json
           include-hidden-files: true
           if-no-files-found: warn
           overwrite: true
           retention-days: 7
       - name: Incorporar identidade do build
         id: identidade
-        run: node tools/publicacao/metadados-build.mjs
+        run: node frontend/tools/publicacao/metadados-build.mjs
       - name: Build de produção
         id: build
         if: ${{ success() && steps.identidade.outcome == 'success' }}
-        run: npm run build -- --configuration production
+        run: npm --prefix frontend run build -- --configuration production
       - name: Preparar política de cache do candidato
-        run: node tools/publicacao/cache-cloudflare.mjs dist/csharp-cash
+        run: node frontend/tools/publicacao/cache-cloudflare.mjs frontend/dist/csharp-cash
       - name: Validar PWA e gerar manifesto de integridade do candidato
         shell: bash
         run: |
-          node tools/publicacao/validar-pwa-candidato.mjs dist/csharp-cash
-          node tools/publicacao/integridade-candidato.mjs gerar dist/csharp-cash dist/SHA256SUMS.txt
+          node frontend/tools/publicacao/validar-pwa-candidato.mjs frontend/dist/csharp-cash
+          node tools/publicacao/integridade-candidato.mjs gerar frontend/dist/csharp-cash frontend/dist/SHA256SUMS.txt
       - name: Validar pacote de homologação sem credenciais
         shell: bash
         run: |
-          npm ci --prefix tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
-          npm --prefix tools/publicacao/wrangler audit --audit-level=low
-          cd tools/publicacao/wrangler
+          npm ci --prefix frontend/tools/publicacao/wrangler --ignore-scripts --no-fund --no-audit
+          npm --prefix frontend/tools/publicacao/wrangler audit --audit-level=low
+          cd frontend/tools/publicacao/wrangler
           WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config wrangler.jsonc --dry-run --outdir "$RUNNER_TEMP/cash-wrangler"
       - name: Validar pacote de produção sem credenciais
         if: steps.politica.outputs.producao == 'true'
-        working-directory: tools/publicacao/wrangler
+        working-directory: frontend/tools/publicacao/wrangler
         run: WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config producao.jsonc --dry-run --outdir "$RUNNER_TEMP/cash-wrangler-producao"
 
       - name: Testar aplicação compilada no Chrome
         if: ${{ success() && steps.build.outcome == 'success' }}
-        run: npm run test:app
+        run: npm --prefix frontend run test:app
+      - name: Testar Web autenticada, proxy e tempo real no Chrome
+        if: ${{ success() && steps.build.outcome == 'success' }}
+        run: npm --prefix frontend run test:auth
       - name: Validar interface com dados fictícios
         id: demonstracao
         env:
@@ -143,16 +145,16 @@ jobs:
         shell: bash
         run: |
           if [[ "$GERAR_CAPTURAS" == true ]]; then
-              npm run demo:capturas -- --axe
+              npm --prefix frontend run demo:capturas -- --axe
           else
-              npm run demo:capturas -- --sem-capturas --axe
+              npm --prefix frontend run demo:capturas -- --sem-capturas --axe
           fi
       - name: Arquivar relatório axe para revisão
         if: ${{ !cancelled() && steps.demonstracao.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cash-axe-${{ github.sha }}
-          path: .test-build/axe-*/relatorio.json
+          path: frontend/.test-build/axe-*/relatorio.json
           include-hidden-files: true
           if-no-files-found: warn
           overwrite: true
@@ -162,7 +164,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cash-demo-${{ github.sha }}
-          path: .test-build/demo-*/*.png
+          path: frontend/.test-build/demo-*/*.png
           include-hidden-files: true
           if-no-files-found: error
           overwrite: true
@@ -176,22 +178,22 @@ jobs:
         shell: bash
         run: |
           if [[ "$CASH_BENCHMARK_GRANDE" == true ]]; then
-            npm run test:app -- --benchmark-historico=10000 --cpu=4
+            npm --prefix frontend run test:app -- --benchmark-historico=10000 --cpu=4
             for volume in 50000 100000; do
-              npm run test:app -- --benchmark-historico="$volume"
-              npm run test:app -- --benchmark-historico="$volume" --cpu=4
+              npm --prefix frontend run test:app -- --benchmark-historico="$volume"
+              npm --prefix frontend run test:app -- --benchmark-historico="$volume" --cpu=4
             done
           else
-            npm run test:app -- --benchmark-historico=1000
-            npm run test:app -- --benchmark-historico=1000 --cpu=4
-            npm run test:app -- --benchmark-historico=10000
+            npm --prefix frontend run test:app -- --benchmark-historico=1000
+            npm --prefix frontend run test:app -- --benchmark-historico=1000 --cpu=4
+            npm --prefix frontend run test:app -- --benchmark-historico=10000
           fi
       - name: Arquivar medições do histórico
         if: ${{ !cancelled() && steps.benchmark.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cash-benchmark-historico-${{ github.sha }}
-          path: .test-build/benchmark-historico-*/relatorio.json
+          path: frontend/.test-build/benchmark-historico-*/relatorio.json
           include-hidden-files: true
           if-no-files-found: warn
           overwrite: true
@@ -217,16 +219,20 @@ jobs:
           overwrite: true
           retention-days: 7
       - name: Verificar integridade após testes funcionais
-        run: node tools/publicacao/integridade-candidato.mjs verificar dist/csharp-cash dist/SHA256SUMS.txt
+        run: |
+          node tools/publicacao/integridade-candidato.mjs verificar frontend/dist/csharp-cash frontend/dist/SHA256SUMS.txt
+          mkdir -p "$RUNNER_TEMP/cash-artefato/dist"
+          cp -R frontend/dist/csharp-cash frontend/dist/SHA256SUMS.txt "$RUNNER_TEMP/cash-artefato/dist/"
+          node tools/publicacao/integridade-candidato.mjs verificar "$RUNNER_TEMP/cash-artefato/dist/csharp-cash" "$RUNNER_TEMP/cash-artefato/dist/SHA256SUMS.txt"
       - name: Registrar tamanho e identidade do candidato
         shell: bash
         run: |
           {
             echo "### Candidato Cloudflare"
             echo "- Commit: $GITHUB_SHA"
-            echo "- Versão: $(node -p 'require("./package.json").version')"
-            echo "- Tamanho: $(du -sh dist/csharp-cash | cut -f1)"
-            echo "- SHA-256 do manifesto: $(sha256sum dist/SHA256SUMS.txt | cut -d' ' -f1)"
+            echo "- Versão: $(node -p 'require("./frontend/package.json").version')"
+            echo "- Tamanho: $(du -sh frontend/dist/csharp-cash | cut -f1)"
+            echo "- SHA-256 do manifesto: $(sha256sum frontend/dist/SHA256SUMS.txt | cut -d' ' -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Exigir homologação da release e igualdade da árvore
         if: github.event_name == 'pull_request' && github.base_ref == 'master'
@@ -267,8 +273,8 @@ jobs:
           node tools/publicacao/recibo-homologacao.mjs validar "$RUNNER_TEMP/cash-homologado" \
             "$RUNNER_TEMP/cash-recibo/cash-recibo.json" "$RUNNER_TEMP/cash-execucao.json" \
             "$RUNNER_TEMP/cash-jobs.json" "$GITHUB_REPOSITORY" \
-            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./package.json").version')"
-          node tools/publicacao/validar-pwa-candidato.mjs "$RUNNER_TEMP/cash-homologado/csharp-cash"
+            "$(git rev-parse 'HEAD^{tree}')" "$(node -p 'require("./frontend/package.json").version')"
+          node frontend/tools/publicacao/validar-pwa-candidato.mjs "$RUNNER_TEMP/cash-homologado/csharp-cash"
           node tools/publicacao/galeria-release.mjs validar "$RUNNER_TEMP/cash-galeria" \
             "$RUNNER_TEMP/cash-homologado" "$RUNNER_TEMP/cash-recibo/cash-recibo.json"
       - name: Arquivar candidato Cloudflare
@@ -278,16 +284,60 @@ jobs:
         with:
           name: cash-cloudflare-${{ github.sha }}
           path: |
-            dist/csharp-cash/
-            dist/SHA256SUMS.txt
+            ${{ runner.temp }}/cash-artefato/dist/csharp-cash/
+            ${{ runner.temp }}/cash-artefato/dist/SHA256SUMS.txt
           include-hidden-files: true
           if-no-files-found: error
           overwrite: true
           retention-days: 30
 
+  validar-backend:
+    name: Arquitetura, identidade e isolamento PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: cash_test
+          POSTGRES_PASSWORD: fixture_ci
+        ports:
+          - 5432/tcp
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Configurar SDK da solução
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: backend/global.json
+      - name: Restaurar e compilar a solução
+        run: |
+          dotnet restore Cash.slnx
+          dotnet format Cash.slnx --verify-no-changes --no-restore
+          dotnet build Cash.slnx -c Release --no-restore
+      - name: Executar e conferir descoberta das três suítes
+        env:
+          CASH_TEST_DB: Host=127.0.0.1;Port=${{ job.services.postgres.ports[5432] }};Database=cash_test;Username=postgres;Password=fixture_ci
+        run: |
+          for suite in Cash.UnitTests Cash.ArchitectureTests Cash.IntegrationTests; do
+            dotnet test "tests/$suite" -c Release --no-build --logger "trx;LogFileName=$suite.trx" --results-directory TestResults
+            grep -Eq '<Counters total="[1-9][0-9]*" executed="[1-9][0-9]*"' "TestResults/$suite.trx"
+          done
+      - name: Verificar execução da imagem sem privilégios e sem testes
+        run: |
+          docker build -t cash-api:teste .
+          test "$(docker run --rm --entrypoint id cash-api:teste -u)" -gt 0
+          docker run --rm --entrypoint sh cash-api:teste -c 'ls /app/*Tests.dll 2>/dev/null && exit 1 || exit 0'
+
   validar-aplicacao:
     name: Validação da aplicação
-    needs: validar-build
+    needs: [validar-build, validar-backend]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -295,6 +345,7 @@ jobs:
       - name: Consolidar checks obrigatórios
         env:
           BUILD: ${{ needs.validar-build.result }}
+          BACKEND: ${{ needs.validar-backend.result }}
         shell: bash
         run: |
           {
@@ -307,3 +358,4 @@ jobs:
             echo "- Evento: $GITHUB_EVENT_NAME"
           } >> "$GITHUB_STEP_SUMMARY"
           test "$BUILD" = success
+          test "$BACKEND" = success

@@ -1,0 +1,16 @@
+{
+  "name": "csharp-cash",
+  "main": "./proxy-worker.mjs",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "CASH_API_ORIGEM": "https://p01--cash-api-producao--dft9lqp4l4jc.code.run",
+  },
+  "assets": {
+    "directory": "../../../dist/csharp-cash",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/auth/*", "/api/*", "/hub/*"],
+  },
+}

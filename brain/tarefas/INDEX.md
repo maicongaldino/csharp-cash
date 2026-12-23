@@ -1,5 +1,29 @@
 # tarefas
 
+## [Evolução full-stack e multiplataforma](../roadmap/evolucao-full-stack-multiplataforma.md)
+
+- A · [CASH-0094 — Autocontenção do workspace Angular](CASH-0094.md)
+- A · [CASH-0095 — Limites de dependência e qualidade automatizada](CASH-0095.md)
+- A · [CASH-0096 — Versão, CI/CD e rollback através da mudança de layout](CASH-0096.md)
+- A · [CASH-0097 — Equivalência do produto e da entrega](CASH-0097.md)
+- B · [CASH-0098 — Fundação .NET, identidade e isolamento](CASH-0098.md)
+- B · [CASH-0099 — Caracterização financeira e desacoplamento Angular](CASH-0099.md)
+- C · [CASH-0100 — Operações financeiras e contrato de API compatível](CASH-0100.md)
+- C · [CASH-0101 — SignalR, outbox e recuperação de avisos](CASH-0101.md)
+- C+ · [CASH-0112 — Legibilidade da solução C#](CASH-0112.md)
+- D · [CASH-0102 — Ensaiar proteção e recuperação de dados novos](CASH-0102.md)
+- D · [CASH-0103 — Web autenticada, tempo real e retirada do legado](CASH-0103.md)
+- D · [CASH-0104 — Homologação integrada e promoção reversível](CASH-0104.md)
+- E · [CASH-0105 — Qualificar Capacitor e SQLite nativo](CASH-0105.md)
+- E · [CASH-0106 — Composição mobile e acesso online](CASH-0106.md)
+- F · [CASH-0107 — Consulta offline por conta e recuperação de réplica](CASH-0107.md)
+- F · [CASH-0108 — Inclusões offline e reenvio idempotente](CASH-0108.md)
+- G · [CASH-0109 — Edição, exclusão e conflitos entre versões](CASH-0109.md)
+- H · [CASH-0110 — Qualificação integrada e ciclo de suporte](CASH-0110.md)
+- H · [CASH-0111 — Preparação de distribuição e operação assistida](CASH-0111.md)
+
+## Histórico
+
 - [CASH-0001 — Estruturar Project Brain](CASH-0001.md)
 - [CASH-0002 — Organizar branches e padrões Git](CASH-0002.md)
 - [CASH-0003 — Validar ambiente e build atual](CASH-0003.md)
@@ -107,4 +131,7 @@
 - [CASH-0092 — Unificar navegação do Dashboard com ícones](CASH-0092.md)
 
 ## Evolução de entrega contínua
-- [CASH-0093 — Simplificar publicação e governança de releases](CASH-0093.md) — homologada na v1.1.1; Environment de homologação operacional em develop; retirada da flag temporária e verificações restantes em Pendências.
+- [CASH-0093 — Simplificar publicação e governança de releases](CASH-0093.md) — consolidada na v1.1.2; Environments validados e flag temporária removida; verificações complementares em Pendências.
+
+## Identidade Web
+- [CASH-0113 — Cadastro e recuperação por código](CASH-0113.md) — concluída e validada com Resend Custom SMTP (`csharpcash.com.br`), OTP e revogação global em homologação.

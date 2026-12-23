@@ -1,0 +1,270 @@
+<section class="cash-configuracoes space-y-6">
+  <app-cabecalho-pagina titulo="Configurações"></app-cabecalho-pagina>
+
+  <nav
+    class="cash-configuracoes-abas"
+    aria-label="Seções de configurações"
+  >
+    @for (secao of secoes; track secao.id) {
+      <a
+        routerLink="/configuracoes"
+        [fragment]="secao.id"
+        [attr.aria-current]="secaoAtiva() === secao.id ? 'location' : null"
+        >{{ secao.nome }}</a
+      >
+    }
+  </nav>
+  <section
+    id="conta"
+    class="cash-configuracoes-coluna"
+    [hidden]="secaoAtiva() !== 'conta'"
+    aria-label="Conta e sessão"
+  >
+    <app-painel titulo="Sessão autenticada">
+      <p class="text-sm text-(--texto-secundario)">
+        Seus dados financeiros ficam sincronizados com o servidor e permanecem apenas em memória
+        neste navegador. Arquivos legados (.cashbackup ou .db) não são lidos nem importados.
+      </p>
+      <p
+        role="status"
+        class="text-sm text-(--texto-secundario)"
+      >
+        Sincronização em tempo real:
+        <strong>{{
+          sincronizacao.estado() === 'conectado'
+            ? 'ativa'
+            : sincronizacao.estado() === 'offline'
+              ? 'sem conexão'
+              : 'reconectando'
+        }}</strong>
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <app-botao
+          tipo="secundario"
+          [desabilitado]="sessao.ocupado()"
+          (aoClicar)="sairDestDispositivo()"
+        >
+          Sair deste dispositivo
+        </app-botao>
+        <app-botao
+          tipo="perigo"
+          [desabilitado]="sessao.ocupado()"
+          (aoClicar)="confirmarSaidaGlobal()"
+        >
+          Sair de todos os dispositivos
+        </app-botao>
+      </div>
+    </app-painel>
+  </section>
+  <section
+    id="aparencia"
+    class="cash-configuracoes-coluna"
+    [hidden]="secaoAtiva() !== 'aparencia'"
+    aria-label="Aparência"
+  >
+    <app-painel titulo="Tema da aplicação">
+      <p
+        class="text-sm text-(--texto-secundario)"
+        id="tema-dica"
+      >
+        Escolha a aparência que prefere usar neste dispositivo.
+      </p>
+      <fieldset
+        class="cash-tema-preferencia"
+        aria-describedby="tema-dica"
+      >
+        <legend class="sr-only">Tema da aplicação</legend>
+        <label>
+          <input
+            type="radio"
+            name="tema-aplicacao"
+            id="tema-escuro"
+            [checked]="tema.tema() === 'escuro'"
+            (change)="tema.alterar('escuro')"
+          />
+          Escuro
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="tema-aplicacao"
+            id="tema-claro"
+            [checked]="tema.tema() === 'claro'"
+            (change)="tema.alterar('claro')"
+          />
+          Claro
+        </label>
+      </fieldset>
+    </app-painel>
+    <app-painel titulo="Animações da interface">
+      <p
+        class="text-sm text-(--texto-secundario)"
+        id="movimento-dica"
+      >
+        Escolha como o C#ASH apresenta movimentos e transições neste dispositivo.
+      </p>
+      <fieldset
+        class="cash-tema-preferencia"
+        aria-describedby="movimento-dica"
+      >
+        <legend class="sr-only">Animações da interface</legend>
+        <label>
+          <input
+            type="radio"
+            name="movimento-aplicacao"
+            id="movimento-sistema"
+            [checked]="movimento.preferencia() === 'sistema'"
+            (change)="movimento.alterar('sistema')"
+          />
+          <span class="cash-movimento-opcao">
+            <strong>Seguir o sistema (recomendado)</strong>
+            <span>Respeita a preferência de acessibilidade do dispositivo.</span>
+          </span>
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="movimento-aplicacao"
+            id="movimento-completas"
+            [checked]="movimento.preferencia() === 'completas'"
+            (change)="movimento.alterar('completas')"
+          />
+          <span class="cash-movimento-opcao">
+            <strong>Completas</strong>
+            <span
+              >Ativa as animações do C#ASH mesmo que o sistema solicite movimento reduzido.</span
+            >
+          </span>
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="movimento-aplicacao"
+            id="movimento-reduzidas"
+            [checked]="movimento.preferencia() === 'reduzidas'"
+            (change)="movimento.alterar('reduzidas')"
+          />
+          <span class="cash-movimento-opcao">
+            <strong>Reduzidas</strong>
+            <span
+              >Evita deslocamentos e transições não essenciais, mantendo o feedback das ações.</span
+            >
+          </span>
+        </label>
+      </fieldset>
+      <p
+        role="status"
+        class="cash-movimento-atual"
+      >
+        Em uso: {{ movimento.reduzido() ? 'movimento reduzido' : 'animações completas' }}.
+      </p>
+    </app-painel>
+  </section>
+
+  <section
+    id="notificacoes"
+    class="cash-configuracoes-coluna"
+    [hidden]="secaoAtiva() !== 'notificacoes'"
+    aria-label="Notificações"
+  >
+    <app-painel titulo="Preferências de notificações">
+      <p
+        id="notificacoes-dica"
+        class="text-sm text-(--texto-secundario)"
+      >
+        Escolha os avisos que deseja receber na central. Seus dados financeiros e os indicadores do
+        Dashboard não são alterados.
+      </p>
+      <fieldset
+        class="cash-tema-preferencia"
+        aria-describedby="notificacoes-dica"
+      >
+        <legend class="sr-only">Categorias de notificações</legend>
+        @for (categoria of categoriasNotificacao; track categoria.id) {
+          <label>
+            <input
+              type="checkbox"
+              [checked]="!notificacoes.preferencias().includes(categoria.id)"
+              (change)="notificacoes.alternarCategoria(categoria.id)"
+            />
+            <span class="cash-movimento-opcao">
+              <strong>{{ categoria.nome }}</strong>
+              <span>{{ categoria.descricao }}</span>
+            </span>
+          </label>
+        }
+      </fieldset>
+    </app-painel>
+  </section>
+
+  <section
+    id="sobre"
+    class="cash-configuracoes-coluna"
+    [hidden]="secaoAtiva() !== 'sobre'"
+    aria-label="Sobre o C#ASH"
+  >
+    <div class="cash-panel space-y-2">
+      <h2 class="text-lg font-semibold">Sobre o C#ASH</h2>
+      <p class="text-sm text-(--texto-secundario)">
+        Versão <strong data-versao>v{{ versao }}</strong>
+      </p>
+      @if (exibirMetadadosTecnicos && build.commit; as commit) {
+        <dl class="cash-build-detalhes text-sm">
+          <div>
+            <dt>Commit</dt>
+            <dd [attr.data-build-commit]="commit">{{ commit }}</dd>
+          </div>
+          <div>
+            <dt>Build</dt>
+            @if (build.execucao && build.tentativa) {
+              <dd [attr.data-build-execucao]="build.execucao">
+                #{{ build.execucao }}.{{ build.tentativa }}
+              </dd>
+            } @else {
+              <dd>Ensaio local</dd>
+            }
+          </div>
+          <div>
+            <dt>Compilado em (UTC)</dt>
+            <dd [attr.data-build-compilado-em]="build.compiladoEm">{{ dataBuild }}</dd>
+          </div>
+        </dl>
+      } @else if (exibirMetadadosTecnicos) {
+        <p class="text-sm text-(--texto-secundario)">Build local</p>
+      }
+      <p class="text-sm text-(--texto-secundario)">
+        Conta conectada ao servidor. Nenhum banco financeiro local é armazenado neste navegador.
+      </p>
+      <p class="text-sm text-(--texto-secundario)">Licença a definir.</p>
+    </div>
+    <section
+      class="cash-panel space-y-3"
+      id="instalar-aplicativo"
+    >
+      <h2 class="text-lg font-semibold text-white">Instalar o C#ASH</h2>
+      @if (instalacao.instalado()) {
+        <p class="text-sm text-emerald-300">Aplicação instalada ou aberta em modo aplicativo.</p>
+      } @else if (instalacao.disponivel() || instalacao.ocupado()) {
+        <app-botao
+          [carregando]="instalacao.ocupado()"
+          (aoClicar)="instalacao.instalar()"
+        >
+          Instalar aplicativo
+        </app-botao>
+      } @else {
+        <p class="text-sm text-slate-300">
+          Se a instalação estiver disponível, use a opção de instalar aplicativo ou adicionar à tela
+          inicial no menu do navegador. No Safari do iPhone, procure essa opção no menu
+          Compartilhar.
+        </p>
+      }
+      <p
+        role="status"
+        class="text-sm text-slate-300"
+      >
+        {{ instalacao.mensagem() }}
+      </p>
+    </section>
+  </section>
+  <app-dialogo-confirmacao />
+</section>

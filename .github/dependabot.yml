@@ -1,11 +1,18 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directory: /frontend
     target-branch: develop
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # Manter compatibilidade com o runtime Node 24 e a toolchain Angular vigente.
+    # Revisar estas faixas ao migrar Node, Angular ou TypeScript.
+    ignore:
+      - dependency-name: '@types/node'
+        versions: ['>=25.0.0']
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
     groups:
       angular:
         patterns:
@@ -16,7 +23,7 @@ updates:
           - minor
           - patch
   - package-ecosystem: npm
-    directory: /tools/publicacao/wrangler
+    directory: /frontend/tools/publicacao/wrangler
     target-branch: develop
     schedule:
       interval: weekly
@@ -27,3 +34,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 2
+  - package-ecosystem: nuget
+    directory: /backend
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3

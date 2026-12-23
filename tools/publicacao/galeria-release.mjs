@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { capturasRelease, validarCapturasRelease } from './capturas-release.mjs';
+import {
+  capturasRelease,
+  validarCapturasRelease,
+} from '../../frontend/tools/publicacao/capturas-release.mjs';
 
 function hash(bytes) {
   return createHash('sha256').update(bytes).digest('hex');

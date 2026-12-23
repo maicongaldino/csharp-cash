@@ -5,7 +5,7 @@ import { readFile, writeFile, mkdtemp, rm, rename, appendFile } from 'node:fs/pr
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { verificarManifesto } from './integridade-candidato.mjs';
-import { validarPwaCandidato } from './validar-pwa-candidato.mjs';
+import { validarPwaCandidato } from '../../frontend/tools/publicacao/validar-pwa-candidato.mjs';
 import { ramoHomologacao } from './fluxo-release.mjs';
 
 const sha = /^[a-f0-9]{40}$/;
