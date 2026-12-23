@@ -782,8 +782,9 @@
                             [attr.aria-pressed]="recorte().pagamento === grupo.chave"
                             (click)="selecionarGrupo('pagamento', grupo.chave)"
                           >
-                            <span>{{ nomePagamento(grupo.chave) }}</span
-                            ><strong>{{ grupo.total | currency: 'BRL' | valorPrivado }}</strong>
+                            <span>{{ nomePagamento(grupo.chave) }}</span><strong>{{
+                              grupo.total | currency: 'BRL' | valorPrivado
+                            }}</strong>
                           </button>
                         }
                       </app-painel-grafico>
@@ -804,8 +805,11 @@
                             [attr.aria-pressed]="recorte().origem === grupo.chave"
                             (click)="selecionarGrupo('origem', grupo.chave)"
                           >
-                            <span>{{ grupo.chave === 'fixo' ? 'Gastos fixos' : 'Avulsas' }}</span
-                            ><strong>{{ grupo.total | currency: 'BRL' | valorPrivado }}</strong>
+                            <span>{{
+                              grupo.chave === 'fixo' ? 'Gastos fixos' : 'Avulsas'
+                            }}</span><strong>{{
+                              grupo.total | currency: 'BRL' | valorPrivado
+                            }}</strong>
                           </button>
                         }
                       </app-painel-grafico>
@@ -834,16 +838,16 @@
                     <a
                       routerLink="/transacoes"
                       [queryParams]="
-                          paginaAnalise() === 'intensidade' && diaMapaValido()
-                            ? {
-                                ...parametrosHistorico(),
-                                periodo: diaMapaValido()?.slice(0, 7),
-                                tipo: 'despesa',
-                                data: diaMapaValido(),
-                                modo: 'lista',
-                              }
-                            : { ...parametrosHistorico(), modo: 'lista' }
-                        "
+                        paginaAnalise() === 'intensidade' && diaMapaValido()
+                          ? {
+                              ...parametrosHistorico(),
+                              periodo: diaMapaValido()?.slice(0, 7),
+                              tipo: 'despesa',
+                              data: diaMapaValido(),
+                              modo: 'lista',
+                            }
+                          : { ...parametrosHistorico(), modo: 'lista' }
+                      "
                       class="cash-resumo-link"
                     >
                       Ver movimentações

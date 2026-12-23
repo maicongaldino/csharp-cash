@@ -328,8 +328,11 @@
           class="cash-resumo-linha"
           aria-live="polite"
         >
-          <span class="cash-periodo-aplicado">{{ periodoFormatado() }}</span
-          ><span aria-hidden="true">·</span> {{ transacoesFiltradas().length }}
+          <span class="cash-periodo-aplicado">{{ periodoFormatado() }}</span><span
+            aria-hidden="true"
+            >·</span
+          >
+          {{ transacoesFiltradas().length }}
           {{ transacoesFiltradas().length === 1 ? 'registro' : 'registros' }}
           <span aria-hidden="true">·</span>
           <strong>{{ totalSelecionado() | currency: 'BRL' | valorPrivado }}</strong>
