@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.0.1 — 2026-12-23
+
+### Novidades
+
+- separar máscara monetária e anúncio acessível (#118)
+
+### Correções
+
+- mascarar valores e organizar o menu da conta (#116)
+
+### Manutenção e qualidade
+
+- reconciliar atualizações do Dependabot (#117)
+
+### Documentação
+
+- criar tarefa CASH-0114 e registrar publicação da v2.0.0 (#115)
+
 ## v2.0.0 — 2026-12-23
 
 ### Novidades
