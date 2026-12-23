@@ -28,3 +28,7 @@ A v1.1.2 está publicada ([v1.1.2](https://github.com/maicongaldino/csharp-cash/
 - [x] Environment de homologação em release/v* e abertura inicial automática da PR comprovados na v1.1.2: [49960939035](https://github.com/maicongaldino/csharp-cash/actions/runs/49960939035), [49961020384](https://github.com/maicongaldino/csharp-cash/actions/runs/49961020384), [PR #81](https://github.com/maicongaldino/csharp-cash/pull/81).
 - [ ] Verificações complementares de entrega: ensaio controlado de retomada parcial e cenários negativos de produção sem risco para usuários, automação de hotfix; mediante autorização. Não são bloqueios do ciclo publicado.
 - [x] [CASH-0092](tarefas/CASH-0092.md): PR #67 integrada e homologada; verificações complementares manuais preservadas.
+
+## Manutenção após a v2.0.0
+
+- [CASH-0115](tarefas/CASH-0115.md) reúne as oito atualizações de dependências das PRs #106 a #113 e a adequação ao Prettier.
