@@ -36,6 +36,7 @@ import { AvisosService } from '../../../core/services/avisos.service';
 import { PrivacidadeService } from '../../../shared/privacidade/privacidade.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
+import { IconeCategoriaComponent } from '../../../shared/components/icone-categoria/icone-categoria.component';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { somarValores } from '../../../shared/utils/monetario.util';
@@ -52,7 +53,7 @@ import { ConfigService } from '../../../core/services/config.service';
 import { FixosService } from '../../../core/services/fixos.service';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import { CarteiraService } from '../../../core/services/carteira.service';
-import { getIconeCategoria } from '../../../shared/utils/formatacao.util';
+import { getIconeCategoria, getRotuloCategoria } from '../../../shared/utils/formatacao.util';
 import {
   filtrarTransacoes,
   agruparTransacoes,
@@ -76,6 +77,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
   selector: 'app-dashboard-page',
   imports: [
     ValorPrivadoComponent,
+    IconeCategoriaComponent,
     CentralAnalisesComponent,
     AnaliseComparativaComponent,
     MapaDespesasComponent,
@@ -522,6 +524,7 @@ export class DashboardPageComponent {
   }
 
   getIconeCategoria = getIconeCategoria;
+  getRotuloCategoria = getRotuloCategoria;
 
   readonly estadoVazio = computed(() => {
     return (

@@ -141,3 +141,4 @@
 - [CASH-0115 — Reconciliar dependências](CASH-0115.md) — lote das PRs #106 a #113.
 - [CASH-0116 — Máscara monetária acessível](CASH-0116.md) — R$ ••••• na interface e anúncio “Valor oculto”.
 - [CASH-0117 — Lançamento rápido mobile-first e lista de movimentações renovada](CASH-0117.md) — bottom sheet fluido, chips táteis, FAB global e histórico agrupado por dia.
+- [CASH-0118 — Renovação visual de Gastos fixos e Dashboard](CASH-0118.md) — progresso mensal, pills de situação e ícones por categoria unificados.
