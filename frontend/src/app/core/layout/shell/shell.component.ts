@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../shared/privacidade/valor-privado.pipe';
+import { ValorPrivadoComponent } from '../../../shared/components/valor-privado/valor-privado.component';
 import {
   Component,
   computed,
@@ -28,7 +28,7 @@ import { DialogoConfirmacaoComponent } from '../../../design-system/components/d
 @Component({
   selector: 'app-shell',
   imports: [
-    ValorPrivadoPipe,
+    ValorPrivadoComponent,
     RouterModule,
     HeaderComponent,
     FundoDialogoDirective,

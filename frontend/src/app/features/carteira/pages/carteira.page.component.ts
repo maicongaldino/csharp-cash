@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../shared/privacidade/valor-privado.pipe';
+import { ValorPrivadoComponent } from '../../../shared/components/valor-privado/valor-privado.component';
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
@@ -42,7 +42,7 @@ import { protegerFormularios } from '../../../core/utils/protecao-formulario.uti
 @Component({
   selector: 'app-carteira-page',
   imports: [
-    ValorPrivadoPipe,
+    ValorPrivadoComponent,
     BotaoFiltrosComponent,
     FiltroChipComponent,
     EstadoVazioComponent,

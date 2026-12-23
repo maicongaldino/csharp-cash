@@ -32,3 +32,4 @@ A v1.1.2 está publicada ([v1.1.2](https://github.com/maicongaldino/csharp-cash/
 ## Manutenção após a v2.0.0
 
 - [CASH-0115](tarefas/CASH-0115.md) reúne as oito atualizações de dependências das PRs #106 a #113 e a adequação ao Prettier.
+- [x] [CASH-0116](tarefas/CASH-0116.md) separa a máscara visual R$ ••••• do texto acessível nas telas financeiras.

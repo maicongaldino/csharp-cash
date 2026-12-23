@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../shared/privacidade/valor-privado.pipe';
+import { ValorPrivadoComponent } from '../../../shared/components/valor-privado/valor-privado.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
 import {
   Component,
@@ -33,7 +33,7 @@ import { PrivacidadeService } from '../../../shared/privacidade/privacidade.serv
 @Component({
   selector: 'app-planejamento-page',
   imports: [
-    ValorPrivadoPipe,
+    ValorPrivadoComponent,
     DialogoConfirmacaoComponent,
     DialogoAdaptativoComponent,
     CabecalhoPaginaComponent,

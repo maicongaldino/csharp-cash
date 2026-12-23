@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../../shared/privacidade/valor-privado.pipe';
+import { ValorPrivadoComponent } from '../../../../shared/components/valor-privado/valor-privado.component';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -34,7 +34,7 @@ function desenharProjecao(projecao: ProjecaoObjetivo | null, largura: number): s
 @Component({
   selector: 'app-simulador-objetivo',
   imports: [
-    ValorPrivadoPipe,
+    ValorPrivadoComponent,
     CurrencyPipe,
     DecimalPipe,
     ReactiveFormsModule,

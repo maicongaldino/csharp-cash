@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       class="cash-indicador-valor tabular-nums"
       [attr.data-tom]="tom()"
     >
-      {{ valor() }}
+      <ng-content>{{ valor() }}</ng-content>
     </p>
     @if (dica()) {
       <p class="cash-indicador-dica">{{ dica() }}</p>
@@ -21,7 +21,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 })
 export class IndicadorResumoComponent {
   readonly rotulo = input.required<string>();
-  readonly valor = input.required<string | number | null>();
+  readonly valor = input<string | number | null>(null);
   readonly dica = input('');
   readonly tom = input<'neutro' | 'sucesso' | 'atencao' | 'erro'>('neutro');
 }

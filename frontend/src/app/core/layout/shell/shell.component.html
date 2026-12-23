@@ -348,7 +348,7 @@
                   {{ lidos().has(insight.id) ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}
                 </p>
                 <h3>{{ insight.titulo }}</h3>
-                <p>{{ insight.descricao | valorPrivado }}</p>
+                <p><app-valor-privado [texto]="insight.descricao" /></p>
               </div>
               <div class="cash-central-acoes">
                 <button
@@ -452,7 +452,7 @@
           [attr.role]="aviso.tipo === 'erro' ? 'alert' : 'status'"
         >
           <p class="cash-aviso-titulo">{{ aviso.titulo }}</p>
-          <p>{{ aviso.texto | valorPrivado }}</p>
+          <p><app-valor-privado [texto]="aviso.texto" /></p>
         </div>
         <button
           type="button"

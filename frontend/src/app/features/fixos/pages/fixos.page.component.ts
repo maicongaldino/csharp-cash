@@ -1,4 +1,4 @@
-import { ValorPrivadoPipe } from '../../../shared/privacidade/valor-privado.pipe';
+import { ValorPrivadoComponent } from '../../../shared/components/valor-privado/valor-privado.component';
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
@@ -53,7 +53,7 @@ import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 @Component({
   selector: 'app-fixos-page',
   imports: [
-    ValorPrivadoPipe,
+    ValorPrivadoComponent,
     BotaoFiltrosComponent,
     FiltroChipComponent,
     EstadoVazioComponent,

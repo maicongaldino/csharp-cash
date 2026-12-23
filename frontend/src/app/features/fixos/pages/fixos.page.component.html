@@ -27,7 +27,7 @@
     {{ resumoMensal().pendentes }} {{ resumoMensal().pendentes === 1 ? 'pendente' : 'pendentes' }}
     <span aria-hidden="true">·</span> {{ resumoMensal().pagos }} com pagamento registrado
     <span aria-hidden="true">·</span>
-    <strong>{{ totalFixos() | currency: 'BRL' | valorPrivado }} previstos</strong>
+    <strong><app-valor-privado [texto]="totalFixos() | currency: 'BRL'" /> previstos</strong>
   </p>
   @if (cadastroAberto()) {
     <app-dialogo-adaptativo
@@ -192,7 +192,7 @@
       >
         <p class="cash-formulario-intro cash-campo-largo">
           {{ pagamento.fixo.descricao }} ·
-          {{ pagamento.fixo.valor | currency: 'BRL' | valorPrivado }} · Competência
+          <app-valor-privado [texto]="pagamento.fixo.valor | currency: 'BRL'" /> · Competência
           {{ pagamento.competencia }}
         </p>
         <div class="cash-campo-largo">
@@ -385,9 +385,9 @@
             </div>
           </div>
           <div class="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 2xl:w-auto">
-            <span class="font-bold text-white text-xl">{{
-              fixo.valor | currency: 'BRL' | valorPrivado
-            }}</span>
+            <span class="font-bold text-white text-xl"
+              ><app-valor-privado [texto]="fixo.valor | currency: 'BRL'"
+            /></span>
             <div class="flex flex-wrap items-center gap-2">
               @if (fixo.vigenteNoMes && !fixo.pagoEsteMes) {
                 <app-botao
