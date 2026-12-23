@@ -146,3 +146,15 @@ Validação de manutenção sem alterações de funcionalidades ou schema. O flu
 Árvore idêntica entre candidata, master e develop no fechamento: `e34f0317159ed6aa7c42db7f7383da8f08c1c3ca`. O workflow de produção não referencia mais CASH_FLUXO_RELEASE_V2 em ambas as branches. Após a conclusão do ciclo, o proprietário confirmou a exclusão da variável no GitHub em 2026-12-17 (relato do proprietário; o conector não permite consultar variáveis administrativas). Permanecem CASH_DEPLOY_HOMOLOGACAO e CASH_DEPLOY_PRODUCAO. Não reexecutar workflows históricos dependentes da flag ou dos secrets removidos.
 
 Criação inicial automática da PR e Environment de homologação em release/v* comprovados. A CI de promoção exigiu autorização para executar a PR do bot; não houve falha de teste na primeira tentativa, que ficou action_required. O CD de produção reaproveitou o candidato homologado, sem nova compilação ou galeria. Revogação dos tokens legados na Cloudflare, ensaios negativos/retomada parcial, automação de hotfix e verificações físicas continuam pendentes; não impedem novas features. Nenhuma nova versão ou deploy de produção é necessário para registrar este fechamento documental.
+
+## Registro da v2.0.0 — 2026-12-22
+
+| Etapa | Evidência |
+| --- | --- |
+| Infraestrutura isolada de produção (`$0/mês`) | Supabase `csharp-cash-producao` (`fvtdetqgzutdfkkdjtic`, `us-east-1`, 8 migrations, RLS + hardening, Resend Custom SMTP `csharpcash.com.br`, senha 15 chars, OTP 8 dígitos, templates C#ASH); Northflank `cash-api-producao` stateless (`master`, X.509 exclusivo, `GET /health` → `200`); Cloudflare Worker `csharp-cash` com `CASH_PROXY_SEGREDO` exclusivo e Custom Domain `https://csharpcash.com.br` |
+| Configuração Wrangler produção | [PR #104](https://github.com/maicongaldino/csharp-cash/pull/104) (`develop @ 0364e77`, CI `#51216296674`, CD `#51217095604`) |
+| Preparação automática | [51217720869](https://github.com/maicongaldino/csharp-cash/actions/runs/51217720869), criação de `release/v2.0.0` e [PR #105](https://github.com/maicongaldino/csharp-cash/pull/105) |
+| Homologação da release | [51217847876](https://github.com/maicongaldino/csharp-cash/actions/runs/51217847876), candidato, galeria, verificação HTTPS e recibo arquivados |
+| Promoção | CI [51217861121](https://github.com/maicongaldino/csharp-cash/actions/runs/51217861121), CodeQL [51217857351](https://github.com/maicongaldino/csharp-cash/actions/runs/51217857351), [PR #105](https://github.com/maicongaldino/csharp-cash/pull/105) integrada por merge commit `c174332` |
+| Produção | [51219283377](https://github.com/maicongaldino/csharp-cash/actions/runs/51219283377), aprovação humana no Environment `producao`, publicação verificada em `https://csharpcash.com.br` e [v2.0.0](https://github.com/maicongaldino/csharp-cash/releases/tag/v2.0.0) registrada |
+| Sincronização | [PR #114](https://github.com/maicongaldino/csharp-cash/pull/114), CI [51220222468](https://github.com/maicongaldino/csharp-cash/actions/runs/51220222468), integrada por merge commit `b857502` em `develop` |
