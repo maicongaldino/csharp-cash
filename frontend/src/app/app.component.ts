@@ -71,7 +71,7 @@ export class AppComponent {
 
     effect(() => {
       const estadoSessao = this.sessao.estado();
-      const url = this.router.url.split('?', 1)[0];
+      const url = this.router.url.split(/[?#]/, 1)[0];
       const emRotaPublica =
         url === '/entrar' ||
         url.startsWith('/entrar/') ||

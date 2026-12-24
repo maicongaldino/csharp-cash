@@ -1,9 +1,11 @@
 <div class="sim-casca">
-  <a
+  <button
+    type="button"
     class="sim-pular"
-    href="#conteudo-simulador"
-    >Ir para o conteúdo principal</a
+    (click)="conteudo.focus(); conteudo.scrollIntoView()"
   >
+    Ir para o conteúdo principal
+  </button>
 
   <header class="sim-topo">
     <div class="sim-topo-interno">
@@ -120,6 +122,7 @@
             class="sim-trilho-link"
             [routerLink]="item.rota"
             routerLinkActive="ativo"
+            ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="{ exact: item.exato }"
           >
             <span class="sim-trilho-completo">{{ item.rotulo }}</span>
@@ -131,6 +134,7 @@
   </header>
 
   <main
+    #conteudo
     id="conteudo-simulador"
     class="sim-main"
     tabindex="-1"

@@ -9,6 +9,7 @@ import { Params, RouterLink } from '@angular/router';
   styleUrl: './cta-cadastro-publico.component.css',
 })
 export class CtaCadastroPublicoComponent {
+  readonly tituloCurto = input<string>();
   readonly titulo = input('Transforme essa simulação em controle real');
   readonly subtitulo = input(
     'Crie sua conta gratuita no C#ASH para acompanhar gastos, cartões, fixos e metas em um só lugar.',

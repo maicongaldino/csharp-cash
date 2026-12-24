@@ -10,6 +10,9 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { InputMoedaComponent } from '../../../../shared/components/input-moeda/input-moeda.component';
 import { simularAvistaVsParcelado } from '../../../../shared/utils/simulacao-parcelamento.util';
+import { EdicaoSimuladorDirective } from '../../edicao-simulador.directive';
+import { ResumoSimuladorComponent } from '../../components/resumo-simulador.component';
+import { AbasSimuladorComponent } from '../../components/abas-simulador.component';
 import { CtaCadastroPublicoComponent } from '../../components/cta-cadastro-publico/cta-cadastro-publico.component';
 import {
   copiarTextoSeguro,
@@ -29,7 +32,14 @@ interface PresetParcelamento {
 
 @Component({
   selector: 'app-simulador-parcelamento-page',
-  imports: [ReactiveFormsModule, InputMoedaComponent, CtaCadastroPublicoComponent],
+  imports: [
+    EdicaoSimuladorDirective,
+    ResumoSimuladorComponent,
+    AbasSimuladorComponent,
+    ReactiveFormsModule,
+    InputMoedaComponent,
+    CtaCadastroPublicoComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './simulador-parcelamento.page.component.html',
   styleUrl: './simulador-parcelamento.page.component.css',
@@ -40,8 +50,8 @@ export class SimuladorParcelamentoPageComponent {
   readonly presets: readonly PresetParcelamento[] = [
     {
       id: 'eletronico',
-      rotulo: 'Eletrônico · R$ 3.500',
-      detalhe: '8% no Pix vs 10x',
+      rotulo: 'Eletrônico · R$\u00a03.500',
+      detalhe: '8% no Pix ou 10x',
       valorCompra: 3_500,
       descontoAvista: 8,
       parcelas: 10,
@@ -49,8 +59,8 @@ export class SimuladorParcelamentoPageComponent {
     },
     {
       id: 'eletrodomestico',
-      rotulo: 'Eletrodoméstico · R$ 2.000',
-      detalhe: '10% no Pix vs 12x',
+      rotulo: 'Eletrodoméstico · R$\u00a02.000',
+      detalhe: '10% no Pix ou 12x',
       valorCompra: 2_000,
       descontoAvista: 10,
       parcelas: 12,
@@ -58,8 +68,8 @@ export class SimuladorParcelamentoPageComponent {
     },
     {
       id: 'viagem',
-      rotulo: 'Viagem · R$ 5.000',
-      detalhe: '5% no Pix vs 6x',
+      rotulo: 'Viagem · R$\u00a05.000',
+      detalhe: '5% no Pix ou 6x',
       valorCompra: 5_000,
       descontoAvista: 5,
       parcelas: 6,
@@ -71,7 +81,7 @@ export class SimuladorParcelamentoPageComponent {
   readonly atalhosParcelas = [3, 6, 10, 12] as const;
 
   readonly presetAtivo = signal<PresetParcelamento['id'] | null>('eletronico');
-  readonly abaAtiva = signal<'resumo' | 'mes-a-mes'>('resumo');
+  readonly mostrarTabela = signal(false);
   readonly feedbackCopia = signal('');
 
   readonly valorCompraControl = new FormControl<number | null>(3_500);

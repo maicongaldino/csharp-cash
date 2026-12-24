@@ -1,10 +1,18 @@
-<div class="sim-pagina">
+<div
+  class="sim-pagina"
+  appEdicaoSimulador
+>
   <header class="sim-cabecalho">
     <p class="sim-etiqueta">Simulador 2 de 3 · À vista vs. Parcelado</p>
-    <h1>Compensa o desconto no Pix ou parcelar?</h1>
+    <h1>
+      <span class="sim-extenso">Compensa o desconto no Pix ou parcelar?</span
+      ><span class="sim-breve">À vista ou parcelado?</span>
+    </h1>
     <p class="sim-intro">
-      Compare o desconto imediato à vista contra o rendimento do dinheiro guardado enquanto você
-      paga as parcelas sem juros.
+      <span class="sim-extenso">
+        Compare o desconto imediato à vista contra o rendimento do dinheiro guardado enquanto você
+        paga as parcelas sem juros. </span
+      ><span class="sim-breve">Compare o desconto com o rendimento do dinheiro guardado.</span>
     </p>
   </header>
 
@@ -27,29 +35,23 @@
 
   @let resumo = resultado();
   @if (resumo.veredito !== 'invalido') {
-    <a
-      class="sim-resumo-mobile"
-      href="#resultado-parcelamento"
-    >
-      <div class="sim-resumo-mobile-texto">
-        <span class="sim-resumo-mobile-rotulo">
-          @if (resumo.veredito === 'avista') {
-            Pagar à vista compensa mais
-          } @else if (resumo.veredito === 'parcelado') {
-            Parcelar compensa mais
-          } @else {
-            Empate técnico
-          }
-        </span>
-        <span class="sim-resumo-mobile-valor tabular-nums">
-          Economia de {{ moeda(resumo.economiaLiquida) }}
-        </span>
-        <span class="sim-resumo-mobile-sub">
-          Equilíbrio: {{ percentual(resumo.descontoEquilibrioPercentual) }} de desconto
-        </span>
-      </div>
-      <span class="sim-resumo-mobile-acao">Detalhes ↓</span>
-    </a>
+    <app-resumo-simulador [destino]="resultadoDetalhado">
+      <span class="sim-resumo-mobile-rotulo">
+        @if (resumo.veredito === 'avista') {
+          À vista compensa
+        } @else if (resumo.veredito === 'parcelado') {
+          Parcelar compensa
+        } @else {
+          Empate técnico
+        }
+      </span>
+      <span class="sim-resumo-mobile-valor tabular-nums">
+        {{ moeda(resumo.economiaLiquida) }} de economia
+      </span>
+      <span class="sim-resumo-mobile-sub">
+        Equilíbrio: {{ percentual(resumo.descontoEquilibrioPercentual) }} de desconto
+      </span>
+    </app-resumo-simulador>
   }
 
   <div class="sim-grade">
@@ -60,7 +62,7 @@
       <div class="sim-campo">
         <label for="sim-parc-valor">Valor da compra</label>
         <app-input-moeda
-          id="sim-parc-valor"
+          [id]="'sim-parc-valor'"
           [destaque]="true"
           placeholder="R$ 3.500,00"
           [formControl]="valorCompraControl"
@@ -94,7 +96,7 @@
             class="sim-slider"
             aria-label="Ajustar percentual de desconto à vista"
             min="0"
-            max="30"
+            max="99"
             step="0.5"
             [value]="descontoAvista()"
             (input)="atualizarDesconto($event)"
@@ -142,7 +144,7 @@
             class="sim-slider"
             aria-label="Ajustar número de parcelas"
             min="2"
-            max="24"
+            max="48"
             step="1"
             [value]="numeroParcelas()"
             (input)="atualizarParcelas($event)"
@@ -178,22 +180,22 @@
           />
           <span aria-hidden="true">% a.a.</span>
         </div>
-        <p class="sim-dica">
-          Padrão de 10,5% a.a. (referência simulada líquida próxima a 100% do CDI).
-        </p>
+        <p class="sim-dica">Use a taxa anual após impostos. Os 10,5% são apenas um exemplo.</p>
       </div>
     </section>
 
     <section
       id="resultado-parcelamento"
+      #resultadoDetalhado
+      tabindex="-1"
       class="sim-resultado"
       aria-label="Veredito da comparação"
-      aria-live="polite"
     >
       @let r = resultado();
 
       <div
         class="sim-veredito"
+        aria-live="polite"
         [attr.data-veredito]="r.veredito"
       >
         @if (r.veredito === 'invalido') {
@@ -247,35 +249,17 @@
         <div class="sim-visoes">
           <div class="sim-visoes-topo">
             <h2>Comparativo detalhado</h2>
-            <div
-              class="sim-abas"
-              role="tablist"
-              aria-label="Visão do comparativo"
-            >
-              <button
-                type="button"
-                role="tab"
-                id="tab-parc-resumo"
-                aria-controls="painel-parc-resumo"
-                [attr.aria-selected]="abaAtiva() === 'resumo'"
-                (click)="abaAtiva.set('resumo')"
-              >
-                Resumo
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="tab-parc-meses"
-                aria-controls="painel-parc-meses"
-                [attr.aria-selected]="abaAtiva() === 'mes-a-mes'"
-                (click)="abaAtiva.set('mes-a-mes')"
-              >
-                Mês a mês
-              </button>
-            </div>
+            <app-abas-simulador
+              descricao="Visão do comparativo"
+              principal="parc-resumo"
+              alternativa="parc-meses"
+              rotulo="Resumo"
+              rotuloTabela="Mês a mês"
+              [(tabela)]="mostrarTabela"
+            />
           </div>
 
-          @if (abaAtiva() === 'resumo') {
+          @if (!mostrarTabela()) {
             <div
               id="painel-parc-resumo"
               role="tabpanel"
@@ -375,10 +359,33 @@
                   @for (linha of r.meses; track linha.mes) {
                     <tr>
                       <td>Mês {{ linha.mes }}</td>
-                      <td>{{ moeda(linha.saldoInicial) }}</td>
-                      <td>+{{ moeda(linha.rendimentoMes) }}</td>
-                      <td>-{{ moeda(linha.parcelaPaga) }}</td>
                       <td>
+                        <span
+                          class="sim-breve sim-coluna"
+                          aria-hidden="true"
+                          >Saldo aplicado</span
+                        >{{ moeda(linha.saldoInicial) }}
+                      </td>
+                      <td>
+                        <span
+                          class="sim-breve sim-coluna"
+                          aria-hidden="true"
+                          >Rendimento</span
+                        >+{{ moeda(linha.rendimentoMes) }}
+                      </td>
+                      <td>
+                        <span
+                          class="sim-breve sim-coluna"
+                          aria-hidden="true"
+                          >Parcela</span
+                        >-{{ moeda(linha.parcelaPaga) }}
+                      </td>
+                      <td>
+                        <span
+                          class="sim-breve sim-coluna"
+                          aria-hidden="true"
+                          >Saldo final</span
+                        >
                         <strong>{{ moeda(linha.saldoFinal) }}</strong>
                       </td>
                     </tr>
@@ -411,6 +418,7 @@
   </div>
 
   <app-cta-cadastro-publico
+    tituloCurto="Acompanhe suas parcelas no C#ASH"
     titulo="Controle suas parcelas e limites de cartão no C#ASH (grátis)"
     subtitulo="Veja o impacto de cada parcelamento nas próximas faturas e mantenha seu saldo sob controle."
     textoBotao="Criar conta gratuita"

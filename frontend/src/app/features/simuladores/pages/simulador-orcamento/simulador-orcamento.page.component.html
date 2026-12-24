@@ -1,10 +1,18 @@
-<div class="sim-pagina">
+<div
+  class="sim-pagina"
+  appEdicaoSimulador
+>
   <header class="sim-cabecalho">
     <p class="sim-etiqueta">Simulador 3 de 3 · Raio-X do Orçamento</p>
-    <h1>Quanto da minha renda já está comprometida?</h1>
+    <h1>
+      <span class="sim-extenso">Quanto da minha renda já está comprometida?</span
+      ><span class="sim-breve">Quanto sobra por mês?</span>
+    </h1>
     <p class="sim-intro">
-      Descubra em segundos a saúde do seu orçamento mensal, quanto pode gastar livremente por semana
-      e quanto consegue acumular em um ano.
+      <span class="sim-extenso">
+        Descubra em segundos a saúde do seu orçamento mensal, quanto pode gastar livremente por
+        semana e quanto consegue acumular em um ano. </span
+      ><span class="sim-breve">Veja quanto pode gastar por semana.</span>
     </p>
   </header>
 
@@ -27,21 +35,22 @@
 
   @let resumo = resultado();
   @if (resumo.saude !== 'sem-renda') {
-    <a
-      class="sim-resumo-mobile"
-      href="#resultado-orcamento"
+    <app-resumo-simulador
+      [alturaResumo]="270"
+      [destino]="resultadoDetalhado"
     >
-      <div class="sim-resumo-mobile-texto">
-        <span class="sim-resumo-mobile-rotulo">Saúde: {{ resumo.rotuloSaude }}</span>
-        <span class="sim-resumo-mobile-valor tabular-nums">
+      <span class="sim-resumo-mobile-rotulo">Saúde: {{ resumo.rotuloSaude }}</span>
+      <span class="sim-resumo-mobile-valor tabular-nums">
+        @if (resumo.excedenteMensal > 0) {
+          Faltam {{ moeda(resumo.excedenteMensal) }} por mês
+        } @else {
           {{ moeda(resumo.livreSemanal) }} livres/semana
-        </span>
-        <span class="sim-resumo-mobile-sub tabular-nums">
-          {{ percentual(resumo.percentualFixos) }} fixos · {{ moeda(resumo.economiaAnual) }}/ano
-        </span>
-      </div>
-      <span class="sim-resumo-mobile-acao">Detalhes ↓</span>
-    </a>
+        }
+      </span>
+      <span class="sim-resumo-mobile-sub tabular-nums">
+        {{ percentual(resumo.percentualFixos) }} fixos · {{ moeda(resumo.economiaAnual) }}/ano
+      </span>
+    </app-resumo-simulador>
   }
 
   <div class="sim-grade">
@@ -52,11 +61,12 @@
       <div class="sim-campo">
         <label for="sim-orc-renda">Renda mensal líquida</label>
         <app-input-moeda
-          id="sim-orc-renda"
+          [id]="'sim-orc-renda'"
           [destaque]="true"
           placeholder="R$ 6.000,00"
           [formControl]="rendaControl"
         />
+        <p class="sim-dica">Use o valor que você recebe após os descontos.</p>
       </div>
 
       <div class="sim-campo">
@@ -67,11 +77,12 @@
           >
         </div>
         <app-input-moeda
-          id="sim-orc-fixos"
+          [id]="'sim-orc-fixos'"
           placeholder="R$ 2.700,00"
           [formControl]="fixosControl"
         />
         <input
+          #controleAjustado
           type="range"
           class="sim-slider"
           aria-label="Ajustar total de gastos fixos no mês"
@@ -84,6 +95,16 @@
         <p class="sim-dica">
           Exemplos: aluguel, condomínio, internet, contas da casa e assinaturas.
         </p>
+        @if (resumo.reducaoFixosSugerida > 0) {
+          <app-sugestao-simulador
+            titulo="Ajuste sugerido"
+            acao="Simular ajuste"
+            (aplicar)="aplicarAjusteSugerido(); controleAjustado.focus({ preventScroll: true })"
+          >
+            Teste reduzir os gastos fixos em
+            <strong>{{ moeda(resumo.reducaoFixosSugerida) }} por mês</strong>.
+          </app-sugestao-simulador>
+        }
       </div>
 
       <div class="sim-campo">
@@ -115,7 +136,7 @@
             class="sim-slider"
             aria-label="Ajustar percentual da meta de economia"
             min="0"
-            max="60"
+            max="100"
             step="1"
             [value]="metaEconomia()"
             (input)="atualizarMeta($event)"
@@ -139,14 +160,16 @@
 
     <section
       id="resultado-orcamento"
+      #resultadoDetalhado
+      tabindex="-1"
       class="sim-resultado"
       aria-label="Diagnóstico do orçamento"
-      aria-live="polite"
     >
       @let r = resultado();
 
       <div
         class="sim-saude"
+        aria-live="polite"
         [attr.data-saude]="r.saude"
       >
         <span class="sim-saude-selo">
@@ -214,7 +237,7 @@
       @if (r.saude !== 'sem-renda') {
         <div class="sim-metricas">
           <article class="sim-metrica">
-            <h2>Livre por mês</h2>
+            <h2>{{ r.excedenteMensal > 0 ? 'Saldo mensal' : 'Livre por mês' }}</h2>
             <p
               class="sim-metrica-valor tabular-nums"
               [class.negativo]="r.livreMensal < 0"
@@ -225,7 +248,7 @@
           </article>
 
           <article class="sim-metrica destaque">
-            <h2>Livre por semana</h2>
+            <h2>{{ r.excedenteMensal > 0 ? 'Saldo semanal' : 'Livre por semana' }}</h2>
             <p
               class="sim-metrica-valor tabular-nums"
               [class.negativo]="r.livreSemanal < 0"
@@ -236,7 +259,7 @@
           </article>
 
           <article class="sim-metrica">
-            <h2>Guardado em 1 ano</h2>
+            <h2>Meta em 1 ano</h2>
             <p class="sim-metrica-valor tabular-nums">{{ moeda(r.economiaAnual) }}</p>
             <span class="sim-metrica-nota"
               >Mantendo {{ percentual(r.metaEconomiaPercentual) }}/mês</span
@@ -247,35 +270,16 @@
         <div class="sim-visoes">
           <div class="sim-visoes-topo">
             <h2>Distribuição da renda</h2>
-            <div
-              class="sim-abas"
-              role="tablist"
-              aria-label="Modo de visualização da distribuição"
-            >
-              <button
-                type="button"
-                role="tab"
-                id="tab-orc-visual"
-                aria-controls="painel-orc-visual"
-                [attr.aria-selected]="abaAtiva() === 'visual'"
-                (click)="abaAtiva.set('visual')"
-              >
-                Barra
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="tab-orc-tabela"
-                aria-controls="painel-orc-tabela"
-                [attr.aria-selected]="abaAtiva() === 'tabela'"
-                (click)="abaAtiva.set('tabela')"
-              >
-                Tabela
-              </button>
-            </div>
+            <app-abas-simulador
+              descricao="Modo de visualização da distribuição"
+              principal="orc-visual"
+              alternativa="orc-tabela"
+              rotulo="Barra"
+              [(tabela)]="mostrarTabela"
+            />
           </div>
 
-          @if (abaAtiva() === 'visual') {
+          @if (!mostrarTabela()) {
             <div
               id="painel-orc-visual"
               role="tabpanel"
@@ -367,18 +371,53 @@
                 <tbody>
                   <tr>
                     <td>Gastos fixos</td>
-                    <td>{{ percentual(r.percentualFixos) }}</td>
-                    <td>{{ moeda(r.gastosFixos) }}</td>
+                    <td>
+                      <span
+                        class="sim-breve sim-coluna"
+                        aria-hidden="true"
+                        >% da renda</span
+                      >{{ percentual(r.percentualFixos) }}
+                    </td>
+                    <td>
+                      <span
+                        class="sim-breve sim-coluna"
+                        aria-hidden="true"
+                        >Valor mensal</span
+                      >{{ moeda(r.gastosFixos) }}
+                    </td>
                   </tr>
                   <tr>
                     <td>Meta de economia</td>
-                    <td>{{ percentual(r.percentualMeta) }}</td>
-                    <td>{{ moeda(r.metaEconomiaValor) }}</td>
+                    <td>
+                      <span
+                        class="sim-breve sim-coluna"
+                        aria-hidden="true"
+                        >% da renda</span
+                      >{{ percentual(r.percentualMeta) }}
+                    </td>
+                    <td>
+                      <span
+                        class="sim-breve sim-coluna"
+                        aria-hidden="true"
+                        >Valor mensal</span
+                      >{{ moeda(r.metaEconomiaValor) }}
+                    </td>
                   </tr>
                   <tr>
                     <td>Livre para variáveis</td>
-                    <td>{{ percentual(r.percentualLivre) }}</td>
                     <td>
+                      <span
+                        class="sim-breve sim-coluna"
+                        aria-hidden="true"
+                        >% da renda</span
+                      >{{ percentual(r.percentualLivre) }}
+                    </td>
+                    <td>
+                      <span
+                        class="sim-breve sim-coluna"
+                        aria-hidden="true"
+                        >Valor mensal</span
+                      >
                       <strong>{{ moeda(r.livreMensal) }}</strong>
                     </td>
                   </tr>
@@ -387,25 +426,6 @@
             </div>
           }
         </div>
-
-        @if (r.reducaoFixosSugerida > 0) {
-          <div class="sim-sugestao">
-            <div class="sim-sugestao-texto">
-              <span class="sim-sugestao-selo">Ajuste sugerido</span>
-              <p>
-                Reduzir <strong>{{ moeda(r.reducaoFixosSugerida) }}</strong> em gastos fixos traz
-                seu orçamento para a faixa equilibrada.
-              </p>
-            </div>
-            <button
-              type="button"
-              class="sim-sugestao-btn"
-              (click)="aplicarAjusteSugerido()"
-            >
-              Simular ajuste
-            </button>
-          </div>
-        }
       }
 
       <div class="sim-acoes-resultado">
@@ -429,6 +449,7 @@
   </div>
 
   <app-cta-cadastro-publico
+    tituloCurto="Organize seus gastos no C#ASH"
     titulo="Organize seus gastos fixos e acompanhe o mês real no C#ASH (grátis)"
     subtitulo="Cadastre seus fixos recorrentes, defina sua meta de economia e acompanhe o saldo livre em tempo real."
     textoBotao="Criar conta gratuita"

@@ -1,5 +1,6 @@
 <section
   class="sim-cta"
+  [class.sim-cta-compacto]="tituloCurto()"
   aria-labelledby="sim-cta-titulo"
 >
   <div class="sim-cta-conteudo">
@@ -8,7 +9,10 @@
       id="sim-cta-titulo"
       class="sim-cta-titulo"
     >
-      {{ titulo() }}
+      <span class="sim-cta-longo">{{ titulo() }}</span>
+      @if (tituloCurto()) {
+        <span class="sim-breve">{{ tituloCurto() }}</span>
+      }
     </h2>
     <p class="sim-cta-subtitulo">{{ subtitulo() }}</p>
 

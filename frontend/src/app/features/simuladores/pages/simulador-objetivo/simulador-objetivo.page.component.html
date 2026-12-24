@@ -1,10 +1,18 @@
-<div class="sim-pagina">
+<div
+  class="sim-pagina"
+  appEdicaoSimulador
+>
   <header class="sim-cabecalho">
     <p class="sim-etiqueta">Simulador 1 de 3 · Objetivo e Reserva</p>
-    <h1>Em quanto tempo alcanço minha meta?</h1>
+    <h1>
+      <span class="sim-extenso">Em quanto tempo alcanço minha meta?</span
+      ><span class="sim-breve">Quando alcanço minha meta?</span>
+    </h1>
     <p class="sim-intro">
-      Escolha um cenário pronto ou ajuste seus valores para ver o prazo estimado, o mês da conquista
-      e o impacto de guardar um pouco mais por mês.
+      <span class="sim-extenso">
+        Escolha um cenário pronto ou ajuste seus valores para ver o prazo estimado, o mês da
+        conquista e o impacto de guardar um pouco mais por mês. </span
+      ><span class="sim-breve">Escolha um cenário ou ajuste os valores.</span>
     </p>
   </header>
 
@@ -26,19 +34,13 @@
   </section>
 
   @let resumo = resultado();
-  <a
-    class="sim-resumo-mobile"
-    href="#resultado-objetivo"
-  >
-    <div class="sim-resumo-mobile-texto">
-      <span class="sim-resumo-mobile-rotulo">Prazo estimado</span>
-      <span class="sim-resumo-mobile-valor">{{ resumo.prazoFormatado }}</span>
-      @if (resumo.mesAnoConquista) {
-        <span class="sim-resumo-mobile-sub">Conquista em {{ resumo.mesAnoConquista }}</span>
-      }
-    </div>
-    <span class="sim-resumo-mobile-acao">Detalhes ↓</span>
-  </a>
+  <app-resumo-simulador [destino]="resultadoDetalhado">
+    <span class="sim-resumo-mobile-rotulo">Prazo estimado</span>
+    <span class="sim-resumo-mobile-valor">{{ resumo.prazoFormatado }}</span>
+    @if (resumo.mesAnoConquista) {
+      <span class="sim-resumo-mobile-sub">Conquista em {{ resumo.mesAnoConquista }}</span>
+    }
+  </app-resumo-simulador>
 
   <div class="sim-grade">
     <section
@@ -48,7 +50,7 @@
       <div class="sim-campo">
         <label for="sim-obj-meta">Quanto você quer juntar?</label>
         <app-input-moeda
-          id="sim-obj-meta"
+          [id]="'sim-obj-meta'"
           [destaque]="true"
           placeholder="R$ 15.000,00"
           [formControl]="metaControl"
@@ -58,7 +60,7 @@
       <div class="sim-campo">
         <label for="sim-obj-guardado">Quanto já tem guardado?</label>
         <app-input-moeda
-          id="sim-obj-guardado"
+          [id]="'sim-obj-guardado'"
           placeholder="R$ 0,00"
           [formControl]="guardadoControl"
         />
@@ -70,11 +72,12 @@
           <span class="sim-valor-aux tabular-nums">{{ moeda(aporteMensal()) }}/mês</span>
         </div>
         <app-input-moeda
-          id="sim-obj-aporte"
+          [id]="'sim-obj-aporte'"
           placeholder="R$ 800,00"
           [formControl]="aporteControl"
         />
         <input
+          #controleAjustado
           type="range"
           class="sim-slider"
           aria-label="Ajustar aporte mensal pelo controle deslizante"
@@ -91,9 +94,23 @@
           <span>R$ 0</span>
           <span>{{ moeda(tetoSliderAporte()) }}</span>
         </div>
+        @if (resumo.aceleracao; as insight) {
+          <app-sugestao-simulador
+            titulo="Acelere sua meta"
+            acao="Aplicar +R$ 200"
+            (aplicar)="aplicarAceleracao(); controleAjustado.focus({ preventScroll: true })"
+          >
+            Com mais {{ moeda(insight.incrementoMensal) }} por mês, você chega à meta
+            <strong>{{
+              insight.mesesEconomizados === 1
+                ? '1 mês antes'
+                : insight.mesesEconomizados + ' meses antes'
+            }}</strong>.
+          </app-sugestao-simulador>
+        }
       </div>
 
-      <div class="sim-campo">
+      <div class="sim-campo sim-rendimento">
         <label for="sim-obj-rendimento">Rendimento estimado ao ano (opcional)</label>
         <div
           class="sim-pills"
@@ -130,13 +147,17 @@
 
     <section
       id="resultado-objetivo"
+      #resultadoDetalhado
+      tabindex="-1"
       class="sim-resultado"
       aria-label="Resultado da simulação"
-      aria-live="polite"
     >
       @let r = resultado();
 
-      <div class="sim-hero-resultado">
+      <div
+        class="sim-hero-resultado"
+        aria-live="polite"
+      >
         <span class="sim-resultado-etiqueta">Prazo estimado</span>
         <p class="sim-resultado-principal">{{ r.prazoFormatado }}</p>
         @if (r.mesAnoConquista) {
@@ -230,63 +251,20 @@
         }
       </div>
 
-      @if (r.aceleracao; as insight) {
-        <div class="sim-insight">
-          <div class="sim-insight-texto">
-            <span class="sim-insight-selo">Acelere sua meta</span>
-            <p>
-              Se você guardar <strong>+{{ moeda(insight.incrementoMensal) }}/mês</strong>, conquista
-              sua meta
-              <strong>{{
-                insight.mesesEconomizados === 1
-                  ? '1 mês antes'
-                  : insight.mesesEconomizados + ' meses antes'
-              }}</strong>.
-            </p>
-          </div>
-          <button
-            type="button"
-            class="sim-insight-btn"
-            (click)="aplicarAceleracao()"
-          >
-            Aplicar +R$ 200
-          </button>
-        </div>
-      }
-
       @if (r.evolucao.length > 0) {
         <div class="sim-visoes">
           <div class="sim-visoes-topo">
             <h2>Evolução do saldo</h2>
-            <div
-              class="sim-abas"
-              role="tablist"
-              aria-label="Modo de visualização da evolução"
-            >
-              <button
-                type="button"
-                role="tab"
-                id="tab-obj-grafico"
-                aria-controls="painel-obj-grafico"
-                [attr.aria-selected]="abaAtiva() === 'grafico'"
-                (click)="abaAtiva.set('grafico')"
-              >
-                Gráfico
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="tab-obj-tabela"
-                aria-controls="painel-obj-tabela"
-                [attr.aria-selected]="abaAtiva() === 'tabela'"
-                (click)="abaAtiva.set('tabela')"
-              >
-                Tabela
-              </button>
-            </div>
+            <app-abas-simulador
+              descricao="Modo de visualização da evolução"
+              principal="obj-grafico"
+              alternativa="obj-tabela"
+              rotulo="Gráfico"
+              [(tabela)]="mostrarTabela"
+            />
           </div>
 
-          @if (abaAtiva() === 'grafico') {
+          @if (!mostrarTabela()) {
             <div
               id="painel-obj-grafico"
               role="tabpanel"
@@ -345,9 +323,26 @@
                   @for (linha of linhasTabela(); track linha.mes) {
                     <tr>
                       <td>{{ linha.rotuloMes }}</td>
-                      <td>{{ moeda(linha.aporteMes) }}</td>
-                      <td>{{ moeda(linha.rendimentoMes) }}</td>
                       <td>
+                        <span
+                          class="sim-breve sim-coluna"
+                          aria-hidden="true"
+                          >Aporte</span
+                        >{{ moeda(linha.aporteMes) }}
+                      </td>
+                      <td>
+                        <span
+                          class="sim-breve sim-coluna"
+                          aria-hidden="true"
+                          >Rendimento</span
+                        >{{ moeda(linha.rendimentoMes) }}
+                      </td>
+                      <td>
+                        <span
+                          class="sim-breve sim-coluna"
+                          aria-hidden="true"
+                          >Saldo</span
+                        >
                         <strong>{{ moeda(linha.saldoAcumulado) }}</strong>
                       </td>
                     </tr>
@@ -380,6 +375,7 @@
   </div>
 
   <app-cta-cadastro-publico
+    tituloCurto="Acompanhe sua meta no C#ASH"
     titulo="Salvar esta meta no C#ASH (grátis)"
     subtitulo="Acompanhe o progresso real da sua reserva, conecte seus gastos mensais e ajuste aportes quando quiser."
     textoBotao="Criar conta gratuita"

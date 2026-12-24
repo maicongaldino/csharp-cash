@@ -14,6 +14,10 @@ import {
   PontoEvolucaoObjetivo,
   simularObjetivoFinanceiro,
 } from '../../../../shared/utils/simulacao-objetivo.util';
+import { SugestaoSimuladorComponent } from '../../components/sugestao-simulador.component';
+import { EdicaoSimuladorDirective } from '../../edicao-simulador.directive';
+import { ResumoSimuladorComponent } from '../../components/resumo-simulador.component';
+import { AbasSimuladorComponent } from '../../components/abas-simulador.component';
 import { CtaCadastroPublicoComponent } from '../../components/cta-cadastro-publico/cta-cadastro-publico.component';
 import {
   copiarTextoSeguro,
@@ -41,7 +45,15 @@ interface BarraGraficoObjetivo {
 
 @Component({
   selector: 'app-simulador-objetivo-page',
-  imports: [ReactiveFormsModule, InputMoedaComponent, CtaCadastroPublicoComponent],
+  imports: [
+    EdicaoSimuladorDirective,
+    ResumoSimuladorComponent,
+    SugestaoSimuladorComponent,
+    AbasSimuladorComponent,
+    ReactiveFormsModule,
+    InputMoedaComponent,
+    CtaCadastroPublicoComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './simulador-objetivo.page.component.html',
   styleUrl: './simulador-objetivo.page.component.css',
@@ -90,13 +102,13 @@ export class SimuladorObjetivoPageComponent {
   ];
 
   readonly opcoesRendimento = [
-    { valor: 0, rotulo: '0% (sem rendimento)' },
-    { valor: 10, rotulo: '10% a.a. (CDI conservador)' },
+    { valor: 0, rotulo: '0%' },
+    { valor: 10, rotulo: '10% a.a.' },
     { valor: 12, rotulo: '12% a.a.' },
   ] as const;
 
   readonly presetAtivo = signal<PresetObjetivo['id']>('reserva');
-  readonly abaAtiva = signal<'grafico' | 'tabela'>('grafico');
+  readonly mostrarTabela = signal(false);
   readonly feedbackCopia = signal('');
 
   readonly metaControl = new FormControl<number | null>(15_000);
@@ -110,7 +122,7 @@ export class SimuladorObjetivoPageComponent {
 
   readonly tetoSliderAporte = computed(() => {
     const base = Math.max(5_000, Math.ceil((this.valorMeta() * 0.25) / 500) * 500);
-    return Math.min(25_000, Math.max(base, this.aporteMensal()));
+    return Math.max(Math.min(25_000, base), this.aporteMensal());
   });
 
   readonly resultado = computed(() =>
@@ -168,7 +180,8 @@ export class SimuladorObjetivoPageComponent {
   aplicarPreset(preset: PresetObjetivo): void {
     this.presetAtivo.set(preset.id);
     if (preset.id === 'personalizar') {
-      const campo = this.elemento.nativeElement.querySelector<HTMLInputElement>('#sim-obj-meta');
+      const campo =
+        this.elemento.nativeElement.querySelector<HTMLInputElement>('input#sim-obj-meta');
       campo?.focus();
       campo?.select();
       return;

@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { setTimeout as aguardar } from 'node:timers/promises';
+import { verificarSimuladores } from './verificar-simuladores.mjs';
 import { resolverNavegador } from './navegador.mjs';
 import { criarAuditoriaAcessibilidade } from './auditar-acessibilidade.mjs';
 import { criarDadosDemonstracao } from './dados-demonstracao.mjs';
@@ -113,6 +114,7 @@ try {
     servidor.carregarConta('conta-a@cash.invalid', dadosIniciais);
   }
 
+  if (!demonstracao && !benchmarkHistorico) await verificarSimuladores(primeiro, origem);
   await primeiro('Page.navigate', { url });
   await esperar(
     primeiro,

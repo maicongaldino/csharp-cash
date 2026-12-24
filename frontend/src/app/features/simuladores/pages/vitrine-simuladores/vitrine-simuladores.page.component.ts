@@ -27,7 +27,7 @@ export class VitrineSimuladoresPageComponent {
       selo: 'Prazo e evolução',
       titulo: 'Objetivo e Reserva',
       pergunta: 'Em quanto tempo alcanço minha meta?',
-      destaque: 'Presets prontos, rendimento estimado e simulação de +R$ 200/mês.',
+      destaque: 'Veja quanto tempo ganha ao guardar mais R$ 200 por mês.',
       cta: 'Simular meta',
     },
     {

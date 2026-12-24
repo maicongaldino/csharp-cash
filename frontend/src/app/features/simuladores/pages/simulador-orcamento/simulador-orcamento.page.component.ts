@@ -10,6 +10,10 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { InputMoedaComponent } from '../../../../shared/components/input-moeda/input-moeda.component';
 import { simularRaioXOrcamento } from '../../../../shared/utils/simulacao-orcamento.util';
+import { SugestaoSimuladorComponent } from '../../components/sugestao-simulador.component';
+import { EdicaoSimuladorDirective } from '../../edicao-simulador.directive';
+import { ResumoSimuladorComponent } from '../../components/resumo-simulador.component';
+import { AbasSimuladorComponent } from '../../components/abas-simulador.component';
 import { CtaCadastroPublicoComponent } from '../../components/cta-cadastro-publico/cta-cadastro-publico.component';
 import {
   copiarTextoSeguro,
@@ -28,7 +32,15 @@ interface PresetOrcamento {
 
 @Component({
   selector: 'app-simulador-orcamento-page',
-  imports: [ReactiveFormsModule, InputMoedaComponent, CtaCadastroPublicoComponent],
+  imports: [
+    EdicaoSimuladorDirective,
+    ResumoSimuladorComponent,
+    SugestaoSimuladorComponent,
+    AbasSimuladorComponent,
+    ReactiveFormsModule,
+    InputMoedaComponent,
+    CtaCadastroPublicoComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './simulador-orcamento.page.component.html',
   styleUrl: './simulador-orcamento.page.component.css',
@@ -66,7 +78,7 @@ export class SimuladorOrcamentoPageComponent {
   readonly atalhosMeta = [10, 20, 30] as const;
 
   readonly presetAtivo = signal<PresetOrcamento['id'] | null>('equilibrado');
-  readonly abaAtiva = signal<'visual' | 'tabela'>('visual');
+  readonly mostrarTabela = signal(false);
   readonly feedbackCopia = signal('');
 
   readonly rendaControl = new FormControl<number | null>(6_000);

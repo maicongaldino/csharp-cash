@@ -137,67 +137,6 @@
   background: var(--cor-sucesso);
 }
 
-.sim-insight {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.85rem;
-  padding: 1rem 1.125rem;
-  border-radius: 1rem;
-  border: 1px solid color-mix(in srgb, var(--cor-sucesso) 45%, var(--borda-superficie));
-  background: color-mix(in srgb, var(--cor-sucesso) 10%, var(--superficie-elevada));
-}
-
-.sim-insight-texto {
-  display: grid;
-  gap: 0.25rem;
-  flex: 1 1 14rem;
-}
-
-.sim-insight-selo {
-  font-size: 0.75rem;
-  font-weight: 750;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--cor-sucesso);
-}
-
-.sim-insight-texto p {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: var(--texto);
-}
-
-.sim-insight-btn {
-  min-height: 2.75rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--raio-controle);
-  border: 1px solid var(--cor-sucesso);
-  background: var(--superficie);
-  color: var(--texto);
-  font-size: 0.875rem;
-  font-weight: 700;
-  white-space: nowrap;
-  transition:
-    background-color 150ms ease,
-    transform 120ms ease;
-}
-
-.sim-insight-btn:hover {
-  background: var(--fundo-selecao);
-}
-
-.sim-insight-btn:active {
-  transform: scale(0.97);
-}
-
-.sim-insight-btn:focus-visible {
-  outline: 2px solid var(--foco);
-  outline-offset: 2px;
-}
-
 .sim-grafico-caixa {
   display: grid;
   gap: 0.75rem;
@@ -292,4 +231,18 @@
   .sim-grafico-coluna:nth-last-child(2) .sim-grafico-rotulo {
     visibility: hidden;
   }
+}
+
+.sim-rendimento {
+  justify-items: center;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sim-rendimento .sim-pills {
+  justify-content: center;
+}
+
+.sim-rendimento .sim-input-sufixo {
+  width: min(100%, 14rem);
 }
