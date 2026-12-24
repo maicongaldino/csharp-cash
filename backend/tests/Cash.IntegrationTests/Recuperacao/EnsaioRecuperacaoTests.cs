@@ -96,7 +96,7 @@ public sealed class EnsaioRecuperacaoTests(BancoDeTestesFixture banco, ITestOutp
         Assert.DoesNotContain(segredoRefresh, pacoteJson);
         Assert.DoesNotContain(descricaoSensivel, pacoteJson);
         Assert.Equal("chave-ensaio-v1", pacote.Manifesto.ChaveId);
-        Assert.Equal("20261222000100_ChavesProtecaoDados", pacote.Manifesto.UltimaMigration);
+        Assert.Equal("20261224000100_ExclusaoConta", pacote.Manifesto.UltimaMigration);
         Assert.True(pacote.Manifesto.ContagensPorTabela["financeiro.transacoes"] >= 1);
 
         // Chave indisponível ou incorreta impede a abertura do pacote.

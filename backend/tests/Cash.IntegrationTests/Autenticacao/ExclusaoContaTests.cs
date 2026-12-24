@@ -228,14 +228,14 @@ public sealed class ExclusaoContaTests(BancoDeTestesFixture banco)
             var planoId = Guid.NewGuid();
             var reciboChave = Guid.NewGuid();
 
-            await ExecutarSqlAsync(conexao, "INSERT INTO financeiro.revisoes (usuario, atual) VALUES (financeiro.usuario(), 1) ON CONFLICT (usuario) DO UPDATE SET atual = financeiro.revisoes.atual + 1", ct);
+            await RevisaoDaConta.AvancarAsync(conexao, ct);
             await ExecutarSqlAsync(conexao, "INSERT INTO financeiro.cartoes (id, nome) VALUES ($1, 'Cartão Teste')", ct, cartaoId);
             await ExecutarSqlAsync(conexao, "INSERT INTO financeiro.fixos (id, versao, dia) VALUES ($1, 1, 10)", ct, fixoId);
             await ExecutarSqlAsync(conexao, "INSERT INTO financeiro.condicoes (fixo, inicio, descricao, categoria, centavos) VALUES ($1, DATE '2026-12-01', 'Aluguel', 'moradia', 150000)", ct, fixoId);
             await ExecutarSqlAsync(conexao, "INSERT INTO financeiro.transacoes (id, tipo, descricao, categoria, centavos, data, meio, cartao) VALUES ($1, 'despesa', 'Mercado', 'alimentacao', 5000, DATE '2026-12-10', 'cartao', $2)", ct, transacaoId, cartaoId);
             await ExecutarSqlAsync(conexao, "INSERT INTO financeiro.planos (id, versao, renda, guardado, objetivo, percentual, nome) VALUES ($1, 1, 500000, 100000, 1000000, 20, 'Reserva')", ct, planoId);
             await ExecutarSqlAsync(conexao, "INSERT INTO financeiro.recibos (chave, conteudo, id, versao, revisao) VALUES ($1, $2, $3, 1, 1)", ct, reciboChave, new byte[] { 1, 2, 3 }, transacaoId);
-            await ExecutarSqlAsync(conexao, "INSERT INTO financeiro.outbox (geracao, revisao) SELECT geracao, atual FROM financeiro.revisoes WHERE usuario = financeiro.usuario()", ct);
+            await ExecutarSqlAsync(conexao, "INSERT INTO financeiro.outbox (geracao, revisao) SELECT geracao, revisao FROM financeiro.revisoes WHERE usuario = financeiro.usuario()", ct);
             return true;
         }, CancellationToken.None);
     }

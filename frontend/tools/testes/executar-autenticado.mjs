@@ -544,6 +544,7 @@ try {
     "!!document.querySelector('dialog[open]') && document.querySelector('dialog[open]').textContent.includes('irreversível')",
     'Diálogo de exclusão de conta não abriu',
   );
+  await aguardar(350);
   await auditoria.auditar(nav1, 'excluir-conta-etapa-aviso');
   await avaliar(
     nav1,
@@ -554,6 +555,7 @@ try {
     "!!document.querySelector('#excluir-conta-codigo')",
     'Campo de código de exclusão não apareceu',
   );
+  await aguardar(350);
   await auditoria.auditar(nav1, 'excluir-conta-etapa-codigo');
 
   // Código errado deve exibir erro sem encerrar a sessão.
@@ -579,6 +581,7 @@ try {
     "location.pathname === '/entrar' && location.search.includes('contaExcluida=1') && !!document.querySelector('[data-conta-excluida]')",
     'Redirecionamento pós-exclusão para /entrar?contaExcluida=1 falhou',
   );
+  await aguardar(350);
   await auditoria.auditar(nav1, 'entrar-conta-excluida');
 
   auditoria.finalizar();
