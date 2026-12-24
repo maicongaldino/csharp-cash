@@ -1,8 +1,18 @@
 import { Routes } from '@angular/router';
-import { apenasVisitanteGuard, exigirSessaoGuard } from './core/auth/auth.guards';
+import {
+  apenasVisitanteGuard,
+  exigirSessaoGuard,
+  inicioPublicoOuDashboardGuard,
+} from './core/auth/auth.guards';
 import { ShellComponent } from './core/layout/shell/shell.component';
 
 export const APP_ROUTES: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [inicioPublicoOuDashboardGuard],
+    children: [],
+  },
   {
     path: 'simuladores',
     loadChildren: () =>
