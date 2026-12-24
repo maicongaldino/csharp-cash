@@ -58,3 +58,49 @@ export const SIMULADORES_ROUTES: Routes = [
     ],
   },
 ];
+
+export const LEGAL_PRIVACIDADE_ROUTES: Routes = [
+  {
+    path: '',
+    component: CascaPublicaComponent,
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Política de Privacidade e Cookies · C#ASH',
+        data: {
+          documento: 'privacidade',
+          descricao:
+            'Saiba como o C#ASH trata seus dados conforme a LGPD, quais cookies são utilizados e como exercer seus direitos.',
+        },
+        loadComponent: () =>
+          import('./pages/documento-legal/documento-legal.page.component').then(
+            (m) => m.DocumentoLegalPageComponent,
+          ),
+      },
+    ],
+  },
+];
+
+export const LEGAL_TERMOS_ROUTES: Routes = [
+  {
+    path: '',
+    component: CascaPublicaComponent,
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Termos de Serviço · C#ASH',
+        data: {
+          documento: 'termos',
+          descricao:
+            'Condições de uso, caráter estimativo dos simuladores e responsabilidades ao utilizar o C#ASH.',
+        },
+        loadComponent: () =>
+          import('./pages/documento-legal/documento-legal.page.component').then(
+            (m) => m.DocumentoLegalPageComponent,
+          ),
+      },
+    ],
+  },
+];

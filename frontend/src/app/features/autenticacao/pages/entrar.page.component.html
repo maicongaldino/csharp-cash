@@ -429,6 +429,22 @@
               >Esqueci minha senha</a
             >
           }
+          @if (cadastro && etapa() === 'inicio') {
+            <p class="cash-acesso-lgpd">
+              Ao criar sua conta, você concorda com os
+              <a
+                class="cash-acesso-link-inline"
+                routerLink="/termos"
+                >Termos de Serviço</a
+              >
+              e a
+              <a
+                class="cash-acesso-link-inline"
+                routerLink="/privacidade"
+                >Política de Privacidade</a
+              >.
+            </p>
+          }
           <app-botao
             tipoHtml="submit"
             [cheio]="true"
@@ -483,6 +499,22 @@
           >Use os simuladores gratuitos</a
         >
       </div>
+      <nav
+        class="cash-acesso-legal"
+        aria-label="Documentos legais"
+      >
+        <a
+          class="cash-acesso-link-inline"
+          routerLink="/privacidade"
+          >Privacidade</a
+        >
+        <span aria-hidden="true">·</span>
+        <a
+          class="cash-acesso-link-inline"
+          routerLink="/termos"
+          >Termos de serviço</a
+        >
+      </nav>
     </div>
   </section>
 </main>
