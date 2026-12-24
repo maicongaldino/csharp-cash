@@ -320,6 +320,14 @@ try {
     );
   }
 
+  // 4b. Raiz / autenticada deve direcionar diretamente para /dashboard.
+  await nav1('Page.navigate', { url: `${origem}/` });
+  await esperar(
+    nav1,
+    "location.pathname === '/dashboard' && !!document.querySelector('nav a')",
+    'Raiz / autenticada não direcionou para /dashboard',
+  );
+
   // 5. Conferir ausência de cookie HttpOnly e de JWT/dados financeiros em storage.
   const segurancaNavegador = await avaliar(
     nav1,
