@@ -10,3 +10,4 @@
 - [Lote inteligência financeira](lote-inteligencia-financeira.md)
 
 - [Redesign aprovado da central de análises](redesign-central-analises.md)
+- [Lote simuladores públicos e vitrine de aquisição](lote-simuladores-publicos.md)

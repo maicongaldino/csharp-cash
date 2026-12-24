@@ -1,0 +1,229 @@
+:host {
+  display: block;
+}
+
+.sim-saude {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.2rem;
+  border-radius: 1rem;
+  border: 1px solid var(--borda-superficie);
+  background: var(--superficie-elevada);
+  transition: border-color 220ms ease;
+}
+
+.sim-saude[data-saude='equilibrado'] {
+  border-color: color-mix(in srgb, var(--cor-sucesso) 48%, var(--borda-superficie));
+  background: color-mix(in srgb, var(--cor-sucesso) 10%, var(--superficie-elevada));
+}
+
+.sim-saude[data-saude='atencao'] {
+  border-color: color-mix(in srgb, var(--cor-atencao) 50%, var(--borda-superficie));
+  background: color-mix(in srgb, var(--cor-atencao) 10%, var(--superficie-elevada));
+}
+
+.sim-saude[data-saude='critico'] {
+  border-color: color-mix(in srgb, var(--cor-erro) 50%, var(--borda-superficie));
+  background: color-mix(in srgb, var(--cor-erro) 10%, var(--superficie-elevada));
+}
+
+.sim-saude-selo {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--texto);
+}
+
+.sim-saude[data-saude='equilibrado'] .sim-saude-selo {
+  color: var(--cor-sucesso);
+}
+
+.sim-saude[data-saude='atencao'] .sim-saude-selo {
+  color: var(--cor-atencao);
+}
+
+.sim-saude[data-saude='critico'] .sim-saude-selo {
+  color: var(--cor-erro);
+}
+
+.sim-saude-descricao {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--texto);
+}
+
+.sim-metricas {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sim-metrica {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.95rem;
+  border: 1px solid var(--borda-superficie);
+  background: var(--fundo-aplicacao);
+  min-width: 0;
+}
+
+.sim-metrica.destaque {
+  border-color: color-mix(in srgb, var(--acao-primaria) 45%, var(--borda-superficie));
+  background: color-mix(in srgb, var(--acao-primaria) 9%, var(--fundo-aplicacao));
+}
+
+.sim-metrica h2 {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--texto-secundario);
+}
+
+.sim-metrica-valor {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--texto);
+  overflow-wrap: anywhere;
+}
+
+.sim-metrica-valor.negativo {
+  color: var(--cor-erro);
+}
+
+.sim-metrica-nota {
+  font-size: 0.75rem;
+  color: var(--texto-secundario);
+}
+
+.sim-barra-caixa {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.95rem;
+  border: 1px solid var(--borda-superficie);
+  background: var(--fundo-aplicacao);
+}
+
+.sim-barra-segmentada {
+  display: flex;
+  width: 100%;
+  height: 0.9rem;
+  border-radius: 999px;
+  background: var(--borda-superficie);
+  overflow: hidden;
+}
+
+.sim-barra-segmentada span {
+  height: 100%;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.seg-fixos {
+  background: var(--cor-rosa);
+}
+
+.seg-meta {
+  background: var(--acao-primaria);
+}
+
+.seg-livre {
+  background: var(--cor-sucesso);
+}
+
+.sim-legenda {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sim-legenda > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.sim-legenda dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--texto-secundario);
+}
+
+.sim-legenda dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.sim-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sim-dot.fixos {
+  background: var(--cor-rosa);
+}
+
+.sim-dot.meta {
+  background: var(--acao-primaria);
+}
+
+.sim-dot.livre {
+  background: var(--cor-sucesso);
+}
+
+@media (min-width: 1200px) {
+  .sim-legenda {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sim-legenda > div {
+    display: grid;
+    align-content: space-between;
+    font-size: 0.8125rem;
+  }
+  .sim-legenda dd {
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 640px) {
+  .sim-metricas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .sim-metricas {
+    gap: 0.5rem;
+  }
+  .sim-metrica:not(.destaque) {
+    background: transparent;
+    border: 0;
+    padding: 0.25rem;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .sim-metrica:not(.destaque) .sim-metrica-nota {
+    grid-column: 1/-1;
+  }
+  .sim-metrica:not(.destaque) .sim-metrica-valor {
+    font-size: 1rem;
+  }
+  .sim-metrica.destaque {
+    order: -1;
+  }
+  .sim-metrica.destaque .sim-metrica-valor {
+    font-size: 1.625rem;
+  }
+}

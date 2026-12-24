@@ -1,0 +1,78 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--cor-sucesso) 45%, var(--borda-superficie));
+  background: color-mix(in srgb, var(--cor-sucesso) 10%, var(--superficie-elevada));
+}
+
+div {
+  display: grid;
+  gap: 0.125rem;
+  flex: 1 1 12rem;
+}
+
+span {
+  font-size: 0.75rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cor-sucesso);
+}
+
+div p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--texto);
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--raio-controle);
+  border: 1px solid var(--cor-sucesso);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    transform 120ms ease;
+}
+
+button:hover {
+  background: var(--fundo-selecao);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  :host {
+    padding: 0.625rem;
+    gap: 0.5rem;
+  }
+  div {
+    flex-basis: 9rem;
+  }
+  div p {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+  button {
+    padding-inline: 0.625rem;
+    font-size: 0.8125rem;
+  }
+}

@@ -11,17 +11,10 @@ import {
   ChangeDetectorRef,
   viewChild,
 } from '@angular/core';
-
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { DialogoConfirmacaoComponent } from '../../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ReactiveFormsModule } from '@angular/forms';
-import { CategoriaSelectComponent } from '../../../../shared/components/categoria-select/categoria-select.component';
-import { PagamentoSelectComponent } from '../../../../shared/components/pagamento-select/pagamento-select.component';
-import { CampoFormularioComponent } from '../../../../shared/components/campo-formulario/campo-formulario.component';
-import { InputMoedaComponent } from '../../../../shared/components/input-moeda/input-moeda.component';
-import { InputDataComponent } from '../../../../shared/components/input-data/input-data.component';
-import { BotaoComponent } from '../../../../design-system/components/botao/botao.component';
+import { FormularioTransacaoComponent } from '../../../../shared/components/formulario-transacao/formulario-transacao.component';
 import type { criarFormularioNovoGasto } from '../../forms/novo-gasto.form';
 import { NovoGastoPayload } from '../../models/novo-gasto-payload.model';
 import { CarteiraService } from '../../../../core/services/carteira.service';
@@ -29,17 +22,7 @@ import { TipoBotaoEnum } from '../../../../design-system/models/enums.model';
 
 @Component({
   selector: 'app-novo-gasto-modal',
-  imports: [
-    DialogoAdaptativoComponent,
-    DialogoConfirmacaoComponent,
-    ReactiveFormsModule,
-    CategoriaSelectComponent,
-    PagamentoSelectComponent,
-    CampoFormularioComponent,
-    InputMoedaComponent,
-    InputDataComponent,
-    BotaoComponent,
-  ],
+  imports: [DialogoAdaptativoComponent, DialogoConfirmacaoComponent, FormularioTransacaoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './novo-gasto-modal.component.html',
 })

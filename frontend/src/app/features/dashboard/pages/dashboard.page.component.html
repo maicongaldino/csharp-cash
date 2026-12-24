@@ -612,14 +612,25 @@
               </div>
               <ul class="mt-3 divide-y divide-slate-700">
                 @for (t of recentes().slice(0, 3); track t.id) {
-                  <li class="flex flex-wrap items-center justify-between gap-2 py-3">
-                    <div class="min-w-0">
-                      <p class="wrap-break-word font-medium">{{ t.descricao }}</p>
-                      <p class="text-xs text-(--texto-secundario)">
-                        {{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}
-                      </p>
+                  <li class="flex items-center justify-between gap-3 py-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                      <app-icone-categoria
+                        [categoria]="t.categoria"
+                        [tipo]="t.tipo"
+                      />
+                      <div class="min-w-0">
+                        <p class="wrap-break-word font-medium">{{ t.descricao }}</p>
+                        <p class="text-xs text-(--texto-secundario)">
+                          {{ getRotuloCategoria(t.categoria) }} · {{ t.data | date: 'dd/MM/yyyy' }}
+                        </p>
+                      </div>
                     </div>
-                    <p class="wrap-break-word font-semibold tabular-nums">
+                    <p
+                      class="shrink-0 whitespace-nowrap font-semibold tabular-nums"
+                      [style.color]="
+                        t.tipo === 'despesa' ? 'var(--cor-erro)' : 'var(--cor-sucesso)'
+                      "
+                    >
                       {{ t.tipo === 'despesa' ? '-' : '+' }}
                       <app-valor-privado [texto]="t.valor | currency: 'BRL'" />
                     </p>

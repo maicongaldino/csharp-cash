@@ -1,0 +1,723 @@
+/* Estrutura compartilhada dos simuladores públicos (CASH-0120 a CASH-0122). */
+.sim-pagina {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.sim-cabecalho {
+  display: grid;
+  gap: 0.45rem;
+  animation: sim-subir 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sim-etiqueta {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--foco);
+  letter-spacing: 0.02em;
+}
+
+.sim-cabecalho h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 3.4vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--texto);
+}
+
+.sim-intro {
+  margin: 0;
+  max-width: 64ch;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--texto-secundario);
+}
+
+.sim-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+app-resumo-simulador {
+  display: block;
+  min-width: 0;
+}
+.sim-resumo-mobile {
+  text-align: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 40%, var(--borda-superficie));
+  background:
+    radial-gradient(
+      110% 120% at 100% 0%,
+      color-mix(in srgb, var(--acao-primaria) 15%, transparent),
+      transparent 62%
+    ),
+    var(--superficie-elevada);
+  text-decoration: none;
+  color: var(--texto);
+}
+
+.sim-resumo-mobile:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.sim-resumo-mobile-texto {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.sim-resumo-mobile-rotulo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--foco);
+}
+
+.sim-resumo-mobile-valor {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--texto);
+  line-height: 1.25;
+}
+
+.sim-resumo-mobile-sub {
+  font-size: 0.8rem;
+  color: var(--texto-secundario);
+}
+
+.sim-resumo-mobile-acao {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--foco);
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  app-resumo-simulador {
+    display: none;
+  }
+}
+
+.sim-controles app-input-moeda input:not(.cash-input-moeda-hero) {
+  background: var(--fundo-aplicacao);
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  color: var(--texto);
+  min-height: 2.85rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.sim-controles app-input-moeda input:not(.cash-input-moeda-hero):focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+  border-color: var(--foco);
+}
+
+.sim-preset-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--borda-superficie);
+  background: var(--superficie);
+  color: var(--texto);
+  text-align: left;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 120ms ease;
+}
+
+.sim-preset-chip:hover {
+  border-color: var(--borda-controle);
+  background: var(--superficie-elevada);
+}
+
+.sim-preset-chip:active {
+  transform: scale(0.97);
+}
+
+.sim-preset-chip[aria-pressed='true'] {
+  border-color: var(--foco);
+  background: var(--fundo-selecao);
+}
+
+.sim-preset-chip:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.sim-preset-nome {
+  text-wrap: balance;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.sim-preset-chip[aria-pressed='true'] .sim-preset-nome {
+  color: var(--foco);
+}
+
+.sim-preset-detalhe {
+  font-size: 0.75rem;
+  color: var(--texto-secundario);
+}
+
+.sim-grade {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sim-main,
+.sim-resultado,
+.sim-casca :is(input, button, a) {
+  scroll-margin-top: 8.5rem;
+}
+.sim-resultado:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+.sim-controles,
+.sim-resultado {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: 1rem;
+  padding: 1.125rem;
+  align-content: space-between;
+  border-radius: 1.25rem;
+  border: 1px solid var(--borda-superficie);
+  background: var(--superficie);
+  min-width: 0;
+}
+
+.sim-campo {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.sim-campo-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.sim-campo label {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--texto);
+}
+
+.sim-valor-aux {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--foco);
+}
+
+.sim-slider {
+  width: 100%;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.sim-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.sim-pill {
+  min-width: 3rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--borda-superficie);
+  background: var(--fundo-aplicacao);
+  color: var(--texto);
+  font-size: 0.83rem;
+  font-weight: 650;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 120ms ease;
+}
+
+.sim-pill:hover {
+  border-color: var(--borda-controle);
+}
+
+.sim-pill:active {
+  transform: scale(0.97);
+}
+
+.sim-pill[aria-pressed='true'] {
+  border-color: var(--foco);
+  background: var(--fundo-selecao);
+  color: var(--foco);
+}
+
+.sim-pill:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.sim-par-controle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.sim-input-sufixo {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--fundo-aplicacao);
+  overflow: hidden;
+}
+
+.sim-input-sufixo.largo {
+  max-width: 14rem;
+}
+
+.sim-input-sufixo:focus-within {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+  border-color: var(--foco);
+}
+
+.sim-input-sufixo input,
+.sim-controles app-input-moeda input {
+  font-variant-numeric: tabular-nums;
+}
+.sim-input-sufixo input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.65rem;
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font-size: 1rem;
+  font-weight: 650;
+  outline: none;
+}
+
+.sim-input-sufixo span {
+  padding-inline: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--texto-secundario);
+  white-space: nowrap;
+}
+
+.sim-dica {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--texto-secundario);
+  line-height: 1.45;
+}
+
+.sim-visoes {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: 0.625rem;
+}
+
+.sim-visoes-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sim-visoes-topo h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.sim-abas {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--raio-controle);
+  border: 1px solid var(--borda-superficie);
+  background: var(--fundo-aplicacao);
+}
+
+.sim-abas button {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.sim-abas button[aria-selected='true'] {
+  background: var(--fundo-selecao);
+  color: var(--foco);
+  font-weight: 700;
+}
+
+.sim-abas button:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.sim-tabela-envoltorio {
+  overflow-x: auto;
+  max-height: 16rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--borda-superficie);
+  background: var(--fundo-aplicacao);
+}
+
+.sim-tabela-envoltorio:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.sim-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.sim-tabela th,
+.sim-tabela td {
+  padding: 0.55rem 0.75rem;
+  text-align: right;
+  border-bottom: 1px solid var(--borda-superficie);
+  white-space: nowrap;
+}
+
+.sim-tabela th:first-child,
+.sim-tabela td:first-child {
+  text-align: left;
+}
+
+.sim-tabela thead th {
+  position: sticky;
+  top: 0;
+  background: var(--superficie-elevada);
+  color: var(--texto-secundario);
+  font-weight: 650;
+}
+
+.sim-acoes-resultado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sim-btn-copiar {
+  min-height: 2.75rem;
+  padding: 0.55rem 1.05rem;
+  border-radius: var(--raio-controle);
+  border: 1px solid var(--borda-controle);
+  background: var(--superficie-elevada);
+  color: var(--texto);
+  font-size: 0.875rem;
+  font-weight: 650;
+  transition:
+    background-color 150ms ease,
+    transform 120ms ease;
+}
+
+.sim-btn-copiar:hover {
+  background: var(--fundo-selecao);
+  border-color: var(--foco);
+}
+
+.sim-btn-copiar:active {
+  transform: scale(0.97);
+}
+
+.sim-btn-copiar:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.sim-feedback-copia {
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--cor-sucesso);
+}
+
+@keyframes sim-subir {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sim-grade {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+
+  .sim-resultado:not(:has(.sim-visoes)) {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .sim-resultado:not(:has(.sim-visoes)) > :first-child {
+    position: sticky;
+    top: 8.5rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .sim-presets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sim-preset-chip {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .sim-preset-chip:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 379px) {
+  .sim-par-controle {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sim-breve {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .sim-pagina {
+    gap: 0.875rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sim-breve {
+    display: inline;
+  }
+  .sim-extenso,
+  .sim-etiqueta {
+    display: none;
+  }
+  .sim-cabecalho {
+    gap: 0.25rem;
+  }
+  .sim-cabecalho h1 {
+    font-size: clamp(1.25rem, 5.7vw, 1.5rem);
+  }
+  .sim-intro {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .sim-presets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+  .sim-preset-chip {
+    padding: 0.4rem 0.625rem;
+    line-height: 1.35;
+    border-radius: 0.75rem;
+    min-height: 3.125rem;
+    min-width: 0;
+  }
+  .sim-preset-chip:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+    min-height: 2.75rem;
+  }
+  .sim-preset-nome {
+    font-size: 0.8125rem;
+  }
+  .sim-grade {
+    gap: 0.875rem;
+  }
+  .sim-controles,
+  .sim-resultado {
+    padding: 0.9375rem;
+    gap: 1.125rem;
+  }
+  .sim-controles app-input-moeda input:not(.cash-input-moeda-hero) {
+    min-height: 3rem;
+  }
+  .sim-campo label {
+    font-size: 0.9375rem;
+  }
+  .sim-input-sufixo input {
+    min-height: 2.875rem;
+  }
+  .sim-pagina :is(button, input, a),
+  .sim-resultado {
+    scroll-margin-block: 0.5rem 2rem;
+  }
+  .sim-resumo-mobile {
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--sim-teclado, 0px);
+    width: 100%;
+    z-index: 32;
+    border-radius: 1rem 1rem 0 0;
+    padding: 0.625rem max(1rem, env(safe-area-inset-right))
+      calc(0.625rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    box-shadow: 0 -6px 24px rgb(0 0 0 / 14%);
+    transition:
+      transform 160ms ease,
+      opacity 160ms ease;
+  }
+  app-resumo-simulador {
+    display: contents;
+  }
+  .sim-resumo-oculto .sim-resumo-mobile:not(:focus-visible) {
+    transform: translateY(100%);
+    opacity: 0;
+    visibility: hidden;
+  }
+  .sim-resumo-mobile:focus-visible {
+    outline-offset: -4px;
+  }
+  .sim-resumo-mobile-rotulo {
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+  }
+  .sim-resumo-mobile-valor {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  :root[data-movimento='completo'] .sim-resumo-mobile:active .sim-resumo-mobile-acao {
+    transform: scale(0.97);
+  }
+  .sim-resumo-mobile-acao {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    background: var(--acao-primaria);
+    color: var(--texto-acao-primaria);
+    border-radius: var(--raio-controle);
+  }
+  .sim-pagina:has(.sim-controles input:focus) .sim-resumo-mobile-sub {
+    display: none;
+  }
+  .sim-tabela-envoltorio {
+    max-height: min(55dvh, 28rem);
+  }
+  .sim-tabela thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .sim-tabela,
+  .sim-tabela tbody {
+    display: block;
+  }
+  .sim-tabela tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+    padding: 0.875rem;
+  }
+  .sim-tabela tr + tr {
+    border-top: 1px solid var(--borda-controle);
+  }
+  .sim-tabela td {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sim-tabela td:first-child {
+    color: var(--foco);
+    font-weight: 700;
+  }
+  .sim-tabela td:last-child {
+    font-weight: 700;
+  }
+  .sim-coluna {
+    color: var(--texto-secundario);
+    font-weight: 500;
+  }
+  .sim-btn-copiar {
+    width: 100%;
+  }
+  .sim-abas {
+    width: 100%;
+  }
+  .sim-visoes-topo app-abas-simulador {
+    flex: 1 0 min(100%, 14rem);
+  }
+}
+@media (max-height: 400px) and (max-width: 767px) {
+  .sim-resumo-mobile-sub {
+    display: none;
+  }
+  .sim-resumo-mobile {
+    padding-block: 0.375rem max(0.375rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 359px) {
+  .sim-resumo-mobile {
+    padding-inline: 0.75rem;
+    gap: 0.5rem;
+  }
+  .sim-resumo-mobile-acao {
+    padding-inline: 0.625rem;
+  }
+  .sim-resumo-mobile-valor {
+    font-size: 0.9375rem;
+  }
+  .sim-resumo-mobile-sub {
+    display: none;
+  }
+}

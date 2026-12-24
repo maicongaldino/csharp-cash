@@ -1,0 +1,113 @@
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+.cash-icone-cat {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--cat-borda, var(--borda-superficie));
+  background: var(--cat-fundo, var(--fundo-selecao));
+  color: var(--cat-cor, var(--foco));
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease;
+}
+
+.cash-icone-cat[data-tamanho='sm'] {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.cash-icone-cat[data-tom='alimentacao'] {
+  --cat-cor: #fb923c;
+  --cat-fundo: rgb(251 146 60 / 0.14);
+  --cat-borda: rgb(251 146 60 / 0.28);
+}
+
+.cash-icone-cat[data-tom='transporte'] {
+  --cat-cor: #38bdf8;
+  --cat-fundo: rgb(56 189 248 / 0.14);
+  --cat-borda: rgb(56 189 248 / 0.28);
+}
+
+.cash-icone-cat[data-tom='lazer'] {
+  --cat-cor: #f472b6;
+  --cat-fundo: rgb(244 114 182 / 0.14);
+  --cat-borda: rgb(244 114 182 / 0.28);
+}
+
+.cash-icone-cat[data-tom='saude'] {
+  --cat-cor: #fb7185;
+  --cat-fundo: rgb(251 113 133 / 0.14);
+  --cat-borda: rgb(251 113 133 / 0.28);
+}
+
+.cash-icone-cat[data-tom='casa'] {
+  --cat-cor: #a78bfa;
+  --cat-fundo: rgb(167 139 250 / 0.14);
+  --cat-borda: rgb(167 139 250 / 0.28);
+}
+
+.cash-icone-cat[data-tom='educacao'] {
+  --cat-cor: #60a5fa;
+  --cat-fundo: rgb(96 165 250 / 0.14);
+  --cat-borda: rgb(96 165 250 / 0.28);
+}
+
+.cash-icone-cat[data-tom='streaming'] {
+  --cat-cor: #c084fc;
+  --cat-fundo: rgb(192 132 252 / 0.14);
+  --cat-borda: rgb(192 132 252 / 0.28);
+}
+
+.cash-icone-cat[data-tom='receita'] {
+  --cat-cor: var(--cor-sucesso);
+  --cat-fundo: rgb(52 211 153 / 0.14);
+  --cat-borda: rgb(52 211 153 / 0.28);
+}
+
+.cash-icone-cat[data-tom='outros'] {
+  --cat-cor: var(--foco);
+  --cat-fundo: var(--fundo-selecao);
+  --cat-borda: var(--borda-superficie);
+}
+
+:host-context(:root.tema-claro) .cash-icone-cat[data-tom='alimentacao'] {
+  --cat-cor: #c2410c;
+  --cat-fundo: rgb(234 88 12 / 0.1);
+}
+
+:host-context(:root.tema-claro) .cash-icone-cat[data-tom='transporte'] {
+  --cat-cor: #0369a1;
+  --cat-fundo: rgb(2 132 199 / 0.1);
+}
+
+:host-context(:root.tema-claro) .cash-icone-cat[data-tom='lazer'] {
+  --cat-cor: #be185d;
+  --cat-fundo: rgb(219 39 119 / 0.1);
+}
+
+:host-context(:root.tema-claro) .cash-icone-cat[data-tom='saude'] {
+  --cat-cor: #be123c;
+  --cat-fundo: rgb(225 29 72 / 0.1);
+}
+
+:host-context(:root.tema-claro) .cash-icone-cat[data-tom='casa'] {
+  --cat-cor: #6d28d9;
+  --cat-fundo: rgb(124 58 237 / 0.1);
+}
+
+:host-context(:root.tema-claro) .cash-icone-cat[data-tom='educacao'] {
+  --cat-cor: #1d4ed8;
+  --cat-fundo: rgb(37 99 235 / 0.1);
+}
+
+:host-context(:root.tema-claro) .cash-icone-cat[data-tom='streaming'] {
+  --cat-cor: #7e22ce;
+  --cat-fundo: rgb(147 51 234 / 0.1);
+}

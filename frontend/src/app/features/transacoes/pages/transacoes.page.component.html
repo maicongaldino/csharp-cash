@@ -20,104 +20,23 @@
         [ocupado]="salvando()"
         (fechar)="fecharFormulario()"
       >
-        <div id="formulario-transacao">
-          <p class="cash-formulario-intro">
-            Informe o que você gastou, quando e como pagou. Os valores serão registrados no seu
-            histórico.
-          </p>
-          <form
-            (ngSubmit)="adicionarTransacao($event)"
-            [formGroup]="transacaoForm"
-            class="cash-formulario-grade"
-          >
-            <h3 class="cash-formulario-grupo">Informações da movimentação</h3>
-            <app-campo-formulario
-              class="cash-campo-largo"
-              rotulo="Descrição"
-              [nomeControle]="'descricao'"
-              idInput="descricao-transacao"
-              [obrigatorio]="true"
-            >
-              <input
-                id="descricao-transacao"
-                aria-describedby="descricao-transacao-erro"
-                data-foco-inicial
-                type="text"
-                formControlName="descricao"
-                placeholder="Ex.: compras no mercado"
-                class="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-white focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-hidden transition shadow-inner"
-              />
-            </app-campo-formulario>
-            <app-campo-formulario
-              rotulo="Valor (R$)"
-              idInput="valor-transacao"
-              [nomeControle]="'valor'"
-              [obrigatorio]="true"
-            >
-              <app-input-moeda
-                [id]="'valor-transacao'"
-                formControlName="valor"
-              ></app-input-moeda>
-            </app-campo-formulario>
-            <app-campo-formulario
-              rotulo="Data"
-              idInput="data-transacao-campo"
-              [nomeControle]="'data'"
-              [obrigatorio]="true"
-            >
-              <app-input-data
-                id="data-transacao"
-                formControlName="data"
-              ></app-input-data>
-            </app-campo-formulario>
-            <h3 class="cash-formulario-grupo">Classificação e pagamento</h3>
-            <app-campo-formulario
-              rotulo="Categoria"
-              idInput="transacoes-categoria-formulario"
-              [nomeControle]="'categoria'"
-              [obrigatorio]="true"
-              [mensagensErro]="{
-                categoriaNaoExistente: 'Categoria nova — será criada ao salvar',
-              }"
-            >
-              <app-categoria-select
-                formControlName="categoria"
-                [obrigatorio]="true"
-                [tocado]="transacaoForm.get('categoria')?.touched ?? false"
-              ></app-categoria-select>
-            </app-campo-formulario>
-            <app-campo-formulario
-              rotulo="Forma de pagamento"
-              idInput="transacoes-pagamento-formulario"
-              [nomeControle]="'metodoPagamento'"
-              [obrigatorio]="true"
-            >
-              <app-pagamento-select
-                formControlName="metodoPagamento"
-                [cartoes]="cartoes()"
-                [obrigatorio]="true"
-                [tocado]="transacaoForm.get('metodoPagamento')?.touched ?? false"
-              ></app-pagamento-select>
-            </app-campo-formulario>
-            <div class="cash-formulario-acoes cash-dialogo-acoes">
-              <app-botao
-                [tipo]="TipoBotaoEnum.Primario"
-                [cheio]="true"
-                tipoHtml="submit"
-                [carregando]="salvando()"
-                [desabilitado]="removendo()"
-                >{{ editandoId() ? 'Salvar edição' : 'Registrar gasto' }}</app-botao
-              >
-              <app-botao
-                [tipo]="TipoBotaoEnum.Texto"
-                [desabilitado]="salvando() || removendo()"
-                (aoClicar)="cancelarEdicaoTransacao()"
-                [classeExtra]="'text-slate-400 hover:text-yellow-500'"
-                >Descartar</app-botao
-              >
-            </div>
-          </form>
-        </div>
+        <app-formulario-transacao
+          [form]="transacaoForm"
+          [cartoes]="cartoes()"
+          [categoriasDisponiveis]="categoriasFiltro()"
+          [salvando]="salvando()"
+          [desabilitado]="removendo()"
+          [editando]="!!editandoId()"
+          [rotuloSalvar]="editandoId() ? 'Salvar edição' : 'Registrar gasto'"
+          rotuloCancelar="Descartar"
+          [tipoBotaoCancelar]="TipoBotaoEnum.Texto"
+          [permitirContinuar]="true"
+          [continuarLancando]="continuarLancando()"
+          [avisoSucesso]="avisoFormulario()"
+          (continuarAlterado)="continuarLancando.set($event)"
+          (enviar)="adicionarTransacao($event)"
+          (cancelar)="cancelarEdicaoTransacao()"
+        />
       </app-dialogo-adaptativo>
     }
     <div class="min-w-0">
@@ -179,6 +98,88 @@
                 <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
               </svg>
               Exportar CSV
+            </button>
+          </div>
+        </div>
+        <div class="cash-barra-rapida">
+          <div class="cash-busca-rapida">
+            <span
+              class="cash-busca-rapida-icone"
+              aria-hidden="true"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="7"
+                />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </span>
+            <input
+              #buscaRapidaInput
+              type="search"
+              aria-label="Buscar movimentações por descrição"
+              placeholder="Buscar descrição..."
+              [value]="busca()"
+              (input)="busca.set(buscaRapidaInput.value)"
+            />
+            @if (busca()) {
+              <button
+                type="button"
+                class="cash-busca-limpar"
+                aria-label="Limpar busca"
+                (click)="busca.set('')"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
+            }
+          </div>
+          <div
+            class="cash-pills-tipo"
+            role="group"
+            aria-label="Filtrar por tipo de movimentação"
+          >
+            <button
+              type="button"
+              [attr.aria-pressed]="filtroTipo() === null"
+              (click)="filtroTipo.set(null)"
+            >
+              Todos
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="filtroTipo() === 'despesa'"
+              (click)="filtroTipo.set('despesa')"
+            >
+              Despesas
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="filtroTipo() === 'receita'"
+              (click)="filtroTipo.set('receita')"
+            >
+              Receitas
             </button>
           </div>
         </div>
@@ -478,66 +479,113 @@
           class="cash-lista"
           id="historico-transacoes"
         >
-          @for (t of pagina.registros; track t.id) {
-            <div class="cash-lista-item cash-transacao-linha">
-              <div class="flex min-w-0 items-center gap-3">
-                <div
-                  class="cash-lista-icone"
-                  aria-hidden="true"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                  >
-                    <path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" />
-                  </svg>
-                </div>
-                <div class="min-w-0">
-                  <p class="wrap-break-word font-medium text-white">{{ t.descricao }}</p>
-                  <p
-                    class="cash-transacao-metadados text-(--texto-secundario) flex flex-wrap items-center gap-x-2 gap-y-1"
-                  >
-                    <span>{{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}</span>
-                    <span>{{ getNomeMetodo(t.metodoPagamento) }}</span>
-                    @if (t.competenciaFixo) {
-                      <span>Competência {{ t.competenciaFixo }}</span>
-                    }
-                    @if (t.origemFixoId) {
-                      <span class="font-medium text-(--foco)">Fixo</span>
-                    }
-                  </p>
-                </div>
-              </div>
-              <div class="cash-transacao-detalhes">
-                <p
-                  class="cash-transacao-valor wrap-break-word font-bold tabular-nums"
-                  [style.color]="t.tipo === 'despesa' ? 'var(--cor-erro)' : 'var(--cor-sucesso)'"
-                >
-                  {{ t.tipo === 'despesa' ? '-' : '+' }}
-                  <app-valor-privado [texto]="t.valor | currency: 'BRL'" />
-                </p>
-                <app-menu-acoes
-                  [id]="'acoes-transacao-' + t.id"
-                  [rotulo]="'Opções de ' + t.descricao"
-                  [acoes]="acoesTransacao"
-                  [desabilitado]="salvando() || removendo()"
-                  (selecionado)="executarAcaoTransacao($event, t)"
-                />
-              </div>
-            </div>
-          }
           @if (transacoesFiltradas().length === 0) {
             <app-estado-vazio
               class="cash-panel"
               titulo="Nenhuma transação encontrada."
               descricao="Confira os filtros do histórico ou use Nova movimentação para registrar um gasto."
             />
+          } @else if (agrupadoPorDia()) {
+            <div class="cash-grupos-dia">
+              @for (grupo of gruposDoDia(); track grupo.data) {
+                <section
+                  class="cash-grupo-dia"
+                  [attr.aria-label]="grupo.rotulo + (grupo.subtitulo ? ', ' + grupo.subtitulo : '')"
+                >
+                  <header class="cash-grupo-dia-cabecalho">
+                    <h3 class="cash-grupo-dia-titulo">
+                      <span>{{ grupo.rotulo }}</span>
+                      @if (grupo.subtitulo) {
+                        <span class="cash-grupo-dia-subtitulo">{{ grupo.subtitulo }}</span>
+                      }
+                    </h3>
+                    <p class="cash-grupo-dia-resumo">
+                      <span>
+                        {{ grupo.registros.length }}
+                        {{ grupo.registros.length === 1 ? 'item' : 'itens' }}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <strong>
+                        {{ grupo.totalLiquido < 0 ? '-' : '+' }}
+                        <app-valor-privado
+                          [texto]="
+                            (grupo.totalLiquido < 0 ? -grupo.totalLiquido : grupo.totalLiquido)
+                              | currency: 'BRL'
+                          "
+                        />
+                      </strong>
+                    </p>
+                  </header>
+                  <div class="cash-lista">
+                    @for (t of grupo.registros; track t.id) {
+                      <ng-container
+                        *ngTemplateOutlet="
+                          itemTransacao;
+                          context: { $implicit: t, mostrarData: false }
+                        "
+                      />
+                    }
+                  </div>
+                </section>
+              }
+            </div>
+          } @else {
+            @for (t of pagina.registros; track t.id) {
+              <ng-container
+                *ngTemplateOutlet="itemTransacao; context: { $implicit: t, mostrarData: true }"
+              />
+            }
           }
         </div>
+        <ng-template
+          #itemTransacao
+          let-t
+          let-mostrarData="mostrarData"
+        >
+          <div
+            class="cash-lista-item cash-transacao-linha"
+            [class.cash-transacao-destaque]="transacaoDestacada() === t.id"
+          >
+            <div class="flex min-w-0 items-center gap-3">
+              <app-icone-categoria
+                [categoria]="t.categoria"
+                [tipo]="t.tipo"
+              />
+              <div class="min-w-0">
+                <p class="wrap-break-word font-medium text-white">{{ t.descricao }}</p>
+                <div class="cash-transacao-badges cash-transacao-metadados">
+                  <span class="cash-transacao-badge">{{ getRotuloCategoria(t.categoria) }}</span>
+                  <span class="cash-transacao-badge">{{ getNomeMetodo(t.metodoPagamento) }}</span>
+                  @if (mostrarData) {
+                    <span class="cash-transacao-badge">{{ t.data | date: 'dd/MM/yyyy' }}</span>
+                  }
+                  @if (t.competenciaFixo) {
+                    <span class="cash-transacao-badge">Competência {{ t.competenciaFixo }}</span>
+                  }
+                  @if (t.origemFixoId) {
+                    <span class="cash-transacao-badge cash-transacao-badge-fixo">Fixo</span>
+                  }
+                </div>
+              </div>
+            </div>
+            <div class="cash-transacao-detalhes">
+              <p
+                class="cash-transacao-valor wrap-break-word font-bold tabular-nums"
+                [style.color]="t.tipo === 'despesa' ? 'var(--cor-erro)' : 'var(--cor-sucesso)'"
+              >
+                {{ t.tipo === 'despesa' ? '-' : '+' }}
+                <app-valor-privado [texto]="t.valor | currency: 'BRL'" />
+              </p>
+              <app-menu-acoes
+                [id]="'acoes-transacao-' + t.id"
+                [rotulo]="'Opções de ' + t.descricao"
+                [acoes]="acoesTransacao"
+                [desabilitado]="salvando() || removendo()"
+                (selecionado)="executarAcaoTransacao($event, t)"
+              />
+            </div>
+          </div>
+        </ng-template>
         @if (pagina.paginas > 1) {
           <ng-container
             *ngTemplateOutlet="

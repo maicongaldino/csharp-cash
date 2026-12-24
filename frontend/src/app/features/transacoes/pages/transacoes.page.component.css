@@ -1,0 +1,228 @@
+.cash-barra-rapida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cash-busca-rapida {
+  position: relative;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.cash-busca-rapida-icone {
+  position: absolute;
+  inset-block: 0;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--texto-secundario);
+  pointer-events: none;
+}
+
+.cash-busca-rapida input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 36px 8px 38px;
+  border-radius: 12px;
+  border: 1px solid var(--borda-superficie);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.875rem;
+  outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.cash-busca-rapida input::placeholder {
+  color: var(--texto-secundario);
+}
+
+.cash-busca-rapida input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.cash-busca-rapida input:focus-visible {
+  border-color: var(--foco);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--foco) 24%, transparent);
+}
+
+.cash-busca-limpar {
+  position: absolute;
+  inset-block: 0;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  color: var(--texto-secundario);
+  border-radius: 8px;
+}
+
+.cash-busca-limpar:hover {
+  color: var(--texto);
+  background: var(--fundo-selecao);
+}
+
+.cash-pills-tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--borda-superficie);
+  background: var(--superficie);
+}
+
+.cash-pills-tipo button {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  color: var(--texto-secundario);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cash-pills-tipo button:active {
+  transform: scale(0.96);
+}
+
+.cash-pills-tipo button[aria-pressed='true'] {
+  background: var(--fundo-selecao);
+  color: var(--foco);
+  font-weight: 650;
+}
+
+.cash-grupos-dia {
+  display: grid;
+  gap: 18px;
+}
+
+.cash-grupo-dia {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cash-grupo-dia-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-inline: 4px;
+}
+
+.cash-grupo-dia-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--texto);
+}
+
+.cash-grupo-dia-subtitulo {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.cash-grupo-dia-resumo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--texto-secundario);
+  font-variant-numeric: tabular-nums;
+}
+
+.cash-grupo-dia-resumo strong {
+  color: var(--texto);
+  font-weight: 650;
+}
+
+.cash-transacao-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.cash-transacao-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--borda-superficie);
+  background: var(--superficie-elevada);
+  color: var(--texto-secundario);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.cash-transacao-badge-fixo {
+  border-color: color-mix(in srgb, var(--foco) 38%, transparent);
+  background: var(--fundo-selecao);
+  color: var(--foco);
+  font-weight: 600;
+}
+
+.cash-transacao-destaque {
+  border-color: color-mix(in srgb, var(--foco) 65%, var(--borda-superficie));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--foco) 24%, transparent);
+  animation: cash-transacao-pulso 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cash-transacao-pulso {
+  0% {
+    transform: translateY(-4px) scale(0.99);
+    background: color-mix(in srgb, var(--acao-primaria) 18%, var(--superficie));
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .cash-barra-rapida {
+    gap: 6px;
+  }
+
+  .cash-pills-tipo {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 2px;
+  }
+
+  .cash-pills-tipo button {
+    min-height: 36px;
+    padding: 4px 8px;
+  }
+
+  .cash-analise-transacoes {
+    margin-bottom: 6px;
+  }
+
+  .cash-analise-transacoes > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 6px;
+  }
+
+  .cash-grupo-dia {
+    gap: 4px;
+  }
+
+  .cash-grupo-dia-cabecalho {
+    gap: 2px 8px;
+  }
+}
