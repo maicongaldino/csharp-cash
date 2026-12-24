@@ -78,6 +78,8 @@ export class AppComponent {
         url === '/entrar' ||
         url.startsWith('/entrar/') ||
         url === '/recuperar-acesso' ||
+        url === '/privacidade' ||
+        url === '/termos' ||
         url === '/simuladores' ||
         url.startsWith('/simuladores/');
       if (estadoSessao === 'nao_autenticada' && !emRotaPublica) {

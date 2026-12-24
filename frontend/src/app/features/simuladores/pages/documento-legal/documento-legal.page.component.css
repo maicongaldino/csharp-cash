@@ -1,0 +1,116 @@
+:host {
+  display: block;
+}
+
+.legal-pagina {
+  max-width: 50rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: 1.25rem;
+  border: 1px solid var(--borda-superficie);
+  background: var(--superficie);
+}
+
+.legal-cabecalho {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--borda-superficie);
+}
+
+.legal-etiqueta {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--foco);
+}
+
+.legal-cabecalho h1 {
+  margin: 0;
+  font-size: clamp(1.55rem, 3.2vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--texto);
+}
+
+.legal-meta {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--texto-secundario);
+}
+
+.legal-intro {
+  margin: 0.25rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--texto-secundario);
+}
+
+.legal-secao {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.legal-secao h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 750;
+  color: var(--texto);
+}
+
+.legal-secao p,
+.legal-secao li {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--texto-secundario);
+}
+
+.legal-secao strong {
+  color: var(--texto);
+}
+
+.legal-secao ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.legal-secao code {
+  font-size: 0.85em;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  background: var(--superficie-elevada);
+  color: var(--texto);
+}
+
+.legal-link {
+  color: var(--foco);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.legal-link:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.legal-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borda-superficie);
+}
+
+.legal-rodape a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}

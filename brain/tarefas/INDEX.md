@@ -148,3 +148,4 @@
 - [CASH-0120 — Simulador público: Objetivo financeiro e reserva de emergência](CASH-0120.md) — presets em 1 toque, gráfico de evolução e insight de aceleração.
 - [CASH-0121 — Simulador público: À vista com desconto vs. Parcelado](CASH-0121.md) — comparação lado a lado, ponto de equilíbrio (%) e abas resumo/mês a mês.
 - [CASH-0122 — Simulador público: Raio-X do orçamento e comprometimento da renda](CASH-0122.md) — barra segmentada, faixa de saúde e orçamento livre semanal.
+- [CASH-0123 — Conformidade LGPD, Política de Privacidade e Termos de Serviço](CASH-0123.md) — páginas públicas `/privacidade` e `/termos`, aviso LGPD no cadastro e links legais no rodapé e em Sobre.
