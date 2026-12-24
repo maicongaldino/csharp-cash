@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.1.0 — 2026-12-24
+
+### Novidades
+
+- contextualizar cadastro por origem do simulador e cobrir raiz autenticada (#123)
+- direcionar raiz / para /simuladores quando deslogado (#122)
+- vitrine pública e simuladores financeiros (CASH-0119 a CASH-0122) (#121)
+
 ## v2.0.1 — 2026-12-23
 
 ### Novidades
