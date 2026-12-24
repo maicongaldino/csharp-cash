@@ -86,17 +86,26 @@ GRANT SELECT ON auth.sessions TO cash_migrator;
 GRANT CREATE ON DATABASE postgres TO cash_migrator;
 ```
 
-### Aplicar o script idempotente em cada deploy (expansão antes da nova API)
+### Aplicar o script idempotente automaticamente na CI/CD (recomendado)
+
+Os workflows `.github/workflows/cd-homologacao.yml` (Environment `homologacao`) e `.github/workflows/validar-release.yml` (Environment `producao`, após aprovação humana) executam automaticamente `backend/migrations/cash-idempotente.sql` antes da publicação sempre que o secret **`CASH_MIGRATOR_DB`** estiver configurado no respectivo Environment do GitHub:
+
+```text
+postgresql://cash_migrator.<PROJECT_REF>:<SENHA_MIGRADOR>@aws-2-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+```
+
+*(Usar sempre o **Session Pooler** na porta `5432`, pois os runners do GitHub Actions operam sobre IPv4.)*
+
+### Aplicar o script idempotente manualmente (fallback)
 
 ```sh
-# Use sempre a conexão direta (session/direct, não transaction pooler) com TLS obrigatório:
-psql "postgresql://cash_migrator:<SENHA>@db.<PROJETO>.supabase.co:5432/postgres?sslmode=require" \
+# Use sempre a conexão Session Pooler (IPv4) ou direta com TLS obrigatório:
+psql "postgresql://cash_migrator.<PROJECT_REF>:<SENHA>@aws-2-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require" \
   -v ON_ERROR_STOP=1 \
-  --single-transaction \
   -f backend/migrations/cash-idempotente.sql
 ```
 
-- O script é **idempotente** (`IF NOT EXISTS` + `__EFMigrationsHistory`): pode ser reaplicado com segurança em banco vazio ou em versão anterior.
+- O script é **idempotente** (`IF NOT EXISTS` + `__EFMigrationsHistory` + blocos `START TRANSACTION ... COMMIT` por migration): pode ser reaplicado com segurança em banco vazio ou já atualizado.
 - **Ordem obrigatória de deploy:** (1) aplicar `cash-idempotente.sql` por expansão compatível → (2) promover nova imagem Docker `Cash.Api` → (3) promover frontend se necessário.
 
 ---
