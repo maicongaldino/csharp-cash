@@ -356,7 +356,11 @@
 
 @media (max-width: 379px) {
   .sim-marca {
-    gap: 0.35rem;
+    gap: 0.3rem;
+  }
+  .sim-marca svg {
+    width: 28px;
+    height: 28px;
   }
   .sim-topo-interno,
   .sim-topo-acoes {
@@ -364,24 +368,24 @@
   }
   .sim-trilho-interno,
   .sim-topo-interno {
-    padding-inline: 0.4rem;
+    padding-inline: 0.35rem;
   }
   .sim-trilho-link {
     padding-inline: 0.3rem;
     font-size: 0.78rem;
   }
   .sim-marca-texto strong {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
 
   .sim-link-entrar {
-    padding-inline: 0.45rem;
-    font-size: 0.8125rem;
+    padding-inline: 0.35rem;
+    font-size: 0.78rem;
   }
 
   .sim-btn-criar {
-    padding-inline: 0.65rem;
-    font-size: 0.8125rem;
+    padding-inline: 0.5rem;
+    font-size: 0.78rem;
   }
 }
 
