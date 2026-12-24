@@ -134,6 +134,7 @@ O job consolidador **`Validação da aplicação`** bloqueia o merge se `validar
      - `ConnectionStrings__Cash=Host=aws-2-us-east-1.pooler.supabase.com;Port=5432;Database=postgres;Username=cash_api_runtime.<PROJETO>;Password=<SENHA>;SSL Mode=Require;Maximum Pool Size=8;Timeout=15` *(no plano gratuito Supabase, o host direto `db.*.supabase.co` é IPv6-only; para conectividade IPv4 a partir do Northflank, usar o **Session Pooler** na porta `5432` com `Username=cash_api_runtime.<project_ref>`)*
      - `Auth__Issuer=https://<PROJETO_HOMOLOGACAO>.supabase.co/auth/v1`
      - `Auth__PublicKey=<SUPABASE_PUBLISHABLE_KEY>`
+     - `Auth__AdminKey=<SUPABASE_SECRET_KEY>` *(necessária para o fluxo de exclusão definitiva de conta — `CASH-0124`: consulta do e-mail do titular e `DELETE /auth/v1/admin/users/{id}` após confirmação de código OTP no e-mail; manter também o template **Magic Link** no Supabase Auth com `{{ .Token }}`)*
      - `Auth__OrigemWeb=https://csharp-cash-homologacao.<SUBDOMINIO>.workers.dev`
      - `Auth__Proxy=<SEGREDO_PROXY_64_HEX>` (e `Auth__ProxyAnterior` somente durante rotação)
      - `Chaves__Certificado=/run/secrets/dp.crt` e `Chaves__Privada=/run/secrets/dp.key` (e `*Anterior` durante rotação). **Opcional:** `Chaves__Pasta` — quando omitida, as chaves XML cifradas pelo certificado X.509 são persistidas automaticamente em `privado.chaves_protecao_dados` no PostgreSQL (container 100% stateless e sem custo de volume em PaaS).

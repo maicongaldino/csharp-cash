@@ -14,4 +14,12 @@ public interface IContaProvider
 
     /// <summary>Valida o código e altera a senha com revogação global.</summary>
     Task<bool> RedefinirAsync(string email, string codigo, string senha, ISessaoRepository sessoes, CancellationToken cancellationToken);
+
+    /// <summary>Envia código de verificação por e-mail para confirmar a exclusão definitiva da conta autenticada.</summary>
+    /// <returns><see langword="true"/> quando o código foi solicitado; <see langword="false"/> quando o provedor limitou a taxa.</returns>
+    Task<bool> SolicitarExclusaoAsync(Guid usuario, CancellationToken cancellationToken);
+
+    /// <summary>Valida o código de e-mail, revoga sessões, remove dados da aplicação e exclui a conta no provedor de identidade.</summary>
+    /// <returns><see langword="true"/> quando a conta foi excluída definitivamente; <see langword="false"/> quando o código é inválido ou não corresponde ao titular.</returns>
+    Task<bool> ConfirmarExclusaoAsync(Identidade identidade, string codigo, ISessaoRepository sessoes, CancellationToken cancellationToken);
 }

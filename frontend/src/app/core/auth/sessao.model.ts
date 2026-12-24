@@ -4,7 +4,13 @@ export type EstadoSessao =
   'desconhecido' | 'restaurando' | 'autenticada' | 'nao_autenticada' | 'indisponivel';
 
 export type CodigoErroAutenticacao =
-  'credenciais_invalidas' | 'nao_autenticado' | 'antiforgery' | 'indisponivel' | 'offline';
+  | 'credenciais_invalidas'
+  | 'nao_autenticado'
+  | 'antiforgery'
+  | 'codigo_invalido'
+  | 'limite_excedido'
+  | 'indisponivel'
+  | 'offline';
 
 export class ErroAutenticacao extends Error {
   constructor(
@@ -25,6 +31,8 @@ export interface AdaptadorSessao {
   entrar(email: string, senha: string): Promise<DadosSessao>;
   renovar(): Promise<boolean>;
   sair(todas: boolean): Promise<void>;
+  solicitarExclusaoConta(): Promise<void>;
+  confirmarExclusaoConta(codigo: string): Promise<void>;
 }
 
 export const ADAPTADOR_SESSAO = new InjectionToken<AdaptadorSessao>('Adaptador de sessão');

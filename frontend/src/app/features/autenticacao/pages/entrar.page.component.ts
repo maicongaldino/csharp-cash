@@ -58,6 +58,7 @@ export class EntrarPageComponent {
   readonly erroFormulario = signal('');
 
   readonly motivoIndisponivel = computed(() => this.parametros()?.get('motivo') === 'indisponivel');
+  readonly contaExcluida = computed(() => this.parametros()?.get('contaExcluida') === '1');
   readonly mensagemErro = computed(
     () => this.erroFormulario() || (this.login ? this.sessao.erro() : ''),
   );

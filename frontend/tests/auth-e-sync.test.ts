@@ -337,6 +337,10 @@ test('AcessoFinanceiroRemotoESincronizacao_QuandoOperaEmMemoria_DeveIsolarContas
     sair: async () => {
       adaptadorAutenticado = false;
     },
+    solicitarExclusaoConta: async () => undefined,
+    confirmarExclusaoConta: async () => {
+      adaptadorAutenticado = false;
+    },
   };
 
   const enviadosSocket: string[] = [];
@@ -448,4 +452,46 @@ test('Novas senhas contam caracteres Unicode e respeitam o limite em bytes', () 
   assert.equal(senhaValida('a'.repeat(14) + '🌙'), true);
   assert.equal(senhaValida('á'.repeat(36)), true);
   assert.equal(senhaValida('á'.repeat(37)), false);
+});
+
+test('AdaptadorSessaoWebService_ExclusaoConta_DeveEnviarCsrfTratarErrosELimparSessao', async () => {
+  let tentativasSolicitar = 0;
+  const fetchMock: FetchHttpFn = async (url, init) => {
+    const headers = new Headers(init?.headers);
+    if (headers.get('x-xsrf-token') !== 'csrf-ativo') {
+      return new Response(null, { status: 403 });
+    }
+    if (url === '/api/sessao/excluir-conta/solicitar') {
+      tentativasSolicitar += 1;
+      return new Response(null, { status: tentativasSolicitar === 1 ? 202 : 429 });
+    }
+    if (url === '/api/sessao/excluir-conta/confirmar') {
+      const corpo = JSON.parse(String(init?.body ?? '{}')) as { codigo?: string };
+      return new Response(null, { status: corpo.codigo === '12345678' ? 204 : 400 });
+    }
+    return new Response(null, { status: 404 });
+  };
+
+  const injetor = Injector.create({
+    providers: [
+      { provide: FETCH_HTTP, useValue: fetchMock },
+      ClienteHttpWebService,
+      AdaptadorSessaoWebService,
+    ],
+  });
+
+  const http = injetor.get(ClienteHttpWebService);
+  const adaptador = injetor.get(AdaptadorSessaoWebService);
+  http.definirAntiforgery('csrf-ativo');
+
+  await adaptador.solicitarExclusaoConta();
+  await assert.rejects(
+    () => adaptador.solicitarExclusaoConta(),
+    (erro: unknown) => erro instanceof ErroAutenticacao && erro.codigo === 'limite_excedido',
+  );
+  await assert.rejects(
+    () => adaptador.confirmarExclusaoConta('000000'),
+    (erro: unknown) => erro instanceof ErroAutenticacao && erro.codigo === 'codigo_invalido',
+  );
+  await adaptador.confirmarExclusaoConta('12345678');
 });

@@ -130,6 +130,52 @@ export class SessaoService implements OnDestroy {
     }
   }
 
+  async solicitarExclusaoConta(): Promise<void> {
+    this.exigirAdaptador();
+    if (this._ocupado()) return;
+
+    this._ocupado.set(true);
+    this._erro.set('');
+    try {
+      await this.adaptador!.solicitarExclusaoConta();
+    } catch (erro) {
+      const falha = this.normalizarErro(
+        erro,
+        'Não foi possível enviar o código de confirmação agora.',
+      );
+      if (falha.codigo === 'nao_autenticado') {
+        this.marcarExpirada('Sua sessão expirou. Entre novamente para continuar.');
+      }
+      throw falha;
+    } finally {
+      this._ocupado.set(false);
+    }
+  }
+
+  async confirmarExclusaoConta(codigo: string): Promise<void> {
+    this.exigirAdaptador();
+    if (this._ocupado()) return;
+
+    this._ocupado.set(true);
+    this._erro.set('');
+    try {
+      await this.adaptador!.confirmarExclusaoConta(codigo.trim());
+      this.encerrarEstadoLocal('');
+      this.notificarOutrasAbas({ tipo: 'saiu' });
+    } catch (erro) {
+      const falha = this.normalizarErro(
+        erro,
+        'Não foi possível concluir a exclusão da conta agora.',
+      );
+      if (falha.codigo === 'nao_autenticado') {
+        this.marcarExpirada('Sua sessão expirou. Entre novamente para continuar.');
+      }
+      throw falha;
+    } finally {
+      this._ocupado.set(false);
+    }
+  }
+
   marcarExpirada(mensagem = 'Sua sessão expirou. Entre novamente para continuar.'): void {
     const estavaAutenticada = this._estado() === 'autenticada' || this._usuario() !== null;
     this.encerrarEstadoLocal(mensagem);

@@ -1,12 +1,14 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Cash.Application.Contracts.Autenticacao;
 
 namespace Cash.Api.Authentication;
 
 public sealed partial class SupabaseAuthProvider : IContaProvider
 {
+    private sealed record UsuarioAdminResposta([property: JsonPropertyName("email")] string? Email);
     /// <inheritdoc/>
     public Task RegistrarAsync(string email, string senha, CancellationToken cancellationToken) =>
         SolicitarAsync("signup", new {
@@ -90,6 +92,117 @@ public sealed partial class SupabaseAuthProvider : IContaProvider
                 await sessoes.RevogarAsync(identidade, true, CancellationToken.None);
             }
         }
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> SolicitarExclusaoAsync(Guid usuario, CancellationToken cancellationToken)
+    {
+        var email = await ConsultarEmailAdminAsync(usuario, cancellationToken);
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw new HttpRequestException();
+        }
+
+        using var resposta = await EnviarAsync(HttpMethod.Post, "otp", new {
+            email,
+            create_user = false
+        }, null, cancellationToken);
+        if (resposta.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            return false;
+        }
+        if (!resposta.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException();
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> ConfirmarExclusaoAsync(
+        Identidade identidade,
+        string codigo,
+        ISessaoRepository sessoes,
+        CancellationToken cancellationToken)
+    {
+        var email = await ConsultarEmailAdminAsync(identidade.Usuario, cancellationToken);
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return false;
+        }
+
+        var acesso = await VerificarAsync(email, codigo, "email", cancellationToken);
+        if (acesso is null)
+        {
+            return false;
+        }
+
+        var jwt = opcoesJwt.Get(PoliticaDeEntrada.EsquemaBearer);
+        var confirmada = await ValidarAccessTokenAsync(jwt, acesso, CancellationToken.None);
+        if (confirmada is null || confirmada.Usuario != identidade.Usuario)
+        {
+            return false;
+        }
+
+        // Uma desconexão do cliente não pode interromper revogação, limpeza de dados e exclusão da conta.
+        await sessoes.RevogarAsync(identidade, true, CancellationToken.None);
+        await EncerrarAsync(acesso, "global");
+        await sessoes.ExcluirDadosUsuarioAsync(identidade.Usuario, CancellationToken.None);
+
+        using var exclusao = await EnviarAdminAsync(HttpMethod.Delete, $"admin/users/{identidade.Usuario:D}", CancellationToken.None);
+        if (!exclusao.IsSuccessStatusCode && exclusao.StatusCode != HttpStatusCode.NotFound)
+        {
+            throw new HttpRequestException();
+        }
+
+        return true;
+    }
+
+    private async Task<string?> ConsultarEmailAdminAsync(Guid usuario, CancellationToken cancellationToken)
+    {
+        using var resposta = await EnviarAdminAsync(HttpMethod.Get, $"admin/users/{usuario:D}", cancellationToken);
+        if (resposta.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        if (!resposta.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException();
+        }
+
+        try
+        {
+            var dados = await resposta.Content.ReadFromJsonAsync<UsuarioAdminResposta>(cancellationToken);
+            return string.IsNullOrWhiteSpace(dados?.Email) ? null : dados.Email.Trim();
+        }
+        catch (JsonException)
+        {
+            throw new HttpRequestException();
+        }
+    }
+
+    private async Task<HttpResponseMessage> EnviarAdminAsync(HttpMethod metodo, string rota, CancellationToken cancellationToken)
+    {
+        var autoridade = opcoesJwt.Get(PoliticaDeEntrada.EsquemaBearer).Authority;
+        var chaveAdmin = configuracao["Auth:AdminKey"];
+        if (!Uri.TryCreate(autoridade, UriKind.Absolute, out var emissor)
+            || emissor.Scheme != Uri.UriSchemeHttps || string.IsNullOrWhiteSpace(chaveAdmin))
+        {
+            throw new HttpRequestException();
+        }
+
+        using var pedido = new HttpRequestMessage(metodo, emissor.AbsoluteUri.TrimEnd('/') + "/" + rota);
+        pedido.Headers.Add("apikey", chaveAdmin);
+        pedido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", chaveAdmin);
+
+        var resposta = await cliente.SendAsync(pedido, cancellationToken);
+        if (!resposta.IsSuccessStatusCode && resposta.StatusCode != HttpStatusCode.NotFound)
+        {
+            resposta.Dispose();
+            throw new HttpRequestException();
+        }
+        return resposta;
     }
 
     private async Task EncerrarAsync(string acesso, string escopo)
