@@ -23,7 +23,11 @@ public sealed class ExclusaoContaTests(BancoDeTestesFixture banco)
     private const string RotaSolicitar = "/api/sessao/excluir-conta/solicitar";
     private const string RotaConfirmar = "/api/sessao/excluir-conta/confirmar";
 
-    private sealed class ExclusaoHttpStub(Guid usuario, string email, string jwt) : HttpMessageHandler
+    private sealed class ExclusaoHttpStub(
+        Guid usuario,
+        string email,
+        string jwt,
+        Func<Task> aoExcluirNoProvedor) : HttpMessageHandler
     {
         internal List<string> Chamadas { get; } = [];
 
@@ -75,6 +79,7 @@ public sealed class ExclusaoContaTests(BancoDeTestesFixture banco)
             if (request.Method == HttpMethod.Delete && destino.AbsolutePath == caminhoUsuario)
             {
                 Assert.Equal("admin-sintetica", request.Headers.Authorization?.Parameter);
+                await aoExcluirNoProvedor();
                 return new HttpResponseMessage(HttpStatusCode.OK);
             }
 
@@ -123,7 +128,16 @@ public sealed class ExclusaoContaTests(BancoDeTestesFixture banco)
 
         var sessoes = new SessaoRepository(banco.App);
         const string email = "exclusao@example.invalid";
-        using var stub = new ExclusaoHttpStub(contexto.Pessoa.Usuario, email, contexto.GerarTokenBearer());
+        using var stub = new ExclusaoHttpStub(
+            contexto.Pessoa.Usuario,
+            email,
+            contexto.GerarTokenBearer(),
+            async () =>
+            {
+                await using var cmd = banco.Admin.CreateCommand("DELETE FROM auth.sessions WHERE user_id = $1");
+                cmd.Parameters.AddWithValue(contexto.Pessoa.Usuario);
+                await cmd.ExecuteNonQueryAsync();
+            });
 
         await using var host = contexto.CriarHost(configurar: builder =>
         {

@@ -145,10 +145,9 @@ public sealed partial class SupabaseAuthProvider : IContaProvider
             return false;
         }
 
-        // Uma desconexão do cliente não pode interromper revogação, limpeza de dados e exclusão da conta.
+        // Uma desconexão do cliente não pode interromper revogação, exclusão no provedor e limpeza de dados.
         await sessoes.RevogarAsync(identidade, true, CancellationToken.None);
         await EncerrarAsync(acesso, "global");
-        await sessoes.ExcluirDadosUsuarioAsync(identidade.Usuario, CancellationToken.None);
 
         using var exclusao = await EnviarAdminAsync(HttpMethod.Delete, $"admin/users/{identidade.Usuario:D}", CancellationToken.None);
         if (!exclusao.IsSuccessStatusCode && exclusao.StatusCode != HttpStatusCode.NotFound)
@@ -156,6 +155,7 @@ public sealed partial class SupabaseAuthProvider : IContaProvider
             throw new HttpRequestException();
         }
 
+        await sessoes.ExcluirDadosUsuarioAsync(identidade.Usuario, CancellationToken.None);
         return true;
     }
 
