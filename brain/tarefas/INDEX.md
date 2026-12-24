@@ -140,3 +140,11 @@
 - [CASH-0114 — Revisar modo de privacidade (ocultar valores financeiros)](CASH-0114.md) — homologada em 11d193c com máscara compartilhada e menu de conta reorganizado.
 - [CASH-0115 — Reconciliar dependências](CASH-0115.md) — lote das PRs #106 a #113.
 - [CASH-0116 — Máscara monetária acessível](CASH-0116.md) — R$ ••••• na interface e anúncio “Valor oculto”.
+- [CASH-0117 — Lançamento rápido mobile-first e lista de movimentações renovada](CASH-0117.md) — bottom sheet fluido, chips táteis, FAB global e histórico agrupado por dia.
+- [CASH-0118 — Renovação visual de Gastos fixos e Dashboard](CASH-0118.md) — progresso mensal, pills de situação e ícones por categoria unificados.
+
+## Simuladores públicos e aquisição
+- [CASH-0119 — Casca pública, roteamento sem login e vitrine de simuladores](CASH-0119.md) — layout público, hero vitrine, SEO e atalho em `/entrar`.
+- [CASH-0120 — Simulador público: Objetivo financeiro e reserva de emergência](CASH-0120.md) — presets em 1 toque, gráfico de evolução e insight de aceleração.
+- [CASH-0121 — Simulador público: À vista com desconto vs. Parcelado](CASH-0121.md) — comparação lado a lado, ponto de equilíbrio (%) e abas resumo/mês a mês.
+- [CASH-0122 — Simulador público: Raio-X do orçamento e comprometimento da renda](CASH-0122.md) — barra segmentada, faixa de saúde e orçamento livre semanal.

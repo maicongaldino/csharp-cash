@@ -15,6 +15,10 @@ export function getIconeCategoria(nome: string): string {
   return CATEGORIAS_PADRAO.find((categoria) => categoria.valor === nome)?.icone ?? '📦';
 }
 
+export function getRotuloCategoria(nome: string): string {
+  return CATEGORIAS_PADRAO.find((categoria) => categoria.valor === nome)?.rotulo ?? nome;
+}
+
 /** Mantém categorias históricas selecionáveis, sem alterar seu identificador no banco. */
 export function obterOpcoesCategoria(
   historicas: readonly string[] = [],

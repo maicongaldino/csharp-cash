@@ -31,6 +31,8 @@ export class InputMoedaComponent implements ControlValueAccessor {
   private readonly detector = inject(ChangeDetectorRef);
   readonly campo = inject(CampoFormularioComponent, { optional: true });
   @Input() id = '';
+  @Input() destaque = false;
+  @Input() placeholder = '';
   exibicao = '';
   disabled = false;
 

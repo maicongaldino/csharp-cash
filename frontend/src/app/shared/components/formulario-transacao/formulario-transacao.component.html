@@ -1,0 +1,260 @@
+<div
+  [id]="idContainer()"
+  class="cash-lancamento-rapido"
+>
+  @if (avisoSucesso(); as mensagem) {
+    <div
+      class="cash-lancamento-sucesso"
+      role="status"
+      aria-live="polite"
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle
+          cx="12"
+          cy="12"
+          r="9"
+        />
+        <path d="m8.5 12.5 2.5 2.5 5-5.5" />
+      </svg>
+      <span>{{ mensagem }}</span>
+    </div>
+  }
+
+  <form
+    (ngSubmit)="aoSubmeter($event)"
+    [formGroup]="form()"
+    class="cash-lancamento-form"
+  >
+    <section
+      class="cash-lancamento-hero"
+      aria-label="Valor da movimentação"
+    >
+      <app-campo-formulario
+        rotulo="Valor (R$)"
+        [idInput]="idValor()"
+        [nomeControle]="'valor'"
+        [obrigatorio]="true"
+      >
+        <app-input-moeda
+          [id]="idValor()"
+          [destaque]="true"
+          placeholder="R$ 0,00"
+          formControlName="valor"
+        ></app-input-moeda>
+      </app-campo-formulario>
+    </section>
+
+    <div class="cash-lancamento-bloco">
+      <app-campo-formulario
+        rotulo="Descrição"
+        [nomeControle]="'descricao'"
+        [idInput]="idDescricao()"
+        [obrigatorio]="true"
+      >
+        <input
+          [id]="idDescricao()"
+          [attr.aria-describedby]="idDescricao() + '-erro'"
+          data-foco-inicial
+          type="text"
+          formControlName="descricao"
+          placeholder="Ex.: compras no mercado, café, farmácia"
+          class="cash-lancamento-input"
+        />
+      </app-campo-formulario>
+    </div>
+
+    <div class="cash-lancamento-bloco">
+      <div class="cash-lancamento-cabecalho-secao">
+        <span class="cash-lancamento-etiqueta">Quando foi?</span>
+        <div
+          class="cash-lancamento-atalhos-data"
+          role="group"
+          aria-label="Atalhos de data"
+        >
+          <button
+            type="button"
+            class="cash-chip-tactil cash-chip-compacto"
+            [attr.aria-pressed]="dataAtual === hojeISO"
+            [disabled]="salvando() || desabilitado()"
+            (click)="selecionarData(hojeISO)"
+          >
+            Hoje
+          </button>
+          <button
+            type="button"
+            class="cash-chip-tactil cash-chip-compacto"
+            [attr.aria-pressed]="dataAtual === ontemISO"
+            [disabled]="salvando() || desabilitado()"
+            (click)="selecionarData(ontemISO)"
+          >
+            Ontem
+          </button>
+        </div>
+      </div>
+      <app-campo-formulario
+        rotulo="Data"
+        [idInput]="idData() + '-campo'"
+        [nomeControle]="'data'"
+        [obrigatorio]="true"
+      >
+        <app-input-data
+          [id]="idData()"
+          formControlName="data"
+        ></app-input-data>
+      </app-campo-formulario>
+    </div>
+
+    <div class="cash-lancamento-bloco">
+      <span class="cash-lancamento-etiqueta">Categoria</span>
+      <div
+        class="cash-chips-grade"
+        role="group"
+        aria-label="Atalhos de categoria"
+      >
+        @for (cat of chipsCategorias; track cat.valor) {
+          <button
+            type="button"
+            class="cash-chip-tactil cash-chip-categoria"
+            [attr.aria-pressed]="categoriaAtual === cat.valor"
+            [disabled]="salvando() || desabilitado()"
+            (click)="selecionarCategoria(cat.valor)"
+          >
+            <app-icone-categoria
+              [categoria]="cat.valor"
+              tamanho="sm"
+            />
+            <span>{{ cat.rotulo }}</span>
+          </button>
+        }
+      </div>
+      <app-campo-formulario
+        rotulo="Todas as categorias"
+        [idInput]="idCategoria()"
+        [nomeControle]="'categoria'"
+        [obrigatorio]="true"
+        [mensagensErro]="{
+          categoriaNaoExistente: 'Categoria nova — será criada ao salvar',
+        }"
+      >
+        <app-categoria-select
+          formControlName="categoria"
+          [categoriasDisponiveis]="categoriasDisponiveis()"
+          [obrigatorio]="true"
+          [tocado]="form().get('categoria')?.touched ?? false"
+        ></app-categoria-select>
+      </app-campo-formulario>
+    </div>
+
+    <div class="cash-lancamento-bloco">
+      <span class="cash-lancamento-etiqueta">Como pagou?</span>
+      <div
+        class="cash-chips-trilho"
+        role="group"
+        aria-label="Atalhos de forma de pagamento"
+      >
+        @for (pag of chipsPagamentos; track pag.valor) {
+          <button
+            type="button"
+            class="cash-chip-tactil cash-chip-pagamento"
+            [attr.aria-pressed]="pagamentoAtual === pag.valor"
+            [disabled]="salvando() || desabilitado()"
+            (click)="selecionarPagamento(pag.valor)"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              @if (pag.tipo === 'dinheiro') {
+                <rect
+                  x="2"
+                  y="6"
+                  width="20"
+                  height="12"
+                  rx="2"
+                />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="2.5"
+                />
+              } @else if (pag.tipo === 'pix') {
+                <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" />
+              } @else {
+                <rect
+                  x="2"
+                  y="5"
+                  width="20"
+                  height="14"
+                  rx="2"
+                />
+                <path d="M2 10h20" />
+              }
+            </svg>
+            <span>{{ pag.rotulo }}</span>
+          </button>
+        }
+      </div>
+      <app-campo-formulario
+        rotulo="Forma de pagamento"
+        [idInput]="idPagamento()"
+        [nomeControle]="'metodoPagamento'"
+        [obrigatorio]="true"
+      >
+        <app-pagamento-select
+          formControlName="metodoPagamento"
+          [cartoes]="cartoesMutaveis"
+          [obrigatorio]="true"
+          [tocado]="form().get('metodoPagamento')?.touched ?? false"
+        ></app-pagamento-select>
+      </app-campo-formulario>
+    </div>
+
+    @if (permitirContinuar() && !editando()) {
+      <label class="cash-lancamento-continuar">
+        <input
+          type="checkbox"
+          [checked]="continuarLancando()"
+          [disabled]="salvando() || desabilitado()"
+          (change)="aoAlternarContinuar($event)"
+        />
+        <span>Continuar lançando outro gasto após salvar</span>
+      </label>
+    }
+
+    <div class="cash-lancamento-acoes cash-dialogo-acoes">
+      <app-botao
+        [tipo]="TipoBotaoEnum.Primario"
+        [cheio]="true"
+        tipoHtml="submit"
+        [carregando]="salvando()"
+        [desabilitado]="desabilitado()"
+        >{{ rotuloSalvar() }}</app-botao
+      >
+      <app-botao
+        [tipo]="tipoBotaoCancelar()"
+        [cheio]="tipoBotaoCancelar() !== TipoBotaoEnum.Texto"
+        [desabilitado]="salvando() || desabilitado()"
+        (aoClicar)="cancelar.emit()"
+        [classeExtra]="classeBotaoCancelar()"
+        >{{ rotuloCancelar() }}</app-botao
+      >
+    </div>
+  </form>
+</div>

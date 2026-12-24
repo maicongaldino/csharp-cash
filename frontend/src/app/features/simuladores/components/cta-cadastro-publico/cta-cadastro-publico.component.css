@@ -1,0 +1,180 @@
+:host {
+  display: block;
+}
+
+.sim-cta {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.75rem;
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 34%, var(--borda-superficie));
+  background:
+    radial-gradient(
+      120% 100% at 100% 0%,
+      color-mix(in srgb, var(--acao-primaria) 14%, transparent),
+      transparent 60%
+    ),
+    var(--superficie);
+}
+
+.sim-cta-conteudo {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.sim-cta-etiqueta {
+  justify-self: start;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--fundo-selecao);
+  color: var(--foco);
+}
+
+.sim-cta-titulo {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--texto);
+}
+
+.sim-cta-subtitulo {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--texto-secundario);
+}
+
+.sim-cta-beneficios {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.sim-cta-beneficios li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--texto);
+}
+
+.sim-cta-beneficios svg {
+  flex-shrink: 0;
+  color: var(--foco);
+}
+
+.sim-cta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sim-cta-primario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.7rem 1.35rem;
+  border-radius: var(--raio-controle);
+  background: var(--acao-primaria);
+  color: var(--texto-acao-primaria);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    filter 160ms ease,
+    transform 120ms ease;
+}
+
+.sim-cta-primario:hover {
+  filter: brightness(1.07);
+}
+
+.sim-cta-primario:active {
+  transform: scale(0.97);
+}
+
+.sim-cta-primario:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.sim-cta-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: var(--raio-controle);
+  border: 1px solid var(--borda-controle);
+  background: transparent;
+  color: var(--texto);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+.sim-cta-secundario:hover {
+  background: var(--superficie-elevada);
+}
+
+.sim-cta-secundario:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+@media (min-width: 900px) {
+  .sim-cta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 2rem;
+  }
+
+  .sim-cta-acoes {
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 14rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .sim-cta {
+    padding: 1.25rem;
+  }
+
+  .sim-cta-acoes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 767px) {
+  .sim-cta-compacto {
+    text-align: center;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .sim-cta-compacto
+    :is(.sim-cta-longo, .sim-cta-etiqueta, .sim-cta-beneficios, .sim-cta-subtitulo) {
+    display: none;
+  }
+  .sim-cta-compacto .sim-cta-titulo {
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+  .sim-cta-compacto .sim-cta-acoes {
+    gap: 0.375rem;
+  }
+}

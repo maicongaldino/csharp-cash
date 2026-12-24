@@ -48,18 +48,17 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { TransacoesService } from '../../../core/services/transacoes.service';
 import { CarteiraService } from '../../../core/services/carteira.service';
-import { getIconeCategoria } from '../../../shared/utils/formatacao.util';
+import { LancamentoRapidoService } from '../../../core/services/lancamento-rapido.service';
+import { agruparTransacoesPorDia } from '../../../shared/utils/agrupamento-dia.util';
+import { getRotuloCategoria } from '../../../shared/utils/formatacao.util';
 import {
   formatarCompetencia,
   obterDataLocalISO,
   obterAnoMesLocal,
 } from '../../../shared/utils/data.util';
-import { CampoFormularioComponent } from '../../../shared/components/campo-formulario/campo-formulario.component';
-import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
-import { CategoriaSelectComponent } from '../../../shared/components/categoria-select/categoria-select.component';
-import { PagamentoSelectComponent } from '../../../shared/components/pagamento-select/pagamento-select.component';
+import { FormularioTransacaoComponent } from '../../../shared/components/formulario-transacao/formulario-transacao.component';
+import { IconeCategoriaComponent } from '../../../shared/components/icone-categoria/icone-categoria.component';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
-import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import {
   MenuAcoesComponent,
   type AcaoContextual,
@@ -89,15 +88,13 @@ import { gerarCsvTransacoes } from '../utils/exportacao-csv.util';
     SeletorOpcoesComponent,
     CommonModule,
     ReactiveFormsModule,
-    CampoFormularioComponent,
-    InputMoedaComponent,
-    CategoriaSelectComponent,
-    PagamentoSelectComponent,
+    FormularioTransacaoComponent,
+    IconeCategoriaComponent,
     InputDataComponent,
-    BotaoComponent,
     MenuAcoesComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './transacoes.page.component.css',
   templateUrl: './transacoes.page.component.html',
 })
 export class TransacoesPageComponent {
@@ -105,11 +102,15 @@ export class TransacoesPageComponent {
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
   private readonly toast = inject(AvisosService);
+  private readonly lancamentoRapido = inject(LancamentoRapidoService);
   private readonly edicao = inject(RascunhoTransacaoService).obter(
     inject(AppStateService).geracaoDados(),
   );
   readonly salvando = this.edicao.salvando;
   readonly removendo = this.edicao.removendo;
+  readonly continuarLancando = signal(false);
+  readonly avisoFormulario = signal<string | null>(null);
+  readonly transacaoDestacada = this.lancamentoRapido.ultimaTransacaoDestacada;
   readonly acoesTransacao: readonly AcaoContextual[] = [
     { id: 'editar', rotulo: 'Editar' },
     { id: 'excluir', rotulo: 'Excluir', perigo: true },
@@ -361,6 +362,10 @@ export class TransacoesPageComponent {
   readonly paginacao = computed(() =>
     paginarRegistros(this.transacoesFiltradas(), this.paginaSolicitada()),
   );
+  readonly agrupadoPorDia = computed(
+    () => this.ordenacao() === 'recentes' || this.ordenacao() === 'antigos',
+  );
+  readonly gruposDoDia = computed(() => agruparTransacoesPorDia(this.paginacao().registros));
   private readonly inicioHistorico = viewChild<ElementRef<HTMLElement>>('inicioHistorico');
 
   alterarPagina(pagina: number): void {
@@ -525,6 +530,7 @@ export class TransacoesPageComponent {
           categoria: (valoresFormulario.categoria ?? 'Outros').trim(),
           metodoPagamento: valoresFormulario.metodoPagamento ?? 'DINHEIRO',
         });
+        this.lancamentoRapido.destacarTransacao(idAtual);
         this.editandoId.set(null);
       } else {
         await this.transacoes.adicionar({
@@ -534,16 +540,33 @@ export class TransacoesPageComponent {
           categoria: (valoresFormulario.categoria ?? 'Outros').trim(),
           metodoPagamento: valoresFormulario.metodoPagamento ?? 'DINHEIRO',
         });
+        const maisRecente = this.transacoes.transacoes()[0];
+        if (maisRecente) {
+          this.lancamentoRapido.destacarTransacao(maisRecente.id);
+        }
       }
-      this.formularioAberto.set(false);
-      this.toast.sucesso(idAtual ? 'Transação atualizada!' : 'Gasto registrado!');
-      this.transacaoForm.reset({
-        descricao: '',
-        valor: null,
-        data: obterDataLocalISO(),
-        categoria: 'Outros',
-        metodoPagamento: 'DINHEIRO',
-      });
+      if (!idAtual && this.continuarLancando()) {
+        this.avisoFormulario.set('Gasto registrado! Pronto para o próximo.');
+        this.toast.sucesso('Gasto registrado!');
+        this.transacaoForm.reset({
+          descricao: '',
+          valor: null,
+          data: valoresFormulario.data ?? obterDataLocalISO(),
+          categoria: valoresFormulario.categoria ?? 'Outros',
+          metodoPagamento: valoresFormulario.metodoPagamento ?? 'DINHEIRO',
+        });
+      } else {
+        this.avisoFormulario.set(null);
+        this.formularioAberto.set(false);
+        this.toast.sucesso(idAtual ? 'Transação atualizada!' : 'Gasto registrado!');
+        this.transacaoForm.reset({
+          descricao: '',
+          valor: null,
+          data: obterDataLocalISO(),
+          categoria: 'Outros',
+          metodoPagamento: 'DINHEIRO',
+        });
+      }
     } catch {
       this.toast.erro(
         'Não foi possível salvar. Tente novamente. Seus dados continuam no formulário.',
@@ -593,11 +616,11 @@ export class TransacoesPageComponent {
     return this.carteira.cartoes();
   }
 
-  getIconeCategoria = getIconeCategoria;
-
   getNomeMetodo(m: string) {
     return this.carteira.getNomeMetodo(m);
   }
+
+  getRotuloCategoria = getRotuloCategoria;
   executarAcaoTransacao(acao: string, transacao: Transacao): void {
     if (acao === 'editar') this.iniciarEdicaoTransacao(transacao);
     if (acao === 'excluir') this.removerTransacao(transacao.id);

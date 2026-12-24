@@ -55,6 +55,7 @@
               "src/styles/tema-claro.css",
               "src/styles/componentes.css",
               "src/styles/paginas.css",
+              "src/styles/simuladores.css",
               "src/styles/movimento.css",
               "src/styles/acoes-e-backup.css"
             ],

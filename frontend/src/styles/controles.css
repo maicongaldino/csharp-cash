@@ -14,7 +14,23 @@
   overflow: hidden;
 }
 .cash-dialogo[open] {
-  animation: cash-dialogo-entrada 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: cash-dialogo-entrada 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cash-dialogo-alca {
+  display: none;
+}
+.cash-input-moeda-hero {
+  background: var(--fundo-aplicacao);
+  border: 1px solid var(--borda-controle);
+  color: var(--texto);
+  letter-spacing: -0.02em;
+}
+.cash-input-moeda-hero::placeholder {
+  color: var(--texto-secundario);
+  opacity: 0.65;
+}
+.cash-input-moeda-hero:focus-visible {
+  border-color: var(--foco);
 }
 .cash-dialogo::backdrop {
   background: rgb(0 0 0 / 0.58);
@@ -169,6 +185,17 @@ body:has(.cash-dialogo[open]) {
   .cash-dialogo[open],
   .cash-dialogo-lateral[open] {
     animation-name: cash-dialogo-sheet-entrada;
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cash-dialogo-alca {
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 10px auto 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--texto-secundario) 40%, transparent);
+    flex: none;
   }
   .cash-dialogo-lateral[open].cash-dialogo-saindo {
     animation-name: cash-dialogo-sheet-saida;
@@ -359,11 +386,19 @@ body:has(.cash-dialogo[open]) {
 /* Ações persistentes e ordenação dos registros. */
 .cash-dialogo .cash-dialogo-acoes {
   position: sticky;
-  bottom: 0;
-  z-index: 1;
+  bottom: -24px;
+  z-index: 2;
+  margin-inline: -24px;
+  padding: 12px 24px 16px;
   background: var(--superficie);
   border-top: 1px solid var(--borda-superficie);
-  padding-block: 12px;
+}
+@media (max-width: 767px) {
+  .cash-dialogo .cash-dialogo-acoes {
+    bottom: calc(-16px - env(safe-area-inset-bottom, 0px));
+    margin-inline: -16px;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
 }
 .cash-dialogo .cash-dialogo-corpo {
   scroll-padding-bottom: 80px;

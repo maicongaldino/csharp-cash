@@ -23,12 +23,49 @@
       Novo fixo
     </button>
   </app-cabecalho-pagina>
-  <p class="cash-resumo-linha">
-    {{ resumoMensal().pendentes }} {{ resumoMensal().pendentes === 1 ? 'pendente' : 'pendentes' }}
-    <span aria-hidden="true">·</span> {{ resumoMensal().pagos }} com pagamento registrado
-    <span aria-hidden="true">·</span>
-    <strong><app-valor-privado [texto]="totalFixos() | currency: 'BRL'" /> previstos</strong>
-  </p>
+  <section
+    class="cash-panel cash-fixos-progresso"
+    aria-label="Resumo mensal de gastos fixos"
+  >
+    <div class="cash-fixos-progresso-topo">
+      <p class="cash-fixos-progresso-titulo">
+        @if (resumoMensal().total > 0) {
+          {{ resumoMensal().pagos }} de {{ resumoMensal().total }}
+          {{ resumoMensal().total === 1 ? 'conta paga' : 'contas pagas' }}
+          ({{ resumoMensal().percentual }}%)
+        } @else {
+          Nenhuma conta prevista neste mês
+        }
+      </p>
+      <p class="cash-fixos-progresso-totais">
+        <span>
+          {{ resumoMensal().pendentes }}
+          {{ resumoMensal().pendentes === 1 ? 'pendente' : 'pendentes' }}
+        </span>
+        <span aria-hidden="true">·</span>
+        <strong><app-valor-privado [texto]="totalFixos() | currency: 'BRL'" /> previstos</strong>
+        @if (resumoMensal().valorPendente > 0) {
+          <span aria-hidden="true">·</span>
+          <span>
+            <app-valor-privado [texto]="resumoMensal().valorPendente | currency: 'BRL'" /> a pagar
+          </span>
+        }
+      </p>
+    </div>
+    <div
+      class="cash-fixos-barra-trilho"
+      role="progressbar"
+      aria-label="Progresso de pagamentos do mês"
+      [attr.aria-valuenow]="resumoMensal().percentual"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <span
+        class="cash-fixos-barra-preenchimento"
+        [style.width.%]="resumoMensal().percentual"
+      ></span>
+    </div>
+  </section>
   @if (cadastroAberto()) {
     <app-dialogo-adaptativo
       [titulo]="editandoId() ? 'Editar gasto fixo' : 'Novo gasto fixo'"
@@ -251,6 +288,33 @@
           (abrir)="abrirFiltros()"
         />
       </div>
+      <div
+        class="cash-fixos-pills"
+        role="group"
+        aria-label="Filtrar gastos fixos por situação"
+      >
+        <button
+          type="button"
+          [attr.aria-pressed]="filtro().situacao === ''"
+          (click)="definirSituacaoRapida('')"
+        >
+          Todas
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="filtro().situacao === 'pendente'"
+          (click)="definirSituacaoRapida('pendente')"
+        >
+          Pendentes
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="filtro().situacao === 'pago'"
+          (click)="definirSituacaoRapida('pago')"
+        >
+          Pagas
+        </button>
+      </div>
       @if (filtrosAbertos()) {
         <app-dialogo-adaptativo
           titulo="Filtros de gastos fixos"
@@ -334,34 +398,25 @@
       @for (fixo of lista(); track fixo.id) {
         <div class="cash-lista-item cash-fixo-linha">
           <div class="flex w-full min-w-0 items-center gap-3">
-            <div
-              class="cash-lista-icone"
-              aria-hidden="true"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-              >
-                <rect
-                  x="3"
-                  y="5"
-                  width="18"
-                  height="16"
-                  rx="2"
-                />
-                <path d="M7 3v4m10-4v4M3 10h18" />
-              </svg>
-            </div>
-            <div>
+            <app-icone-categoria [categoria]="fixo.categoria" />
+            <div class="min-w-0">
               <p class="wrap-break-word text-lg font-semibold text-white">{{ fixo.descricao }}</p>
-              <p class="text-xs text-slate-400">
-                Vence dia {{ fixo.diaVencimento }} · {{ fixo.categoria }} ·
-                {{ getNomeMetodo(fixo.metodoPagamento) }}
-              </p>
+              <div class="cash-fixo-badges">
+                <span
+                  class="cash-fixo-badge"
+                  [class.cash-fixo-badge-hoje]="
+                    fixo.vigenteNoMes && !fixo.pagoEsteMes && fixo.vencimento === hoje()
+                  "
+                >
+                  {{
+                    fixo.vigenteNoMes && !fixo.pagoEsteMes && fixo.vencimento === hoje()
+                      ? 'Vence hoje'
+                      : 'Vence dia ' + fixo.diaVencimento
+                  }}
+                </span>
+                <span class="cash-fixo-badge">{{ getRotuloCategoria(fixo.categoria) }}</span>
+                <span class="cash-fixo-badge">{{ getNomeMetodo(fixo.metodoPagamento) }}</span>
+              </div>
               @if (fixo.versaoAnterior) {
                 <span class="cash-fixo-estado">Condições anteriores</span>
               }
@@ -385,7 +440,7 @@
             </div>
           </div>
           <div class="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 2xl:w-auto">
-            <span class="font-bold text-white text-xl"
+            <span class="font-bold text-white text-xl tabular-nums"
               ><app-valor-privado [texto]="fixo.valor | currency: 'BRL'"
             /></span>
             <div class="flex flex-wrap items-center gap-2">
@@ -409,9 +464,20 @@
                 </button>
               }
               @if (fixo.pagoEsteMes) {
-                <div
-                  class="bg-green-500/10 text-green-500 px-4 py-2 rounded-xl text-xs font-bold border border-green-500/20 flex items-center gap-1"
-                >
+                <div class="cash-fixo-pago-selo">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m5 12 5 5 9-9" />
+                  </svg>
                   <span>Pagamento registrado</span>
                 </div>
               }

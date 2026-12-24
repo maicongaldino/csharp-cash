@@ -22,6 +22,15 @@ import { BotaoComponent } from '../../../design-system/components/botao/botao.co
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { CampoFormularioComponent } from '../../../shared/components/campo-formulario/campo-formulario.component';
 
+const SUBTITULO_CADASTRO_ORIGEM: Readonly<Record<string, string>> = {
+  'simulador-objetivo':
+    'Crie sua conta gratuita para salvar sua meta e acompanhar seus aportes reais.',
+  'simulador-parcelamento':
+    'Crie sua conta gratuita para controlar parcelas, faturas e limites de cartão.',
+  'simulador-orcamento':
+    'Crie sua conta gratuita para organizar seus gastos fixos e acompanhar seu saldo livre.',
+};
+
 @Component({
   selector: 'app-entrar-page',
   imports: [
@@ -85,8 +94,9 @@ export class EntrarPageComponent {
         ? 'Digite o código enviado para o seu e-mail.'
         : 'Informe o código recebido por e-mail e defina sua nova senha.';
     }
+    const origem = this.parametros()?.get('origem') ?? '';
     return this.cadastro
-      ? 'Comece a acompanhar seus gastos, cartões e metas.'
+      ? (SUBTITULO_CADASTRO_ORIGEM[origem] ?? 'Comece a acompanhar seus gastos, cartões e metas.')
       : 'Informe seu e-mail para receber um código de redefinição.';
   });
   readonly temaClaro = computed(() => this.tema.tema() === 'claro');

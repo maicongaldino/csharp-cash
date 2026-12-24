@@ -35,10 +35,13 @@ import {
   obterDataLocalISO,
 } from '../../../shared/utils/data.util';
 import { CampoFormularioComponent } from '../../../shared/components/campo-formulario/campo-formulario.component';
+import { IconeCategoriaComponent } from '../../../shared/components/icone-categoria/icone-categoria.component';
 import { InputMoedaComponent } from '../../../shared/components/input-moeda/input-moeda.component';
 import { CategoriaSelectComponent } from '../../../shared/components/categoria-select/categoria-select.component';
 import { PagamentoSelectComponent } from '../../../shared/components/pagamento-select/pagamento-select.component';
 import { InputDataComponent } from '../../../shared/components/input-data/input-data.component';
+import { getRotuloCategoria } from '../../../shared/utils/formatacao.util';
+import { somarValores } from '../../../shared/utils/monetario.util';
 import { dataCivilValida } from '../../../shared/utils/validacao-financeira.util';
 import { criarFormularioFixos } from '../forms/fixos.form';
 import { protegerFormularios } from '../../../core/utils/protecao-formulario.util';
@@ -65,6 +68,7 @@ import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
     SeletorOpcoesComponent,
     ReactiveFormsModule,
     CampoFormularioComponent,
+    IconeCategoriaComponent,
     InputMoedaComponent,
     CategoriaSelectComponent,
     PagamentoSelectComponent,
@@ -74,6 +78,7 @@ import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
     MenuAcoesComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './fixos.page.component.css',
   templateUrl: './fixos.page.component.html',
 })
 export class FixosPageComponent {
@@ -92,9 +97,25 @@ export class FixosPageComponent {
 
   readonly resumoMensal = computed(() => {
     const fixos = this.fixosComStatus();
-    const pagos = fixos.filter((fixo) => fixo.pagoEsteMes).length;
-    return { pagos, pendentes: fixos.length - pagos };
+    const pagos = fixos.filter((fixo) => fixo.pagoEsteMes);
+    const pendentes = fixos.filter((fixo) => !fixo.pagoEsteMes);
+    const total = fixos.length;
+    const percentual = total > 0 ? Math.round((pagos.length / total) * 100) : 0;
+    const valorPendente = pendentes.length ? somarValores(pendentes.map((f) => f.valor)) : 0;
+    return {
+      total,
+      pagos: pagos.length,
+      pendentes: pendentes.length,
+      percentual,
+      valorPendente,
+    };
   });
+
+  readonly getRotuloCategoria = getRotuloCategoria;
+
+  definirSituacaoRapida(situacao: '' | 'pendente' | 'pago'): void {
+    this.filtro.update((atual) => ({ ...atual, situacao }));
+  }
 
   readonly fixoForm = criarFormularioFixos(this.fb);
   readonly editandoId = signal<string | null>(null);

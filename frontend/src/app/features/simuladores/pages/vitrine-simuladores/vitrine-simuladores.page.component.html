@@ -1,0 +1,174 @@
+<div class="vitrine">
+  <section
+    class="vitrine-hero"
+    aria-labelledby="vitrine-titulo"
+  >
+    <div class="vitrine-hero-texto">
+      <p class="vitrine-selo">
+        <span
+          class="vitrine-ponto"
+          aria-hidden="true"
+        ></span>
+        Gratuito · Sem cadastro · Cálculo instantâneo
+      </p>
+
+      <h1
+        id="vitrine-titulo"
+        class="vitrine-titulo"
+      >
+        Tome decisões financeiras melhores em segundos.
+      </h1>
+
+      <p class="vitrine-subtitulo">
+        Simule metas, compare desconto à vista contra parcelamento ou faça o raio-x do seu orçamento
+        direto no navegador — sem informar dados pessoais. Quando quiser salvar seu plano, o C#ASH
+        está pronto.
+      </p>
+    </div>
+
+    <aside
+      class="vitrine-preview"
+      aria-label="Exemplo de cálculo rápido"
+    >
+      <div class="vitrine-preview-topo">
+        <span class="vitrine-preview-etiqueta">Exemplo ao vivo</span>
+        <span class="vitrine-preview-tag">À vista × Parcelado</span>
+      </div>
+      <p class="vitrine-preview-pergunta">Compra de R$ 3.500 · 8% no Pix vs. 10x sem juros</p>
+      <div class="vitrine-preview-veredito">
+        <span class="vitrine-preview-vencedor">Pagar à vista compensa mais</span>
+        <strong class="vitrine-preview-valor tabular-nums">Economia de R$ 110,89</strong>
+      </div>
+      <p class="vitrine-preview-nota">Ponto de equilíbrio: 4,8% de desconto à vista.</p>
+      <a
+        class="vitrine-preview-link"
+        routerLink="/simuladores/avista-ou-parcelado"
+      >
+        Testar com seus valores →
+      </a>
+    </aside>
+  </section>
+
+  <section
+    class="vitrine-grade"
+    aria-label="Simuladores disponíveis"
+  >
+    @for (cartao of cartoes; track cartao.id; let indice = $index) {
+      <a
+        class="vitrine-card"
+        [style.--ordem]="indice"
+        [routerLink]="cartao.rota"
+      >
+        <div class="vitrine-card-topo">
+          <span
+            class="vitrine-icone"
+            [attr.data-tipo]="cartao.id"
+            aria-hidden="true"
+          >
+            @if (cartao.id === 'objetivo') {
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="10"
+                />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="6"
+                />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="2"
+                />
+              </svg>
+            } @else if (cartao.id === 'parcelamento') {
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 2v20" />
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+              </svg>
+            } @else {
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                <path d="M22 12A10 10 0 0 0 12 2v10z" />
+              </svg>
+            }
+          </span>
+          <span class="vitrine-card-selo">{{ cartao.selo }}</span>
+        </div>
+
+        <div class="vitrine-card-corpo">
+          <h2>{{ cartao.titulo }}</h2>
+          <p class="vitrine-card-pergunta">{{ cartao.pergunta }}</p>
+          <p class="vitrine-card-destaque">{{ cartao.destaque }}</p>
+        </div>
+
+        <span class="vitrine-card-acao">
+          <span>{{ cartao.cta }}</span>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </span>
+      </a>
+    }
+  </section>
+
+  <ul
+    class="vitrine-pilares"
+    aria-label="Diferenciais dos simuladores"
+  >
+    <li>
+      <strong>100% no navegador</strong>
+      <span>Zero coleta de dados pessoais ou bancários.</span>
+    </li>
+    <li>
+      <strong>Precisão em centavos</strong>
+      <span>Cálculos determinísticos com resposta instantânea.</span>
+    </li>
+    <li>
+      <strong>Pronto para compartilhar</strong>
+      <span>Copie o resumo limpo para WhatsApp ou anotações.</span>
+    </li>
+  </ul>
+
+  <app-cta-cadastro-publico />
+</div>

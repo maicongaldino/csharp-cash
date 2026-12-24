@@ -1,0 +1,160 @@
+:host {
+  display: block;
+}
+
+.sim-veredito {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--cor-sucesso) 45%, var(--borda-superficie));
+  background:
+    radial-gradient(
+      95% 110% at 100% 0%,
+      color-mix(in srgb, var(--cor-sucesso) 14%, transparent),
+      transparent 60%
+    ),
+    var(--superficie-elevada);
+  transition: border-color 220ms ease;
+}
+
+.sim-veredito[data-veredito='empate'],
+.sim-veredito[data-veredito='invalido'] {
+  border-color: var(--borda-superficie);
+  background: var(--superficie-elevada);
+}
+
+.sim-veredito-selo {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor-sucesso) 16%, transparent);
+  color: var(--cor-sucesso);
+  font-size: 0.8125rem;
+  font-weight: 750;
+}
+
+.sim-veredito-valor {
+  margin: 0;
+  font-size: clamp(1.55rem, 3vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--texto);
+}
+
+.sim-veredito-equilibrio {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--texto-secundario);
+}
+
+.sim-veredito-equilibrio strong {
+  color: var(--texto);
+}
+
+.sim-comparacao {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sim-opcao {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--borda-superficie);
+  background: var(--fundo-aplicacao);
+  transition:
+    border-color 220ms ease,
+    background-color 220ms ease,
+    transform 180ms ease;
+}
+
+.sim-opcao.vencedor {
+  border-color: var(--foco);
+  background: color-mix(in srgb, var(--acao-primaria) 8%, var(--fundo-aplicacao));
+}
+
+.sim-opcao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.sim-opcao-topo h3 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.sim-badge-vencedor {
+  font-size: 0.72rem;
+  font-weight: 750;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--fundo-selecao);
+  color: var(--foco);
+}
+
+.sim-opcao-valor {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--texto);
+}
+
+.sim-opcao-detalhes {
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borda-superficie);
+}
+
+.sim-opcao-detalhes > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+}
+
+.sim-opcao-detalhes dt {
+  color: var(--texto-secundario);
+}
+
+.sim-opcao-detalhes dd {
+  margin: 0;
+  font-weight: 650;
+  color: var(--texto);
+}
+
+.sim-explicacao {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--borda-superficie);
+  background: var(--superficie-elevada);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--texto-secundario);
+}
+
+.sim-explicacao strong {
+  color: var(--texto);
+}
+
+@media (min-width: 640px) {
+  .sim-comparacao {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

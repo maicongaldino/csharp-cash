@@ -1,0 +1,248 @@
+:host {
+  display: block;
+}
+
+.sim-slider-escala {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--texto-secundario);
+  margin-top: -0.45rem;
+}
+
+.sim-input-sufixo {
+  max-width: 14rem;
+}
+
+.sim-hero-resultado {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 35%, var(--borda-superficie));
+  background:
+    radial-gradient(
+      95% 110% at 100% 0%,
+      color-mix(in srgb, var(--acao-primaria) 16%, transparent),
+      transparent 60%
+    ),
+    var(--superficie-elevada);
+}
+
+.sim-resultado-etiqueta {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-secundario);
+}
+
+.sim-resultado-principal {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--texto);
+}
+
+.sim-resultado-sub {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--texto-secundario);
+  line-height: 1.45;
+}
+
+.sim-resultado-sub strong {
+  color: var(--texto);
+}
+
+.sim-composicao {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.sim-barra {
+  display: flex;
+  width: 100%;
+  height: 0.75rem;
+  border-radius: 999px;
+  background: var(--borda-superficie);
+  overflow: hidden;
+}
+
+.sim-barra span {
+  height: 100%;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sim-barra-guardado {
+  background: var(--cor-turquesa);
+}
+
+.sim-barra-aportado {
+  background: var(--acao-primaria);
+}
+
+.sim-barra-rendimento {
+  background: var(--cor-sucesso);
+}
+
+.sim-legenda {
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sim-legenda > div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.sim-legenda dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--texto-secundario);
+}
+
+.sim-legenda dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--texto);
+  overflow-wrap: anywhere;
+}
+
+.sim-cor-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sim-cor-dot.guardado {
+  background: var(--cor-turquesa);
+}
+
+.sim-cor-dot.aportado {
+  background: var(--acao-primaria);
+}
+
+.sim-cor-dot.rendimento {
+  background: var(--cor-sucesso);
+}
+
+.sim-grafico-caixa {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--borda-superficie);
+  background: var(--fundo-aplicacao);
+}
+
+.sim-grafico-barras {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  align-items: end;
+  height: 10.5rem;
+}
+
+.sim-grafico-coluna {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  height: 100%;
+  min-width: 0;
+}
+
+.sim-grafico-trilha {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sim-grafico-barra {
+  width: 100%;
+  max-width: 1.75rem;
+  border-radius: 0.4rem 0.4rem 0.15rem 0.15rem;
+  background: color-mix(in srgb, var(--acao-primaria) 65%, var(--superficie-elevada));
+  transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sim-grafico-barra.destaque {
+  background: var(--acao-primaria);
+}
+
+.sim-grafico-rotulo {
+  font-size: 0.6875rem;
+  color: var(--texto-secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.sim-grafico-legenda {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texto-secundario);
+  text-align: right;
+}
+
+.sim-grafico-legenda strong {
+  color: var(--texto);
+}
+
+.sim-tabela-aviso {
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.78rem;
+  color: var(--texto-secundario);
+  border-bottom: 1px solid var(--borda-superficie);
+}
+
+@media (max-width: 639px) {
+  .sim-legenda {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sim-grafico-barras {
+    gap: 0.25rem;
+  }
+
+  .sim-grafico-rotulo {
+    font-size: 0.65rem;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .sim-grafico-coluna:nth-child(even):not(:last-child) .sim-grafico-rotulo,
+  .sim-grafico-coluna:nth-last-child(2) .sim-grafico-rotulo {
+    visibility: hidden;
+  }
+}
+
+.sim-rendimento {
+  justify-items: center;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sim-rendimento .sim-pills {
+  justify-content: center;
+}
+
+.sim-rendimento .sim-input-sufixo {
+  width: min(100%, 14rem);
+}
