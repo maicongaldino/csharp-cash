@@ -528,6 +528,62 @@ try {
   );
   assert.equal(legadoIntacto, true, 'Resíduo legado foi alterado ou apagado');
 
+  // 11. Fluxo de exclusão definitiva de conta (Conta B) com código no e-mail e auditoria Axe.
+  await avaliar(nav1, 'document.querySelector(\'nav a[href="/configuracoes"]\').click()');
+  await esperar(
+    nav1,
+    "location.pathname === '/configuracoes'",
+    'Configurações da Conta B não abriu',
+  );
+  await avaliar(
+    nav1,
+    `Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.includes('Excluir minha conta')).click()`,
+  );
+  await esperar(
+    nav1,
+    "!!document.querySelector('dialog[open]') && document.querySelector('dialog[open]').textContent.includes('irreversível')",
+    'Diálogo de exclusão de conta não abriu',
+  );
+  await aguardar(350);
+  await auditoria.auditar(nav1, 'excluir-conta-etapa-aviso');
+  await avaliar(
+    nav1,
+    `Array.from(document.querySelectorAll('dialog[open] button')).find(b => b.textContent.includes('Enviar código por e-mail')).click()`,
+  );
+  await esperar(
+    nav1,
+    "!!document.querySelector('#excluir-conta-codigo')",
+    'Campo de código de exclusão não apareceu',
+  );
+  await aguardar(350);
+  await auditoria.auditar(nav1, 'excluir-conta-etapa-codigo');
+
+  // Código errado deve exibir erro sem encerrar a sessão.
+  await preencherInput(nav1, '#excluir-conta-codigo', '000000');
+  await avaliar(
+    nav1,
+    `Array.from(document.querySelectorAll('dialog[open] button')).find(b => b.textContent.includes('Excluir conta definitivamente')).click()`,
+  );
+  await esperar(
+    nav1,
+    '!!document.querySelector(\'dialog[open] [role="alert"]\')',
+    'Erro de código inválido não foi exibido',
+  );
+
+  // Código válido conclui exclusão e redireciona para /entrar?contaExcluida=1.
+  await preencherInput(nav1, '#excluir-conta-codigo', '12345678');
+  await avaliar(
+    nav1,
+    `Array.from(document.querySelectorAll('dialog[open] button')).find(b => b.textContent.includes('Excluir conta definitivamente')).click()`,
+  );
+  await esperar(
+    nav1,
+    "location.pathname === '/entrar' && location.search.includes('contaExcluida=1') && !!document.querySelector('[data-conta-excluida]')",
+    'Redirecionamento pós-exclusão para /entrar?contaExcluida=1 falhou',
+  );
+  await aguardar(350);
+  await auditoria.auditar(nav1, 'entrar-conta-excluida');
+
   auditoria.finalizar();
   console.log('Ensaio E2E autenticado concluído com sucesso.');
 } catch (erro) {

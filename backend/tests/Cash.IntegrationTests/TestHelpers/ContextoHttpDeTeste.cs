@@ -146,5 +146,14 @@ internal sealed class ContextoHttpDeTeste : IDisposable
             _encerrada = identidade == pessoa;
             return Task.CompletedTask;
         }
+
+        public Task ExcluirDadosUsuarioAsync(Guid usuario, CancellationToken cancellationToken)
+        {
+            if (usuario == pessoa.Usuario)
+            {
+                _encerrada = true;
+            }
+            return Task.CompletedTask;
+        }
     }
 }

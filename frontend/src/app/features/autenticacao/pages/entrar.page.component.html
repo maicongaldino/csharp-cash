@@ -152,6 +152,34 @@
           </p>
         </div>
       } @else {
+        @if (login && contaExcluida()) {
+          <div
+            class="cash-acesso-sucesso"
+            role="status"
+            data-conta-excluida
+          >
+            <svg
+              class="cash-acesso-sucesso-icone"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle
+                cx="12"
+                cy="12"
+                r="10"
+              />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <p>Sua conta e todos os seus dados foram excluídos permanentemente.</p>
+          </div>
+        }
         @if (codigo()) {
           <p class="cash-acesso-aviso-codigo">
             {{

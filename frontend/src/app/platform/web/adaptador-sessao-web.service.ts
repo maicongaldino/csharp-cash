@@ -87,6 +87,48 @@ export class AdaptadorSessaoWebService implements AdaptadorSessao {
     }
   }
 
+  async solicitarExclusaoConta(): Promise<void> {
+    try {
+      await this.http.requisitar('/api/sessao/excluir-conta/solicitar', {
+        metodo: 'POST',
+        exigeAntiforgery: true,
+      });
+    } catch (erro) {
+      if (erro instanceof ErroHttpApi && erro.status === 429) {
+        throw new ErroAutenticacao(
+          'limite_excedido',
+          'Aguarde um minuto antes de solicitar outro código.',
+        );
+      }
+      throw this.traduzirErro(erro, 'Não foi possível enviar o código de confirmação agora.');
+    }
+  }
+
+  async confirmarExclusaoConta(codigo: string): Promise<void> {
+    try {
+      await this.http.requisitar('/api/sessao/excluir-conta/confirmar', {
+        metodo: 'POST',
+        corpo: { codigo },
+        exigeAntiforgery: true,
+      });
+      this.http.limparAntiforgery();
+    } catch (erro) {
+      if (erro instanceof ErroHttpApi && erro.status === 400) {
+        throw new ErroAutenticacao(
+          'codigo_invalido',
+          'Código inválido ou expirado. Confira o código recebido ou solicite um novo.',
+        );
+      }
+      if (erro instanceof ErroHttpApi && erro.status === 429) {
+        throw new ErroAutenticacao(
+          'limite_excedido',
+          'Muitas tentativas. Aguarde dez minutos e tente novamente.',
+        );
+      }
+      throw this.traduzirErro(erro, 'Não foi possível concluir a exclusão da conta agora.');
+    }
+  }
+
   private traduzirErro(erro: unknown, padrao: string): ErroAutenticacao {
     if (erro instanceof ErroAutenticacao) return erro;
     if (erro instanceof ErroHttpApi) {

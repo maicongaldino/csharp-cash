@@ -19,6 +19,8 @@ public static class SessaoEndpoints
 
         grupo.MapGet("/", Consultar);
         grupo.MapPost("/sair", SairAsync);
+        grupo.MapPost("/excluir-conta/solicitar", SolicitarExclusaoAsync);
+        grupo.MapPost("/excluir-conta/confirmar", ConfirmarExclusaoAsync);
     }
 
     private static IResult Consultar(HttpContext contexto, IAntiforgery antiforgery)
@@ -51,6 +53,85 @@ public static class SessaoEndpoints
         }
 
         await sessaoRepository.RevogarAsync(identidade, dados.Todas, cancellationToken);
+
+        if (ehWeb)
+        {
+            contexto.Response.Cookies.Delete(
+                PoliticaDeEntrada.CookieSessao,
+                new CookieOptions { Secure = true, Path = "/" });
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> SolicitarExclusaoAsync(
+        HttpContext contexto,
+        IAntiforgery antiforgery,
+        IContaProvider contaProvider,
+        LimiteCodigo limite,
+        CancellationToken cancellationToken)
+    {
+        var ehWeb = PoliticaDeEntrada.Esquema(contexto.Request) == PoliticaDeEntrada.EsquemaWeb;
+        if (ehWeb && !await antiforgery.IsRequestValidAsync(contexto))
+        {
+            return Results.Forbid();
+        }
+
+        var identidade = contexto.IdentidadeDaSessao();
+        if (identidade is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        if (!limite.Permitir("excluir:" + identidade.Usuario.ToString("N"), tentativa: false))
+        {
+            return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+
+        var enviado = await contaProvider.SolicitarExclusaoAsync(identidade.Usuario, cancellationToken);
+        return enviado ? Results.Accepted() : Results.StatusCode(StatusCodes.Status429TooManyRequests);
+    }
+
+    private static async Task<IResult> ConfirmarExclusaoAsync(
+        HttpContext contexto,
+        IAntiforgery antiforgery,
+        IContaProvider contaProvider,
+        ISessaoRepository sessaoRepository,
+        LimiteCodigo limite,
+        ConfirmacaoExclusao dados,
+        CancellationToken cancellationToken)
+    {
+        var ehWeb = PoliticaDeEntrada.Esquema(contexto.Request) == PoliticaDeEntrada.EsquemaWeb;
+        if (ehWeb && !await antiforgery.IsRequestValidAsync(contexto))
+        {
+            return Results.Forbid();
+        }
+
+        var identidade = contexto.IdentidadeDaSessao();
+        if (identidade is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        if (dados.Codigo is not { Length: >= 6 and <= 10 } || !dados.Codigo.All(char.IsAsciiDigit))
+        {
+            return Results.BadRequest();
+        }
+
+        if (!limite.Permitir("excluir:" + identidade.Usuario.ToString("N"), tentativa: true))
+        {
+            return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+
+        var excluida = await contaProvider.ConfirmarExclusaoAsync(
+            identidade,
+            dados.Codigo,
+            sessaoRepository,
+            cancellationToken);
+        if (!excluida)
+        {
+            return Results.BadRequest();
+        }
 
         if (ehWeb)
         {

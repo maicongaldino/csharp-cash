@@ -55,6 +55,23 @@
         </app-botao>
       </div>
     </app-painel>
+
+    <app-painel titulo="Excluir conta permanentemente">
+      <p class="text-sm text-(--texto-secundario)">
+        Ao excluir sua conta, todos os seus lançamentos, gastos fixos, cartões, metas e credenciais
+        de acesso são removidos definitivamente. Para sua segurança, enviaremos um código de
+        confirmação para o e-mail cadastrado antes de concluir a exclusão.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <app-botao
+          tipo="perigo"
+          [desabilitado]="sessao.ocupado()"
+          (aoClicar)="abrirExclusaoConta()"
+        >
+          Excluir minha conta
+        </app-botao>
+      </div>
+    </app-painel>
   </section>
   <section
     id="aparencia"
@@ -281,4 +298,145 @@
     </section>
   </section>
   <app-dialogo-confirmacao />
+
+  @if (exclusaoAberta()) {
+    <app-dialogo-adaptativo
+      titulo="Excluir conta permanentemente"
+      variante="confirmacao"
+      [ocupado]="exclusaoEnviando()"
+      (fechar)="fecharExclusaoConta()"
+    >
+      @if (etapaExclusao() === 'aviso') {
+        <div class="space-y-4">
+          <p
+            id="descricao-confirmacao"
+            class="text-sm text-(--texto-secundario)"
+          >
+            Esta ação é <strong>irreversível</strong>. Todos os seus lançamentos, contas fixas,
+            cartões, metas e sua conta de acesso serão apagados permanentemente e não poderão ser
+            recuperados.
+          </p>
+          <p class="text-sm text-(--texto-secundario)">
+            Para continuar, enviaremos um código de confirmação para o e-mail da sua conta.
+          </p>
+
+          @if (erroExclusao()) {
+            <p
+              role="alert"
+              class="text-sm font-medium text-(--erro)"
+            >
+              {{ erroExclusao() }}
+            </p>
+          }
+
+          <div class="cash-dialogo-acoes">
+            <app-botao
+              tipo="secundario"
+              data-foco-inicial
+              [desabilitado]="exclusaoEnviando()"
+              (aoClicar)="fecharExclusaoConta()"
+            >
+              Cancelar
+            </app-botao>
+            <app-botao
+              tipo="perigo"
+              [carregando]="exclusaoEnviando()"
+              [desabilitado]="exclusaoEnviando()"
+              (aoClicar)="solicitarCodigoExclusao()"
+            >
+              Enviar código por e-mail
+            </app-botao>
+          </div>
+        </div>
+      } @else {
+        <form
+          class="space-y-4"
+          (submit)="confirmarExclusaoConta($event)"
+          novalidate
+        >
+          <p
+            id="descricao-confirmacao"
+            class="text-sm text-(--texto-secundario)"
+          >
+            Enviamos um código de verificação para o e-mail da sua conta. Digite-o abaixo para
+            excluir sua conta definitivamente. Confira também a pasta de spam.
+          </p>
+
+          @if (avisoExclusao()) {
+            <p
+              role="status"
+              class="text-sm text-(--texto-secundario)"
+            >
+              {{ avisoExclusao() }}
+            </p>
+          }
+
+          @if (erroExclusao()) {
+            <p
+              role="alert"
+              class="text-sm font-medium text-(--erro)"
+            >
+              {{ erroExclusao() }}
+            </p>
+          }
+
+          <div class="space-y-1.5">
+            <label
+              for="excluir-conta-codigo"
+              class="block text-sm font-medium text-(--texto)"
+            >
+              Código de verificação
+            </label>
+            <input
+              id="excluir-conta-codigo"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="10"
+              class="cash-input w-full tracking-[0.2em] text-center font-semibold"
+              [value]="codigoExclusao()"
+              [disabled]="exclusaoEnviando()"
+              [attr.aria-invalid]="!!erroExclusao()"
+              aria-describedby="descricao-confirmacao"
+              (input)="atualizarCodigoExclusao($event)"
+              required
+            />
+          </div>
+
+          <div>
+            <button
+              type="button"
+              class="text-sm underline underline-offset-4 text-(--texto-secundario) hover:text-(--texto) disabled:opacity-60"
+              [disabled]="segundosReenvio() > 0 || exclusaoEnviando()"
+              (click)="solicitarCodigoExclusao(true)"
+            >
+              {{
+                segundosReenvio() > 0
+                  ? 'Reenviar código em ' + segundosReenvio() + ' s'
+                  : 'Reenviar código'
+              }}
+            </button>
+          </div>
+
+          <div class="cash-dialogo-acoes">
+            <app-botao
+              tipo="secundario"
+              [desabilitado]="exclusaoEnviando()"
+              (aoClicar)="fecharExclusaoConta()"
+            >
+              Cancelar
+            </app-botao>
+            <app-botao
+              tipo="perigo"
+              tipoHtml="submit"
+              [carregando]="exclusaoEnviando()"
+              [desabilitado]="exclusaoEnviando()"
+            >
+              Excluir conta definitivamente
+            </app-botao>
+          </div>
+        </form>
+      }
+    </app-dialogo-adaptativo>
+  }
 </section>

@@ -284,6 +284,31 @@ export async function iniciarServidorTesteAutenticado({
       return;
     }
 
+    if (metodo === 'POST' && path === '/api/sessao/excluir-conta/solicitar') {
+      res.writeHead(202).end();
+      return;
+    }
+
+    if (metodo === 'POST' && path === '/api/sessao/excluir-conta/confirmar') {
+      const corpo = JSON.parse((await lerCorpo(req)) || '{}');
+      if (corpo.codigo !== '12345678') {
+        res.writeHead(400).end();
+        return;
+      }
+      for (const [k, s] of sessoes) {
+        if (s.usuario === sessao.usuario) sessoes.delete(k);
+      }
+      for (const [email, c] of contas) {
+        if (c.usuario === sessao.usuario) contas.delete(email);
+      }
+      contasPorId.delete(sessao.usuario);
+      res.writeHead(204, {
+        'Set-Cookie': `${COOKIE_SESSAO_TESTE}=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
+      });
+      res.end();
+      return;
+    }
+
     const etag = `"${conta.geracao}-${conta.revisao}"`;
     if (metodo === 'GET' && path === '/api/v1/cadastros') {
       if (req.headers['if-none-match'] === etag) {

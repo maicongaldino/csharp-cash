@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessaoService } from '../../../core/auth/sessao.service';
@@ -16,8 +27,11 @@ import {
 } from '../../../core/versao-aplicacao';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
+import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
+
+const PADRAO_CODIGO_EXCLUSAO = /^[0-9]{6,10}$/;
 
 @Component({
   selector: 'app-configuracoes-page',
@@ -26,6 +40,7 @@ import { PainelComponent } from '../../../design-system/components/painel/painel
     PainelComponent,
     RouterLink,
     BotaoComponent,
+    DialogoAdaptativoComponent,
     DialogoConfirmacaoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +53,9 @@ export class ConfiguracoesPageComponent {
   readonly dataBuild = DATA_BUILD_APLICACAO;
   private readonly router = inject(Router);
   private readonly avisos = inject(AvisosService);
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly destruido = inject(DestroyRef);
   readonly sessao = inject(SessaoService);
   readonly sincronizacao = inject(SincronizacaoService);
   readonly confirmacao = viewChild(DialogoConfirmacaoComponent);
@@ -62,6 +80,19 @@ export class ConfiguracoesPageComponent {
       this.secoes.find((secao) => secao.id === this.fragmento())?.id ??
       (this.fragmento() === 'instalar-aplicativo' ? 'sobre' : 'conta'),
   );
+
+  readonly exclusaoAberta = signal(false);
+  readonly etapaExclusao = signal<'aviso' | 'codigo'>('aviso');
+  readonly exclusaoEnviando = signal(false);
+  readonly codigoExclusao = signal('');
+  readonly erroExclusao = signal('');
+  readonly avisoExclusao = signal('');
+  readonly segundosReenvio = signal(0);
+  private timerReenvio?: ReturnType<typeof setInterval>;
+
+  constructor() {
+    this.destruido.onDestroy(() => clearInterval(this.timerReenvio));
+  }
 
   async sairDestDispositivo(): Promise<void> {
     if (this.sessao.ocupado()) return;
@@ -94,5 +125,104 @@ export class ConfiguracoesPageComponent {
         }
       },
     });
+  }
+
+  abrirExclusaoConta(): void {
+    if (this.sessao.ocupado()) return;
+    clearInterval(this.timerReenvio);
+    this.etapaExclusao.set('aviso');
+    this.codigoExclusao.set('');
+    this.erroExclusao.set('');
+    this.avisoExclusao.set('');
+    this.segundosReenvio.set(0);
+    this.exclusaoAberta.set(true);
+  }
+
+  fecharExclusaoConta(): void {
+    if (this.exclusaoEnviando()) return;
+    clearInterval(this.timerReenvio);
+    this.exclusaoAberta.set(false);
+    this.erroExclusao.set('');
+    this.avisoExclusao.set('');
+    this.codigoExclusao.set('');
+  }
+
+  atualizarCodigoExclusao(evento: Event): void {
+    const alvo = evento.target as HTMLInputElement | null;
+    this.codigoExclusao.set((alvo?.value ?? '').replace(/\D+/g, '').slice(0, 10));
+    if (this.erroExclusao()) {
+      this.erroExclusao.set('');
+    }
+  }
+
+  async solicitarCodigoExclusao(reenvio = false): Promise<void> {
+    if (this.exclusaoEnviando() || (reenvio && this.segundosReenvio() > 0)) return;
+    this.exclusaoEnviando.set(true);
+    this.erroExclusao.set('');
+    this.avisoExclusao.set('');
+    try {
+      await this.sessao.solicitarExclusaoConta();
+      if (this.destruido.destroyed) return;
+      this.iniciarContagemReenvio();
+      this.etapaExclusao.set('codigo');
+      if (reenvio) {
+        this.codigoExclusao.set('');
+        this.avisoExclusao.set('Novo código enviado. Use o código mais recente.');
+      }
+      afterNextRender(
+        () =>
+          this.elemento.nativeElement.querySelector<HTMLElement>('#excluir-conta-codigo')?.focus(),
+        { injector: this.injector },
+      );
+    } catch (erro) {
+      this.erroExclusao.set(
+        erro instanceof Error
+          ? erro.message
+          : 'Não foi possível enviar o código de confirmação agora.',
+      );
+    } finally {
+      this.exclusaoEnviando.set(false);
+    }
+  }
+
+  async confirmarExclusaoConta(evento: Event): Promise<void> {
+    evento.preventDefault();
+    if (this.exclusaoEnviando()) return;
+    const codigo = this.codigoExclusao().trim();
+    if (!PADRAO_CODIGO_EXCLUSAO.test(codigo)) {
+      this.erroExclusao.set(
+        'Informe o código numérico de 6 a 10 dígitos enviado para o seu e-mail.',
+      );
+      this.elemento.nativeElement.querySelector<HTMLElement>('#excluir-conta-codigo')?.focus();
+      return;
+    }
+
+    this.exclusaoEnviando.set(true);
+    this.erroExclusao.set('');
+    this.avisoExclusao.set('');
+    try {
+      await this.sessao.confirmarExclusaoConta(codigo);
+      clearInterval(this.timerReenvio);
+      this.exclusaoAberta.set(false);
+      await this.router.navigateByUrl('/entrar?contaExcluida=1');
+    } catch (erro) {
+      this.erroExclusao.set(
+        erro instanceof Error ? erro.message : 'Não foi possível excluir sua conta agora.',
+      );
+      this.elemento.nativeElement.querySelector<HTMLElement>('#excluir-conta-codigo')?.focus();
+    } finally {
+      this.exclusaoEnviando.set(false);
+    }
+  }
+
+  private iniciarContagemReenvio(): void {
+    clearInterval(this.timerReenvio);
+    this.segundosReenvio.set(60);
+    this.timerReenvio = setInterval(() => {
+      this.segundosReenvio.update((n) => Math.max(0, n - 1));
+      if (this.segundosReenvio() === 0) {
+        clearInterval(this.timerReenvio);
+      }
+    }, 1000);
   }
 }
