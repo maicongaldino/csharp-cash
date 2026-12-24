@@ -28,3 +28,14 @@ export const apenasVisitanteGuard: CanActivateFn = async () => {
 
   return sessao.autenticada() ? router.createUrlTree(['/dashboard']) : true;
 };
+
+export const inicioPublicoOuDashboardGuard: CanActivateFn = async () => {
+  const router = inject(Router);
+  const sessao = inject(SessaoService);
+
+  if (sessao.estado() === 'desconhecido' || sessao.estado() === 'restaurando') {
+    await sessao.restaurar();
+  }
+
+  return router.createUrlTree([sessao.autenticada() ? '/dashboard' : '/simuladores']);
+};

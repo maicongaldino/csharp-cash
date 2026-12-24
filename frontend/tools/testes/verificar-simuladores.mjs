@@ -9,6 +9,12 @@ export async function verificarSimuladores(comando, origem) {
     mobile: false,
   });
   try {
+    await comando('Page.navigate', { url: origem + '/' });
+    await esperar(
+      comando,
+      "location.pathname === '/simuladores' && !!document.querySelector('h1')",
+      'Raiz deslogada não redirecionou para /simuladores',
+    );
     for (const rota of ['objetivo', 'avista-ou-parcelado', 'orcamento']) {
       const url = origem + '/simuladores/' + rota;
       const pronto =
