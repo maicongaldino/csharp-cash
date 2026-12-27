@@ -357,7 +357,6 @@
             <input
               class="sr-only"
               type="checkbox"
-              role="switch"
               [checked]="!notificacoes.preferencias().includes(categoria.id)"
               (change)="notificacoes.alternarCategoria(categoria.id)"
             />
