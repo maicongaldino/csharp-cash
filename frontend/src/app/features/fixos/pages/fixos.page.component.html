@@ -24,36 +24,39 @@
     </button>
   </app-cabecalho-pagina>
   <section
-    class="cash-panel cash-fixos-progresso"
+    class="cash-panel cash-fixos-progresso cash-fixos-resumo"
     aria-label="Resumo mensal de gastos fixos"
   >
-    <div class="cash-fixos-progresso-topo">
-      <p class="cash-fixos-progresso-titulo">
-        @if (resumoMensal().total > 0) {
-          {{ resumoMensal().pagos }} de {{ resumoMensal().total }}
-          {{ resumoMensal().total === 1 ? 'conta paga' : 'contas pagas' }}
-          ({{ resumoMensal().percentual }}%)
-        } @else {
-          Nenhuma conta prevista neste mês
-        }
-      </p>
-      <p class="cash-fixos-progresso-totais">
-        <span>
+    <div
+      class="cash-fixos-progresso-topo flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
+    >
+      <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2">
+        <p class="cash-fixos-competencia-pill">
+          <span
+            class="cash-fixos-ponto size-1.5 shrink-0 rounded-full bg-(--acao-primaria)"
+            aria-hidden="true"
+          ></span>
+          {{ periodoFormatado() }}
+        </p>
+        <p class="cash-fixos-progresso-titulo text-sm font-semibold text-(--texto) tabular-nums">
+          @if (resumoMensal().total > 0) {
+            {{ resumoMensal().pagos }} de {{ resumoMensal().total }}
+            {{ resumoMensal().total === 1 ? 'conta paga' : 'contas pagas' }}
+            ({{ resumoMensal().percentual }}%)
+          } @else {
+            Nenhuma conta prevista neste mês
+          }
+        </p>
+      </div>
+      @if (resumoMensal().total > 0) {
+        <p class="cash-fixos-progresso-totais tabular-nums">
           {{ resumoMensal().pendentes }}
           {{ resumoMensal().pendentes === 1 ? 'pendente' : 'pendentes' }}
-        </span>
-        <span aria-hidden="true">·</span>
-        <strong><app-valor-privado [texto]="totalFixos() | currency: 'BRL'" /> previstos</strong>
-        @if (resumoMensal().valorPendente > 0) {
-          <span aria-hidden="true">·</span>
-          <span>
-            <app-valor-privado [texto]="resumoMensal().valorPendente | currency: 'BRL'" /> a pagar
-          </span>
-        }
-      </p>
+        </p>
+      }
     </div>
     <div
-      class="cash-fixos-barra-trilho"
+      class="cash-fixos-barra-trilho h-2 overflow-hidden rounded-full border border-(--borda-superficie) bg-(--fundo-aplicacao)"
       role="progressbar"
       aria-label="Progresso de pagamentos do mês"
       [attr.aria-valuenow]="resumoMensal().percentual"
@@ -64,6 +67,30 @@
         class="cash-fixos-barra-preenchimento"
         [style.width.%]="resumoMensal().percentual"
       ></span>
+    </div>
+    <div
+      class="cash-fixos-metricas"
+      role="group"
+      aria-label="Totais da competência"
+    >
+      <div class="cash-fixos-metrica">
+        <span class="cash-fixos-metrica-rotulo">Previsto</span>
+        <strong class="cash-fixos-metrica-valor tabular-nums">
+          <app-valor-privado [texto]="totalFixos() | currency: 'BRL'" />
+        </strong>
+      </div>
+      <div class="cash-fixos-metrica">
+        <span class="cash-fixos-metrica-rotulo">Pago</span>
+        <strong class="cash-fixos-metrica-valor cash-fixos-metrica-pago tabular-nums">
+          <app-valor-privado [texto]="resumoMensal().valorPago | currency: 'BRL'" />
+        </strong>
+      </div>
+      <div class="cash-fixos-metrica">
+        <span class="cash-fixos-metrica-rotulo">Pendente</span>
+        <strong class="cash-fixos-metrica-valor tabular-nums">
+          <app-valor-privado [texto]="resumoMensal().valorPendente | currency: 'BRL'" />
+        </strong>
+      </div>
     </div>
   </section>
   @if (cadastroAberto()) {
@@ -395,14 +422,22 @@
         <app-filtro-chip (remover)="limparFiltros()">Limpar filtros aplicados</app-filtro-chip>
       }
       @for (fixo of lista(); track fixo.id) {
-        <div class="cash-lista-item cash-fixo-linha">
-          <div class="flex w-full min-w-0 items-center gap-3">
+        <div
+          class="cash-lista-item cash-fixo-linha"
+          [class.cash-fixo-linha-pago]="fixo.pagoEsteMes"
+          [class.cash-fixo-linha-vencido]="
+            fixo.vigenteNoMes && !fixo.pagoEsteMes && fixo.vencimento < hoje()
+          "
+        >
+          <div class="flex w-full min-w-0 items-start gap-3">
             <app-icone-categoria [categoria]="fixo.categoria" />
-            <div class="min-w-0">
-              <p class="wrap-break-word text-lg font-semibold text-(--texto)">
+            <div class="grid min-w-0 flex-1 gap-1.5">
+              <p
+                class="wrap-break-word text-base font-semibold leading-snug tracking-tight text-(--texto)"
+              >
                 {{ fixo.descricao }}
               </p>
-              <div class="cash-fixo-badges">
+              <div class="cash-fixo-badges flex flex-wrap items-center gap-1.5">
                 <span
                   class="cash-fixo-badge"
                   [class.cash-fixo-badge-hoje]="
@@ -417,33 +452,35 @@
                 </span>
                 <span class="cash-fixo-badge">{{ getRotuloCategoria(fixo.categoria) }}</span>
                 <span class="cash-fixo-badge">{{ getNomeMetodo(fixo.metodoPagamento) }}</span>
+                @if (fixo.versaoAnterior) {
+                  <span class="cash-fixo-estado">Condições anteriores</span>
+                }
+                @if (fixo.encerrado) {
+                  <span class="cash-fixo-estado">Encerrado</span>
+                }
+                @if (fixo.vigenteNoMes && !fixo.pagoEsteMes && fixo.vencimento < hoje()) {
+                  <span class="cash-fixo-vencido">Pagamento pendente após vencimento</span>
+                }
               </div>
-              @if (fixo.versaoAnterior) {
-                <span class="cash-fixo-estado">Condições anteriores</span>
-              }
-              @if (fixo.vigenteDesde) {
-                <p class="text-xs text-(--texto-secundario)">
-                  Condições desde: {{ fixo.vigenteDesde }}
-                </p>
-              }
-              @if (fixo.vigenteAte) {
-                <p class="text-xs text-(--texto-secundario)">
-                  {{ fixo.versaoAnterior ? 'Condições até:' : 'Última competência:' }}
-                  {{ fixo.vigenteAte }}
-                </p>
-              }
-              @if (fixo.encerrado) {
-                <span class="cash-fixo-estado">Encerrado</span>
-              }
-              @if (fixo.vigenteNoMes && !fixo.pagoEsteMes && fixo.vencimento < hoje()) {
-                <span class="cash-fixo-vencido">Pagamento pendente após vencimento</span>
+              @if (fixo.vigenteDesde || fixo.vigenteAte) {
+                <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-(--texto-secundario)">
+                  @if (fixo.vigenteDesde) {
+                    <p>Condições desde: {{ fixo.vigenteDesde }}</p>
+                  }
+                  @if (fixo.vigenteAte) {
+                    <p>
+                      {{ fixo.versaoAnterior ? 'Condições até:' : 'Última competência:' }}
+                      {{ fixo.vigenteAte }}
+                    </p>
+                  }
+                </div>
               }
             </div>
           </div>
           <div
-            class="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 border-t border-(--borda-superficie) pt-3 sm:border-t-0 sm:pt-0 2xl:w-auto"
+            class="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 border-t border-(--borda-superficie) pt-3 sm:w-auto sm:flex-none sm:justify-end sm:border-t-0 sm:pt-0"
           >
-            <span class="font-bold text-(--texto) text-xl tabular-nums"
+            <span class="text-lg font-bold tracking-tight text-(--texto) tabular-nums sm:text-xl"
               ><app-valor-privado [texto]="fixo.valor | currency: 'BRL'"
             /></span>
             <div class="flex flex-wrap items-center gap-2">
