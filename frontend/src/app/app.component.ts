@@ -15,17 +15,37 @@ import { TelaCarregamentoComponent } from './design-system/components/tela-carre
   template: `
     @if (atualizacao.disponivel() || atualizacao.aviso()) {
       <aside
-        class="border-b border-slate-700 bg-slate-800 px-4 py-3"
+        class="border-b border-(--borda-superficie) bg-(--superficie-elevada) px-4 py-3"
         role="status"
       >
-        <div class="cash-container space-y-1 text-sm text-slate-100">
-          @if (atualizacao.disponivel()) {
-            <p class="font-semibold">Nova versão disponível</p>
-            <p>Conclua suas alterações e reabra o C#ASH para usar a nova versão.</p>
-          }
-          @if (atualizacao.aviso()) {
-            <p>{{ atualizacao.aviso() }}</p>
-          }
+        <div
+          class="cash-container flex flex-wrap items-center justify-between gap-3 text-sm text-(--texto)"
+        >
+          <div class="min-w-0 space-y-0.5">
+            @if (atualizacao.disponivel()) {
+              <p class="font-semibold text-(--texto)">Nova versão disponível</p>
+              <p class="text-(--texto-secundario)">
+                Conclua suas alterações e atualize o C#ASH para carregar as novidades.
+              </p>
+            }
+            @if (atualizacao.aviso()) {
+              <p class="text-(--texto-secundario)">{{ atualizacao.aviso() }}</p>
+            }
+          </div>
+          <button
+            type="button"
+            class="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-(--acao-primaria) px-4 py-2 text-sm font-semibold text-(--texto-acao-primaria) transition hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
+            [disabled]="atualizacao.aplicando()"
+            (click)="atualizacao.aplicarAtualizacao()"
+          >
+            {{
+              atualizacao.aplicando()
+                ? 'Atualizando…'
+                : atualizacao.disponivel()
+                  ? 'Atualizar agora'
+                  : 'Recarregar agora'
+            }}
+          </button>
         </div>
       </aside>
     }
