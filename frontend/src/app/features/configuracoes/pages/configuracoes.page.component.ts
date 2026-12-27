@@ -46,6 +46,7 @@ const PADRAO_CODIGO_EXCLUSAO = /^[0-9]{6,10}$/;
     DialogoConfirmacaoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './configuracoes.page.component.css',
   templateUrl: './configuracoes.page.component.html',
 })
 export class ConfiguracoesPageComponent {
@@ -86,6 +87,19 @@ export class ConfiguracoesPageComponent {
   readonly nomePerfil = signal('');
   readonly perfilSalvando = signal(false);
   readonly erroPerfil = signal('');
+  readonly iniciaisPerfil = computed(() => {
+    const nome = (this.sessao.nome() ?? '').trim();
+    if (!nome) return 'C#';
+    const partes = nome.split(/\s+/).filter(Boolean);
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+  });
+  readonly estadoSincronizacaoTexto = computed(() => {
+    const estado = this.sincronizacao.estado();
+    if (estado === 'conectado') return 'Sincronização ativa';
+    if (estado === 'offline') return 'Sem conexão';
+    return 'Reconectando…';
+  });
 
   readonly exclusaoAberta = signal(false);
   readonly etapaExclusao = signal<'aviso' | 'codigo'>('aviso');
