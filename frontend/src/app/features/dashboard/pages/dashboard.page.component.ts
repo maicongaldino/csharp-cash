@@ -108,6 +108,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
     TopCategoriasApexComponent,
   ],
   templateUrl: './dashboard.page.component.html',
+  styleUrl: './dashboard.page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPageComponent {
