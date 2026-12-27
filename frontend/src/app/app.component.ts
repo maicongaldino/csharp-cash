@@ -11,6 +11,7 @@ import { SessaoService } from './core/auth/sessao.service';
   selector: 'app-root',
   imports: [RouterModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './app.component.css',
   template: `
     @if (atualizacao.disponivel() || atualizacao.aviso()) {
       <aside
@@ -28,24 +29,87 @@ import { SessaoService } from './core/auth/sessao.service';
         </div>
       </aside>
     }
-    @if (sessao.restaurando()) {
-      <main class="min-h-screen bg-slate-950 text-gray-100 flex items-center justify-center p-6">
-        <section class="w-full max-w-md space-y-4 text-center">
-          <h1 class="text-2xl font-bold">C#ASH</h1>
-          <p role="status">Verificando sua sessão…</p>
-        </section>
-      </main>
-    } @else if (sessao.autenticada() && !estado.pronto()) {
-      <main class="min-h-screen bg-slate-950 text-gray-100 flex items-center justify-center p-6">
-        <section class="w-full max-w-md space-y-4 text-center">
-          <h1 class="text-2xl font-bold">C#ASH</h1>
-          @if (estado.carregando()) {
-            <p role="status">Carregando seus dados financeiros…</p>
+    @if (sessao.restaurando() || (sessao.autenticada() && !estado.pronto())) {
+      <main class="cash-splash">
+        <section
+          class="cash-splash-card"
+          aria-label="Inicialização do C#ASH"
+        >
+          <div
+            class="cash-splash-emblema"
+            [attr.data-erro]="!sessao.restaurando() && !estado.carregando()"
+            aria-hidden="true"
+          >
+            <span class="cash-splash-orbita"></span>
+            <span class="cash-splash-orbita cash-splash-orbita-interna"></span>
+            <span class="cash-splash-marca">C#</span>
+          </div>
+
+          <div class="cash-splash-texto">
+            <h1 class="cash-splash-titulo">C<span class="cash-splash-acento">#</span>ASH</h1>
+            @if (sessao.restaurando()) {
+              <p
+                class="cash-splash-status"
+                role="status"
+              >
+                Verificando sua sessão…
+              </p>
+            } @else if (estado.carregando()) {
+              <p
+                class="cash-splash-status"
+                role="status"
+              >
+                {{
+                  sessao.nome()
+                    ? 'Preparando suas finanças, ' + sessao.nome() + '…'
+                    : 'Carregando seus dados financeiros…'
+                }}
+              </p>
+            } @else {
+              <p
+                class="cash-splash-erro"
+                role="alert"
+              >
+                {{ estado.mensagem() }}
+              </p>
+            }
+          </div>
+
+          @if (sessao.restaurando() || estado.carregando()) {
+            <div
+              class="cash-splash-trilha"
+              role="progressbar"
+              aria-label="Carregando aplicação"
+            >
+              <span class="cash-splash-barra"></span>
+            </div>
+            <p class="cash-splash-selo">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect
+                  x="3"
+                  y="11"
+                  width="18"
+                  height="11"
+                  rx="2"
+                />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span>Conexão segura · Sincronização em tempo real</span>
+            </p>
           } @else {
-            <p role="alert">{{ estado.mensagem() }}</p>
             <button
               type="button"
-              class="min-h-11 rounded-lg bg-pink-700 px-4 py-2 focus-visible:outline-solid focus-visible:outline-2"
+              class="cash-splash-acao"
               (click)="estado.inicializar()"
             >
               Tentar novamente
