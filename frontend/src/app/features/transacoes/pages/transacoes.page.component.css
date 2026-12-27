@@ -220,18 +220,26 @@
 }
 
 @media (max-width: 639px) {
+  .cash-transacoes > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 12px;
+  }
+
   .cash-analise-transacoes {
-    margin-bottom: 6px;
-    padding: 8px 10px;
+    margin-bottom: 4px;
+    padding: 6px 8px;
     border-radius: 14px;
   }
 
   .cash-analise-transacoes > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 6px;
+    margin-top: 4px;
   }
 
   .cash-historico-barra {
-    gap: 6px;
+    gap: 4px;
+  }
+
+  .cash-historico-modos {
+    padding: 2px;
   }
 
   .cash-pills-tipo {
@@ -247,7 +255,7 @@
   }
 
   .cash-resumo-linha {
-    padding-top: 6px;
+    padding-top: 4px;
     font-size: 0.8125rem;
   }
 }
