@@ -619,11 +619,21 @@ export async function iniciarServidorTesteAutenticado({
             estado.manifestoAtualizado
               ? estado.manifestoAtualizado
               : await readFile(destino);
+          const nomeArquivo = destino.slice(raiz.length + 1).replaceAll('\\', '/');
+          const semCache =
+            nomeArquivo === 'index.html' ||
+            nomeArquivo === 'ngsw.json' ||
+            nomeArquivo === 'ngsw-worker.js' ||
+            nomeArquivo === 'manifest.webmanifest' ||
+            nomeArquivo === 'metadados-build.json';
           return new Response(bytes, {
             status: 200,
             headers: {
               ...HEADERS_SEGURANCA,
               'Content-Type': TIPOS_MIME[extname(destino)] ?? 'application/octet-stream',
+              'Cache-Control': semCache
+                ? 'no-cache, no-store, must-revalidate'
+                : 'public, max-age=31536000, immutable',
             },
           });
         } catch {
