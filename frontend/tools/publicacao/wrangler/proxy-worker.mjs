@@ -1,10 +1,12 @@
 const ROTAS_RESERVADAS = ['/auth', '/api', '/hub'];
 const TAMANHO_MINIMO_SEGREDO = 32;
 const CABECALHO_PROXY = 'X-Cash-Proxy';
+const CABECALHO_IP_CLIENTE = 'X-Cash-Client-Ip';
 const COOKIE_SESSAO = '__Host-cash-session';
 
 const CABECALHOS_ENTRADA_BLOQUEADOS = new Set([
   'x-cash-proxy',
+  'x-cash-client-ip',
   'host',
   'x-forwarded-for',
   'x-forwarded-host',
@@ -112,7 +114,41 @@ function construirCabecalhosEntrada(request, url, segredo, ehUpgradeHub) {
   }
   saida.set('Origin', url.origin);
   saida.set(CABECALHO_PROXY, segredo);
+  const ipCliente = request.headers.get('cf-connecting-ip')?.trim();
+  if (ipCliente && ipCliente.length <= 64 && !/[\r\n]/.test(ipCliente)) {
+    saida.set(CABECALHO_IP_CLIENTE, ipCliente);
+  }
   return saida;
+}
+
+function ehRedirecionamentoOAuthPermitido(pathname, status, location, origemAtual) {
+  if ((status !== 302 && status !== 303) || !location || /[\r\n]/.test(location)) {
+    return false;
+  }
+
+  const relativoSeguro =
+    location.startsWith('/') && !location.startsWith('//') && !location.includes('\\');
+
+  if (pathname === '/auth/google/callback') {
+    if (relativoSeguro) return true;
+    try {
+      return new URL(location).origin === origemAtual;
+    } catch {
+      return false;
+    }
+  }
+
+  if (pathname === '/auth/google') {
+    if (relativoSeguro) return true;
+    try {
+      const destino = new URL(location);
+      return destino.protocol === 'https:' && !destino.username && !destino.password;
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
 }
 
 function construirCabecalhosSaida(origem) {
@@ -205,7 +241,22 @@ export function criarManipuladorProxy(fetchExterno = fetch) {
       respostaUpstream.status < 400 &&
       respostaUpstream.status !== 304
     ) {
-      return respostaJson(502, { erro: 'Redirecionamento da origem bloqueado.' });
+      const location = respostaUpstream.headers.get('location');
+      if (
+        !ehRedirecionamentoOAuthPermitido(
+          url.pathname,
+          respostaUpstream.status,
+          location,
+          url.origin,
+        )
+      ) {
+        return respostaJson(502, { erro: 'Redirecionamento da origem bloqueado.' });
+      }
+      return new Response(null, {
+        status: respostaUpstream.status,
+        statusText: respostaUpstream.statusText,
+        headers: construirCabecalhosSaida(respostaUpstream.headers),
+      });
     }
 
     const semCorpo = respostaUpstream.status === 204 || respostaUpstream.status === 304;

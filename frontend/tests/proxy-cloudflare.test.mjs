@@ -198,3 +198,59 @@ test('Proxy_QuandoUpstreamRetorna304_DevePreservarETagSemCorpo', async () => {
   assert.equal(resposta.headers.get('etag'), '"g-1"');
   assert.equal(resposta.headers.get('cache-control'), 'no-store');
 });
+
+test('Proxy_QuandoOAuthGoogleERedirectSeguro_DevePermitir302EPropagarIpConfiavel', async () => {
+  let headersCapturados;
+  const proxy = criarManipuladorProxy(async (url, init) => {
+    headersCapturados = init.headers;
+    if (url.includes('/auth/google/callback')) {
+      const headers = new Headers({ Location: '/dashboard' });
+      headers.append(
+        'Set-Cookie',
+        '__Host-cash-session=opaco; Secure; HttpOnly; SameSite=Lax; Path=/',
+      );
+      return new Response(null, { status: 302, headers });
+    }
+    return new Response(null, {
+      status: 302,
+      headers: { Location: 'https://auth.example.invalid/auth/v1/authorize?provider=google' },
+    });
+  });
+
+  const inicio = await proxy(
+    new Request('https://app.cash.invalid/auth/google', {
+      headers: {
+        'CF-Connecting-IP': '198.51.100.7',
+        'X-Cash-Client-Ip': '10.0.0.99',
+      },
+    }),
+    ENV_ATIVO,
+  );
+  assert.equal(inicio.status, 302);
+  assert.equal(
+    inicio.headers.get('location'),
+    'https://auth.example.invalid/auth/v1/authorize?provider=google',
+  );
+  assert.equal(headersCapturados.get('x-cash-client-ip'), '198.51.100.7');
+
+  const callback = await proxy(
+    new Request('https://app.cash.invalid/auth/google/callback?code=abc&fluxo=xyz'),
+    ENV_ATIVO,
+  );
+  assert.equal(callback.status, 302);
+  assert.equal(callback.headers.get('location'), '/dashboard');
+  assert.ok(callback.headers.getSetCookie().some((c) => c.startsWith('__Host-cash-session=')));
+
+  const proxyOpenRedirect = criarManipuladorProxy(
+    async () =>
+      new Response(null, {
+        status: 302,
+        headers: { Location: 'https://externo.invalid/phishing' },
+      }),
+  );
+  const bloqueado = await proxyOpenRedirect(
+    new Request('https://app.cash.invalid/auth/google/callback?code=abc&fluxo=xyz'),
+    ENV_ATIVO,
+  );
+  assert.equal(bloqueado.status, 502);
+});

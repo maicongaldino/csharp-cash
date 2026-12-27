@@ -70,6 +70,7 @@ internal sealed class ContextoHttpDeTeste : IDisposable
                 servicos.AddDataProtection().UseEphemeralDataProtectionProvider();
                 servicos.AddSingleton<ISessaoRepository>(
                     new SessaoRepositoryStub(Pessoa, CookieOpaco) { Indisponivel = sessaoIndisponivel });
+                servicos.AddSingleton<IPerfilRepository>(new PerfilRepositoryStub());
                 servicos.PostConfigure<JwtBearerOptions>("Bearer", opcoes =>
                 {
                     var oidc = new OpenIdConnectConfiguration { Issuer = EmissorPadrao };
@@ -153,6 +154,43 @@ internal sealed class ContextoHttpDeTeste : IDisposable
             {
                 _encerrada = true;
             }
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class PerfilRepositoryStub : IPerfilRepository
+    {
+        private readonly Dictionary<Guid, (string Nome, bool Manual)> _perfis = [];
+
+        public Task<string?> ConsultarNomeAsync(Guid usuario, CancellationToken cancellationToken) =>
+            Task.FromResult(_perfis.TryGetValue(usuario, out var perfil) && !string.IsNullOrWhiteSpace(perfil.Nome)
+                ? perfil.Nome
+                : null);
+
+        public Task SincronizarNomeInicialAsync(Guid usuario, string nome, CancellationToken cancellationToken)
+        {
+            if (_perfis.TryGetValue(usuario, out var atual) && (atual.Manual || !string.IsNullOrWhiteSpace(atual.Nome)))
+            {
+                return Task.CompletedTask;
+            }
+
+            var sugestao = PoliticaNomeUsuario.ExtrairSugestao(nome);
+            if (sugestao is not null)
+            {
+                _perfis[usuario] = (sugestao, false);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SalvarNomeAsync(Guid usuario, string? nome, CancellationToken cancellationToken)
+        {
+            if (!PoliticaNomeUsuario.TentarNormalizar(nome, out var normalizado))
+            {
+                throw new ArgumentException("Nome inválido.", nameof(nome));
+            }
+
+            _perfis[usuario] = (normalizado ?? string.Empty, true);
             return Task.CompletedTask;
         }
     }

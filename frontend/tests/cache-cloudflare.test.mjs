@@ -50,10 +50,11 @@ test('Cache_QuandoMuitosBundles_DeveRespeitarLimiteDeRegras', () => {
 
 test('Seguranca_QuandoGerarPolitica_DeveRestringirConexoesEScripts', () => {
   const csp = HEADERS_SEGURANCA['Content-Security-Policy'];
-  assert.match(csp, /connect-src 'self'(;|$)/);
-  assert.match(csp, /script-src 'self'(;|$)/);
+  assert.match(csp, /connect-src 'self' https:\/\/challenges\.cloudflare\.com(;|$)/);
+  assert.match(csp, /script-src 'self' https:\/\/challenges\.cloudflare\.com(;|$)/);
+  assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com(;|$)/);
   assert.match(csp, /worker-src 'self'(;|$)/);
   assert.match(csp, /frame-ancestors 'none'/);
-  assert.doesNotMatch(csp, /'wasm-unsafe-eval'|'unsafe-eval'|https:|http:\/\//);
+  assert.doesNotMatch(csp, /'wasm-unsafe-eval'|'unsafe-eval'|http:\/\//);
   assert.equal(HEADERS_SEGURANCA['X-Content-Type-Options'], 'nosniff');
 });

@@ -5,4 +5,5 @@ namespace Cash.Application.Contracts.Autenticacao;
 /// </summary>
 /// <param name="Identidade">Usuário e sessão autenticados.</param>
 /// <param name="Renovacao">Refresh token retornado pelo provedor, mantido exclusivamente no servidor para sessões Web.</param>
-public sealed record Credencial(Identidade Identidade, string Renovacao);
+/// <param name="NomeSugerido">Nome ou apelido opcional extraído dos metadados do provedor para sincronização inicial.</param>
+public sealed record Credencial(Identidade Identidade, string Renovacao, string? NomeSugerido = null);

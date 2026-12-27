@@ -145,7 +145,12 @@ O job consolidador **`Validação da aplicação`** bloqueia o merge se `validar
      - `Auth__PublicKey=<SUPABASE_PUBLISHABLE_KEY>`
      - `Auth__AdminKey=<SUPABASE_SECRET_KEY>` *(necessária para o fluxo de exclusão definitiva de conta — `CASH-0124`: consulta do e-mail do titular e `DELETE /auth/v1/admin/users/{id}` após confirmação de código OTP no e-mail; manter também o template **Magic Link** no Supabase Auth com `{{ .Token }}`)*
      - `Auth__OrigemWeb=https://csharp-cash-homologacao.<SUBDOMINIO>.workers.dev`
+     - `Auth__GoogleHabilitado=true` *(habilita o botão "Continuar com Google" e os endpoints `/auth/google` e `/auth/google/callback` — `CASH-0126`)*
      - `Auth__Proxy=<SEGREDO_PROXY_64_HEX>` (e `Auth__ProxyAnterior` somente durante rotação)
+     - `Turnstile__SiteKey=<CLOUDFLARE_TURNSTILE_SITE_KEY>` *(chave pública exposta em `GET /auth/config` — `CASH-0127`)*
+     - `Turnstile__SecretKey=<CLOUDFLARE_TURNSTILE_SECRET_KEY>` *(segredo usado exclusivamente no backend para `siteverify`; nunca versionar)*
+     - `Turnstile__TentativasAntesDoDesafio=2` *(opcional; padrão `2` falhas consecutivas por e-mail)*
+     - `Turnstile__HostnamesPermitidos=<HOST_EXATO_FRONTEND>` *(opcional; deriva automaticamente do host de `Auth__OrigemWeb`; nunca incluir `localhost` em produção)*
      - `Chaves__Certificado=/run/secrets/dp.crt` e `Chaves__Privada=/run/secrets/dp.key` (e `*Anterior` durante rotação). **Opcional:** `Chaves__Pasta` — quando omitida, as chaves XML cifradas pelo certificado X.509 são persistidas automaticamente em `privado.chaves_protecao_dados` no PostgreSQL (container 100% stateless e sem custo de volume em PaaS).
      - `Outbox__Ativa=true`
    - **Terminação TLS:** o `EntradaMiddleware.cs` já reconhece `X-Forwarded-Proto: https` (`ForwardLimit = 1`) emitido pelo ingress TLS do PaaS, permitindo que `IAntiforgery` (`CookieSecurePolicy.Always`) emita `XSRF-TOKEN` seguro sem expor `X-Forwarded-Host` ou `X-Forwarded-For`.
@@ -183,3 +188,54 @@ cd frontend/tools/publicacao/wrangler
   3. Em um banco alvo isolado, aplicar `backend/migrations/cash-idempotente.sql` com `cash_migrator`.
   4. Executar `RestaurarCompletoAsync` (desastre total) ou `RestaurarContaIndividualAsync` (corrupção de uma conta sem afetar as demais). A operação rotaciona `geracao`, revoga sessões restauradas e neutraliza outbox pré-incidente automaticamente.
   5. Auditar totais, RLS com duas contas e recibos antes de reabrir o tráfego exigindo nova autenticação.
+
+---
+
+## 7. Configuração externa de Login com Google (`CASH-0126`) e Cloudflare Turnstile (`CASH-0127`)
+
+### A. Google Cloud Console (OAuth 2.0)
+
+1. Acesse [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services → OAuth consent screen** (ou **Google Auth Platform → Branding / Audience**):
+   - Configure o nome do aplicativo (**C#ASH**), e-mail de suporte, domínio autorizado e links públicos de **Política de Privacidade** (`/privacidade`) e **Termos de Serviço** (`/termos`).
+   - Escopos mínimos necessários: `openid`, `email`, `profile`.
+2. Em **Clients / Credentials → Create OAuth client ID** (tipo **Web application**):
+   - Adicione em **Authorized redirect URIs** os callbacks do Supabase Auth para cada ambiente:
+     - Homologação: `https://<PROJECT_REF_HOMOLOGACAO>.supabase.co/auth/v1/callback`
+     - Produção: `https://<PROJECT_REF_PRODUCAO>.supabase.co/auth/v1/callback`
+   - Guarde o **Client ID** e o **Client Secret** exclusivamente para inserção no painel do Supabase (nunca versionar no repositório).
+
+### B. Supabase Auth (Homologação e Produção)
+
+1. Em **Authentication → Sign In / Providers → Google**:
+   - Habilite o provedor **Google** e informe o **Client ID** e o **Client Secret** criados no Google Cloud Console.
+   - Mantenha a vinculação automática por e-mail verificado (padrão do Supabase Auth) para compatibilidade entre contas criadas por senha e Google.
+2. Em **Authentication → URL Configuration → Redirect URLs**:
+   - Homologação: adicione `https://<ORIGEM_WEB_HOMOLOGACAO>/auth/google/callback*`
+   - Produção: adicione `https://<ORIGEM_WEB_PRODUCAO>/auth/google/callback*`
+
+### C. Cloudflare Turnstile (CAPTCHA adaptativo)
+
+1. Acesse **Cloudflare Dashboard → Turnstile → Add widget**:
+   - Crie widgets no modo **Managed** (recomendado separar homologação e produção para isolamento de chaves):
+     - Widget Homologação: hostname exato de homologação (ex.: `csharp-cash-homologacao.<subdominio>.workers.dev`).
+     - Widget Produção: hostname exato de produção (ex.: `csharp-cash.<subdominio>.workers.dev` e/ou domínio customizado).
+   - Copie **Site Key** (`Turnstile__SiteKey`) e **Secret Key** (`Turnstile__SecretKey`).
+
+### D. Northflank (`cash-api-homologacao` e `cash-api-producao`)
+
+Adicione/verifique as seguintes variáveis de ambiente no respectivo serviço (tratando `Turnstile__SecretKey` como segredo):
+
+| Variável | Homologação | Produção |
+|---|---|---|
+| `Auth__GoogleHabilitado` | `true` | `true` |
+| `Auth__OrigemWeb` | `https://<HOST_HOMOLOGACAO>` | `https://<HOST_PRODUCAO>` |
+| `Turnstile__SiteKey` | `<SITE_KEY_HOMOLOGACAO>` | `<SITE_KEY_PRODUCAO>` |
+| `Turnstile__SecretKey` | `<SECRET_KEY_HOMOLOGACAO>` *(secret)* | `<SECRET_KEY_PRODUCAO>` *(secret)* |
+| `Turnstile__TentativasAntesDoDesafio` | `2` *(opcional)* | `2` *(opcional)* |
+| `Turnstile__HostnamesPermitidos` | *(opcional; deriva de `Auth__OrigemWeb`)* | *(opcional; deriva de `Auth__OrigemWeb`)* |
+
+> **Verificação rápida pós-configuração:**
+> 1. `GET https://<ORIGEM_WEB>/auth/config` deve retornar `{ "googleHabilitado": true, "turnstileSiteKey": "0x..." }`.
+> 2. Na 1ª tentativa de login por e-mail/senha, nenhum script `challenges.cloudflare.com` deve ser carregado.
+> 3. Após 2 senhas incorretas consecutivas, o widget Turnstile aparece no tema ativo e a 3ª tentativa sem token é recusada pelo backend (`400 captcha_obrigatorio`).
+> 4. Clicar em **Continuar com Google** autentica via PKCE, cria o cookie `__Host-cash-session` (`HttpOnly`), preenche o nome inicial automaticamente e permite edição posterior em **Configurações → Conta** sem sobrescrita no próximo login.

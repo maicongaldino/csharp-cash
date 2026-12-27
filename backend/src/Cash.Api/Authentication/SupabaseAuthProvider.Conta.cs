@@ -10,11 +10,23 @@ public sealed partial class SupabaseAuthProvider : IContaProvider
 {
     private sealed record UsuarioAdminResposta([property: JsonPropertyName("email")] string? Email);
     /// <inheritdoc/>
-    public Task RegistrarAsync(string email, string senha, CancellationToken cancellationToken) =>
-        SolicitarAsync("signup", new {
-            email,
-            password = senha
-        }, cancellationToken);
+    public Task RegistrarAsync(string email, string senha, string? nome, CancellationToken cancellationToken)
+    {
+        object corpo = string.IsNullOrWhiteSpace(nome)
+            ? new {
+                email,
+                password = senha
+            }
+            : new {
+                email,
+                password = senha,
+                data = new {
+                    nome
+                }
+            };
+
+        return SolicitarAsync("signup", corpo, cancellationToken);
+    }
 
     /// <inheritdoc/>
     public Task SolicitarCodigoAsync(string email, bool recuperacao, CancellationToken cancellationToken) =>

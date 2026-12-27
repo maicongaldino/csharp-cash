@@ -1,6 +1,16 @@
 export interface SessaoRespostaDto {
   readonly usuario: string;
+  readonly nome?: string | null;
   readonly antiforgery: string | null;
+}
+
+export interface ConfiguracaoAuthDto {
+  readonly googleHabilitado: boolean;
+  readonly turnstileSiteKey: string | null;
+}
+
+export interface PerfilRespostaDto {
+  readonly nome: string | null;
 }
 
 export interface PlanoContaDto {
