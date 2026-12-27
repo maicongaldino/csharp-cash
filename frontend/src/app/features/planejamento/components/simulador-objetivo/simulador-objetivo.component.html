@@ -65,77 +65,103 @@
       </label>
     </fieldset>
     @if (modo() === 'percentual') {
-      <label
-        for="percentual-simulado"
-        class="flex flex-wrap justify-between gap-2"
+      <div
+        class="grid gap-2.5 rounded-2xl border border-(--borda-superficie) bg-(--superficie-elevada) p-3.5"
       >
-        <span>Quanto da renda deseja guardar?</span>
-        <strong class="text-(--foco) tabular-nums">{{ percentual() | number: '1.0-2' }}%</strong>
-      </label>
-      <input
-        #campoPercentual
-        id="percentual-simulado"
-        type="range"
-        min="0"
-        max="100"
-        step="0.1"
-        class="min-h-11 w-full accent-(--acao-primaria)"
-        [value]="percentual()"
-        [attr.aria-valuetext]="percentual() + '% da renda'"
-        (input)="alterarPercentual(campoPercentual.valueAsNumber)"
-      />
-      <div class="simulador-percentual-exato">
-        <label for="percentual-exato">Percentual exato (%)</label>
+        <label
+          for="percentual-simulado"
+          class="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold"
+        >
+          <span>Quanto da renda deseja guardar?</span>
+          <strong
+            class="simulador-valor-pill rounded-full bg-(--fundo-selecao) px-2.5 py-0.5 text-sm text-(--foco) tabular-nums"
+            >{{ percentual() | number: '1.0-2' }}%</strong
+          >
+        </label>
         <input
-          #campoPercentualExato
-          id="percentual-exato"
-          type="number"
-          inputmode="decimal"
+          #campoPercentual
+          id="percentual-simulado"
+          type="range"
           min="0"
           max="100"
           step="0.1"
-          required
-          class="cash-filtro-controle"
-          [value]="percentualInvalido() ? campoPercentualExato.value : percentual()"
-          [attr.aria-invalid]="percentualInvalido()"
-          [attr.aria-describedby]="percentualInvalido() ? 'percentual-invalido' : null"
-          (input)="alterarPercentualPreciso(campoPercentualExato)"
+          class="simulador-slider min-h-11 w-full cursor-pointer accent-(--acao-primaria)"
+          [value]="percentual()"
+          [attr.aria-valuetext]="percentual() + '% da renda'"
+          (input)="alterarPercentual(campoPercentual.valueAsNumber)"
         />
+        <div class="simulador-percentual-exato flex flex-wrap items-center justify-between gap-2">
+          <label
+            for="percentual-exato"
+            class="text-xs text-(--texto-secundario)"
+            >Percentual exato (%)</label
+          >
+          <input
+            #campoPercentualExato
+            id="percentual-exato"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            max="100"
+            step="0.1"
+            required
+            class="cash-filtro-controle"
+            [value]="percentualInvalido() ? campoPercentualExato.value : percentual()"
+            [attr.aria-invalid]="percentualInvalido()"
+            [attr.aria-describedby]="percentualInvalido() ? 'percentual-invalido' : null"
+            (input)="alterarPercentualPreciso(campoPercentualExato)"
+          />
+        </div>
+        @if (percentualInvalido()) {
+          <p
+            id="percentual-invalido"
+            class="text-sm text-(--cor-erro)"
+            role="status"
+          >
+            Informe um percentual de 0 a 100, com até uma casa decimal.
+          </p>
+        }
       </div>
-      @if (percentualInvalido()) {
-        <p
-          id="percentual-invalido"
-          class="text-sm text-(--cor-erro)"
-          role="status"
-        >
-          Informe um percentual de 0 a 100, com até uma casa decimal.
-        </p>
-      }
     } @else {
-      <label for="prazo-simulado">Em quantos meses deseja alcançar seu objetivo?</label>
-      <input
-        #campoPrazo
-        id="prazo-simulado"
-        type="number"
-        min="1"
-        max="1200"
-        step="1"
-        class="min-h-11 w-full rounded-lg border border-(--borda-controle) bg-(--fundo-aplicacao) px-3"
-        [value]="prazo() ?? ''"
-        [attr.aria-invalid]="prazo() === null"
-        aria-describedby="orientacao-prazo"
-        (input)="alterarPrazo(campoPrazo.valueAsNumber)"
-      />
-      <p
-        id="orientacao-prazo"
-        class="text-sm text-(--texto-secundario)"
+      <div
+        class="grid gap-2.5 rounded-2xl border border-(--borda-superficie) bg-(--superficie-elevada) p-3.5"
       >
-        Informe de 1 a 1.200 meses.
-      </p>
+        <label
+          for="prazo-simulado"
+          class="text-sm font-semibold text-(--texto)"
+          >Em quantos meses deseja alcançar seu objetivo?</label
+        >
+        <input
+          #campoPrazo
+          id="prazo-simulado"
+          type="number"
+          min="1"
+          max="1200"
+          step="1"
+          class="simulador-input-prazo min-h-11 w-full rounded-xl border border-(--borda-controle) bg-(--superficie) px-3 text-(--texto)"
+          [value]="prazo() ?? ''"
+          [attr.aria-invalid]="prazo() === null"
+          aria-describedby="orientacao-prazo"
+          (input)="alterarPrazo(campoPrazo.valueAsNumber)"
+        />
+        <p
+          id="orientacao-prazo"
+          class="text-sm text-(--texto-secundario)"
+        >
+          Informe de 1 a 1.200 meses.
+        </p>
+      </div>
     }
   </div>
-  <div class="simulador-base">
-    <p class="text-sm text-(--texto-secundario)">
+  <div
+    class="simulador-base flex flex-wrap items-center justify-between gap-2 rounded-xl border border-(--borda-superficie) bg-(--superficie-elevada) px-3 py-2.5"
+  >
+    <p class="inline-flex items-center gap-2 text-xs font-medium text-(--texto-secundario)">
+      <span
+        class="simulador-base-ponto"
+        [class.simulador-base-ponto-personalizado]="!comparavel()"
+        aria-hidden="true"
+      ></span>
       {{ comparavel() ? 'Usando os valores do plano salvo' : 'Cenário personalizado' }}
     </p>
     <button
@@ -150,8 +176,12 @@
   </div>
   @if (cenario(); as resultado) {
     <div class="simulador-resultados">
-      <div>
-        <p class="text-sm text-(--texto-secundario)">Você pode alcançar o objetivo em</p>
+      <div
+        class="grid min-w-0 content-start gap-1 rounded-xl border border-(--borda-superficie) bg-(--superficie) px-3 py-2.5"
+      >
+        <p class="text-xs font-medium text-(--texto-secundario)">
+          Você pode alcançar o objetivo em
+        </p>
         <strong
           class="simulador-prazo tabular-nums wrap-break-word"
           data-simulador-prazo
@@ -163,9 +193,11 @@
           }
         </strong>
       </div>
-      <div>
-        <p class="text-sm text-(--texto-secundario)">Economia mensal simulada</p>
-        <strong class="text-xl tabular-nums wrap-break-word"
+      <div
+        class="grid min-w-0 content-start gap-1 rounded-xl border border-(--borda-superficie) bg-(--superficie) px-3 py-2.5"
+      >
+        <p class="text-xs font-medium text-(--texto-secundario)">Economia mensal simulada</p>
+        <strong class="simulador-aporte tabular-nums wrap-break-word"
           ><app-valor-privado [texto]="resultado.aporteMensal | currency: 'BRL'"
         /></strong>
       </div>

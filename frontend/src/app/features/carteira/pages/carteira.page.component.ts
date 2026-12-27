@@ -1,4 +1,5 @@
 import { ValorPrivadoComponent } from '../../../shared/components/valor-privado/valor-privado.component';
+import { IconeCategoriaComponent } from '../../../shared/components/icone-categoria/icone-categoria.component';
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
 import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
@@ -43,6 +44,7 @@ import { protegerFormularios } from '../../../core/utils/protecao-formulario.uti
   selector: 'app-carteira-page',
   imports: [
     ValorPrivadoComponent,
+    IconeCategoriaComponent,
     BotaoFiltrosComponent,
     FiltroChipComponent,
     EstadoVazioComponent,
@@ -63,6 +65,7 @@ import { protegerFormularios } from '../../../core/utils/protecao-formulario.uti
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './carteira.page.component.html',
+  styleUrl: './carteira.page.component.css',
 })
 export class CarteiraPageComponent {
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
@@ -148,6 +151,13 @@ export class CarteiraPageComponent {
       : [];
   });
   readonly recentes = computed(() => obterTransacoesRecentes(this.transacoesVinculadas()));
+  readonly despesasCartao = computed(() =>
+    somarValores(
+      this.transacoesVinculadas()
+        .filter((t) => t.tipo === 'despesa')
+        .map((t) => t.valor),
+    ),
+  );
   private inicioToque: { x: number; y: number } | null = null;
   readonly direcaoCartao = signal(1);
 

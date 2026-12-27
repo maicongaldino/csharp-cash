@@ -101,7 +101,7 @@
             </button>
           </div>
         </div>
-        <div class="cash-barra-rapida">
+        <div class="cash-barra-rapida flex flex-wrap items-center gap-2.5 max-sm:gap-1">
           <div class="cash-busca-rapida">
             <span
               class="cash-busca-rapida-icone"
@@ -300,7 +300,7 @@
             />
           </app-dialogo-adaptativo>
         }
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 empty:hidden">
           @if (filtroTipo(); as tipo) {
             <app-filtro-chip (remover)="filtroTipo.set(null)">{{
               tipo === 'despesa' ? 'Despesas' : 'Receitas'
@@ -486,20 +486,29 @@
               descricao="Confira os filtros do histórico ou use Nova movimentação para registrar um gasto."
             />
           } @else if (agrupadoPorDia()) {
-            <div class="cash-grupos-dia">
+            <div class="cash-grupos-dia grid gap-4 max-sm:gap-3">
               @for (grupo of gruposDoDia(); track grupo.data) {
                 <section
-                  class="cash-grupo-dia"
+                  class="cash-grupo-dia grid min-w-0 gap-2 max-sm:gap-1"
                   [attr.aria-label]="grupo.rotulo + (grupo.subtitulo ? ', ' + grupo.subtitulo : '')"
                 >
-                  <header class="cash-grupo-dia-cabecalho">
-                    <h3 class="cash-grupo-dia-titulo">
+                  <header
+                    class="cash-grupo-dia-cabecalho flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-1 max-sm:gap-x-2 max-sm:gap-y-0.5"
+                  >
+                    <h3
+                      class="cash-grupo-dia-titulo m-0 flex flex-wrap items-baseline gap-1.5 text-sm font-semibold text-(--texto)"
+                    >
                       <span>{{ grupo.rotulo }}</span>
                       @if (grupo.subtitulo) {
-                        <span class="cash-grupo-dia-subtitulo">{{ grupo.subtitulo }}</span>
+                        <span
+                          class="cash-grupo-dia-subtitulo text-xs font-medium text-(--texto-secundario)"
+                          >{{ grupo.subtitulo }}</span
+                        >
                       }
                     </h3>
-                    <p class="cash-grupo-dia-resumo">
+                    <p
+                      class="cash-grupo-dia-resumo flex items-center gap-2 text-xs text-(--texto-secundario) tabular-nums"
+                    >
                       <span>
                         {{ grupo.registros.length }}
                         {{ grupo.registros.length === 1 ? 'item' : 'itens' }}
@@ -553,7 +562,9 @@
               />
               <div class="min-w-0">
                 <p class="wrap-break-word font-medium text-(--texto)">{{ t.descricao }}</p>
-                <div class="cash-transacao-badges cash-transacao-metadados">
+                <div
+                  class="cash-transacao-badges cash-transacao-metadados mt-1 flex flex-wrap items-center gap-1.5"
+                >
                   <span class="cash-transacao-badge">{{ getRotuloCategoria(t.categoria) }}</span>
                   <span class="cash-transacao-badge">{{ getNomeMetodo(t.metodoPagamento) }}</span>
                   @if (mostrarData) {
@@ -570,7 +581,7 @@
             </div>
             <div class="cash-transacao-detalhes">
               <p
-                class="cash-transacao-valor wrap-break-word font-bold tabular-nums"
+                class="cash-transacao-valor whitespace-nowrap text-[0.9375rem] font-bold tracking-[-0.01em] tabular-nums max-sm:text-sm"
                 [style.color]="t.tipo === 'despesa' ? 'var(--cor-erro)' : 'var(--cor-sucesso)'"
               >
                 {{ t.tipo === 'despesa' ? '-' : '+' }}

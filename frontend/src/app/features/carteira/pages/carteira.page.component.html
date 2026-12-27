@@ -132,38 +132,60 @@
                 animate.enter="cash-cartao-entrando"
                 animate.leave="cash-cartao-saindo"
               >
-                <div class="flex items-center justify-between gap-3">
-                  <span class="text-sm font-semibold tracking-wide">C#ASH</span>
-                  <svg
-                    width="35"
-                    height="25"
-                    viewBox="0 0 35 25"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.2"
+                <div class="cartao-topo">
+                  <div class="cartao-marca">
+                    <span>C#ASH</span>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M8.5 16.5a5 5 0 0 1 0-9" />
+                      <path d="M12 19a8.5 8.5 0 0 1 0-14" />
+                      <path d="M15.5 21.5a12 12 0 0 1 0-19" />
+                    </svg>
+                  </div>
+                  <span
+                    class="cartao-chip"
                     aria-hidden="true"
                   >
-                    <rect
-                      x="1"
-                      y="1"
-                      width="33"
-                      height="23"
-                      rx="5"
-                    />
-                    <path d="M1 8h10l5 5-5 5H1m33-10H24l-5 5 5 5h10M16 1v5m3 13v5" />
-                  </svg>
+                    <svg
+                      width="34"
+                      height="24"
+                      viewBox="0 0 35 25"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.2"
+                    >
+                      <rect
+                        x="1"
+                        y="1"
+                        width="33"
+                        height="23"
+                        rx="5"
+                      />
+                      <path d="M1 8h10l5 5-5 5H1m33-10H24l-5 5 5 5h10M16 1v5m3 13v5" />
+                    </svg>
+                  </span>
                 </div>
-                <h3 class="wrap-break-word text-xl font-semibold">{{ item.nome }}</h3>
-                @if (item.arquivado) {
-                  <p
-                    class="inline-flex w-fit items-center self-start rounded-full border border-white/25 bg-black/40 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm"
-                  >
-                    Arquivado · somente histórico
+                <div class="cartao-id">
+                  <h3 class="cartao-nome wrap-break-word">{{ item.nome }}</h3>
+                  <p class="cartao-status">
+                    <span
+                      class="cartao-ponto"
+                      aria-hidden="true"
+                    ></span>
+                    {{ item.arquivado ? 'Arquivado · somente histórico' : 'Cartão ativo' }}
                   </p>
-                }
+                </div>
                 <div>
-                  <p class="text-xs text-white/90">Limite cadastrado</p>
-                  <p class="mt-1 wrap-break-word text-2xl font-semibold tabular-nums">
+                  <p class="cartao-rotulo">Limite cadastrado</p>
+                  <p class="cartao-valor wrap-break-word tabular-nums">
                     <app-valor-privado
                       [texto]="
                         item.limite === undefined || item.limite === null
@@ -198,11 +220,42 @@
             </button>
           }
           <p
-            class="cash-carteira-posicao text-sm text-(--texto-secundario)"
+            class="cash-carteira-posicao"
             aria-live="polite"
           >
             Cartão {{ posicaoCartao() + 1 }} de {{ cartoes().length }}
           </p>
+        </div>
+        <div
+          class="metricas"
+          role="group"
+          aria-label="Resumo do cartão selecionado"
+        >
+          <div class="metrica">
+            <span class="metrica-rotulo">Limite cadastrado</span>
+            <strong class="metrica-valor tabular-nums">
+              <app-valor-privado
+                [texto]="
+                  cartao.limite === undefined || cartao.limite === null
+                    ? 'Não informado'
+                    : (cartao.limite | currency: 'BRL')
+                "
+              />
+            </strong>
+          </div>
+          <div class="metrica">
+            <span class="metrica-rotulo">Despesas no recorte</span>
+            <strong class="metrica-valor tabular-nums">
+              <app-valor-privado [texto]="despesasCartao() | currency: 'BRL'" />
+            </strong>
+          </div>
+          <div class="metrica">
+            <span class="metrica-rotulo">Movimentações</span>
+            <strong class="metrica-valor tabular-nums">
+              {{ transacoesVinculadas().length }}
+              {{ transacoesVinculadas().length === 1 ? 'registro' : 'registros' }}
+            </strong>
+          </div>
         </div>
         @if (cartoes().length > 1) {
           <div
@@ -253,12 +306,19 @@
       >
         <div class="cash-carteira-atividade-cabecalho">
           <div class="min-w-0">
-            <h2
-              id="cartao-atividade"
-              class="text-lg font-semibold"
-            >
-              Atividade do cartão
-            </h2>
+            <div class="atividade-titulo">
+              <h2
+                id="cartao-atividade"
+                class="text-lg font-semibold text-(--texto)"
+              >
+                Atividade do cartão
+              </h2>
+              <span
+                class="atividade-contagem tabular-nums"
+                aria-hidden="true"
+                >{{ transacoesVinculadas().length }}</span
+              >
+            </div>
             <p class="wrap-break-word text-sm text-(--texto-secundario)">
               {{ cartao.nome }} · {{ transacoesVinculadas().length }}
               {{ transacoesVinculadas().length === 1 ? 'registro' : 'registros' }}
@@ -333,16 +393,22 @@
         @if (recentes().length) {
           <ul class="divide-y divide-(--borda-superficie)">
             @for (t of recentes(); track t.id) {
-              <li class="flex flex-wrap items-center justify-between gap-2 py-3">
-                <div class="min-w-0">
-                  <p class="wrap-break-word font-medium">{{ t.descricao }}</p>
-                  <p class="text-xs text-(--texto-secundario)">
-                    {{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}
-                  </p>
+              <li class="atividade-item">
+                <div class="flex min-w-0 items-center gap-3">
+                  <app-icone-categoria
+                    [categoria]="t.categoria"
+                    [tipo]="t.tipo"
+                  />
+                  <div class="min-w-0">
+                    <p class="wrap-break-word font-medium text-(--texto)">{{ t.descricao }}</p>
+                    <p class="text-xs text-(--texto-secundario)">
+                      {{ t.categoria }} · {{ t.data | date: 'dd/MM/yyyy' }}
+                    </p>
+                  </div>
                 </div>
                 <p
-                  class="wrap-break-word font-semibold tabular-nums"
-                  [class]="t.tipo === 'despesa' ? 'text-(--cor-erro)' : 'text-(--cor-sucesso)'"
+                  class="shrink-0 whitespace-nowrap font-semibold tabular-nums"
+                  [style.color]="t.tipo === 'despesa' ? 'var(--cor-erro)' : 'var(--cor-sucesso)'"
                 >
                   {{ t.tipo === 'despesa' ? '-' : '+' }}
                   <app-valor-privado [texto]="t.valor | currency: 'BRL'" />
@@ -353,9 +419,19 @@
           <a
             routerLink="/transacoes"
             [queryParams]="parametrosHistorico()"
-            class="inline-flex min-h-11 items-center text-sm font-medium text-(--foco)"
-            >Ver todas as transações</a
-          >
+            class="atividade-link"
+            >Ver todas as transações
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14m-6-6 6 6-6 6" /></svg
+          ></a>
         } @else {
           <app-estado-vazio
             titulo="Nenhuma movimentação vinculada"
