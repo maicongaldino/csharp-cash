@@ -776,10 +776,17 @@ export async function executarDemonstracao({
           assert.equal(
             await avaliar(
               primeiro,
-              "getComputedStyle(document.querySelector('#metaEconomiaPorcentagem')).accentColor",
+              `(() => {
+                const s = document.createElement('span');
+                s.style.color = 'var(--acao-primaria)';
+                document.body.appendChild(s);
+                const esperada = getComputedStyle(s).color;
+                s.remove();
+                return getComputedStyle(document.querySelector('#metaEconomiaPorcentagem')).accentColor === esperada;
+              })()`,
             ),
-            'rgb(168, 85, 247)',
-            'Cor do controle de percentual divergente em ' + tema,
+            true,
+            'Cor do controle de percentual divergente de --acao-primaria em ' + tema,
           );
           await aguardarLayoutEstavel(primeiro, 'planejamento/edicao/390/' + tema);
           await auditoria?.auditar(primeiro, 'planejamento/edicao/390/' + tema);
