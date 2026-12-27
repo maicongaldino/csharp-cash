@@ -165,8 +165,12 @@
 
 .cash-cfg-tema-card:has(input:checked) {
   border-color: var(--acao-primaria);
-  background: color-mix(in srgb, var(--acao-primaria) 10%, var(--superficie-elevada));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acao-primaria) 35%, transparent) inset;
+  background: var(--superficie-elevada);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acao-primaria) 45%, transparent) inset;
+}
+
+.cash-cfg-tema-card:has(input:checked) .cash-cfg-tema-rodape span:last-child {
+  color: var(--texto);
 }
 
 .cash-cfg-tema-card:has(input:focus-visible) {
