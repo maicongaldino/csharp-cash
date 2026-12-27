@@ -208,7 +208,7 @@
 
 @media (max-width: 639px) {
   .cash-barra-rapida {
-    gap: 6px;
+    gap: 4px;
   }
 
   .cash-pills-tipo {
@@ -220,7 +220,7 @@
 
   .cash-pills-tipo button {
     min-height: 36px;
-    padding: 4px 8px;
+    padding: 3px 8px;
   }
 
   .cash-analise-transacoes {
