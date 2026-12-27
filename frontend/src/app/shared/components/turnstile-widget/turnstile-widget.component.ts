@@ -68,6 +68,7 @@ function carregarScriptTurnstile(): Promise<TurnstileApi> {
 
     const falhar = () => {
       carregamentoScriptTurnstile = null;
+      document.querySelector(`script[src="${SCRIPT_TURNSTILE_URL}"]`)?.remove();
       reject(new Error('Não foi possível carregar a verificação de segurança.'));
     };
 
