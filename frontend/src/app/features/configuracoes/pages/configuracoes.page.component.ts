@@ -6,6 +6,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -13,6 +14,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessaoService } from '../../../core/auth/sessao.service';
+import { nomeUsuarioValido, normalizarNomeUsuario } from '../../../shared/utils/nome-usuario.util';
 import { AvisosService } from '../../../core/services/avisos.service';
 import { InstalacaoPwaService } from '../../../core/services/instalacao-pwa.service';
 import { MovimentoService } from '../../../core/services/movimento.service';
@@ -81,6 +83,10 @@ export class ConfiguracoesPageComponent {
       (this.fragmento() === 'instalar-aplicativo' ? 'sobre' : 'conta'),
   );
 
+  readonly nomePerfil = signal('');
+  readonly perfilSalvando = signal(false);
+  readonly erroPerfil = signal('');
+
   readonly exclusaoAberta = signal(false);
   readonly etapaExclusao = signal<'aviso' | 'codigo'>('aviso');
   readonly exclusaoEnviando = signal(false);
@@ -91,7 +97,50 @@ export class ConfiguracoesPageComponent {
   private timerReenvio?: ReturnType<typeof setInterval>;
 
   constructor() {
+    effect(() => {
+      const atual = this.sessao.nome() ?? '';
+      if (!this.perfilSalvando()) {
+        this.nomePerfil.set(atual);
+      }
+    });
     this.destruido.onDestroy(() => clearInterval(this.timerReenvio));
+  }
+
+  atualizarNomePerfil(evento: Event): void {
+    const alvo = evento.target as HTMLInputElement | null;
+    this.nomePerfil.set((alvo?.value ?? '').slice(0, 60));
+    if (this.erroPerfil()) {
+      this.erroPerfil.set('');
+    }
+  }
+
+  async salvarPerfil(evento: Event): Promise<void> {
+    evento.preventDefault();
+    if (this.perfilSalvando() || this.sessao.ocupado()) return;
+
+    const bruto = this.nomePerfil();
+    if (!nomeUsuarioValido(bruto)) {
+      this.erroPerfil.set('Use entre 2 e 60 caracteres ou deixe em branco.');
+      this.elemento.nativeElement.querySelector<HTMLElement>('#perfil-nome')?.focus();
+      return;
+    }
+
+    const normalizado = normalizarNomeUsuario(bruto);
+    this.perfilSalvando.set(true);
+    this.erroPerfil.set('');
+    try {
+      const salvo = await this.sessao.atualizarNome(normalizado || null);
+      this.nomePerfil.set(salvo ?? '');
+      this.avisos.sucesso(
+        salvo ? 'Nome ou apelido atualizado.' : 'Nome ou apelido removido da conta.',
+      );
+    } catch (erro) {
+      this.erroPerfil.set(
+        erro instanceof Error ? erro.message : 'Não foi possível salvar seu nome agora.',
+      );
+    } finally {
+      this.perfilSalvando.set(false);
+    }
   }
 
   async sairDestDispositivo(): Promise<void> {

@@ -10,7 +10,9 @@
     [descricao]="
       visualizacao() === 'analise' && !mostrandoIndicadores()
         ? 'Entenda para onde vai seu dinheiro.'
-        : undefined
+        : !mostrandoIndicadores() && sessao.nome()
+          ? 'Olá, ' + sessao.nome()
+          : undefined
     "
   >
     <div class="cash-dashboard-acoes flex flex-wrap items-center gap-2">

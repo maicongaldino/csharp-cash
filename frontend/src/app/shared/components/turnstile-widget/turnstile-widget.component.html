@@ -1,0 +1,41 @@
+<div
+  class="cash-turnstile"
+  role="region"
+  aria-label="Verificação de segurança"
+>
+  <p class="cash-turnstile-dica">
+    Por segurança, confirme a verificação abaixo antes de tentar novamente.
+  </p>
+
+  @if (carregando()) {
+    <p
+      class="cash-turnstile-status"
+      role="status"
+    >
+      Carregando verificação de segurança…
+    </p>
+  }
+
+  <div
+    #container
+    class="cash-turnstile-container"
+  ></div>
+
+  @if (erro()) {
+    <div class="cash-turnstile-erro-bloco">
+      <p
+        class="cash-turnstile-erro"
+        role="alert"
+      >
+        {{ erro() }}
+      </p>
+      <button
+        type="button"
+        class="cash-turnstile-recarregar"
+        (click)="recarregar()"
+      >
+        Tentar recarregar verificação
+      </button>
+    </div>
+  }
+</div>

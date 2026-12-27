@@ -24,6 +24,10 @@ internal static class ContaEndpoints
         {
             get; init;
         }
+        public string? Nome
+        {
+            get; init;
+        }
     }
 
     private enum Operacao
@@ -66,7 +70,13 @@ internal static class ContaEndpoints
         var email = pedido.Email?.Trim();
         var verifica = operacao is Operacao.Confirmar or Operacao.Redefinir;
         var exigeSenha = operacao is Operacao.Registrar or Operacao.Redefinir;
+        var aceitaNome = operacao == Operacao.Registrar;
+        var nomeValido = aceitaNome
+            ? PoliticaNomeUsuario.TentarNormalizar(pedido.Nome, out var nomeNormalizado)
+            : (nomeNormalizado = null) is null && pedido.Nome is null;
+
         if (email is not { Length: <= 254 } || !new EmailAddressAttribute().IsValid(email)
+            || !nomeValido
             || (exigeSenha ? !PoliticaSenha.Aceita(pedido.Senha) : pedido.Senha is not null)
             || (verifica ? pedido.Codigo is not { Length: >= 6 and <= 10 } || !pedido.Codigo.All(char.IsAsciiDigit) : pedido.Codigo is not null))
         {
@@ -88,7 +98,7 @@ internal static class ContaEndpoints
 
         if (operacao == Operacao.Registrar)
         {
-            await provider.RegistrarAsync(email, pedido.Senha!, ct);
+            await provider.RegistrarAsync(email, pedido.Senha!, nomeNormalizado, ct);
         }
         else
         {

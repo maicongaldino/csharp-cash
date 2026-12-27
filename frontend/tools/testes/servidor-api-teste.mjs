@@ -80,6 +80,7 @@ function lerQuadrosClienteWs(buffer) {
 function criarContaInicial(usuario) {
   return {
     usuario,
+    nome: null,
     geracao: randomUUID(),
     revisao: 1,
     planejamento: null,
@@ -190,6 +191,12 @@ export async function iniciarServidorTesteAutenticado({
     const path = url.pathname;
     const metodo = req.method;
 
+    if (metodo === 'GET' && path === '/auth/config') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ googleHabilitado: true, turnstileSiteKey: null }));
+      return;
+    }
+
     if (metodo === 'GET' && path === '/auth/csrf') {
       const token = randomBytes(16).toString('hex');
       csrfPreLogin.add(token);
@@ -254,12 +261,31 @@ export async function iniciarServidorTesteAutenticado({
 
     if (metodo === 'GET' && (path === '/api/sessao/' || path === '/api/sessao')) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ usuario: sessao.usuario, antiforgery: sessao.csrf }));
+      res.end(
+        JSON.stringify({
+          usuario: sessao.usuario,
+          nome: conta?.nome ?? null,
+          antiforgery: sessao.csrf,
+        }),
+      );
       return;
     }
 
     if (metodo !== 'GET' && req.headers['x-xsrf-token'] !== sessao.csrf) {
       res.writeHead(403).end();
+      return;
+    }
+
+    if (metodo === 'PUT' && path === '/api/sessao/perfil') {
+      const corpo = JSON.parse((await lerCorpo(req)) || '{}');
+      const limpo = typeof corpo.nome === 'string' ? corpo.nome.trim().replace(/\s+/g, ' ') : '';
+      if (limpo && (limpo.length < 2 || limpo.length > 60)) {
+        res.writeHead(400).end();
+        return;
+      }
+      conta.nome = limpo || null;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ nome: conta.nome }));
       return;
     }
 

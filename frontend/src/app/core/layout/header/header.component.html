@@ -240,9 +240,9 @@
       <button
         type="button"
         class="cash-header-icone cash-perfil-abrir"
-        aria-label="Conta conectada"
+        [attr.aria-label]="sessao.nome() ? 'Conta de ' + sessao.nome() : 'Conta conectada'"
         aria-haspopup="dialog"
-        title="Conta conectada"
+        [attr.title]="sessao.nome() ? 'Olá, ' + sessao.nome() : 'Conta conectada'"
         popovertarget="cash-perfil"
         [attr.aria-expanded]="perfilAberto()"
         aria-controls="cash-perfil"
@@ -348,7 +348,9 @@
     (keydown.escape)="fecharComEscape($event, perfil)"
   >
     <div class="cash-busca-cabecalho">
-      <h2 id="cash-perfil-titulo">Conta conectada</h2>
+      <h2 id="cash-perfil-titulo">
+        {{ sessao.nome() ? 'Olá, ' + sessao.nome() : 'Conta conectada' }}
+      </h2>
     </div>
     <div class="cash-perfil-conteudo">
       <p>Seus dados ficam na nuvem e só permanecem na memória deste navegador durante a sessão.</p>

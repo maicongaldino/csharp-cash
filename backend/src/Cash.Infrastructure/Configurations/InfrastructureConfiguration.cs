@@ -37,6 +37,7 @@ public static class InfrastructureConfiguration
         servicos.AddScoped<ConfirmacaoFinanceira>();
 
         servicos.AddScoped<ISessaoRepository, SessaoRepository>();
+        servicos.AddScoped<IPerfilRepository, PerfilRepository>();
         servicos.AddScoped<ISessaoWebService, SessaoWebService>();
         servicos.AddScoped<IValidadeSessaoRepository, ValidadeSessaoRepository>();
 

@@ -20,6 +20,65 @@
     [hidden]="secaoAtiva() !== 'conta'"
     aria-label="Conta e sessão"
   >
+    <app-painel titulo="Seu perfil">
+      <form
+        class="space-y-4"
+        (submit)="salvarPerfil($event)"
+        novalidate
+      >
+        <p class="text-sm text-(--texto-secundario)">
+          Informe como prefere ser chamado no C#ASH. O campo é opcional e você pode alterá-lo ou
+          limpá-lo quando quiser.
+        </p>
+
+        <div class="space-y-1.5">
+          <label
+            for="perfil-nome"
+            class="block text-sm font-medium text-(--texto)"
+          >
+            Nome ou apelido
+          </label>
+          <input
+            id="perfil-nome"
+            type="text"
+            maxlength="60"
+            autocomplete="nickname"
+            placeholder="Como prefere ser chamado?"
+            class="cash-input w-full"
+            [value]="nomePerfil()"
+            [disabled]="perfilSalvando() || sessao.ocupado()"
+            [attr.aria-invalid]="!!erroPerfil()"
+            aria-describedby="perfil-nome-dica"
+            (input)="atualizarNomePerfil($event)"
+          />
+          <p
+            id="perfil-nome-dica"
+            class="text-xs text-(--texto-secundario)"
+          >
+            Entre 2 e 60 caracteres, ou deixe em branco para não exibir nome.
+          </p>
+          @if (erroPerfil()) {
+            <p
+              role="alert"
+              class="text-sm font-medium text-(--erro)"
+            >
+              {{ erroPerfil() }}
+            </p>
+          }
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <app-botao
+            tipoHtml="submit"
+            [carregando]="perfilSalvando()"
+            [desabilitado]="perfilSalvando() || sessao.ocupado()"
+          >
+            Salvar nome
+          </app-botao>
+        </div>
+      </form>
+    </app-painel>
+
     <app-painel titulo="Sessão autenticada">
       <p class="text-sm text-(--texto-secundario)">
         Seus dados financeiros ficam sincronizados com o servidor e permanecem apenas em memória

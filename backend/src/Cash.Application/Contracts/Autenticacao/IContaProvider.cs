@@ -4,7 +4,7 @@ namespace Cash.Application.Contracts.Autenticacao;
 public interface IContaProvider
 {
     /// <summary>Solicita confirmação sem expor o resultado do cadastro.</summary>
-    Task RegistrarAsync(string email, string senha, CancellationToken cancellationToken);
+    Task RegistrarAsync(string email, string senha, string? nome, CancellationToken cancellationToken);
 
     /// <summary>Solicita novo código de cadastro ou recuperação.</summary>
     Task SolicitarCodigoAsync(string email, bool recuperacao, CancellationToken cancellationToken);

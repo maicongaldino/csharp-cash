@@ -42,6 +42,9 @@ public sealed class EnsaioRecuperacaoTests(BancoDeTestesFixture banco, ITestOutp
         public Task<Credencial?> EntrarAsync(string email, string senha, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<Credencial?> EntrarComCodigoPkceAsync(string codigoAutorizacao, string verificadorPkce, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<Credencial?> RenovarAsync(string tokenRenovacao, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Sessão restaurada não pode chegar ao provedor de renovação.");
     }

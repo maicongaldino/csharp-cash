@@ -33,6 +33,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { InsightsService } from '../../../core/services/insights.service';
 import { AvisosService } from '../../../core/services/avisos.service';
+import { SessaoService } from '../../../core/auth/sessao.service';
 import { PrivacidadeService } from '../../../shared/privacidade/privacidade.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
@@ -111,6 +112,7 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
 })
 export class DashboardPageComponent {
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
+  readonly sessao = inject(SessaoService);
   readonly privacidade = inject(PrivacidadeService);
   readonly config = inject(ConfigService);
   readonly insights = inject(InsightsService).insights;
