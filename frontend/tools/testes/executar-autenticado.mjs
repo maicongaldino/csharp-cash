@@ -216,6 +216,13 @@ try {
         });
       }
     };
+    if (cadastro) {
+      await esperar(
+        nav1,
+        "!!document.querySelector('[data-entrar-google]')",
+        'Botão Google não renderizou antes da navegação por Tab',
+      );
+    }
     await pressionarTab();
     if (cadastro) {
       await esperar(
