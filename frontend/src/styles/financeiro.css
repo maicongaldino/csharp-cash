@@ -1,7 +1,7 @@
 /* O ApexCharts 3.54.1 anima o preenchimento inicial do fundo dos rótulos via atributo SVG.
    Manter o contraste desde a primeira exibição, sem interferir nas animações das barras. */
 app-top-categorias-apex .apexcharts-datalabels rect {
-  fill: var(--superficie);
+  fill: #202024;
 }
 
 @media (max-width: 359px) {
