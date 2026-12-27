@@ -1,17 +1,17 @@
 import { TemaService } from './core/services/tema.service';
 import { MovimentoService } from './core/services/movimento.service';
-import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { InstalacaoPwaService } from './core/services/instalacao-pwa.service';
 import { AtualizacaoPwaService } from './core/services/atualizacao-pwa.service';
 import { AppStateService } from './core/services/app-state.service';
 import { SessaoService } from './core/auth/sessao.service';
+import { TelaCarregamentoComponent } from './design-system/components/tela-carregamento/tela-carregamento.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterModule],
+  imports: [RouterModule, TelaCarregamentoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './app.component.css',
   template: `
     @if (atualizacao.disponivel() || atualizacao.aviso()) {
       <aside
@@ -30,93 +30,11 @@ import { SessaoService } from './core/auth/sessao.service';
       </aside>
     }
     @if (sessao.restaurando() || (sessao.autenticada() && !estado.pronto())) {
-      <main class="cash-splash">
-        <section
-          class="cash-splash-card"
-          aria-label="Inicialização do C#ASH"
-        >
-          <div
-            class="cash-splash-emblema"
-            [attr.data-erro]="!sessao.restaurando() && !estado.carregando()"
-            aria-hidden="true"
-          >
-            <span class="cash-splash-orbita"></span>
-            <span class="cash-splash-orbita cash-splash-orbita-interna"></span>
-            <span class="cash-splash-marca">C#</span>
-          </div>
-
-          <div class="cash-splash-texto">
-            <h1 class="cash-splash-titulo">C<span class="cash-splash-acento">#</span>ASH</h1>
-            @if (sessao.restaurando()) {
-              <p
-                class="cash-splash-status"
-                role="status"
-              >
-                Verificando sua sessão…
-              </p>
-            } @else if (estado.carregando()) {
-              <p
-                class="cash-splash-status"
-                role="status"
-              >
-                {{
-                  sessao.nome()
-                    ? 'Preparando suas finanças, ' + sessao.nome() + '…'
-                    : 'Carregando seus dados financeiros…'
-                }}
-              </p>
-            } @else {
-              <p
-                class="cash-splash-erro"
-                role="alert"
-              >
-                {{ estado.mensagem() }}
-              </p>
-            }
-          </div>
-
-          @if (sessao.restaurando() || estado.carregando()) {
-            <div
-              class="cash-splash-trilha"
-              role="progressbar"
-              aria-label="Carregando aplicação"
-            >
-              <span class="cash-splash-barra"></span>
-            </div>
-            <p class="cash-splash-selo">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <rect
-                  x="3"
-                  y="11"
-                  width="18"
-                  height="11"
-                  rx="2"
-                />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-              <span>Conexão segura · Sincronização em tempo real</span>
-            </p>
-          } @else {
-            <button
-              type="button"
-              class="cash-splash-acao"
-              (click)="estado.inicializar()"
-            >
-              Tentar novamente
-            </button>
-          }
-        </section>
-      </main>
+      <app-tela-carregamento
+        [mensagem]="mensagemCarregamento()"
+        [erro]="!sessao.restaurando() && !estado.carregando()"
+        (tentarNovamente)="estado.inicializar()"
+      />
     } @else {
       <router-outlet />
     }
@@ -127,6 +45,17 @@ export class AppComponent {
   readonly estado = inject(AppStateService);
   readonly atualizacao = inject(AtualizacaoPwaService);
   private readonly router = inject(Router);
+
+  readonly mensagemCarregamento = computed(() => {
+    if (this.sessao.restaurando()) {
+      return 'Verificando sua sessão…';
+    }
+    if (!this.estado.carregando()) {
+      return this.estado.mensagem();
+    }
+    const nome = this.sessao.nome();
+    return nome ? `Preparando suas finanças, ${nome}…` : 'Carregando seus dados financeiros…';
+  });
 
   constructor() {
     inject(TemaService);
