@@ -158,8 +158,9 @@
 }
 .cash-resumo-inicial .cash-resumo-principal {
   grid-column: auto;
-  border: 1px solid var(--borda-superficie);
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 30%, var(--borda-superficie));
   border-radius: var(--raio-painel);
+  box-shadow: 0 0 24px -10px color-mix(in srgb, var(--acao-primaria) 38%, transparent);
 }
 @media (min-width: 1024px) {
   /* O resumo precede a visualização também no desktop e ultrawide. */

@@ -92,9 +92,10 @@
               min="0"
               max="100"
               step="0.1"
-              class="h-11 min-w-0 flex-1 cursor-pointer accent-purple-500"
+              class="h-11 min-w-0 flex-1 cursor-pointer accent-(--acao-primaria)"
             />
-            <span class="w-14 shrink-0 text-right font-semibold text-(--foco) text-lg tabular-nums"
+            <span
+              class="min-w-16 shrink-0 text-right font-semibold text-(--foco) text-lg tabular-nums"
               >{{ planejamentoForm.controls.metaEconomiaPorcentagem.value }}%</span
             >
           </div>
@@ -182,7 +183,7 @@
             {{ progresso() | number: '1.0-1' }}% do objetivo alcançado
           </p>
           <progress
-            class="mt-2 h-3 w-full accent-purple-500"
+            class="mt-2 h-3 w-full accent-(--acao-primaria)"
             [value]="progresso()"
             max="100"
             aria-label="Progresso do objetivo financeiro"
@@ -198,7 +199,9 @@
             </p>
           }
         } @else {
-          <p class="mt-2 text-sm text-slate-400">Defina uma meta para acompanhar seu progresso.</p>
+          <p class="mt-2 text-sm text-(--texto-secundario)">
+            Defina uma meta para acompanhar seu progresso.
+          </p>
         }
         <div class="cash-objetivo-indicadores">
           <div>

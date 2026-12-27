@@ -220,3 +220,9 @@
     width: 100%;
   }
 }
+
+@media (max-width: 379px) {
+  .simulador-resultados {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

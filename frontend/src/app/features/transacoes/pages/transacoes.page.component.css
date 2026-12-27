@@ -24,7 +24,7 @@
 .cash-busca-rapida input {
   width: 100%;
   min-height: 44px;
-  padding: 8px 36px 8px 38px;
+  padding: 8px 44px 8px 38px;
   border-radius: 12px;
   border: 1px solid var(--borda-superficie);
   background: var(--superficie);
@@ -52,12 +52,12 @@
 .cash-busca-limpar {
   position: absolute;
   inset-block: 0;
-  right: 4px;
+  right: 0;
   display: grid;
   place-items: center;
-  width: 36px;
+  width: 44px;
   color: var(--texto-secundario);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .cash-busca-limpar:hover {
@@ -76,14 +76,17 @@
 }
 
 .cash-pills-tipo button {
-  min-height: 38px;
+  min-height: 44px;
   padding: 6px 12px;
+  border: 1px solid transparent;
   border-radius: 9px;
   font-size: 0.8125rem;
   font-weight: 550;
   color: var(--texto-secundario);
   transition:
     background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
     color 160ms ease,
     transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -93,9 +96,11 @@
 }
 
 .cash-pills-tipo button[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--foco) 42%, transparent);
   background: var(--fundo-selecao);
   color: var(--foco);
   font-weight: 650;
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--foco) 26%, transparent);
 }
 
 .cash-grupos-dia {
@@ -137,7 +142,7 @@
 
 .cash-grupo-dia-resumo {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   font-size: 0.8125rem;
   color: var(--texto-secundario);
@@ -145,8 +150,16 @@
 }
 
 .cash-grupo-dia-resumo strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--borda-superficie);
+  background: var(--superficie-elevada);
   color: var(--texto);
   font-weight: 650;
+  line-height: 1.35;
 }
 
 .cash-transacao-badges {
@@ -206,7 +219,7 @@
   }
 
   .cash-pills-tipo button {
-    min-height: 36px;
+    min-height: 44px;
     padding: 4px 8px;
   }
 
