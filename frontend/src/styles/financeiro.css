@@ -322,6 +322,7 @@ app-objetivo-economia-card progress::-moz-progress-bar {
   min-height: 220px;
   padding: clamp(16px, 3vw, 28px);
   border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--cor-cartao) 42%, rgba(255, 255, 255, 0.14));
   color: #fff;
   background: linear-gradient(125deg, #29292e, #202024 65%, #121214);
   background: linear-gradient(
@@ -332,6 +333,12 @@ app-objetivo-economia-card progress::-moz-progress-bar {
   );
   box-shadow: 0 12px 28px #0004;
   overflow-wrap: anywhere;
+}
+@media (max-width: 399px) {
+  .cash-cartao-premium {
+    min-height: 196px;
+    gap: 16px;
+  }
 }
 .cash-carteira-seta {
   display: inline-grid;
@@ -357,7 +364,9 @@ app-objetivo-economia-card progress::-moz-progress-bar {
   max-width: 100%;
 }
 .cash-carteira-selecao button[aria-pressed='true'] {
-  border-color: var(--foco);
+  border-color: var(--acao-primaria);
+  background: color-mix(in srgb, var(--acao-primaria) 12%, var(--superficie-elevada));
+  color: var(--texto);
 }
 .cash-cartao-entrando {
   animation: cash-cartao-chegar 340ms cubic-bezier(0.16, 1, 0.3, 1) both;

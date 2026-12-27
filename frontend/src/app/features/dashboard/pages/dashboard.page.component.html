@@ -190,14 +190,14 @@
   <div class="cash-resumo-inicial">
     @if (!mostrandoIndicadores() && visualizacao() === 'lista') {
       <article class="cash-resumo-item cash-resumo-principal">
-        <h2 class="text-sm font-medium text-slate-400">
+        <h2 class="text-sm font-medium text-(--texto-secundario)">
           {{ temRecorte() ? 'Despesas do recorte' : 'Despesas do período' }}
         </h2>
         <p class="cash-periodo-aplicado">
           {{ filtroTodoPeriodo() ? 'Todo o histórico' : mesFormatado() }}
         </p>
         <p
-          class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white"
+          class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-(--texto)"
           data-indicador="despesas"
         >
           @for (valor of [totalGastosDisplay()]; track valor) {
@@ -407,35 +407,35 @@
           aria-label="Outros indicadores financeiros"
         >
           <article class="cash-resumo-item">
-            <h2 class="text-sm font-medium text-slate-400">Renda mensal cadastrada</h2>
-            <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
+            <h2 class="text-sm font-medium text-(--texto-secundario)">Renda mensal cadastrada</h2>
+            <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-(--texto)">
               <app-valor-privado [texto]="config.config().rendaMensal | currency: 'BRL'" />
             </p>
             <a
               routerLink="/planejamento"
-              class="mt-2 inline-block text-sm text-purple-300"
+              class="mt-2 inline-flex min-h-11 items-center text-sm text-(--foco)"
               >Ver planejamento</a
             >
           </article>
           <article class="cash-resumo-item">
-            <h2 class="text-sm font-medium text-slate-400">Gastos fixos previstos</h2>
-            <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
+            <h2 class="text-sm font-medium text-(--texto-secundario)">Gastos fixos previstos</h2>
+            <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-(--texto)">
               @for (valor of [totalFixos()]; track valor) {
                 <span class="cash-valor-atualizado"
                   ><app-valor-privado [texto]="valor | currency: 'BRL'"
                 /></span>
               }
             </p>
-            <p class="mt-2 text-xs text-slate-400">
+            <p class="mt-2 text-xs text-(--texto-secundario)">
               Competência {{ mesFormatado() }}. Inclui parcelas pagas e pendentes.
             </p>
           </article>
           <article class="cash-resumo-item">
-            <h2 class="text-sm font-medium text-slate-400">Meta mensal de economia</h2>
-            <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-white">
+            <h2 class="text-sm font-medium text-(--texto-secundario)">Meta mensal de economia</h2>
+            <p class="mt-2 wrap-break-word text-2xl font-semibold tabular-nums text-(--texto)">
               <app-valor-privado [texto]="valorParaGuardar() | currency: 'BRL'" />
             </p>
-            <p class="mt-2 text-xs text-slate-400">
+            <p class="mt-2 text-xs text-(--texto-secundario)">
               {{ config.config().metaEconomiaPorcentagem }}% da renda
             </p>
           </article>
@@ -608,11 +608,11 @@
                 <a
                   routerLink="/transacoes"
                   [queryParams]="parametrosHistorico()"
-                  class="text-sm text-purple-300"
+                  class="inline-flex min-h-11 items-center text-sm text-(--foco)"
                   >Ver histórico</a
                 >
               </div>
-              <ul class="mt-3 divide-y divide-slate-700">
+              <ul class="mt-3 divide-y divide-(--borda-superficie)">
                 @for (t of recentes().slice(0, 3); track t.id) {
                   <li class="flex items-center justify-between gap-3 py-3">
                     <div class="flex min-w-0 items-center gap-3">

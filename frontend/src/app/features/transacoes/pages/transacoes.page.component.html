@@ -238,7 +238,7 @@
                 <input
                   #buscaInput
                   type="search"
-                  class="block min-h-11 w-full rounded-lg border border-slate-600 bg-slate-950 px-3"
+                  class="block min-h-11 w-full rounded-lg border border-(--borda-controle) bg-(--fundo-aplicacao) px-3"
                   [value]="rascunho().busca"
                   (input)="alterarRascunho('busca', buscaInput.value)"
                   placeholder="Ex.: mercado"
@@ -309,7 +309,7 @@
           @if (filtroData(); as data) {
             <button
               type="button"
-              class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm"
+              class="min-h-11 rounded-lg border border-(--borda-controle) px-3 text-sm"
               (click)="filtroData.set(null)"
             >
               Remover recorte: {{ rotuloTemporal(data) }}
@@ -318,7 +318,7 @@
           @if (quantidadeFiltros() || filtroData() || filtroTipo()) {
             <button
               type="button"
-              class="min-h-11 rounded-lg border border-slate-600 px-3 text-sm"
+              class="min-h-11 rounded-lg border border-(--borda-controle) px-3 text-sm"
               (click)="limparFiltros()"
             >
               Limpar filtros
@@ -379,7 +379,7 @@
                       >
                         @if (grafico.chave === 'data') {
                           <div
-                            class="flex flex-wrap gap-1 rounded-lg bg-slate-950 p-1"
+                            class="flex flex-wrap gap-1 rounded-lg bg-(--fundo-aplicacao) p-1"
                             role="group"
                             aria-label="Agrupamento temporal"
                           >
@@ -408,7 +408,7 @@
                           @for (grupo of grafico.grupos; track grupo.chave) {
                             <button
                               type="button"
-                              class="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-slate-800"
+                              class="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-(--superficie-elevada)"
                               [attr.aria-pressed]="filtroAtual()[grafico.chave] === grupo.chave"
                               (click)="selecionarGrupo(grafico.chave, grupo.chave)"
                             >
@@ -425,7 +425,7 @@
                                 /></span>
                               </span>
                               <span
-                                class="mt-2 block h-2 overflow-hidden rounded-sm bg-slate-800"
+                                class="mt-2 block h-2 overflow-hidden rounded-sm bg-(--superficie-elevada)"
                                 aria-hidden="true"
                               >
                                 <span
@@ -447,7 +447,7 @@
         @if (modoVisualizacao() === 'graficos') {
           <button
             type="button"
-            class="mb-4 min-h-11 rounded-lg border border-slate-600 px-4 text-sm"
+            class="mb-4 min-h-11 rounded-lg border border-(--borda-controle) px-4 text-sm"
             (click)="alterarModo('lista')"
           >
             Ver transações ({{ transacoesFiltradas().length }})
@@ -552,7 +552,7 @@
                 [tipo]="t.tipo"
               />
               <div class="min-w-0">
-                <p class="wrap-break-word font-medium text-white">{{ t.descricao }}</p>
+                <p class="wrap-break-word font-medium text-(--texto)">{{ t.descricao }}</p>
                 <div class="cash-transacao-badges cash-transacao-metadados">
                   <span class="cash-transacao-badge">{{ getRotuloCategoria(t.categoria) }}</span>
                   <span class="cash-transacao-badge">{{ getNomeMetodo(t.metodoPagamento) }}</span>
