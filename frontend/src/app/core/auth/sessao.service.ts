@@ -5,12 +5,15 @@ import {
   type ConfiguracaoAutenticacao,
   type DadosSessao,
   type EstadoSessao,
+  type OpcoesAtualizarPerfil,
+  type PerfilSessao,
 } from './sessao.model';
 
 interface EventoSessaoAba {
   readonly tipo: 'entrou' | 'saiu' | 'perfil';
   readonly usuario?: string;
   readonly nome?: string | null;
+  readonly fotoUrl?: string | null;
 }
 
 const CANAL_SESSAO = 'cash-sessao-web';
@@ -22,6 +25,7 @@ export class SessaoService implements OnDestroy {
   private readonly _estado = signal<EstadoSessao>('desconhecido');
   private readonly _usuario = signal<string | null>(null);
   private readonly _nome = signal<string | null>(null);
+  private readonly _fotoUrl = signal<string | null>(null);
   private readonly _ocupado = signal(false);
   private readonly _erro = signal('');
   private readonly _geracaoSessao = signal(0);
@@ -32,6 +36,7 @@ export class SessaoService implements OnDestroy {
   readonly estado = this._estado.asReadonly();
   readonly usuario = this._usuario.asReadonly();
   readonly nome = this._nome.asReadonly();
+  readonly fotoUrl = this._fotoUrl.asReadonly();
   readonly ocupado = this._ocupado.asReadonly();
   readonly erro = this._erro.asReadonly();
   readonly geracaoSessao = this._geracaoSessao.asReadonly();
@@ -87,6 +92,7 @@ export class SessaoService implements OnDestroy {
       const usuarioAnterior = this._usuario();
       this._usuario.set(dados.usuario);
       this._nome.set(dados.nome ?? null);
+      this._fotoUrl.set(dados.fotoUrl ?? null);
       this._estado.set('autenticada');
       if (usuarioAnterior !== dados.usuario) {
         this._geracaoSessao.update((valor) => valor + 1);
@@ -95,6 +101,7 @@ export class SessaoService implements OnDestroy {
         tipo: 'entrou',
         usuario: dados.usuario,
         nome: dados.nome ?? null,
+        fotoUrl: dados.fotoUrl ?? null,
       });
       return dados;
     } catch (erro) {
@@ -106,9 +113,15 @@ export class SessaoService implements OnDestroy {
     }
   }
 
-  async atualizarNome(nome: string | null): Promise<string | null> {
+  async atualizarPerfil(
+    nome: string | null,
+    opcoes?: OpcoesAtualizarPerfil,
+  ): Promise<PerfilSessao> {
     this.exigirAdaptador();
-    if (!this.adaptador!.atualizarNome) {
+    if (
+      !this.adaptador!.atualizarPerfil &&
+      (!this.adaptador!.atualizarNome || opcoes?.removerFoto || opcoes?.fotoUrl !== undefined)
+    ) {
       throw new ErroAutenticacao('indisponivel', 'Atualização de perfil não suportada.');
     }
     if (this._ocupado()) {
@@ -118,12 +131,29 @@ export class SessaoService implements OnDestroy {
     this._ocupado.set(true);
     this._erro.set('');
     try {
-      const atualizado = await this.adaptador!.atualizarNome(nome);
-      this._nome.set(atualizado);
-      this.notificarOutrasAbas({ tipo: 'perfil', nome: atualizado });
+      const atualizado: PerfilSessao = this.adaptador!.atualizarPerfil
+        ? await this.adaptador!.atualizarPerfil(nome, opcoes)
+        : {
+            nome: await this.adaptador!.atualizarNome!(nome),
+            fotoUrl: this._fotoUrl(),
+          };
+      this._nome.set(atualizado.nome);
+      this._fotoUrl.set(atualizado.fotoUrl);
+      this.notificarOutrasAbas({
+        tipo: 'perfil',
+        nome: atualizado.nome,
+        fotoUrl: atualizado.fotoUrl,
+      });
       return atualizado;
     } catch (erro) {
-      const falha = this.normalizarErro(erro, 'Não foi possível salvar seu nome agora.');
+      const falha = this.normalizarErro(
+        erro,
+        opcoes?.removerFoto
+          ? 'Não foi possível remover sua foto de perfil agora.'
+          : opcoes?.fotoUrl !== undefined
+            ? 'Não foi possível atualizar sua foto de perfil agora.'
+            : 'Não foi possível salvar seu nome agora.',
+      );
       if (falha.codigo === 'nao_autenticado') {
         this.marcarExpirada('Sua sessão expirou. Entre novamente para continuar.');
       }
@@ -131,6 +161,19 @@ export class SessaoService implements OnDestroy {
     } finally {
       this._ocupado.set(false);
     }
+  }
+
+  async atualizarNome(nome: string | null): Promise<string | null> {
+    const atualizado = await this.atualizarPerfil(nome);
+    return atualizado.nome;
+  }
+
+  async atualizarFotoPerfil(fotoUrl: string): Promise<void> {
+    await this.atualizarPerfil(this._nome(), { fotoUrl });
+  }
+
+  async removerFotoPerfil(): Promise<PerfilSessao> {
+    return this.atualizarPerfil(this._nome(), { removerFoto: true });
   }
 
   async renovar(): Promise<boolean> {
@@ -239,6 +282,7 @@ export class SessaoService implements OnDestroy {
       if (dados) {
         this._usuario.set(dados.usuario);
         this._nome.set(dados.nome ?? null);
+        this._fotoUrl.set(dados.fotoUrl ?? null);
         this._estado.set('autenticada');
         if (usuarioAnterior !== dados.usuario) {
           this._geracaoSessao.update((valor) => valor + 1);
@@ -258,6 +302,7 @@ export class SessaoService implements OnDestroy {
       }
       this._usuario.set(null);
       this._nome.set(null);
+      this._fotoUrl.set(null);
       this._estado.set('indisponivel');
       this._erro.set(falha.message);
       return 'indisponivel';
@@ -267,6 +312,7 @@ export class SessaoService implements OnDestroy {
   private encerrarEstadoLocal(mensagem: string): void {
     this._usuario.set(null);
     this._nome.set(null);
+    this._fotoUrl.set(null);
     this._estado.set('nao_autenticada');
     this._erro.set(mensagem);
     this._geracaoSessao.update((valor) => valor + 1);
@@ -279,7 +325,12 @@ export class SessaoService implements OnDestroy {
       return;
     }
     if (evento.tipo === 'perfil') {
-      this._nome.set(evento.nome ?? null);
+      if ('nome' in evento) {
+        this._nome.set(evento.nome ?? null);
+      }
+      if ('fotoUrl' in evento) {
+        this._fotoUrl.set(evento.fotoUrl ?? null);
+      }
       return;
     }
     if (evento.tipo === 'entrou' && evento.usuario && evento.usuario !== this._usuario()) {

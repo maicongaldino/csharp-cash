@@ -37,6 +37,17 @@ public sealed partial class SupabaseAuthProvider(
         }, cancellationToken);
 
     /// <inheritdoc/>
+    public Task<Credencial?> EntrarComIdTokenGoogleAsync(
+        string idToken,
+        string nonce,
+        CancellationToken cancellationToken) =>
+        SolicitarTokenAsync("id_token", new {
+            provider = "google",
+            id_token = idToken,
+            nonce
+        }, cancellationToken);
+
+    /// <inheritdoc/>
     public Task<Credencial?> RenovarAsync(string tokenRenovacao, CancellationToken cancellationToken) =>
         SolicitarTokenAsync("refresh_token", new {
             refresh_token = tokenRenovacao
@@ -64,7 +75,13 @@ public sealed partial class SupabaseAuthProvider(
         }
 
         var validado = await ValidarAccessTokenComMetadadosAsync(jwt, tokens.Access, cancellationToken);
-        return validado is null ? null : new Credencial(validado.Value.Identidade, tokens.Refresh, validado.Value.NomeSugerido);
+        return validado is null
+            ? null
+            : new Credencial(
+                validado.Value.Identidade,
+                tokens.Refresh,
+                validado.Value.NomeSugerido,
+                validado.Value.FotoUrlSugerida);
     }
 
     private async Task<TokensResposta?> EnviarPedidoDeTokenAsync(
@@ -103,7 +120,7 @@ public sealed partial class SupabaseAuthProvider(
         return resultado?.Identidade;
     }
 
-    private static async Task<(Identidade Identidade, string? NomeSugerido)?> ValidarAccessTokenComMetadadosAsync(
+    private static async Task<(Identidade Identidade, string? NomeSugerido, string? FotoUrlSugerida)?> ValidarAccessTokenComMetadadosAsync(
         JwtBearerOptions opcoes,
         string accessToken,
         CancellationToken cancellationToken)
@@ -126,8 +143,10 @@ public sealed partial class SupabaseAuthProvider(
             return null;
         }
 
-        var nomeSugerido = ExtrairNomeDeMetadados(resultado.ClaimsIdentity.FindFirst("user_metadata")?.Value);
-        return (identidade, nomeSugerido);
+        var jsonMetadados = resultado.ClaimsIdentity.FindFirst("user_metadata")?.Value;
+        var nomeSugerido = ExtrairNomeDeMetadados(jsonMetadados);
+        var fotoUrlSugerida = ExtrairFotoDeMetadados(jsonMetadados);
+        return (identidade, nomeSugerido, fotoUrlSugerida);
     }
 
     private static string? ExtrairNomeDeMetadados(string? jsonMetadados)
@@ -154,6 +173,42 @@ public sealed partial class SupabaseAuthProvider(
                     if (sugestao is not null)
                     {
                         return sugestao;
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        return null;
+    }
+
+    private static string? ExtrairFotoDeMetadados(string? jsonMetadados)
+    {
+        if (string.IsNullOrWhiteSpace(jsonMetadados))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var documento = JsonDocument.Parse(jsonMetadados);
+            if (documento.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            foreach (var chave in new[] { "avatar_url", "picture" })
+            {
+                if (documento.RootElement.TryGetProperty(chave, out var elemento)
+                    && elemento.ValueKind == JsonValueKind.String)
+                {
+                    var fotoUrl = PoliticaFotoUsuario.Normalizar(elemento.GetString());
+                    if (fotoUrl is not null)
+                    {
+                        return fotoUrl;
                     }
                 }
             }

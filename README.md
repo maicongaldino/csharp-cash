@@ -1,8 +1,8 @@
 # C#ASH
 
-**Controle financeiro pessoal na Web.** Acompanhe quanto já gastou, o que ainda vence no mês, como estão os limites dos seus cartões e quanto pode reservar para suas metas — com sincronização em tempo real entre dispositivos e modo de privacidade para compartilhamento de tela.
+**Controle financeiro pessoal na Web.** Acompanhe quanto já gastou, o que ainda vence no mês, como estão seus cartões e quanto pode reservar para suas metas — com sincronização em tempo real entre dispositivos, login com Google, simuladores gratuitos e modo de privacidade para compartilhamento de tela.
 
-[**Abrir o C#ASH**](https://csharpcash.com.br/) · [Versão estável](https://github.com/maicongaldino/csharp-cash/releases/latest) · [Histórico de mudanças](CHANGELOG.md) · [Homologação](https://csharp-cash-homologacao.baseweb.workers.dev/)
+[**Abrir o C#ASH**](https://csharpcash.com.br/) · [**Simuladores gratuitos**](https://csharpcash.com.br/simuladores) · [Versão estável](https://github.com/maicongaldino/csharp-cash/releases/latest) · [Histórico de mudanças](CHANGELOG.md) · [Homologação](https://csharp-cash-homologacao.baseweb.workers.dev/)
 
 > **Ambiente de homologação:** use apenas dados fictícios no endereço público de homologação.
 
@@ -10,20 +10,21 @@
 
 ## Funcionalidades e como usar
 
-Crie uma conta ou entre com seu e-mail e senha (com suporte a cadastro e recuperação de senha por código enviado por e-mail). Em navegadores compatíveis, o C#ASH pode ser instalado como **PWA**. **É preciso estar online para consultar dados atualizados e salvar alterações.**
+Entre com **Google (OAuth 2.0 / PKCE)** ou crie uma conta com e-mail e senha (com cadastro, recuperação de senha e exclusão definitiva de conta protegidos por código OTP por e-mail). Em navegadores compatíveis, o C#ASH pode ser instalado como **PWA** com detecção ativa de novas versões (**Atualizar agora**). **É preciso estar online para consultar dados atualizados e salvar alterações.**
 
-| Área              | O que você pode fazer                                                                                                                                                                                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**     | Conferir o resumo do período, indicadores de comprometimento da renda e saldo, gráficos de evolução, gastos por categoria, tendências e calendário de intensidade — todos com alternativa acessível em tabela —, além de comparação entre períodos e insights.         |
-| **Transações**    | Registrar receitas e despesas, aplicar filtros combinados, agrupar por período, navegar pelo histórico paginado, consultar gráficos do recorte e exportar a seleção em CSV.                                                                                            |
-| **Gastos fixos**  | Cadastrar despesas recorrentes, acompanhar vencimentos, registrar pagamentos e preservar o histórico de condições (distinguindo competência da data de pagamento).                                                                                                     |
-| **Carteira**      | Organizar cartões, acompanhar limites e movimentações vinculadas e arquivar cartões mantendo os vínculos históricos.                                                                                                                                                   |
-| **Planejamento**  | Definir renda mensal e metas de economia nomeadas, acompanhar projeções de aportes e simular cenários sem alterar o plano salvo.                                                                                                                                       |
-| **Configurações** | Gerenciar a sessão ativa (`Sair deste dispositivo` ou `Sair de todos os dispositivos`), alternar tema claro/escuro, controlar animações da interface (`Seguir o sistema`, `Completas` ou `Reduzidas`), filtrar categorias da central de notificações e instalar a PWA. |
+| Área              | O que você pode fazer                                                                                                                                                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**     | Conferir o hero financeiro com resumo rápido do período (despesas, receitas, saldo e fixos), recentes e insights lado a lado no desktop, indicadores de comprometimento da renda e gráficos de evolução, categorias, tendências e intensidade — todos com alternativa acessível em tabela. |
+| **Transações**    | Registrar receitas e despesas, aplicar filtros combinados e busca rápida, alternar entre lista, gráficos ou modo combinado em 2 colunas, acompanhar o saldo líquido do recorte e exportar a seleção em CSV.                                                                            |
+| **Gastos fixos**  | Cadastrar despesas recorrentes, acompanhar o progresso mensal (previsto, pago e pendente), registrar pagamentos e preservar o histórico de condições (distinguindo competência da data de pagamento).                                                                                  |
+| **Carteira**      | Visualizar seus cartões em vitrine dedicada lado a lado com a atividade do cartão selecionado, acompanhar gastos por recorte e arquivar cartões mantendo os vínculos históricos.                                                                                                       |
+| **Planejamento**  | Definir renda mensal e metas de economia nomeadas, acompanhar projeções de aportes e usar o **Simulador de objetivo** com cenários personalizados sem alterar o plano salvo.                                                                                                           |
+| **Simuladores**   | Experimentar gratuitamente (sem cadastro, 100% no navegador) os simuladores públicos de **Objetivo financeiro**, **Orçamento mensal** e **Parcelamento vs. à vista** em [`/simuladores`](https://csharpcash.com.br/simuladores).                                                       |
+| **Configurações** | Personalizar **nome/apelido** e **foto de perfil** (importada do Google ou enviada do dispositivo com recorte/compressão `128×128 WebP`), alternar os temas **Obsidian Violet** (escuro) e **Obsidian Mist** (claro), ativar privacidade visual, controlar animações e notificações, encerrar sessões ou excluir a conta. |
 
-### Modo de privacidade (v2.0.1)
+### Modo de privacidade
 
-Antes de compartilhar a tela ou usar o aplicativo em público, ative **Ocultar valores financeiros** no Dashboard ou no menu da conta:
+Antes de compartilhar a tela ou usar o aplicativo em público, ative **Ocultar valores financeiros** no Dashboard, no menu da conta ou em **Configurações → Aparência**:
 
 - Todos os valores monetários são substituídos visualmente por **`R$ •••••`**, preservando a estrutura dos cards, tabelas, datas, categorias e descrições.
 - Gráficos mantêm proporções relativas sem expor valores reais nos eixos, tooltips ou tabelas alternativas; campos monetários ficam somente leitura enquanto o modo está ativo.
@@ -46,11 +47,11 @@ As capturas usam exclusivamente dados fictícios e são geradas a partir do mesm
 
 ## Onde ficam os dados e segurança
 
-- **Persistência no servidor:** desde a versão 2, os registros financeiros confirmados são armazenados no **PostgreSQL** (Supabase), isolados por conta via **Row-Level Security (RLS)** e persistidos sempre em **centavos inteiros** (eliminando imprecisões de ponto flutuante).
-- **Sessão e proteção:** a autenticação utiliza **Supabase Auth**, com sessão Web gerenciada pelo backend por cookie seguro (`__Host-cash-session`, `HttpOnly`), proteção contra CSRF (`XSRF-TOKEN`) e chaves de Data Protection cifradas no PostgreSQL (permitindo execução stateless da API).
+- **Persistência no servidor:** os registros financeiros confirmados e o perfil da conta (nome/apelido e foto de perfil) são armazenados no **PostgreSQL** (Supabase), isolados por conta via **Row-Level Security (RLS)** e persistidos sempre em **centavos inteiros** (eliminando imprecisões de ponto flutuante).
+- **Autenticação BFF e proteção contra abuso:** a autenticação utiliza **Supabase Auth** com suporte a **Login com Google (OAuth 2.0 / OIDC no domínio próprio `csharpcash.com.br` + PKCE + `nonce` via `id_token`)**, sessão Web gerenciada pelo backend por cookie seguro (`__Host-cash-session`, `HttpOnly`), proteção contra CSRF (`XSRF-TOKEN`), **CAPTCHA adaptativo com Cloudflare Turnstile** (sem fricção na 1ª tentativa, exigido após falhas consecutivas com validação server-side `siteverify`) e chaves de Data Protection cifradas no PostgreSQL (API stateless).
+- **Foto de perfil com privacidade (LGPD):** importada automaticamente do Google (allowlist estrita `https://*.googleusercontent.com`) ou enviada por qualquer conta com recorte quadrado `128×128 WebP` no navegador (removendo metadados EXIF/GPS), validação server-side por *magic bytes* (máx. 32 KB) e remoção sob demanda ou na exclusão definitiva da conta.
 - **Zero banco financeiro no navegador:** o navegador mantém os dados financeiros da sessão **apenas em memória**. O cache da PWA armazena somente os arquivos estáticos da aplicação.
 - **Sincronização em tempo real:** ao entrar com a mesma conta em outra aba ou dispositivo, as alterações são propagadas em tempo real via **SignalR** (`/hub/*`) apoiado por padrão **Outbox**.
-- **Nota para quem usava a v1:** preserve o perfil e a origem do navegador antigo, além das cópias externas que possuir. A versão 2 não lê nem importa bancos locais (`SQLite WASM/OPFS`) nem oferece restauração de arquivos `.cashbackup` ou `.db`.
 
 ---
 
@@ -67,7 +68,7 @@ flowchart LR
 
 ### Estrutura do repositório
 
-- [`frontend/`](frontend/) — Aplicação **Angular 22** (standalone components, Signals, TypeScript 6), **Tailwind CSS 4** + CSS moderno, **ApexCharts** e **Angular Service Worker (PWA)**, organizada por features (`autenticacao`, `dashboard`, `transacoes`, `fixos`, `carteira`, `planejamento`, `configuracoes`).
+- [`frontend/`](frontend/) — Aplicação **Angular 22** (standalone components, Signals, TypeScript 6), **Tailwind CSS 4** + CSS moderno (**Obsidian Violet** e **Obsidian Mist**), **ApexCharts** e **Angular Service Worker (PWA)**, organizada por features (`autenticacao`, `dashboard`, `transacoes`, `fixos`, `carteira`, `planejamento`, `simuladores`, `configuracoes`).
 - [`frontend/tools/publicacao/wrangler/`](frontend/tools/publicacao/wrangler/) — **Cloudflare Worker** (`proxy-worker.mjs`) que serve os arquivos estáticos da SPA e atua como proxy reverso autenticado (`X-Cash-Proxy`) para `/auth/*`, `/api/*` e `/hub/*`, aplicando cabeçalhos de segurança (`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`) e bloqueando origens ou caminhos inválidos.
 - [`backend/`](backend/) — Solução **`.NET 10`** (`Cash.slnx`) dividida em `Cash.Domain`, `Cash.Application`, `Cash.Infrastructure` e `Cash.Api`, com Minimal APIs, **Entity Framework Core + Npgsql**, **SignalR**, Outbox, `Nullable`, `EnforceCodeStyleInBuild` e `TreatWarningsAsErrors`. As migrations nunca rodam no startup da API e são versionadas em [`backend/migrations/cash-idempotente.sql`](backend/migrations/cash-idempotente.sql).
 - [`backend/tests/`](backend/tests/) — Suítes `Cash.UnitTests`, `Cash.ArchitectureTests` e `Cash.IntegrationTests` (esta última executada contra PostgreSQL 18 real).

@@ -238,7 +238,18 @@
         [attr.aria-expanded]="perfilAberto()"
         aria-controls="cash-perfil"
       >
-        @if (iniciaisUsuario(); as iniciais) {
+        @if (fotoPerfilVisivel(); as foto) {
+          <img
+            class="cash-perfil-foto"
+            [src]="foto"
+            alt=""
+            aria-hidden="true"
+            referrerpolicy="no-referrer"
+            width="30"
+            height="30"
+            (error)="fotoFalhou.set(true)"
+          />
+        } @else if (iniciaisUsuario(); as iniciais) {
           <span
             class="cash-perfil-avatar"
             [attr.data-iniciais]="iniciais"
@@ -347,9 +358,52 @@
     (keydown.escape)="fecharComEscape($event, perfil)"
   >
     <div class="cash-busca-cabecalho">
-      <h2 id="cash-perfil-titulo">
-        {{ sessao.nome() ? 'Olá, ' + sessao.nome() : 'Conta conectada' }}
-      </h2>
+      <div class="cash-perfil-cabecalho-identidade">
+        @if (fotoPerfilVisivel(); as foto) {
+          <img
+            class="cash-perfil-foto cash-perfil-foto-menu"
+            [src]="foto"
+            alt=""
+            aria-hidden="true"
+            referrerpolicy="no-referrer"
+            width="36"
+            height="36"
+            (error)="fotoFalhou.set(true)"
+          />
+        } @else if (iniciaisUsuario(); as iniciais) {
+          <span
+            class="cash-perfil-avatar cash-perfil-avatar-menu"
+            [attr.data-iniciais]="iniciais"
+            aria-hidden="true"
+          ></span>
+        } @else {
+          <span
+            class="cash-perfil-avatar cash-perfil-avatar-menu"
+            aria-hidden="true"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle
+                cx="12"
+                cy="8"
+                r="3.5"
+              />
+              <path d="M5 20a7 7 0 0 1 14 0" />
+            </svg>
+          </span>
+        }
+        <h2 id="cash-perfil-titulo">
+          {{ sessao.nome() ? 'Olá, ' + sessao.nome() : 'Conta conectada' }}
+        </h2>
+      </div>
       <button
         type="button"
         class="cash-dialogo-fechar"

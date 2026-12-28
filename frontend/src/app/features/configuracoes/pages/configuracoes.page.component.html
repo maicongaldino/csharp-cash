@@ -70,11 +70,57 @@
         <div class="cash-cfg-identidade">
           <span
             class="cash-cfg-avatar"
+            [class.cash-cfg-avatar-foto]="!!fotoPerfilVisivel()"
             aria-hidden="true"
-            >{{ iniciaisPerfil() }}</span
           >
+            @if (fotoPerfilVisivel(); as foto) {
+              <img
+                class="cash-cfg-avatar-img"
+                [src]="foto"
+                alt=""
+                aria-hidden="true"
+                referrerpolicy="no-referrer"
+                width="48"
+                height="48"
+                (error)="fotoFalhou.set(true)"
+              />
+            } @else {
+              {{ iniciaisPerfil() }}
+            }
+          </span>
           <div class="cash-cfg-identidade-texto">
             <strong>{{ sessao.nome() || 'Conta conectada' }}</strong>
+            <div class="cash-cfg-foto-acoes">
+              <input
+                #seletorFoto
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="sr-only"
+                tabindex="-1"
+                aria-hidden="true"
+                (change)="aoSelecionarFoto($event)"
+              />
+              <app-botao
+                [tipo]="TipoBotaoEnum.Texto"
+                classeExtra="min-h-11 px-2 text-xs"
+                [carregando]="fotoEnviando()"
+                [desabilitado]="perfilSalvando() || fotoEnviando() || sessao.ocupado()"
+                (aoClicar)="seletorFoto.click()"
+              >
+                {{ sessao.fotoUrl() ? 'Alterar foto' : 'Escolher foto' }}
+              </app-botao>
+              @if (sessao.fotoUrl()) {
+                <app-botao
+                  class="cash-cfg-remover-foto"
+                  [tipo]="TipoBotaoEnum.Texto"
+                  classeExtra="min-h-11 px-2 text-xs"
+                  [desabilitado]="perfilSalvando() || fotoEnviando() || sessao.ocupado()"
+                  (aoClicar)="removerFotoPerfil()"
+                >
+                  Remover foto
+                </app-botao>
+              }
+            </div>
           </div>
         </div>
         <span

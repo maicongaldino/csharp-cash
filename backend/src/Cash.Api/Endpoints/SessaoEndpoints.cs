@@ -32,13 +32,14 @@ public static class SessaoEndpoints
     {
         var ehWeb = PoliticaDeEntrada.Esquema(contexto.Request) == PoliticaDeEntrada.EsquemaWeb;
         var identidade = contexto.IdentidadeDaSessao();
-        var nome = identidade is null
-            ? null
-            : await perfilRepository.ConsultarNomeAsync(identidade.Usuario, cancellationToken);
+        var perfil = identidade is null
+            ? new PerfilConta(null, null)
+            : await perfilRepository.ConsultarPerfilAsync(identidade.Usuario, cancellationToken);
 
         return Results.Ok(new {
             usuario = contexto.User.FindFirst("sub")!.Value,
-            nome,
+            nome = perfil.Nome,
+            fotoUrl = perfil.FotoUrl,
             antiforgery = ehWeb ? antiforgery.GetAndStoreTokens(contexto).RequestToken : null
         });
     }
@@ -62,14 +63,44 @@ public static class SessaoEndpoints
             return Results.Unauthorized();
         }
 
-        if (!PoliticaNomeUsuario.TentarNormalizar(dados.Nome, out var nomeNormalizado))
+        var atualizarNome = (!dados.RemoverFoto && dados.FotoUrl is null) || dados.Nome is not null;
+        string? nomeNormalizado = null;
+        if (atualizarNome && !PoliticaNomeUsuario.TentarNormalizar(dados.Nome, out nomeNormalizado))
         {
             return Results.BadRequest();
         }
 
-        await perfilRepository.SalvarNomeAsync(identidade.Usuario, nomeNormalizado, cancellationToken);
+        string? fotoNormalizada = null;
+        if (!dados.RemoverFoto && dados.FotoUrl is not null)
+        {
+            fotoNormalizada = PoliticaFotoUsuario.Normalizar(dados.FotoUrl);
+            if (fotoNormalizada is null)
+            {
+                return Results.BadRequest(new {
+                    codigo = "foto_invalida",
+                    mensagem = "Envie uma foto válida em WebP, PNG ou JPEG de até 32 KB."
+                });
+            }
+        }
+
+        if (atualizarNome)
+        {
+            await perfilRepository.SalvarNomeAsync(identidade.Usuario, nomeNormalizado, cancellationToken);
+        }
+
+        if (dados.RemoverFoto)
+        {
+            await perfilRepository.RemoverFotoAsync(identidade.Usuario, cancellationToken);
+        }
+        else if (fotoNormalizada is not null)
+        {
+            await perfilRepository.SalvarFotoAsync(identidade.Usuario, fotoNormalizada, cancellationToken);
+        }
+
+        var perfil = await perfilRepository.ConsultarPerfilAsync(identidade.Usuario, cancellationToken);
         return Results.Ok(new {
-            nome = nomeNormalizado
+            nome = perfil.Nome,
+            fotoUrl = perfil.FotoUrl
         });
     }
 

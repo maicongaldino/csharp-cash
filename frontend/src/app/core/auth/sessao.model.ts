@@ -29,6 +29,17 @@ export class ErroAutenticacao extends Error {
 export interface DadosSessao {
   readonly usuario: string;
   readonly nome?: string | null;
+  readonly fotoUrl?: string | null;
+}
+
+export interface PerfilSessao {
+  readonly nome: string | null;
+  readonly fotoUrl: string | null;
+}
+
+export interface OpcoesAtualizarPerfil {
+  readonly removerFoto?: boolean;
+  readonly fotoUrl?: string | null;
 }
 
 export interface ConfiguracaoAutenticacao {
@@ -41,6 +52,7 @@ export interface AdaptadorSessao {
   consultarConfiguracao?(): Promise<ConfiguracaoAutenticacao>;
   entrar(email: string, senha: string, captchaToken?: string | null): Promise<DadosSessao>;
   atualizarNome?(nome: string | null): Promise<string | null>;
+  atualizarPerfil?(nome: string | null, opcoes?: OpcoesAtualizarPerfil): Promise<PerfilSessao>;
   renovar(): Promise<boolean>;
   sair(todas: boolean): Promise<void>;
   solicitarExclusaoConta(): Promise<void>;

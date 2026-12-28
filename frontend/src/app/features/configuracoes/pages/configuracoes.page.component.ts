@@ -14,6 +14,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessaoService } from '../../../core/auth/sessao.service';
+import { prepararFotoPerfil } from '../../../shared/utils/imagem-perfil.util';
 import { nomeUsuarioValido, normalizarNomeUsuario } from '../../../shared/utils/nome-usuario.util';
 import { AvisosService } from '../../../core/services/avisos.service';
 import { InstalacaoPwaService } from '../../../core/services/instalacao-pwa.service';
@@ -29,6 +30,7 @@ import {
   VERSAO_APLICACAO,
 } from '../../../core/versao-aplicacao';
 import { BotaoComponent } from '../../../design-system/components/botao/botao.component';
+import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
@@ -51,6 +53,7 @@ const PADRAO_CODIGO_EXCLUSAO = /^[0-9]{6,10}$/;
   templateUrl: './configuracoes.page.component.html',
 })
 export class ConfiguracoesPageComponent {
+  readonly TipoBotaoEnum = TipoBotaoEnum;
   readonly versao = VERSAO_APLICACAO;
   readonly build = METADADOS_BUILD;
   readonly exibirMetadadosTecnicos = EXIBIR_METADADOS_TECNICOS;
@@ -100,7 +103,10 @@ export class ConfiguracoesPageComponent {
 
   readonly nomePerfil = signal('');
   readonly perfilSalvando = signal(false);
+  readonly fotoEnviando = signal(false);
+  readonly fotoFalhou = signal(false);
   readonly erroPerfil = signal('');
+  readonly fotoPerfilVisivel = computed(() => (!this.fotoFalhou() ? this.sessao.fotoUrl() : null));
   readonly perfilAlterado = computed(
     () =>
       normalizarNomeUsuario(this.nomePerfil()) !== normalizarNomeUsuario(this.sessao.nome() ?? ''),
@@ -135,6 +141,10 @@ export class ConfiguracoesPageComponent {
         this.nomePerfil.set(atual);
       }
     });
+    effect(() => {
+      this.sessao.fotoUrl();
+      this.fotoFalhou.set(false);
+    });
     this.destruido.onDestroy(() => clearInterval(this.timerReenvio));
   }
 
@@ -148,7 +158,14 @@ export class ConfiguracoesPageComponent {
 
   async salvarPerfil(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.perfilSalvando() || this.sessao.ocupado() || !this.perfilAlterado()) return;
+    if (
+      this.perfilSalvando() ||
+      this.fotoEnviando() ||
+      this.sessao.ocupado() ||
+      !this.perfilAlterado()
+    ) {
+      return;
+    }
 
     const bruto = this.nomePerfil();
     if (!nomeUsuarioValido(bruto)) {
@@ -172,6 +189,54 @@ export class ConfiguracoesPageComponent {
       );
     } finally {
       this.perfilSalvando.set(false);
+    }
+  }
+
+  async aoSelecionarFoto(evento: Event): Promise<void> {
+    const entrada = evento.target as HTMLInputElement | null;
+    const arquivo = entrada?.files?.[0] ?? null;
+    if (entrada) {
+      entrada.value = '';
+    }
+    if (!arquivo || this.perfilSalvando() || this.fotoEnviando() || this.sessao.ocupado()) {
+      return;
+    }
+
+    this.fotoEnviando.set(true);
+    this.erroPerfil.set('');
+    try {
+      const dataUrl = await prepararFotoPerfil(arquivo);
+      await this.sessao.atualizarFotoPerfil(dataUrl);
+      this.avisos.sucesso('Foto de perfil atualizada.');
+    } catch (erro) {
+      this.erroPerfil.set(
+        erro instanceof Error
+          ? erro.message
+          : 'Não foi possível atualizar sua foto de perfil agora.',
+      );
+    } finally {
+      this.fotoEnviando.set(false);
+    }
+  }
+
+  async removerFotoPerfil(): Promise<void> {
+    if (
+      this.perfilSalvando() ||
+      this.fotoEnviando() ||
+      this.sessao.ocupado() ||
+      !this.sessao.fotoUrl()
+    ) {
+      return;
+    }
+
+    this.erroPerfil.set('');
+    try {
+      await this.sessao.removerFotoPerfil();
+      this.avisos.sucesso('Foto de perfil removida.');
+    } catch (erro) {
+      this.erroPerfil.set(
+        erro instanceof Error ? erro.message : 'Não foi possível remover sua foto de perfil agora.',
+      );
     }
   }
 

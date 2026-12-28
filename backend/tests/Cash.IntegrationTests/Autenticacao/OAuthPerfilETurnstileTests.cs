@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Web;
 using Cash.Api.Authentication;
@@ -53,6 +54,21 @@ public sealed class OAuthPerfilETurnstileTests
             get; private set;
         }
 
+        public string? UltimoProviderIdToken
+        {
+            get; private set;
+        }
+
+        public string? UltimoIdToken
+        {
+            get; private set;
+        }
+
+        public string? UltimoNonce
+        {
+            get; private set;
+        }
+
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
@@ -67,6 +83,21 @@ public sealed class OAuthPerfilETurnstileTests
                     Content = JsonContent.Create(new {
                         access_token = gerarJwt(),
                         refresh_token = "refresh-google-sintetico"
+                    })
+                };
+            }
+
+            if (request.RequestUri?.PathAndQuery == "/auth/v1/token?grant_type=id_token")
+            {
+                var corpo = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken);
+                UltimoProviderIdToken = corpo.GetProperty("provider").GetString();
+                UltimoIdToken = corpo.GetProperty("id_token").GetString();
+                UltimoNonce = corpo.GetProperty("nonce").GetString();
+
+                return new HttpResponseMessage(HttpStatusCode.OK) {
+                    Content = JsonContent.Create(new {
+                        access_token = gerarJwt(),
+                        refresh_token = "refresh-google-idtoken-sintetico"
                     })
                 };
             }
@@ -89,6 +120,42 @@ public sealed class OAuthPerfilETurnstileTests
             }
 
             return new HttpResponseMessage(HttpStatusCode.InternalServerError);
+        }
+    }
+
+    private sealed class GoogleOAuthClientStub(string? idTokenRetorno) : IGoogleOAuthClient
+    {
+        public int TotalChamadas
+        {
+            get; private set;
+        }
+
+        public string? UltimoCodigo
+        {
+            get; private set;
+        }
+
+        public string? UltimoVerificadorPkce
+        {
+            get; private set;
+        }
+
+        public string? UltimaRedirectUri
+        {
+            get; private set;
+        }
+
+        public Task<string?> TrocarCodigoPorIdTokenAsync(
+            string codigoAutorizacao,
+            string verificadorPkce,
+            string redirectUri,
+            CancellationToken cancellationToken)
+        {
+            TotalChamadas++;
+            UltimoCodigo = codigoAutorizacao;
+            UltimoVerificadorPkce = verificadorPkce;
+            UltimaRedirectUri = redirectUri;
+            return Task.FromResult(idTokenRetorno);
         }
     }
 
@@ -128,9 +195,10 @@ public sealed class OAuthPerfilETurnstileTests
     [Fact]
     public async Task FluxoOAuthGoogle_DeveValidarPkceStateAntiOpenRedirectEPreservarEdicaoManualDeNomeAsync()
     {
+        const string fotoGoogle = "https://lh3.googleusercontent.com/a/ACg8ocKfoto-ana=s96-c";
         using var contexto = new ContextoHttpDeTeste();
         var sessaoWeb = new SessaoWebStub(contexto.CookieOpaco);
-        using var supabaseStub = new OAuthSupabaseStub(() => GerarJwtComNome(contexto, "Ana Google"));
+        using var supabaseStub = new OAuthSupabaseStub(() => GerarJwtComNome(contexto, "Ana Google", fotoGoogle));
 
         await using var host = contexto.CriarHost(configurar: builder =>
         {
@@ -212,11 +280,12 @@ public sealed class OAuthPerfilETurnstileTests
             callback.Headers.GetValues("Set-Cookie"),
             v => v.StartsWith($"{PoliticaDeEntrada.CookieSessao}=", StringComparison.Ordinal));
 
-        // Verifica nome inicial em /api/sessao/ usando o cookie HttpOnly emitido no callback
+        // Verifica nome e foto iniciais em /api/sessao/ usando o cookie HttpOnly emitido no callback
         var sessaoInicialResp = await cliente.GetAsync("/api/sessao/");
         Assert.Equal(HttpStatusCode.OK, sessaoInicialResp.StatusCode);
         var sessaoInicial = await sessaoInicialResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Ana Google", sessaoInicial.GetProperty("nome").GetString());
+        Assert.Equal(fotoGoogle, sessaoInicial.GetProperty("fotoUrl").GetString());
         var antiforgery = sessaoInicial.GetProperty("antiforgery").GetString()!;
 
         // Edição manual sem CSRF -> 403
@@ -234,14 +303,25 @@ public sealed class OAuthPerfilETurnstileTests
                 nome = "A"
             })).StatusCode);
 
-        // Edição manual válida -> 200 e persiste "Aninha"
+        // Edição manual válida -> 200, persiste "Aninha" e preserva foto atual
         var edicao = await cliente.PutAsJsonAsync("/api/sessao/perfil", new {
             nome = "  Aninha  "
         });
         Assert.Equal(HttpStatusCode.OK, edicao.StatusCode);
-        Assert.Equal("Aninha", (await edicao.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("nome").GetString());
+        var edicaoJson = await edicao.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Aninha", edicaoJson.GetProperty("nome").GetString());
+        Assert.Equal(fotoGoogle, edicaoJson.GetProperty("fotoUrl").GetString());
 
-        // Novo login Google NÃO sobrescreve a edição manual "Aninha"
+        // Remoção manual da foto -> 200, limpa fotoUrl e preserva o nome "Aninha"
+        var remocaoFoto = await cliente.PutAsJsonAsync("/api/sessao/perfil", new {
+            removerFoto = true
+        });
+        Assert.Equal(HttpStatusCode.OK, remocaoFoto.StatusCode);
+        var remocaoFotoJson = await remocaoFoto.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Aninha", remocaoFotoJson.GetProperty("nome").GetString());
+        Assert.Equal(JsonValueKind.Null, remocaoFotoJson.GetProperty("fotoUrl").ValueKind);
+
+        // Novo login Google NÃO sobrescreve a edição manual "Aninha" nem reimporta a foto removida
         using var clienteNovo = host.CreateClient(new WebApplicationFactoryClientOptions {
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
@@ -261,6 +341,327 @@ public sealed class OAuthPerfilETurnstileTests
 
         var sessaoPosGoogle = await (await cliente.GetAsync("/api/sessao/")).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Aninha", sessaoPosGoogle.GetProperty("nome").GetString());
+        Assert.Equal(JsonValueKind.Null, sessaoPosGoogle.GetProperty("fotoUrl").ValueKind);
+    }
+
+    [Fact]
+    public async Task UploadFotoPersonalizada_DeveSalvarValidarPreservarNomeENaoSerSobrescritaPorLoginGoogleAsync()
+    {
+        const string fotoGoogle = "https://lh3.googleusercontent.com/a/ACg8ocKfoto-google=s96-c";
+        var fotoPersonalizada = "data:image/webp;base64," + Convert.ToBase64String([
+            (byte)'R', (byte)'I', (byte)'F', (byte)'F',
+            0x24, 0x00, 0x00, 0x00,
+            (byte)'W', (byte)'E', (byte)'B', (byte)'P',
+            (byte)'V', (byte)'P', (byte)'8', (byte)' '
+        ]);
+
+        using var contexto = new ContextoHttpDeTeste();
+        var sessaoWeb = new SessaoWebStub(contexto.CookieOpaco);
+        using var supabaseStub = new OAuthSupabaseStub(() => GerarJwtComNome(contexto, "Bruno Conta", fotoGoogle));
+
+        await using var host = contexto.CriarHost(configurar: builder =>
+        {
+            builder.UseSetting("Auth:OrigemWeb", OrigemWeb);
+            builder.UseSetting("Auth:GoogleHabilitado", "true");
+            builder.ConfigureServices(servicos =>
+            {
+                servicos.AddSingleton<ISessaoWebService>(sessaoWeb);
+                servicos.AddHttpClient(nameof(SupabaseAuthProvider))
+                    .ConfigurePrimaryHttpMessageHandler(() => supabaseStub);
+            });
+        });
+
+        using var cliente = host.CreateClient(new WebApplicationFactoryClientOptions {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+        cliente.DefaultRequestHeaders.Add(PoliticaDeEntrada.CabecalhoProxy, contexto.ProvaProxy);
+
+        // Login com e-mail e senha (sem foto inicial)
+        await AtualizarCsrfAsync(cliente);
+        var loginResp = await cliente.PostAsJsonAsync("/auth/entrar", new {
+            email = "bruno@example.invalid",
+            senha = "senha-correta-longa"
+        });
+        Assert.Equal(HttpStatusCode.NoContent, loginResp.StatusCode);
+
+        var sessaoInicial = await (await cliente.GetAsync("/api/sessao/")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Bruno Conta", sessaoInicial.GetProperty("nome").GetString());
+        Assert.Equal(JsonValueKind.Null, sessaoInicial.GetProperty("fotoUrl").ValueKind);
+        var antiforgery = sessaoInicial.GetProperty("antiforgery").GetString()!;
+        cliente.DefaultRequestHeaders.Remove("X-XSRF-TOKEN");
+        cliente.DefaultRequestHeaders.Add("X-XSRF-TOKEN", antiforgery);
+
+        // Payload inválido (magic bytes falsos / SVG) -> 400 foto_invalida
+        var payloadInvalido = "data:image/webp;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes("nao-webp"));
+        var respostaInvalida = await cliente.PutAsJsonAsync("/api/sessao/perfil", new {
+            fotoUrl = payloadInvalido
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, respostaInvalida.StatusCode);
+        var erroInvalido = await respostaInvalida.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("foto_invalida", erroInvalido.GetProperty("codigo").GetString());
+
+        // Upload de foto válida sem enviar nome -> 200, salva foto e preserva "Bruno Conta"
+        var uploadResp = await cliente.PutAsJsonAsync("/api/sessao/perfil", new {
+            fotoUrl = fotoPersonalizada
+        });
+        Assert.Equal(HttpStatusCode.OK, uploadResp.StatusCode);
+        var uploadJson = await uploadResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Bruno Conta", uploadJson.GetProperty("nome").GetString());
+        Assert.Equal(fotoPersonalizada, uploadJson.GetProperty("fotoUrl").GetString());
+
+        // GET /api/sessao/ retorna a foto personalizada
+        var sessaoComFoto = await (await cliente.GetAsync("/api/sessao/")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Bruno Conta", sessaoComFoto.GetProperty("nome").GetString());
+        Assert.Equal(fotoPersonalizada, sessaoComFoto.GetProperty("fotoUrl").GetString());
+
+        // Login Google futuro NÃO sobrescreve a foto enviada manualmente
+        using var clienteGoogle = host.CreateClient(new WebApplicationFactoryClientOptions {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+        clienteGoogle.DefaultRequestHeaders.Add(PoliticaDeEntrada.CabecalhoProxy, contexto.ProvaProxy);
+        var inicioGoogle = await clienteGoogle.GetAsync("/auth/google");
+        var redirectTo = new Uri(HttpUtility.ParseQueryString(inicioGoogle.Headers.Location!.Query)["redirect_to"]!);
+        var state = HttpUtility.ParseQueryString(redirectTo.Query)["fluxo"]!;
+        var cookieOAuth = inicioGoogle.Headers
+            .GetValues("Set-Cookie")
+            .Single(v => v.StartsWith($"{PoliticaDeEntrada.CookieOAuth}=", StringComparison.Ordinal));
+        using var reqCallback = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/auth/google/callback?code=codigo-google&fluxo={Uri.EscapeDataString(state)}");
+        reqCallback.Headers.Add("Cookie", cookieOAuth.Split(';')[0]);
+        Assert.Equal(HttpStatusCode.Redirect, (await clienteGoogle.SendAsync(reqCallback)).StatusCode);
+
+        var sessaoPosGoogle = await (await cliente.GetAsync("/api/sessao/")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Bruno Conta", sessaoPosGoogle.GetProperty("nome").GetString());
+        Assert.Equal(fotoPersonalizada, sessaoPosGoogle.GetProperty("fotoUrl").GetString());
+    }
+
+    [Fact]
+    public async Task FluxoOAuthGoogleDireto_DeveRedirecionarParaGoogleTrocarCodigoValidarNonceEAbrirSessaoAsync()
+    {
+        const string origemProducao = "https://csharpcash.com.br";
+        const string idTokenSintetico = "id-token-google-sintetico";
+
+        using var contexto = new ContextoHttpDeTeste();
+        var sessaoWeb = new SessaoWebStub(contexto.CookieOpaco);
+        var googleClientStub = new GoogleOAuthClientStub(idTokenSintetico);
+        using var supabaseStub = new OAuthSupabaseStub(() => GerarJwtComNome(contexto, "Carla Google Direto"));
+
+        await using var host = contexto.CriarHost(configurar: builder =>
+        {
+            builder.UseSetting("Auth:OrigemWeb", origemProducao);
+            builder.UseSetting("Auth:GoogleHabilitado", "true");
+            builder.UseSetting("Auth:GoogleClientId", "google-client-id-teste");
+            builder.UseSetting("Auth:GoogleClientSecret", "google-client-secret-teste");
+            builder.ConfigureServices(servicos =>
+            {
+                servicos.AddSingleton<ISessaoWebService>(sessaoWeb);
+                servicos.AddSingleton<IGoogleOAuthClient>(googleClientStub);
+                servicos.AddHttpClient(nameof(SupabaseAuthProvider))
+                    .ConfigurePrimaryHttpMessageHandler(() => supabaseStub);
+            });
+        });
+
+        using var cliente = host.CreateClient(new WebApplicationFactoryClientOptions {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+        cliente.DefaultRequestHeaders.Add(PoliticaDeEntrada.CabecalhoProxy, contexto.ProvaProxy);
+
+        var inicio = await cliente.GetAsync("/auth/google?retorno=/planejamento");
+        Assert.Equal(HttpStatusCode.Redirect, inicio.StatusCode);
+
+        var location = inicio.Headers.Location!;
+        Assert.Equal("https", location.Scheme);
+        Assert.Equal("accounts.google.com", location.Host);
+        Assert.Equal("/o/oauth2/v2/auth", location.AbsolutePath);
+
+        var query = HttpUtility.ParseQueryString(location.Query);
+        Assert.Equal("google-client-id-teste", query["client_id"]);
+        Assert.Equal($"{origemProducao}/auth/google/callback", query["redirect_uri"]);
+        Assert.Equal("code", query["response_type"]);
+        Assert.Equal("openid email profile", query["scope"]);
+        Assert.Equal("S256", query["code_challenge_method"]);
+        Assert.Equal("select_account", query["prompt"]);
+
+        var state = query["state"];
+        var codeChallenge = query["code_challenge"];
+        var nonceHash = query["nonce"];
+        Assert.False(string.IsNullOrWhiteSpace(state));
+        Assert.False(string.IsNullOrWhiteSpace(codeChallenge));
+        Assert.NotNull(nonceHash);
+        Assert.Equal(64, nonceHash.Length);
+        Assert.Matches("^[0-9a-f]{64}$", nonceHash);
+
+        var cookieOAuthHeader = inicio.Headers
+            .GetValues("Set-Cookie")
+            .Single(v => v.StartsWith($"{PoliticaDeEntrada.CookieOAuth}=", StringComparison.Ordinal));
+
+        using var reqCallback = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/auth/google/callback?code=codigo-google-direto&state={Uri.EscapeDataString(state!)}");
+        reqCallback.Headers.Add("Cookie", cookieOAuthHeader.Split(';')[0]);
+
+        var callback = await cliente.SendAsync(reqCallback);
+        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
+        Assert.Equal("/planejamento", callback.Headers.Location?.ToString());
+
+        Assert.Equal(1, googleClientStub.TotalChamadas);
+        Assert.Equal("codigo-google-direto", googleClientStub.UltimoCodigo);
+        Assert.Equal($"{origemProducao}/auth/google/callback", googleClientStub.UltimaRedirectUri);
+        Assert.False(string.IsNullOrWhiteSpace(googleClientStub.UltimoVerificadorPkce));
+
+        var desafioCalculado = Convert.ToBase64String(
+                SHA256.HashData(Encoding.ASCII.GetBytes(googleClientStub.UltimoVerificadorPkce!)))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        Assert.Equal(codeChallenge, desafioCalculado);
+
+        Assert.Equal("google", supabaseStub.UltimoProviderIdToken);
+        Assert.Equal(idTokenSintetico, supabaseStub.UltimoIdToken);
+        Assert.False(string.IsNullOrWhiteSpace(supabaseStub.UltimoNonce));
+        var nonceHashCalculado = Convert.ToHexStringLower(
+            SHA256.HashData(Encoding.UTF8.GetBytes(supabaseStub.UltimoNonce!)));
+        Assert.Equal(nonceHash, nonceHashCalculado);
+
+        Assert.Contains(
+            callback.Headers.GetValues("Set-Cookie"),
+            v => v.StartsWith($"{PoliticaDeEntrada.CookieSessao}=", StringComparison.Ordinal));
+
+        var sessaoResp = await cliente.GetAsync("/api/sessao/");
+        Assert.Equal(HttpStatusCode.OK, sessaoResp.StatusCode);
+        var sessaoJson = await sessaoResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Carla Google Direto", sessaoJson.GetProperty("nome").GetString());
+    }
+
+    [Fact]
+    public async Task FluxoOAuthGoogleDireto_QuandoStateDivergenteOuFalhaNaTroca_DeveRedirecionarComErroSemCriarSessaoAsync()
+    {
+        const string origemProducao = "https://csharpcash.com.br";
+
+        using var contexto = new ContextoHttpDeTeste();
+        var sessaoWeb = new SessaoWebStub(contexto.CookieOpaco);
+        var googleClientFalha = new GoogleOAuthClientStub(idTokenRetorno: null);
+        using var supabaseStub = new OAuthSupabaseStub(() => GerarJwtComNome(contexto, "Nunca Criado"));
+
+        await using var host = contexto.CriarHost(configurar: builder =>
+        {
+            builder.UseSetting("Auth:OrigemWeb", origemProducao);
+            builder.UseSetting("Auth:GoogleHabilitado", "true");
+            builder.UseSetting("Auth:GoogleClientId", "google-client-id-teste");
+            builder.UseSetting("Auth:GoogleClientSecret", "google-client-secret-teste");
+            builder.ConfigureServices(servicos =>
+            {
+                servicos.AddSingleton<ISessaoWebService>(sessaoWeb);
+                servicos.AddSingleton<IGoogleOAuthClient>(googleClientFalha);
+                servicos.AddHttpClient(nameof(SupabaseAuthProvider))
+                    .ConfigurePrimaryHttpMessageHandler(() => supabaseStub);
+            });
+        });
+
+        using var cliente = host.CreateClient(new WebApplicationFactoryClientOptions {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+        cliente.DefaultRequestHeaders.Add(PoliticaDeEntrada.CabecalhoProxy, contexto.ProvaProxy);
+
+        var inicio = await cliente.GetAsync("/auth/google");
+        Assert.Equal(HttpStatusCode.Redirect, inicio.StatusCode);
+
+        var state = HttpUtility.ParseQueryString(inicio.Headers.Location!.Query)["state"]!;
+        var cookieOAuth = inicio.Headers
+            .GetValues("Set-Cookie")
+            .Single(v => v.StartsWith($"{PoliticaDeEntrada.CookieOAuth}=", StringComparison.Ordinal))
+            .Split(';')[0];
+
+        // State divergente -> sessao_expirada, sem chamar Google nem abrir sessão
+        using var reqStateInvalido = new HttpRequestMessage(
+            HttpMethod.Get,
+            "/auth/google/callback?code=codigo-1&state=state-divergente");
+        reqStateInvalido.Headers.Add("Cookie", cookieOAuth);
+
+        var respStateInvalido = await cliente.SendAsync(reqStateInvalido);
+        Assert.Equal(HttpStatusCode.Redirect, respStateInvalido.StatusCode);
+        Assert.Equal("/entrar?erroOAuth=sessao_expirada", respStateInvalido.Headers.Location?.ToString());
+        Assert.Equal(0, googleClientFalha.TotalChamadas);
+        Assert.Null(sessaoWeb.UltimaReferencia);
+        Assert.DoesNotContain(
+            respStateInvalido.Headers.TryGetValues("Set-Cookie", out var cookiesInvalidos) ? cookiesInvalidos : [],
+            v => v.StartsWith($"{PoliticaDeEntrada.CookieSessao}=", StringComparison.Ordinal));
+
+        // Falha na troca do código no Google -> erroOAuth=falha, sem abrir sessão
+        using var reqFalhaTroca = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/auth/google/callback?code=codigo-falho&state={Uri.EscapeDataString(state)}");
+        reqFalhaTroca.Headers.Add("Cookie", cookieOAuth);
+
+        var respFalhaTroca = await cliente.SendAsync(reqFalhaTroca);
+        Assert.Equal(HttpStatusCode.Redirect, respFalhaTroca.StatusCode);
+        Assert.Equal("/entrar?erroOAuth=falha", respFalhaTroca.Headers.Location?.ToString());
+        Assert.Equal(1, googleClientFalha.TotalChamadas);
+        Assert.Null(sessaoWeb.UltimaReferencia);
+        Assert.DoesNotContain(
+            respFalhaTroca.Headers.TryGetValues("Set-Cookie", out var cookiesFalha) ? cookiesFalha : [],
+            v => v.StartsWith($"{PoliticaDeEntrada.CookieSessao}=", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task GoogleOAuthClient_DeveTrocarCodigoPorIdTokenEFalharFechadoSemConfiguracaoOuErroHttpAsync()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> {
+                ["Auth:GoogleClientId"] = "client-id-123",
+                ["Auth:GoogleClientSecret"] = "client-secret-456"
+            })
+            .Build();
+
+        Dictionary<string, string>? formularioRecebido = null;
+        using var stubOk = new TurnstileHttpStub(dados =>
+        {
+            formularioRecebido = dados;
+            return new HttpResponseMessage(HttpStatusCode.OK) {
+                Content = JsonContent.Create(new { id_token = "jwt-google-ok" })
+            };
+        });
+
+        var clientOk = new GoogleOAuthClient(new HttpClient(stubOk), config);
+        var idToken = await clientOk.TrocarCodigoPorIdTokenAsync(
+            "code-xyz",
+            "verifier-abc",
+            "https://csharpcash.com.br/auth/google/callback",
+            CancellationToken.None);
+
+        Assert.Equal("jwt-google-ok", idToken);
+        Assert.NotNull(formularioRecebido);
+        Assert.Equal("code-xyz", formularioRecebido["code"]);
+        Assert.Equal("client-id-123", formularioRecebido["client_id"]);
+        Assert.Equal("client-secret-456", formularioRecebido["client_secret"]);
+        Assert.Equal("https://csharpcash.com.br/auth/google/callback", formularioRecebido["redirect_uri"]);
+        Assert.Equal("authorization_code", formularioRecebido["grant_type"]);
+        Assert.Equal("verifier-abc", formularioRecebido["code_verifier"]);
+
+        using var stubErro = new TurnstileHttpStub(_ => new HttpResponseMessage(HttpStatusCode.BadRequest));
+        var clientErro = new GoogleOAuthClient(new HttpClient(stubErro), config);
+        Assert.Null(await clientErro.TrocarCodigoPorIdTokenAsync(
+            "code-xyz",
+            "verifier-abc",
+            "https://csharpcash.com.br/auth/google/callback",
+            CancellationToken.None));
+
+        var configSemSecret = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> {
+                ["Auth:GoogleClientId"] = "client-id-123"
+            })
+            .Build();
+        var clientSemSecret = new GoogleOAuthClient(new HttpClient(stubOk), configSemSecret);
+        Assert.Null(await clientSemSecret.TrocarCodigoPorIdTokenAsync(
+            "code-xyz",
+            "verifier-abc",
+            "https://csharpcash.com.br/auth/google/callback",
+            CancellationToken.None));
     }
 
     [Fact]
@@ -398,9 +799,18 @@ public sealed class OAuthPerfilETurnstileTests
         Assert.False(await validadorAcao.ValidarAsync("token", "203.0.113.1", "login", CancellationToken.None));
     }
 
-    private static string GerarJwtComNome(ContextoHttpDeTeste contexto, string nome)
+    private static string GerarJwtComNome(ContextoHttpDeTeste contexto, string nome, string? fotoUrl = null)
     {
         var emissao = DateTime.UtcNow;
+        var metadados = fotoUrl is null
+            ? JsonSerializer.Serialize(new {
+                full_name = nome
+            })
+            : JsonSerializer.Serialize(new {
+                full_name = nome,
+                avatar_url = fotoUrl
+            });
+
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor {
             Issuer = ContextoHttpDeTeste.EmissorPadrao,
             Audience = "authenticated",
@@ -411,7 +821,7 @@ public sealed class OAuthPerfilETurnstileTests
             Claims = new Dictionary<string, object> {
                 ["sub"] = contexto.Pessoa.Usuario.ToString(),
                 ["session_id"] = contexto.Pessoa.Sessao.ToString(),
-                ["user_metadata"] = JsonSerializer.Serialize(new { full_name = nome })
+                ["user_metadata"] = metadados
             }
         });
     }
