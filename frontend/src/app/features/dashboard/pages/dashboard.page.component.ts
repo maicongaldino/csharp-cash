@@ -391,12 +391,6 @@ export class DashboardPageComponent {
 
   readonly mesFormatado = computed(() => formatarCompetencia(this.filtroMes()));
 
-  readonly tituloFluxoDiario = computed(() =>
-    this.filtroTodoPeriodo()
-      ? 'Evolução Mensal (Total Gasto)'
-      : `Fluxo Diário (${this.mesFormatado()})`,
-  );
-
   readonly totalFixos = computed(() => this.fixos.totalNoMes(this.filtroMes()));
 
   readonly transacoesFiltradas = computed(() => {
@@ -478,12 +472,6 @@ export class DashboardPageComponent {
       filtrarTransacoes(this.transacoes.transacoes(), { ...this.filtroAnalise(), mes: null }),
       this.filtroTodoPeriodo() ? obterAnoMesLocal() : this.filtroMes(),
     ),
-  );
-
-  readonly diferencaRenda = computed(() =>
-    this.filtroTodoPeriodo() || this.temRecorte()
-      ? null
-      : somarValores([this.config.config().rendaMensal, -this.totalGastosDisplay()]),
   );
 
   readonly periodoTransacoes = computed(() =>

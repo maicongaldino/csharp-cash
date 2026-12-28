@@ -1,6 +1,6 @@
 /* A largura de leitura acompanha a tarefa, dentro da área útil ao lado da navegação. */
 .cash-dashboard {
-  max-inline-size: 90rem;
+  max-inline-size: 76rem;
 }
 .cash-carteira {
   max-inline-size: 64rem;
@@ -35,15 +35,21 @@
 .cash-dashboard-analise {
   min-width: 0;
 }
+.cash-dashboard-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
 .cash-dashboard-modos {
   display: grid;
   grid-template-columns: repeat(5, minmax(max-content, 1fr));
   align-items: stretch;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
   border: 1px solid var(--borda-superficie);
-  border-radius: 12px;
-  background: var(--superficie);
+  border-radius: 14px;
+  background: var(--superficie-elevada);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--acao-primaria) 12%, transparent);
 }
 
 .cash-dashboard-modos > :is(button, a) {
@@ -68,7 +74,9 @@
 }
 
 .cash-dashboard-modos > :is(button[aria-pressed='true'], a[aria-current='page']) {
-  background: var(--fundo-selecao);
+  background: var(--superficie);
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 40%, var(--borda-superficie));
+  box-shadow: 0 4px 14px -8px color-mix(in srgb, var(--acao-primaria) 55%, transparent);
   color: var(--foco);
   font-weight: 650;
 }
@@ -170,6 +178,14 @@
   }
   .cash-dashboard-modos {
     width: 100%;
+  }
+  .cash-dashboard-lista-dupla {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+  .cash-dashboard-lista-dupla .cash-momento {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -635,6 +651,32 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.cash-dashboard-indicadores .cash-indicadores-resumo-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.cash-dashboard-indicadores .cash-indicadores-bloco-totais {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+@media (min-width: 1024px) {
+  .cash-dashboard-indicadores .cash-indicadores-resumo-duplo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
+    border-block-start: 1px solid var(--borda-superficie);
+    padding-block-start: 16px;
+  }
+
+  .cash-dashboard-indicadores .cash-indicadores-resumo-duplo .cash-indicadores-contexto {
+    border-block-start: 0;
+    padding-block-start: 0;
+  }
+}
+
 .cash-objetivo-destaque {
   display: grid;
   gap: 16px;
@@ -746,6 +788,10 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
+}
+
+.cash-analises-resumo .cash-analises-metrica {
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 26%, var(--borda-superficie));
 }
 
 .cash-analises-metrica {
@@ -919,10 +965,6 @@
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
     gap: 1.5rem;
   }
-}
-
-.cash-dashboard:has(.cash-dashboard-analise) {
-  max-inline-size: 76rem;
 }
 
 @media (max-width: 639px) {
