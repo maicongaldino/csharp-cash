@@ -502,28 +502,6 @@ app-resumo-simulador {
   }
 }
 
-@media (max-width: 639px) {
-  .sim-presets {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .sim-preset-chip {
-    width: 100%;
-    padding: 0.5rem 0.75rem;
-  }
-
-  .sim-preset-chip:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 379px) {
-  .sim-par-controle {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .sim-breve {
   display: none;
 }
@@ -697,12 +675,25 @@ app-resumo-simulador {
     flex: 1 0 min(100%, 14rem);
   }
 }
+
 @media (max-height: 400px) and (max-width: 767px) {
   .sim-resumo-mobile-sub {
     display: none;
   }
   .sim-resumo-mobile {
     padding-block: 0.375rem max(0.375rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 639px) {
+  .sim-preset-chip {
+    width: 100%;
+  }
+}
+
+@media (max-width: 379px) {
+  .sim-par-controle {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
