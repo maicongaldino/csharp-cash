@@ -15,7 +15,13 @@ internal static class OAuthGoogleEndpoints
     private const string PropositoCookieOAuth = "Cash.OAuth.Google.v1";
     private static readonly TimeSpan DuracaoCookieOAuth = TimeSpan.FromMinutes(10);
 
-    private sealed record EstadoOAuth(string State, string VerificadorPkce, string Retorno, DateTimeOffset CriadoEm);
+    private sealed record EstadoOAuth(
+        string State,
+        string VerificadorPkce,
+        string Retorno,
+        DateTimeOffset CriadoEm,
+        string? Nonce = null,
+        bool DiretoGoogle = false);
 
     internal static void Mapear(RouteGroupBuilder grupo)
     {
@@ -50,8 +56,10 @@ internal static class OAuthGoogleEndpoints
         var verificadorPkce = GerarBase64Url(32);
         var desafioPkce = GerarDesafioS256(verificadorPkce);
         var destinoInterno = PoliticaDeEntrada.ValidarRetornoInterno(retorno);
+        var diretoGoogle = GoogleDiretoHabilitado(configuracao);
+        var nonce = diretoGoogle ? GerarBase64Url(32) : null;
 
-        var estado = new EstadoOAuth(state, verificadorPkce, destinoInterno, DateTimeOffset.UtcNow);
+        var estado = new EstadoOAuth(state, verificadorPkce, destinoInterno, DateTimeOffset.UtcNow, nonce, diretoGoogle);
         var protetor = protecaoDados.CreateProtector(PropositoCookieOAuth);
         var valorProtegido = protetor.Protect(JsonSerializer.Serialize(estado));
 
@@ -66,13 +74,34 @@ internal static class OAuthGoogleEndpoints
                 MaxAge = DuracaoCookieOAuth
             });
 
-        var callbackUrl = $"{origemWeb}/auth/google/callback?fluxo={Uri.EscapeDataString(state)}";
-        var urlAutorizacao =
-            $"{emissor.AbsoluteUri.TrimEnd('/')}/authorize"
-            + "?provider=google"
-            + $"&redirect_to={Uri.EscapeDataString(callbackUrl)}"
-            + $"&code_challenge={Uri.EscapeDataString(desafioPkce)}"
-            + "&code_challenge_method=S256";
+        string urlAutorizacao;
+        if (diretoGoogle)
+        {
+            var clientId = configuracao["Auth:GoogleClientId"]!.Trim();
+            var nonceHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(nonce!)));
+            var callbackUrl = $"{origemWeb}/auth/google/callback";
+            urlAutorizacao =
+                "https://accounts.google.com/o/oauth2/v2/auth"
+                + $"?client_id={Uri.EscapeDataString(clientId)}"
+                + $"&redirect_uri={Uri.EscapeDataString(callbackUrl)}"
+                + "&response_type=code"
+                + "&scope=openid%20email%20profile"
+                + $"&state={Uri.EscapeDataString(state)}"
+                + $"&nonce={Uri.EscapeDataString(nonceHash)}"
+                + $"&code_challenge={Uri.EscapeDataString(desafioPkce)}"
+                + "&code_challenge_method=S256"
+                + "&prompt=select_account";
+        }
+        else
+        {
+            var callbackUrl = $"{origemWeb}/auth/google/callback?fluxo={Uri.EscapeDataString(state)}";
+            urlAutorizacao =
+                $"{emissor.AbsoluteUri.TrimEnd('/')}/authorize"
+                + "?provider=google"
+                + $"&redirect_to={Uri.EscapeDataString(callbackUrl)}"
+                + $"&code_challenge={Uri.EscapeDataString(desafioPkce)}"
+                + "&code_challenge_method=S256";
+        }
 
         return Results.Redirect(urlAutorizacao);
     }
@@ -81,10 +110,12 @@ internal static class OAuthGoogleEndpoints
         HttpContext contexto,
         IConfiguration configuracao,
         IDataProtectionProvider protecaoDados,
+        IGoogleOAuthClient googleOAuthClient,
         IIdentidadeProvider identidadeProvider,
         ISessaoWebService sessaoWebService,
         IPerfilRepository perfilRepository,
         string? code,
+        string? state,
         string? fluxo,
         string? error,
         CancellationToken cancellationToken)
@@ -105,9 +136,10 @@ internal static class OAuthGoogleEndpoints
             return Results.Redirect("/entrar?erroOAuth=" + motivo);
         }
 
+        var estadoRecebido = !string.IsNullOrWhiteSpace(state) ? state : fluxo;
         if (string.IsNullOrWhiteSpace(cookieBruto)
             || string.IsNullOrWhiteSpace(code)
-            || string.IsNullOrWhiteSpace(fluxo))
+            || string.IsNullOrWhiteSpace(estadoRecebido))
         {
             return Results.Redirect("/entrar?erroOAuth=sessao_expirada");
         }
@@ -115,15 +147,44 @@ internal static class OAuthGoogleEndpoints
         var estado = TentarLerEstado(protecaoDados, cookieBruto);
         if (estado is null
             || DateTimeOffset.UtcNow - estado.CriadoEm > DuracaoCookieOAuth
-            || !CompararTempoConstante(fluxo, estado.State))
+            || !CompararTempoConstante(estadoRecebido, estado.State))
         {
             return Results.Redirect("/entrar?erroOAuth=sessao_expirada");
         }
 
-        var credencial = await identidadeProvider.EntrarComCodigoPkceAsync(
-            code,
-            estado.VerificadorPkce,
-            cancellationToken);
+        Credencial? credencial;
+        if (estado.DiretoGoogle)
+        {
+            if (string.IsNullOrWhiteSpace(estado.Nonce)
+                || !TentarObterConfiguracaoOAuth(configuracao, out _, out var origemWeb))
+            {
+                return Results.Redirect("/entrar?erroOAuth=falha");
+            }
+
+            var callbackUrl = $"{origemWeb}/auth/google/callback";
+            var idToken = await googleOAuthClient.TrocarCodigoPorIdTokenAsync(
+                code,
+                estado.VerificadorPkce,
+                callbackUrl,
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(idToken))
+            {
+                return Results.Redirect("/entrar?erroOAuth=falha");
+            }
+
+            credencial = await identidadeProvider.EntrarComIdTokenGoogleAsync(
+                idToken,
+                estado.Nonce,
+                cancellationToken);
+        }
+        else
+        {
+            credencial = await identidadeProvider.EntrarComCodigoPkceAsync(
+                code,
+                estado.VerificadorPkce,
+                cancellationToken);
+        }
+
         if (credencial is null)
         {
             return Results.Redirect("/entrar?erroOAuth=falha");
@@ -149,6 +210,10 @@ internal static class OAuthGoogleEndpoints
 
     internal static bool GoogleHabilitado(IConfiguration configuracao) =>
         configuracao.GetValue<bool>("Auth:GoogleHabilitado");
+
+    internal static bool GoogleDiretoHabilitado(IConfiguration configuracao) =>
+        !string.IsNullOrWhiteSpace(configuracao["Auth:GoogleClientId"])
+        && !string.IsNullOrWhiteSpace(configuracao["Auth:GoogleClientSecret"]);
 
     private static bool TentarObterConfiguracaoOAuth(
         IConfiguration configuracao,

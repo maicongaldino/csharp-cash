@@ -26,6 +26,9 @@ public sealed class LoginWebTests(BancoDeTestesFixture banco)
         public Task<Credencial?> EntrarComCodigoPkceAsync(string codigoAutorizacao, string verificadorPkce, CancellationToken cancellationToken) =>
             Task.FromResult<Credencial?>(new Credencial(identidade, "segredo-google-sintetico", "Pessoa Google"));
 
+        public Task<Credencial?> EntrarComIdTokenGoogleAsync(string idToken, string nonce, CancellationToken cancellationToken) =>
+            Task.FromResult<Credencial?>(new Credencial(identidade, "segredo-google-idtoken-sintetico", "Pessoa Google"));
+
         public Task<Credencial?> RenovarAsync(string tokenRenovacao, CancellationToken cancellationToken) =>
             Task.FromResult<Credencial?>(new Credencial(identidade, "rotacao-sintetica"));
     }
