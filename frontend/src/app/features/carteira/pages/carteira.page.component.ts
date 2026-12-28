@@ -1,12 +1,10 @@
 import { ValorPrivadoComponent } from '../../../shared/components/valor-privado/valor-privado.component';
 import { IconeCategoriaComponent } from '../../../shared/components/icone-categoria/icone-categoria.component';
 import { criarRascunhoFiltros } from '../../../shared/utils/filtros.util';
-import { PainelComponent } from '../../../design-system/components/painel/painel.component';
 import { BotaoFiltrosComponent } from '../../../design-system/components/botao-filtros/botao-filtros.component';
 import { FiltroChipComponent } from '../../../design-system/components/filtro-chip/filtro-chip.component';
 import { EstadoVazioComponent } from '../../../design-system/components/estado-vazio/estado-vazio.component';
 import { CabecalhoPaginaComponent } from '../../../design-system/components/cabecalho-pagina/cabecalho-pagina.component';
-import { IndicadorResumoComponent } from '../../../design-system/components/indicador-resumo/indicador-resumo.component';
 import { AcoesFiltrosComponent } from '../../../design-system/components/acoes-filtros/acoes-filtros.component';
 import { SeletorOpcoesComponent } from '../../../design-system/components/seletor-opcoes/seletor-opcoes.component';
 import { filtrarTransacoes } from '../../../shared/utils/analise-transacoes.util';
@@ -49,8 +47,6 @@ import { protegerFormularios } from '../../../core/utils/protecao-formulario.uti
     FiltroChipComponent,
     EstadoVazioComponent,
     CabecalhoPaginaComponent,
-    IndicadorResumoComponent,
-    PainelComponent,
     AcoesFiltrosComponent,
     DialogoAdaptativoComponent,
     DialogoConfirmacaoComponent,
@@ -207,11 +203,6 @@ export class CarteiraPageComponent {
   corVisual(cor: string): string {
     return /^#[0-9a-f]{6}$/i.test(cor) ? cor : '#a855f7';
   }
-
-  readonly quantidadeAtivos = computed(() => this.carteira.cartoesAtivos().length);
-  readonly limiteTotal = computed(() =>
-    somarValores(this.carteira.cartoesAtivos().map((cartao) => cartao.limite ?? 0)),
-  );
 
   constructor() {
     protegerFormularios(
