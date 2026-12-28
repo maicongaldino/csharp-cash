@@ -86,8 +86,12 @@ export async function executarJornadas({
   assert.equal(manifestoPwa.escopo, base);
   assert.ok(
     manifestoPwa.icones.length >= 2 &&
+      manifestoPwa.icones.some((i) => i.tipo === 'image/png') &&
       manifestoPwa.icones.every(
-        (i) => i.status === 200 && i.tipo === 'image/svg+xml' && i.tamanho > 0,
+        (i) =>
+          i.status === 200 &&
+          (i.tipo === 'image/png' || i.tipo === 'image/svg+xml') &&
+          i.tamanho > 0,
       ),
     'Ícones PWA inválidos',
   );
@@ -103,13 +107,13 @@ export async function executarJornadas({
     await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport não aplicado');
     const medidas = await avaliar(
       primeiro,
-      "(() => ({ largura: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, links: [...document.querySelectorAll('nav a')].map(a => ({ altura: a.getBoundingClientRect().height, esquerda: a.getBoundingClientRect().left, direita: a.getBoundingClientRect().right })), ativo: document.querySelector('nav a[aria-current=page]')?.getAttribute('aria-label') ?? document.querySelector('nav a[aria-current=page]')?.getAttribute('title') }))()",
+      "(() => ({ largura: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, links: [...document.querySelectorAll('nav a')].filter(a => a.checkVisibility()).map(a => ({ altura: a.getBoundingClientRect().height, esquerda: a.getBoundingClientRect().left, direita: a.getBoundingClientRect().right })), ativo: document.querySelector('nav a[aria-current=page]')?.getAttribute('aria-label') ?? document.querySelector('nav a[aria-current=page]')?.getAttribute('title') }))()",
     );
     assert.ok(
       await avaliar(primeiro, verificarCabecalho),
       'Zonas do cabeçalho se sobrepõem: ' + largura,
     );
-    assert.equal(medidas.links.length, 6);
+    assert.equal(medidas.links.length, largura < 768 ? 5 : 6);
     assert.equal(medidas.ativo, 'Planejamento');
     assert.ok(
       medidas.links.every(

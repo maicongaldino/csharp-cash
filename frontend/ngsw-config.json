@@ -26,6 +26,7 @@
           "/manifest.webmanifest",
           "/metadados-build.json",
           "/assets/favicon.svg",
+          "/icons/*.png",
           "/icons/*.svg",
           "/*.css",
           "/*.js"

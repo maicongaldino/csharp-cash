@@ -2,6 +2,7 @@ import { ValorPrivadoComponent } from '../../../shared/components/valor-privado/
 import {
   Component,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -21,6 +22,7 @@ import {
 } from '../../versao-aplicacao';
 import { AvisosService } from '../../services/avisos.service';
 import { CarteiraService } from '../../services/carteira.service';
+import { InstalacaoPwaService } from '../../services/instalacao-pwa.service';
 import { LancamentoRapidoService } from '../../services/lancamento-rapido.service';
 import { NotificacoesService } from '../../services/notificacoes.service';
 import { TransacoesService } from '../../services/transacoes.service';
@@ -32,6 +34,7 @@ import { FundoDialogoDirective } from '../../../design-system/directives/fundo-d
 import { DialogoAdaptativoComponent } from '../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { DialogoConfirmacaoComponent } from '../../../design-system/components/dialogo-confirmacao/dialogo-confirmacao.component';
 import { FormularioTransacaoComponent } from '../../../shared/components/formulario-transacao/formulario-transacao.component';
+import { GuiaInstalacaoPwaComponent } from '../../../shared/components/guia-instalacao-pwa/guia-instalacao-pwa.component';
 import { TipoBotaoEnum } from '../../../design-system/models/enums.model';
 import { obterDataLocalISO } from '../../../shared/utils/data.util';
 import {
@@ -50,6 +53,7 @@ import { validarTextoObrigatorio } from '../../../shared/validators/texto-obriga
     DialogoAdaptativoComponent,
     DialogoConfirmacaoComponent,
     FormularioTransacaoComponent,
+    GuiaInstalacaoPwaComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './shell.component.css',
@@ -68,6 +72,7 @@ export class ShellComponent {
   readonly privacidade = inject(PrivacidadeService);
   readonly sessao = inject(SessaoService);
   readonly sincronizacao = inject(SincronizacaoService);
+  readonly instalacao = inject(InstalacaoPwaService);
   readonly lancamentoRapido = inject(LancamentoRapidoService);
   private readonly transacoes = inject(TransacoesService);
   private readonly carteira = inject(CarteiraService);
@@ -93,6 +98,30 @@ export class ShellComponent {
   readonly exibirMetadadosTecnicos = EXIBIR_METADADOS_TECNICOS;
   readonly dataBuild = DATA_BUILD_APLICACAO;
   readonly online = signal(navigator.onLine);
+
+  constructor() {
+    effect(() => {
+      const url = this.urlAtual();
+      const consulta = url.includes('?') ? url.slice(url.indexOf('?') + 1).split('#', 1)[0] : '';
+      if (!consulta) return;
+      const params = new URLSearchParams(consulta);
+      if (params.get('acao') === 'novo-gasto') {
+        this.abrirLancamentoRapido();
+        void this.router.navigate([], {
+          queryParams: { acao: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      }
+    });
+  }
+
+  rolarParaTopo(rolagem: HTMLElement): void {
+    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = reduzido ? 'auto' : 'smooth';
+    rolagem.scrollTo({ top: 0, behavior });
+    window.scrollTo({ top: 0, behavior });
+  }
   readonly situacaoSincronizacao = computed(() => {
     if (!this.online()) return { texto: 'Sem conexão', atencao: true };
     switch (this.sincronizacao.estado()) {

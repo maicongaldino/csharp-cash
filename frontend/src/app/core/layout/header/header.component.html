@@ -51,7 +51,9 @@
           [routerLink]="['/', tab.id]"
           routerLinkActive="ativo"
           (isActiveChange)="posicionarIndicador()"
+          (click)="aoClicarAba(tab.id)"
           ariaCurrentWhenActive="page"
+          [attr.data-apenas-desktop]="tab.id === 'configuracoes' ? 'true' : null"
           [attr.title]="tab.label"
         >
           <svg
@@ -442,6 +444,16 @@
       >
         Ocultar valores financeiros
       </button>
+      @if (instalacao.podeInstalar()) {
+        <button
+          type="button"
+          class="cash-acao-secundaria"
+          [disabled]="instalacao.ocupado()"
+          (click)="solicitarInstalacaoPwa()"
+        >
+          {{ instalacao.ehIos() ? 'Instalar no iPhone' : 'Instalar aplicativo' }}
+        </button>
+      }
       <a
         routerLink="/configuracoes"
         fragment="conta"
