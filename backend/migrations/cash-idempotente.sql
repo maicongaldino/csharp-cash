@@ -462,3 +462,23 @@ BEGIN
     END IF;
 END $EF$;
 COMMIT;
+
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261228000100_FotoPerfilUsuario') THEN
+    ALTER TABLE privado.perfis
+        ADD COLUMN foto_url text NULL CHECK (foto_url IS NULL OR (char_length(foto_url) BETWEEN 1 AND 45000 AND foto_url = btrim(foto_url) AND foto_url !~ '[[:cntrl:]]')),
+        ADD COLUMN foto_editada_manualmente boolean NOT NULL DEFAULT false;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261228000100_FotoPerfilUsuario') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261228000100_FotoPerfilUsuario', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;

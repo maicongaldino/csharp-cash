@@ -79,6 +79,31 @@
   box-shadow: 0 0 22px -6px color-mix(in srgb, var(--acao-primaria) 65%, transparent);
 }
 
+.cash-cfg-avatar-foto {
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--superficie-elevada);
+}
+
+.cash-cfg-avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.cash-cfg-foto-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.cash-cfg-remover-foto {
+  justify-self: start;
+}
+
 .cash-cfg-identidade-texto {
   min-width: 0;
   display: grid;

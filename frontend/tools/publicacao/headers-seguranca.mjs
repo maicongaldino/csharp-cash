@@ -5,7 +5,7 @@ export const HEADERS_SEGURANCA = Object.freeze({
     "script-src 'self' https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline'",
     "connect-src 'self' https://challenges.cloudflare.com",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://*.googleusercontent.com",
     "font-src 'self' data:",
     "worker-src 'self'",
     "manifest-src 'self'",

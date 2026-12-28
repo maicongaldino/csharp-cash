@@ -198,6 +198,14 @@ internal static class OAuthGoogleEndpoints
                 cancellationToken);
         }
 
+        if (!string.IsNullOrWhiteSpace(credencial.FotoUrlSugerida))
+        {
+            await perfilRepository.SincronizarFotoInicialAsync(
+                credencial.Identidade.Usuario,
+                credencial.FotoUrlSugerida,
+                cancellationToken);
+        }
+
         var referencia = await sessaoWebService.AbrirAsync(credencial, cancellationToken);
         if (referencia is null)
         {

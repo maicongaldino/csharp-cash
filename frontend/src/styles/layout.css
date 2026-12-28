@@ -80,8 +80,34 @@
   letter-spacing: 0.02em;
   line-height: 1;
 }
-.cash-perfil-avatar::before {
+.cash-perfil-avatar[data-iniciais]::before {
   content: attr(data-iniciais);
+}
+.cash-perfil-foto {
+  display: block;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 45%, transparent);
+  background: var(--superficie-elevada);
+}
+.cash-perfil-cabecalho-identidade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.cash-perfil-cabecalho-identidade h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cash-perfil-foto-menu,
+.cash-perfil-avatar-menu {
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+  font-size: 0.8125rem;
 }
 
 .cash-perfil-conteudo {

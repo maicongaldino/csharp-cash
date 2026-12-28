@@ -52,6 +52,7 @@ test('Seguranca_QuandoGerarPolitica_DeveRestringirConexoesEScripts', () => {
   const csp = HEADERS_SEGURANCA['Content-Security-Policy'];
   assert.match(csp, /connect-src 'self' https:\/\/challenges\.cloudflare\.com(;|$)/);
   assert.match(csp, /script-src 'self' https:\/\/challenges\.cloudflare\.com(;|$)/);
+  assert.match(csp, /img-src 'self' data: blob: https:\/\/\*\.googleusercontent\.com(;|$)/);
   assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com(;|$)/);
   assert.match(csp, /worker-src 'self'(;|$)/);
   assert.match(csp, /frame-ancestors 'none'/);
