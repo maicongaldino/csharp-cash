@@ -149,7 +149,7 @@
 
 @media (max-width: 479px) {
   .cash-hero-dashboard {
-    padding: 14px;
+    padding: 12px 14px;
   }
 
   .cash-hero-valor-bloco {
@@ -158,6 +158,7 @@
   }
 
   .cash-hero-metricas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     margin-block-start: 10px;
     padding-block-start: 10px;
@@ -168,6 +169,15 @@
     border-radius: 10px;
   }
 
+  .cash-hero-metrica:nth-child(3) {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+  }
+
   .cash-hero-metrica-rotulo {
     font-size: 0.6875rem;
     line-height: 1.25;
@@ -175,6 +185,7 @@
 
   .cash-hero-metrica-valor {
     font-size: 0.8125rem;
+    white-space: nowrap;
   }
 }
 
@@ -182,20 +193,6 @@
   margin: 12px 0 0;
   font-size: 0.75rem;
   color: var(--texto-secundario);
-}
-
-/* Barra de modos do Dashboard */
-.cash-dashboard-modos {
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--superficie-elevada);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--acao-primaria) 12%, transparent);
-}
-
-.cash-dashboard-modos > :is(button[aria-pressed='true'], a[aria-current='page']) {
-  background: var(--superficie);
-  border: 1px solid color-mix(in srgb, var(--acao-primaria) 40%, var(--borda-superficie));
-  box-shadow: 0 4px 14px -8px color-mix(in srgb, var(--acao-primaria) 55%, transparent);
 }
 
 /* Painel de transações recentes */
@@ -261,14 +258,6 @@
 
 .cash-recentes-link:hover {
   background: var(--superficie-elevada);
-}
-
-/* Cards de indicadores */
-.cash-indicador-card {
-  border-radius: 16px;
-  border: 1px solid var(--borda-superficie);
-  background: var(--superficie);
-  padding: 16px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

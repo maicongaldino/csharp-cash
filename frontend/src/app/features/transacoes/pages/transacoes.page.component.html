@@ -192,13 +192,24 @@
               getNomeMetodo(pagamento)
             }}</app-filtro-chip>
           }
-          @if (busca()) {
-            <app-filtro-chip (remover)="busca.set('')">Descrição: {{ busca() }}</app-filtro-chip>
-          }
           @if (filtroOrigem()) {
             <app-filtro-chip (remover)="filtroOrigem.set(null)">{{
               filtroOrigem() === 'fixo' ? 'Fixos' : 'Avulsas'
             }}</app-filtro-chip>
+          }
+          @if (filtroData(); as data) {
+            <app-filtro-chip (remover)="filtroData.set(null)"
+              >Remover recorte: {{ rotuloTemporal(data) }}</app-filtro-chip
+            >
+          }
+          @if (quantidadeFiltros() || filtroData() || filtroTipo()) {
+            <button
+              type="button"
+              class="min-h-11 rounded-lg border border-(--borda-controle) px-3 text-sm"
+              (click)="limparFiltros()"
+            >
+              Limpar filtros
+            </button>
           }
         </div>
         @if (filtrosAbertos()) {
@@ -265,20 +276,6 @@
                 />
               </div>
               <div class="cash-filtro-campo">
-                <label for="transacoes-filtro-tipo">Tipo</label
-                ><app-seletor-opcoes
-                  [id]="'transacoes-filtro-tipo'"
-                  rotulo="Tipo"
-                  [valor]="rascunho().tipo"
-                  [opcoes]="[
-                    { valor: '', rotulo: 'Todos' },
-                    { valor: 'despesa', rotulo: 'Despesas' },
-                    { valor: 'receita', rotulo: 'Receitas' },
-                  ]"
-                  (alterado)="alterarRascunho('tipo', $event)"
-                />
-              </div>
-              <div class="cash-filtro-campo">
                 <label for="transacoes-filtro-origem">Origem</label
                 ><app-seletor-opcoes
                   [id]="'transacoes-filtro-origem'"
@@ -300,31 +297,7 @@
             />
           </app-dialogo-adaptativo>
         }
-        <div class="flex flex-wrap items-center gap-2 empty:hidden">
-          @if (filtroTipo(); as tipo) {
-            <app-filtro-chip (remover)="filtroTipo.set(null)">{{
-              tipo === 'despesa' ? 'Despesas' : 'Receitas'
-            }}</app-filtro-chip>
-          }
-          @if (filtroData(); as data) {
-            <button
-              type="button"
-              class="min-h-11 rounded-lg border border-(--borda-controle) px-3 text-sm"
-              (click)="filtroData.set(null)"
-            >
-              Remover recorte: {{ rotuloTemporal(data) }}
-            </button>
-          }
-          @if (quantidadeFiltros() || filtroData() || filtroTipo()) {
-            <button
-              type="button"
-              class="min-h-11 rounded-lg border border-(--borda-controle) px-3 text-sm"
-              (click)="limparFiltros()"
-            >
-              Limpar filtros
-            </button>
-          }
-        </div>
+        @let resumo = resumoSelecionado();
         <p
           class="cash-resumo-linha"
           aria-live="polite"
@@ -336,329 +309,358 @@
           {{ transacoesFiltradas().length }}
           {{ transacoesFiltradas().length === 1 ? 'registro' : 'registros' }}
           <span aria-hidden="true">·</span>
-          <strong><app-valor-privado [texto]="totalSelecionado() | currency: 'BRL'" /></strong>
+          <strong
+            [style.color]="
+              resumo.misto ? (resumo.positivo ? 'var(--cor-sucesso)' : 'var(--cor-erro)') : null
+            "
+          >
+            @if (resumo.misto) {
+              {{ resumo.sinal }}
+            }
+            <app-valor-privado [texto]="resumo.valor | currency: 'BRL'" />
+          </strong>
         </p>
       </section>
 
-      @if (modoVisualizacao() !== 'lista') {
-        <div class="cash-transacoes-graficos mb-4 min-w-0">
-          <app-central-analises
-            [grupos]="gruposAnalises"
-            [pagina]="paginaAnalise()"
-            (paginaAlterada)="paginaAnalise.set($event)"
-          >
-            <div
-              class="cash-analise-pagina"
-              [attr.data-analise-ativa]="paginaAnalise()"
+      <div
+        class="cash-transacoes-conteudo"
+        [class.cash-transacoes-combinado]="modoVisualizacao() === 'combinado'"
+      >
+        @if (modoVisualizacao() !== 'lista') {
+          <div class="cash-transacoes-graficos mb-4 min-w-0">
+            <app-central-analises
+              [grupos]="gruposAnalises"
+              [pagina]="paginaAnalise()"
+              (paginaAlterada)="paginaAnalise.set($event)"
             >
-              @switch (paginaAnalise()) {
-                @case ('comparacao') {
-                  <app-analise-comparativa
-                    [comparativo]="comparativo()"
-                    [categoriaSelecionada]="filtroCategoria()"
-                    (selecionarCategoria)="selecionarCategoriaDespesa($event)"
-                  />
-                }
-                @case ('intensidade') {
-                  <app-mapa-despesas
-                    [mapasExibidos]="mapasExibidos()"
-                    [visaoMapa]="visaoMapa()"
-                    [dataSelecionada]="diaMapaSelecionado()?.data ?? null"
-                    (alterarVisao)="alterarVisaoMapa($event)"
-                    (selecionarDia)="selecionarDia($event)"
-                    (consultarDia)="consultarDiaMapa($event)"
-                  />
-                }
-                @default {
-                  @for (grafico of graficos(); track grafico.chave) {
-                    @if (grafico.chave === paginaAnalise()) {
-                      <app-painel-grafico
-                        class="block space-y-3"
-                        [titulo]="grafico.titulo"
-                        descricao="Selecione uma barra para filtrar. Selecione novamente para remover."
-                      >
-                        @if (grafico.chave === 'data') {
-                          <div
-                            class="flex flex-wrap gap-1 rounded-lg bg-(--fundo-aplicacao) p-1"
-                            role="group"
-                            aria-label="Agrupamento temporal"
-                          >
-                            @for (opcao of opcoesAgrupamento; track opcao.chave) {
+              <div
+                class="cash-analise-pagina"
+                [attr.data-analise-ativa]="paginaAnalise()"
+              >
+                @switch (paginaAnalise()) {
+                  @case ('comparacao') {
+                    <app-analise-comparativa
+                      [comparativo]="comparativo()"
+                      [categoriaSelecionada]="filtroCategoria()"
+                      (selecionarCategoria)="selecionarCategoriaDespesa($event)"
+                    />
+                  }
+                  @case ('intensidade') {
+                    <app-mapa-despesas
+                      [mapasExibidos]="mapasExibidos()"
+                      [visaoMapa]="visaoMapa()"
+                      [dataSelecionada]="diaMapaSelecionado()?.data ?? null"
+                      (alterarVisao)="alterarVisaoMapa($event)"
+                      (selecionarDia)="selecionarDia($event)"
+                      (consultarDia)="consultarDiaMapa($event)"
+                    />
+                  }
+                  @default {
+                    @for (grafico of graficos(); track grafico.chave) {
+                      @if (grafico.chave === paginaAnalise()) {
+                        <app-painel-grafico
+                          class="block space-y-3"
+                          [titulo]="grafico.titulo"
+                          descricao="Selecione uma barra para filtrar. Selecione novamente para remover."
+                        >
+                          @if (grafico.chave === 'data') {
+                            <div
+                              class="flex flex-wrap gap-1 rounded-lg bg-(--fundo-aplicacao) p-1"
+                              role="group"
+                              aria-label="Agrupamento temporal"
+                            >
+                              @for (opcao of opcoesAgrupamento; track opcao.chave) {
+                                <button
+                                  type="button"
+                                  class="min-h-11 rounded-lg px-3 text-sm"
+                                  [attr.aria-pressed]="agrupamento() === opcao.chave"
+                                  (click)="alterarAgrupamento(opcao.chave)"
+                                >
+                                  {{ opcao.rotulo }}
+                                </button>
+                              }
+                            </div>
+                            <p class="text-xs text-(--texto-secundario)">
+                              Somente registros do período selecionado; semanas começam na
+                              segunda-feira.
+                            </p>
+                          }
+                          @if (!grafico.grupos.length) {
+                            <p class="text-sm text-(--texto-secundario)">
+                              Nenhum registro neste recorte.
+                            </p>
+                          }
+                          <div class="space-y-1">
+                            @for (grupo of grafico.grupos; track grupo.chave) {
                               <button
                                 type="button"
-                                class="min-h-11 rounded-lg px-3 text-sm"
-                                [attr.aria-pressed]="agrupamento() === opcao.chave"
-                                (click)="alterarAgrupamento(opcao.chave)"
+                                class="cash-barra-item block min-h-11 w-full rounded-lg border border-transparent p-2 text-left hover:bg-(--superficie-elevada)"
+                                [attr.aria-pressed]="filtroAtual()[grafico.chave] === grupo.chave"
+                                (click)="selecionarGrupo(grafico.chave, grupo.chave)"
                               >
-                                {{ opcao.rotulo }}
+                                <span class="flex flex-wrap justify-between gap-x-2 text-sm">
+                                  <span class="min-w-0 wrap-break-word">{{
+                                    grafico.chave === 'pagamento'
+                                      ? getNomeMetodo(grupo.chave)
+                                      : grafico.chave === 'data'
+                                        ? rotuloTemporal(grupo.chave)
+                                        : grupo.chave
+                                  }}</span>
+                                  <span class="tabular-nums"
+                                    ><app-valor-privado [texto]="grupo.total | currency: 'BRL'"
+                                  /></span>
+                                </span>
+                                <span
+                                  class="mt-2 block h-2 overflow-hidden rounded-full bg-(--superficie-elevada)"
+                                  aria-hidden="true"
+                                >
+                                  <span
+                                    class="block h-full rounded-full bg-(--foco) transition-[width] duration-200"
+                                    [style.width.%]="(grupo.total / grafico.maximo) * 100"
+                                  ></span>
+                                </span>
                               </button>
                             }
                           </div>
-                          <p class="text-xs text-(--texto-secundario)">
-                            Somente registros do período selecionado; semanas começam na
-                            segunda-feira.
-                          </p>
-                        }
-                        @if (!grafico.grupos.length) {
-                          <p class="text-sm text-(--texto-secundario)">
-                            Nenhum registro neste recorte.
-                          </p>
-                        }
-                        <div class="space-y-1">
-                          @for (grupo of grafico.grupos; track grupo.chave) {
-                            <button
-                              type="button"
-                              class="block min-h-11 w-full rounded-lg p-2 text-left hover:bg-(--superficie-elevada)"
-                              [attr.aria-pressed]="filtroAtual()[grafico.chave] === grupo.chave"
-                              (click)="selecionarGrupo(grafico.chave, grupo.chave)"
-                            >
-                              <span class="flex flex-wrap justify-between gap-x-2 text-sm">
-                                <span class="min-w-0 wrap-break-word">{{
-                                  grafico.chave === 'pagamento'
-                                    ? getNomeMetodo(grupo.chave)
-                                    : grafico.chave === 'data'
-                                      ? rotuloTemporal(grupo.chave)
-                                      : grupo.chave
-                                }}</span>
-                                <span class="tabular-nums"
-                                  ><app-valor-privado [texto]="grupo.total | currency: 'BRL'"
-                                /></span>
-                              </span>
-                              <span
-                                class="mt-2 block h-2 overflow-hidden rounded-sm bg-(--superficie-elevada)"
-                                aria-hidden="true"
-                              >
-                                <span
-                                  class="block h-full rounded-sm bg-(--foco) transition-[width] duration-200"
-                                  [style.width.%]="(grupo.total / grafico.maximo) * 100"
-                                ></span>
-                              </span>
-                            </button>
-                          }
-                        </div>
-                      </app-painel-grafico>
+                        </app-painel-grafico>
+                      }
                     }
                   }
                 }
-              }
-            </div>
-          </app-central-analises>
-        </div>
-        @if (modoVisualizacao() === 'graficos') {
-          <button
-            type="button"
-            class="mb-4 min-h-11 rounded-lg border border-(--borda-controle) px-4 text-sm"
-            (click)="alterarModo('lista')"
-          >
-            Ver transações ({{ transacoesFiltradas().length }})
-          </button>
+              </div>
+            </app-central-analises>
+          </div>
+          @if (
+            modoVisualizacao() === 'graficos' &&
+            (filtroCategoria() || filtroPagamento() || filtroData())
+          ) {
+            <button
+              type="button"
+              class="mb-4 min-h-11 rounded-lg border border-(--borda-controle) px-4 text-sm"
+              (click)="alterarModo('lista')"
+            >
+              Ver transações ({{ transacoesFiltradas().length }})
+            </button>
+          }
         }
-      }
 
-      @if (modoVisualizacao() !== 'graficos') {
-        @let pagina = paginacao();
-        @if (pagina.paginas > 1) {
-          <h2
-            #inicioHistorico
-            tabindex="-1"
-            class="cash-historico-inicio"
-            aria-live="polite"
-            [attr.data-total-registros]="pagina.total"
-            [attr.data-pagina]="pagina.pagina"
-          >
-            Registros {{ pagina.inicio }} a {{ pagina.fim }} de {{ pagina.total }}
-          </h2>
-          <ng-container
-            *ngTemplateOutlet="
-              controlesPaginacao;
-              context: { rotulo: 'Paginação do histórico, superior' }
-            "
-          />
-        }
-        <div
-          class="cash-lista"
-          id="historico-transacoes"
-        >
-          @if (transacoesFiltradas().length === 0) {
-            <app-estado-vazio
-              class="cash-panel"
-              titulo="Nenhuma transação encontrada."
-              descricao="Confira os filtros do histórico ou use Nova movimentação para registrar um gasto."
-            />
-          } @else if (agrupadoPorDia()) {
-            <div class="cash-grupos-dia grid gap-4 max-sm:gap-3">
-              @for (grupo of gruposDoDia(); track grupo.data) {
-                <section
-                  class="cash-grupo-dia grid min-w-0 gap-2 max-sm:gap-1"
-                  [attr.aria-label]="grupo.rotulo + (grupo.subtitulo ? ', ' + grupo.subtitulo : '')"
-                >
-                  <header
-                    class="cash-grupo-dia-cabecalho flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-1 max-sm:gap-x-2 max-sm:gap-y-0.5"
-                  >
-                    <h3
-                      class="cash-grupo-dia-titulo m-0 flex flex-wrap items-baseline gap-1.5 text-sm font-semibold text-(--texto)"
-                    >
-                      <span>{{ grupo.rotulo }}</span>
-                      @if (grupo.subtitulo) {
-                        <span
-                          class="cash-grupo-dia-subtitulo text-xs font-medium text-(--texto-secundario)"
-                          >{{ grupo.subtitulo }}</span
-                        >
-                      }
-                    </h3>
-                    <p
-                      class="cash-grupo-dia-resumo flex items-center gap-2 text-xs text-(--texto-secundario) tabular-nums"
-                    >
-                      <span>
-                        {{ grupo.registros.length }}
-                        {{ grupo.registros.length === 1 ? 'item' : 'itens' }}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <strong>
-                        {{ grupo.totalLiquido < 0 ? '-' : '+' }}
-                        <app-valor-privado
-                          [texto]="
-                            (grupo.totalLiquido < 0 ? -grupo.totalLiquido : grupo.totalLiquido)
-                              | currency: 'BRL'
-                          "
-                        />
-                      </strong>
-                    </p>
-                  </header>
-                  <div class="cash-lista">
-                    @for (t of grupo.registros; track t.id) {
-                      <ng-container
-                        *ngTemplateOutlet="
-                          itemTransacao;
-                          context: { $implicit: t, mostrarData: false }
-                        "
-                      />
-                    }
-                  </div>
-                </section>
-              }
-            </div>
-          } @else {
-            @for (t of pagina.registros; track t.id) {
+        @if (modoVisualizacao() !== 'graficos') {
+          <div class="cash-transacoes-lista min-w-0">
+            @let pagina = paginacao();
+            @if (pagina.paginas > 1) {
+              <h2
+                #inicioHistorico
+                tabindex="-1"
+                class="cash-historico-inicio"
+                aria-live="polite"
+                [attr.data-total-registros]="pagina.total"
+                [attr.data-pagina]="pagina.pagina"
+              >
+                Registros {{ pagina.inicio }} a {{ pagina.fim }} de {{ pagina.total }}
+              </h2>
               <ng-container
-                *ngTemplateOutlet="itemTransacao; context: { $implicit: t, mostrarData: true }"
+                *ngTemplateOutlet="
+                  controlesPaginacao;
+                  context: { rotulo: 'Paginação do histórico, superior' }
+                "
               />
             }
-          }
-        </div>
-        <ng-template
-          #itemTransacao
-          let-t
-          let-mostrarData="mostrarData"
-        >
-          <div
-            class="cash-lista-item cash-transacao-linha"
-            [class.cash-transacao-destaque]="transacaoDestacada() === t.id"
-          >
-            <div class="flex min-w-0 items-center gap-3">
-              <app-icone-categoria
-                [categoria]="t.categoria"
-                [tipo]="t.tipo"
-              />
-              <div class="min-w-0">
-                <p class="wrap-break-word font-medium text-(--texto)">{{ t.descricao }}</p>
-                <div
-                  class="cash-transacao-badges cash-transacao-metadados mt-1 flex flex-wrap items-center gap-1.5"
-                >
-                  <span class="cash-transacao-badge">{{ getRotuloCategoria(t.categoria) }}</span>
-                  <span class="cash-transacao-badge">{{ getNomeMetodo(t.metodoPagamento) }}</span>
-                  @if (mostrarData) {
-                    <span class="cash-transacao-badge">{{ t.data | date: 'dd/MM/yyyy' }}</span>
-                  }
-                  @if (t.competenciaFixo) {
-                    <span class="cash-transacao-badge">Competência {{ t.competenciaFixo }}</span>
-                  }
-                  @if (t.origemFixoId) {
-                    <span class="cash-transacao-badge cash-transacao-badge-fixo">Fixo</span>
+            <div
+              class="cash-lista"
+              id="historico-transacoes"
+            >
+              @if (transacoesFiltradas().length === 0) {
+                <app-estado-vazio
+                  class="cash-panel"
+                  titulo="Nenhuma transação encontrada."
+                  descricao="Confira os filtros do histórico ou use Nova movimentação para registrar um gasto."
+                />
+              } @else if (agrupadoPorDia()) {
+                <div class="cash-grupos-dia grid gap-4 max-sm:gap-3">
+                  @for (grupo of gruposDoDia(); track grupo.data) {
+                    <section
+                      class="cash-grupo-dia grid min-w-0 gap-2 max-sm:gap-1"
+                      [attr.aria-label]="
+                        grupo.rotulo + (grupo.subtitulo ? ', ' + grupo.subtitulo : '')
+                      "
+                    >
+                      <header
+                        class="cash-grupo-dia-cabecalho flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-1 max-sm:gap-x-2 max-sm:gap-y-0.5"
+                      >
+                        <h3
+                          class="cash-grupo-dia-titulo m-0 flex flex-wrap items-baseline gap-1.5 text-sm font-semibold text-(--texto)"
+                        >
+                          <span>{{ grupo.rotulo }}</span>
+                          @if (grupo.subtitulo) {
+                            <span
+                              class="cash-grupo-dia-subtitulo text-xs font-medium text-(--texto-secundario)"
+                              >{{ grupo.subtitulo }}</span
+                            >
+                          }
+                        </h3>
+                        <p
+                          class="cash-grupo-dia-resumo flex items-center gap-2 text-xs text-(--texto-secundario) tabular-nums"
+                        >
+                          <span>
+                            {{ grupo.registros.length }}
+                            {{ grupo.registros.length === 1 ? 'item' : 'itens' }}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <strong
+                            [style.color]="
+                              grupo.totalLiquido < 0 ? 'var(--cor-erro)' : 'var(--cor-sucesso)'
+                            "
+                          >
+                            {{ grupo.totalLiquido < 0 ? '-' : '+' }}
+                            <app-valor-privado
+                              [texto]="
+                                (grupo.totalLiquido < 0 ? -grupo.totalLiquido : grupo.totalLiquido)
+                                  | currency: 'BRL'
+                              "
+                            />
+                          </strong>
+                        </p>
+                      </header>
+                      <div class="cash-lista">
+                        @for (t of grupo.registros; track t.id) {
+                          <ng-container
+                            *ngTemplateOutlet="
+                              itemTransacao;
+                              context: { $implicit: t, mostrarData: false }
+                            "
+                          />
+                        }
+                      </div>
+                    </section>
                   }
                 </div>
-              </div>
+              } @else {
+                @for (t of pagina.registros; track t.id) {
+                  <ng-container
+                    *ngTemplateOutlet="itemTransacao; context: { $implicit: t, mostrarData: true }"
+                  />
+                }
+              }
             </div>
-            <div class="cash-transacao-detalhes">
-              <p
-                class="cash-transacao-valor whitespace-nowrap text-[0.9375rem] font-bold tracking-[-0.01em] tabular-nums max-sm:text-sm"
-                [style.color]="t.tipo === 'despesa' ? 'var(--cor-erro)' : 'var(--cor-sucesso)'"
+            <ng-template
+              #itemTransacao
+              let-t
+              let-mostrarData="mostrarData"
+            >
+              <div
+                class="cash-lista-item cash-transacao-linha"
+                [class.cash-transacao-destaque]="transacaoDestacada() === t.id"
               >
-                {{ t.tipo === 'despesa' ? '-' : '+' }}
-                <app-valor-privado [texto]="t.valor | currency: 'BRL'" />
-              </p>
-              <app-menu-acoes
-                [id]="'acoes-transacao-' + t.id"
-                [rotulo]="'Opções de ' + t.descricao"
-                [acoes]="acoesTransacao"
-                [desabilitado]="salvando() || removendo()"
-                (selecionado)="executarAcaoTransacao($event, t)"
+                <div class="flex min-w-0 items-center gap-3">
+                  <app-icone-categoria
+                    [categoria]="t.categoria"
+                    [tipo]="t.tipo"
+                  />
+                  <div class="min-w-0">
+                    <p class="wrap-break-word font-medium text-(--texto)">{{ t.descricao }}</p>
+                    <div
+                      class="cash-transacao-metadados mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-(--texto-secundario)"
+                    >
+                      <span>{{ getRotuloCategoria(t.categoria) }}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{{ getNomeMetodo(t.metodoPagamento) }}</span>
+                      @if (mostrarData) {
+                        <span aria-hidden="true">·</span>
+                        <span>{{ t.data | date: 'dd/MM/yyyy' }}</span>
+                      }
+                      @if (t.competenciaFixo && t.competenciaFixo !== t.data.slice(0, 7)) {
+                        <span class="cash-transacao-badge"
+                          >Competência {{ t.competenciaFixo }}</span
+                        >
+                      }
+                      @if (t.origemFixoId) {
+                        <span class="cash-transacao-badge cash-transacao-badge-fixo">Fixo</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+                <div class="cash-transacao-detalhes">
+                  <p
+                    class="cash-transacao-valor whitespace-nowrap text-[0.9375rem] font-bold tracking-[-0.01em] tabular-nums max-sm:text-sm"
+                    [style.color]="t.tipo === 'despesa' ? 'var(--cor-erro)' : 'var(--cor-sucesso)'"
+                  >
+                    {{ t.tipo === 'despesa' ? '-' : '+' }}
+                    <app-valor-privado [texto]="t.valor | currency: 'BRL'" />
+                  </p>
+                  <app-menu-acoes
+                    [id]="'acoes-transacao-' + t.id"
+                    [rotulo]="'Opções de ' + t.descricao"
+                    [acoes]="acoesTransacao"
+                    [desabilitado]="salvando() || removendo()"
+                    (selecionado)="executarAcaoTransacao($event, t)"
+                  />
+                </div>
+              </div>
+            </ng-template>
+            @if (pagina.paginas > 1) {
+              <ng-container
+                *ngTemplateOutlet="
+                  controlesPaginacao;
+                  context: { rotulo: 'Paginação do histórico, inferior' }
+                "
               />
-            </div>
+            }
+            <ng-template
+              #controlesPaginacao
+              let-rotulo="rotulo"
+            >
+              <nav
+                class="cash-paginacao-historico"
+                [attr.aria-label]="rotulo"
+              >
+                <button
+                  type="button"
+                  class="cash-acao-secundaria"
+                  aria-controls="historico-transacoes"
+                  aria-label="Primeira página"
+                  [disabled]="pagina.pagina === 1 || salvando() || removendo()"
+                  (click)="alterarPagina(1)"
+                >
+                  Primeira
+                </button>
+                <button
+                  type="button"
+                  class="cash-acao-secundaria"
+                  aria-controls="historico-transacoes"
+                  aria-label="Página anterior"
+                  [disabled]="pagina.pagina === 1 || salvando() || removendo()"
+                  (click)="alterarPagina(pagina.pagina - 1)"
+                >
+                  Anterior
+                </button>
+                <span class="cash-paginacao-posicao"
+                  >Página {{ pagina.pagina }} de {{ pagina.paginas }}</span
+                >
+                <button
+                  type="button"
+                  class="cash-acao-secundaria"
+                  aria-controls="historico-transacoes"
+                  aria-label="Próxima página"
+                  [disabled]="pagina.pagina === pagina.paginas || salvando() || removendo()"
+                  (click)="alterarPagina(pagina.pagina + 1)"
+                >
+                  Próxima
+                </button>
+                <button
+                  type="button"
+                  class="cash-acao-secundaria"
+                  aria-controls="historico-transacoes"
+                  aria-label="Última página"
+                  [disabled]="pagina.pagina === pagina.paginas || salvando() || removendo()"
+                  (click)="alterarPagina(pagina.paginas)"
+                >
+                  Última
+                </button>
+              </nav>
+            </ng-template>
           </div>
-        </ng-template>
-        @if (pagina.paginas > 1) {
-          <ng-container
-            *ngTemplateOutlet="
-              controlesPaginacao;
-              context: { rotulo: 'Paginação do histórico, inferior' }
-            "
-          />
         }
-        <ng-template
-          #controlesPaginacao
-          let-rotulo="rotulo"
-        >
-          <nav
-            class="cash-paginacao-historico"
-            [attr.aria-label]="rotulo"
-          >
-            <button
-              type="button"
-              class="cash-acao-secundaria"
-              aria-controls="historico-transacoes"
-              aria-label="Primeira página"
-              [disabled]="pagina.pagina === 1 || salvando() || removendo()"
-              (click)="alterarPagina(1)"
-            >
-              Primeira
-            </button>
-            <button
-              type="button"
-              class="cash-acao-secundaria"
-              aria-controls="historico-transacoes"
-              aria-label="Página anterior"
-              [disabled]="pagina.pagina === 1 || salvando() || removendo()"
-              (click)="alterarPagina(pagina.pagina - 1)"
-            >
-              Anterior
-            </button>
-            <span class="cash-paginacao-posicao"
-              >Página {{ pagina.pagina }} de {{ pagina.paginas }}</span
-            >
-            <button
-              type="button"
-              class="cash-acao-secundaria"
-              aria-controls="historico-transacoes"
-              aria-label="Próxima página"
-              [disabled]="pagina.pagina === pagina.paginas || salvando() || removendo()"
-              (click)="alterarPagina(pagina.pagina + 1)"
-            >
-              Próxima
-            </button>
-            <button
-              type="button"
-              class="cash-acao-secundaria"
-              aria-controls="historico-transacoes"
-              aria-label="Última página"
-              [disabled]="pagina.pagina === pagina.paginas || salvando() || removendo()"
-              (click)="alterarPagina(pagina.paginas)"
-            >
-              Última
-            </button>
-          </nav>
-        </ng-template>
-      }
+      </div>
     </div>
   </div>
 </section>
