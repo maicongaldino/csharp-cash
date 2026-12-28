@@ -126,11 +126,13 @@ export class PlanejamentoPageComponent implements OnDestroy {
     this.fechandoEdicao.set(true);
     try {
       if (!(await this.podeSair()) || this.destruido) return;
+      const salvou = this.estadoGravacao() === 'salvo';
       this.planejamentoForm.reset(this.config.config(), { emitEvent: false });
       if (this.estadoGravacao() === 'invalido' || this.estadoGravacao() === 'erro') {
         this.alterarEstado('pronto');
       }
       this.edicaoAberta.set(false);
+      if (salvou) this.toast.sucesso('Seu planejamento foi atualizado.');
     } finally {
       this.fechandoEdicao.set(false);
     }
@@ -221,7 +223,12 @@ export class PlanejamentoPageComponent implements OnDestroy {
       .then(() => {
         if (!this.destruido && this.estado.geracaoDados() === this.geracao) {
           this.reconhecerMarcoConfirmado();
-          if (revisao === this.revisao) this.alterarEstado('salvo');
+          if (revisao === this.revisao) {
+            this.alterarEstado('salvo');
+            if (!this.edicaoAberta()) {
+              this.toast.sucesso('Seu planejamento foi atualizado.');
+            }
+          }
         }
         return true;
       })

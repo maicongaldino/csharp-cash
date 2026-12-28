@@ -114,6 +114,7 @@ export class FixosPageComponent {
   });
 
   readonly getRotuloCategoria = getRotuloCategoria;
+  readonly formatarCompetencia = formatarCompetencia;
 
   definirSituacaoRapida(situacao: '' | 'pendente' | 'pago'): void {
     this.filtro.update((atual) => ({ ...atual, situacao }));

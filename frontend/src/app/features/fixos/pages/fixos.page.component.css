@@ -18,7 +18,6 @@
 }
 
 .cash-fixos-competencia-pill,
-.cash-fixos-progresso-totais,
 .cash-fixo-badge,
 .cash-fixo-estado,
 .cash-fixo-vencido {
@@ -32,16 +31,12 @@
   line-height: 1.35;
 }
 
-.cash-fixos-competencia-pill,
-.cash-fixos-progresso-totais {
+.cash-fixos-competencia-pill {
   gap: 6px;
   padding: 3px 10px;
+  border-color: color-mix(in srgb, var(--acao-primaria) 32%, var(--borda-superficie));
   color: var(--texto);
   font-weight: 600;
-}
-
-.cash-fixos-competencia-pill {
-  border-color: color-mix(in srgb, var(--acao-primaria) 32%, var(--borda-superficie));
 }
 
 .cash-fixos-barra-preenchimento {
@@ -70,10 +65,6 @@
   color: var(--texto);
 }
 
-.cash-fixos-metrica > * {
-  overflow-wrap: anywhere;
-}
-
 .cash-fixos-metrica-rotulo {
   font-size: 0.75rem;
   font-weight: 500;
@@ -83,10 +74,22 @@
 .cash-fixos-metrica-valor {
   font-size: 0.9375rem;
   font-weight: 650;
+  white-space: nowrap;
 }
 
 .cash-fixos-metrica-pago {
   color: var(--cor-sucesso);
+}
+
+.cash-fixos-toolbar {
+  gap: 10px 12px;
+}
+
+.cash-fixos-toolbar-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .cash-fixos-pills {
@@ -122,24 +125,24 @@
   font-weight: 650;
 }
 
-.cash-listagem-fixos .cash-fixo-linha {
-  gap: 14px;
-  padding: 16px 18px;
+.cash-lista-item.cash-fixo-linha {
+  gap: 12px;
+  padding: 14px 16px;
   border: 1px solid var(--borda-superficie);
   border-radius: 16px;
   background: var(--superficie);
 }
 
-.cash-fixo-linha:hover {
+.cash-lista-item.cash-fixo-linha:hover {
   border-color: color-mix(in srgb, var(--acao-primaria) 34%, var(--borda-superficie));
   box-shadow: 0 10px 26px -20px color-mix(in srgb, var(--acao-primaria) 48%, transparent);
 }
 
-.cash-fixo-linha.cash-fixo-linha-vencido {
+.cash-lista-item.cash-fixo-linha-vencido {
   border-color: color-mix(in srgb, var(--cor-atencao) 42%, var(--borda-superficie));
 }
 
-.cash-fixo-linha.cash-fixo-linha-pago {
+.cash-lista-item.cash-fixo-linha-pago {
   border-color: color-mix(in srgb, var(--cor-sucesso) 28%, var(--borda-superficie));
 }
 
@@ -176,8 +179,13 @@
   font-weight: 650;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
+  .cash-fixos-toolbar-acoes {
+    display: contents;
+  }
+
   .cash-fixos-pills {
+    order: 2;
     width: 100%;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -209,9 +217,24 @@
     font-size: 0.8125rem;
   }
 
-  .cash-listagem-fixos .cash-fixo-linha {
-    padding: 14px;
+  .cash-lista-item.cash-fixo-linha {
+    gap: 10px;
+    padding: 12px 14px;
     border-radius: 14px;
+  }
+}
+
+@media (max-width: 419px) {
+  .cash-fixos-metricas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cash-fixos-metrica:first-child {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
   }
 }
 

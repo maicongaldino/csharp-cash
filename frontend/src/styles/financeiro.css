@@ -246,166 +246,18 @@ app-objetivo-economia-card progress::-moz-progress-bar {
   }
 }
 
-/* Carteira: a cor identifica o cartão; os textos permanecem sobre base escura. */
+/* Carteira: layout responsivo (1 coluna até 1023px, 2 colunas no desktop). */
 .cash-carteira-premium {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   min-width: 0;
 }
-.cash-carteira-vitrine {
-  display: grid;
-  gap: 12px;
-  justify-items: center;
-  min-width: 0;
-}
-.cash-carteira-carrossel {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 30rem) 44px;
-  grid-template-areas: 'anterior palco proximo' '. posicao .';
-  align-items: center;
-  justify-content: center;
-  gap: 8px 16px;
-  inline-size: min(100%, 38rem);
-  min-width: 0;
-}
-.cash-carteira-palco {
-  grid-area: palco;
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  padding: 10px 8px;
-  touch-action: pan-y;
-  perspective: 900px;
-  overflow: clip;
-  overflow-clip-margin: 12px;
-  isolation: isolate;
-}
-.cash-carteira-anterior {
-  grid-area: anterior;
-}
-.cash-carteira-proximo {
-  grid-area: proximo;
-}
-.cash-carteira-posicao {
-  grid-area: posicao;
-  text-align: center;
-}
-.cash-carteira-atividade-cabecalho {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-.cash-carteira-acoes {
-  inline-size: 100%;
-}
-@media (max-width: 639px) {
-  .cash-carteira-carrossel {
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
-    grid-template-areas: 'palco palco palco' 'anterior posicao proximo';
-    gap: 8px;
-  }
-  .cash-carteira-palco {
-    padding: 8px 4px;
-  }
-}
-.cash-cartao-premium {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 24px;
-  width: 100%;
-  max-width: 440px;
-  min-height: 220px;
-  padding: clamp(16px, 3vw, 28px);
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--cor-cartao) 42%, rgba(255, 255, 255, 0.14));
-  color: #fff;
-  background: linear-gradient(125deg, #29292e, #202024 65%, #121214);
-  background: linear-gradient(
-    125deg,
-    color-mix(in srgb, var(--cor-cartao) 30%, #19191c),
-    #202024 65%,
-    #121214
-  );
-  box-shadow: 0 12px 28px #0004;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 399px) {
-  .cash-cartao-premium {
-    min-height: 196px;
-    gap: 16px;
-  }
-}
-.cash-carteira-seta {
-  display: inline-grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  border: 1px solid var(--borda-superficie);
-  border-radius: 8px;
-}
-.cash-carteira-seta:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.cash-carteira-selecao {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  max-width: 100%;
-}
-.cash-carteira-selecao button {
-  border-color: var(--borda-superficie);
-  max-width: 100%;
-}
-.cash-carteira-selecao button[aria-pressed='true'] {
-  border-color: var(--acao-primaria);
-  background: color-mix(in srgb, var(--acao-primaria) 12%, var(--superficie-elevada));
-  color: var(--texto);
-}
-.cash-cartao-entrando {
-  animation: cash-cartao-chegar 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.cash-cartao-saindo {
-  position: absolute;
-  inset-block-start: 10px;
-  inset-inline: 8px;
-  margin-inline: auto;
-  width: calc(100% - 16px);
-  pointer-events: none;
-  animation: cash-cartao-sair 200ms ease-in both;
-}
-@keyframes cash-cartao-chegar {
-  from {
-    transform: translateX(calc(var(--direcao-cartao, 1) * 44px))
-      rotateY(calc(var(--direcao-cartao, 1) * -7deg)) scale(0.96);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-@keyframes cash-cartao-sair {
-  from {
-    transform: none;
-    opacity: 1;
-  }
-  to {
-    transform: translateX(calc(var(--direcao-cartao, 1) * -44px)) scale(0.96);
-    opacity: 0;
-  }
-}
-@media (max-width: 639px) {
-  .cash-cartao-saindo {
-    inset-block-start: 8px;
-    inset-inline: 4px;
-    width: calc(100% - 8px);
+@media (min-width: 1024px) {
+  .cash-carteira-premium {
+    grid-template-columns: minmax(21rem, 26rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
   }
 }
 
@@ -485,15 +337,6 @@ app-objetivo-economia-card progress::-moz-progress-bar {
   max-width: 75ch;
 }
 @media (max-width: 639px) {
-  .cash-carteira-resumo {
-    gap: 8px;
-  }
-  .cash-carteira-resumo > :is(article, app-indicador-resumo) {
-    padding: 12px;
-  }
-  .cash-carteira-resumo p.tabular-nums {
-    font-size: 1.125rem;
-  }
   .cash-resumo-item {
     padding: 12px;
   }
@@ -513,8 +356,5 @@ app-objetivo-economia-card progress::-moz-progress-bar {
   }
   .cash-resumo-item:nth-child(3) {
     border-inline-start: 1px solid var(--borda-superficie);
-  }
-  .cash-carteira-resumo {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
   }
 }

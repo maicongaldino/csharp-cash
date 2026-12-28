@@ -247,7 +247,7 @@ export async function executarJornadas({
   );
   await esperar(
     primeiro,
-    "!!document.querySelector('app-simulador-objetivo dialog[open] #renda-simulada')",
+    "!!document.querySelector('app-simulador-objetivo #painel-visao-base #renda-simulada')",
     'Personalização do cenário não abriu',
   );
   await avaliar(
@@ -263,11 +263,11 @@ export async function executarJornadas({
   );
   await avaliar(
     primeiro,
-    "[...document.querySelectorAll('app-simulador-objetivo dialog button')].find(b => b.textContent.trim() === 'Concluir personalização').click()",
+    "[...document.querySelectorAll('app-simulador-objetivo #painel-visao-base button')].find(b => b.textContent.trim() === 'Concluir personalização').click()",
   );
   await esperar(
     primeiro,
-    "!document.querySelector('app-simulador-objetivo dialog[open]') && document.activeElement.id === 'personalizar-cenario'",
+    "!document.querySelector('app-simulador-objetivo #painel-visao-base') && document.activeElement.id === 'personalizar-cenario'",
     'Personalização não restaurou o foco',
   );
   await avaliar(

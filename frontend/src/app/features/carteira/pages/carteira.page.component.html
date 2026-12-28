@@ -132,8 +132,8 @@
                 animate.enter="cash-cartao-entrando"
                 animate.leave="cash-cartao-saindo"
               >
-                <div class="cartao-topo">
-                  <div class="cartao-marca">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2 text-[0.8125rem] font-bold tracking-[0.1em]">
                     <span>C#ASH</span>
                     <svg
                       width="16"
@@ -151,7 +151,7 @@
                     </svg>
                   </div>
                   <span
-                    class="cartao-chip"
+                    class="inline-grid place-items-center rounded-[7px] bg-linear-to-br from-white/20 to-white/7 p-0.5 text-[#f5e8c4]/90"
                     aria-hidden="true"
                   >
                     <svg
@@ -173,19 +173,27 @@
                     </svg>
                   </span>
                 </div>
-                <div class="cartao-id">
-                  <h3 class="cartao-nome wrap-break-word">{{ item.nome }}</h3>
-                  <p class="cartao-status">
+                <div class="grid gap-2">
+                  <h3
+                    class="m-0 wrap-break-word text-[clamp(1.125rem,2.4vw,1.375rem)] leading-tight font-semibold text-white"
+                  >
+                    {{ item.nome }}
+                  </h3>
+                  <p
+                    class="m-0 inline-flex w-fit items-center gap-1.5 rounded-full border border-white/25 bg-[#0f0e16]/56 px-2.5 py-0.5 text-xs font-semibold"
+                  >
                     <span
-                      class="cartao-ponto"
+                      class="h-1.5 w-1.5 rounded-full bg-(--cor-cartao)"
                       aria-hidden="true"
                     ></span>
                     {{ item.arquivado ? 'Arquivado · somente histórico' : 'Cartão ativo' }}
                   </p>
                 </div>
                 <div>
-                  <p class="cartao-rotulo">Limite cadastrado</p>
-                  <p class="cartao-valor wrap-break-word tabular-nums">
+                  <p class="m-0 text-xs text-[#f8f8fb]/82">Limite cadastrado</p>
+                  <p
+                    class="mt-1 mb-0 wrap-break-word text-[clamp(1.375rem,3vw,1.625rem)] leading-[1.15] font-bold text-white tabular-nums"
+                  >
                     <app-valor-privado
                       [texto]="
                         item.limite === undefined || item.limite === null
@@ -219,39 +227,37 @@
               </svg>
             </button>
           }
-          <p
-            class="cash-carteira-posicao"
-            aria-live="polite"
-          >
-            Cartão {{ posicaoCartao() + 1 }} de {{ cartoes().length }}
-          </p>
+          @if (cartoes().length > 1) {
+            <p
+              class="cash-carteira-posicao m-0 text-center text-[0.8125rem] font-semibold text-(--texto-secundario)"
+              aria-live="polite"
+            >
+              Cartão {{ posicaoCartao() + 1 }} de {{ cartoes().length }}
+            </p>
+          }
         </div>
         <div
-          class="metricas"
+          class="grid w-full max-w-[36rem] grid-cols-2 gap-2 border-t border-(--borda-superficie) pt-3 max-[479px]:gap-1.5 max-[479px]:pt-2.5"
           role="group"
           aria-label="Resumo do cartão selecionado"
         >
-          <div class="metrica">
-            <span class="metrica-rotulo">Limite cadastrado</span>
-            <strong class="metrica-valor tabular-nums">
-              <app-valor-privado
-                [texto]="
-                  cartao.limite === undefined || cartao.limite === null
-                    ? 'Não informado'
-                    : (cartao.limite | currency: 'BRL')
-                "
-              />
-            </strong>
-          </div>
-          <div class="metrica">
-            <span class="metrica-rotulo">Despesas no recorte</span>
-            <strong class="metrica-valor tabular-nums">
+          <div
+            class="grid min-w-0 gap-0.5 rounded-xl border border-(--borda-superficie) bg-(--superficie-elevada) px-3 py-2.5 text-(--texto) max-[479px]:rounded-[10px] max-[479px]:px-2.5 max-[479px]:py-2"
+          >
+            <span class="wrap-anywhere text-xs text-(--texto-secundario)">Despesas no recorte</span>
+            <strong
+              class="wrap-anywhere text-[0.9375rem] font-semibold tabular-nums max-[479px]:text-sm"
+            >
               <app-valor-privado [texto]="despesasCartao() | currency: 'BRL'" />
             </strong>
           </div>
-          <div class="metrica">
-            <span class="metrica-rotulo">Movimentações</span>
-            <strong class="metrica-valor tabular-nums">
+          <div
+            class="grid min-w-0 gap-0.5 rounded-xl border border-(--borda-superficie) bg-(--superficie-elevada) px-3 py-2.5 text-(--texto) max-[479px]:rounded-[10px] max-[479px]:px-2.5 max-[479px]:py-2"
+          >
+            <span class="wrap-anywhere text-xs text-(--texto-secundario)">Movimentações</span>
+            <strong
+              class="wrap-anywhere text-[0.9375rem] font-semibold tabular-nums max-[479px]:text-sm"
+            >
               {{ transacoesVinculadas().length }}
               {{ transacoesVinculadas().length === 1 ? 'registro' : 'registros' }}
             </strong>
@@ -259,7 +265,7 @@
         </div>
         @if (cartoes().length > 1) {
           <div
-            class="cash-carteira-selecao"
+            class="cash-carteira-selecao flex max-w-full flex-wrap justify-center gap-2"
             role="group"
             aria-label="Cartões cadastrados"
             (keydown)="navegarComTeclado($event)"
@@ -285,15 +291,17 @@
             }
           </div>
         }
-        <div class="cash-carteira-acoes flex flex-wrap justify-center gap-2">
+        <div
+          class="cash-carteira-acoes flex w-full flex-wrap justify-center gap-x-2 gap-y-1 border-t border-(--borda-superficie) pt-2.5"
+        >
           <app-botao
-            [tipo]="TipoBotaoEnum.Secundario"
+            [tipo]="TipoBotaoEnum.Texto"
             [desabilitado]="salvando() || removendo()"
             (aoClicar)="iniciarEdicaoCartao(cartao)"
             >Editar</app-botao
           >
           <app-botao
-            [tipo]="TipoBotaoEnum.Secundario"
+            [tipo]="TipoBotaoEnum.Texto"
             [desabilitado]="salvando() || removendo()"
             (aoClicar)="alterarArquivamento(cartao)"
             >{{ cartao.arquivado ? 'Reativar' : 'Arquivar' }}</app-botao
@@ -301,35 +309,32 @@
         </div>
       </section>
       <section
-        class="cash-panel cash-carteira-atividade min-w-0 space-y-4"
+        class="cash-panel cash-carteira-atividade min-w-0 space-y-4 rounded-2xl"
         aria-labelledby="cartao-atividade"
       >
-        <div class="cash-carteira-atividade-cabecalho">
-          <div class="min-w-0">
-            <div class="atividade-titulo">
-              <h2
-                id="cartao-atividade"
-                class="text-lg font-semibold text-(--texto)"
-              >
-                Atividade do cartão
-              </h2>
-              <span
-                class="atividade-contagem tabular-nums"
-                aria-hidden="true"
-                >{{ transacoesVinculadas().length }}</span
-              >
-            </div>
-            <p class="wrap-break-word text-sm text-(--texto-secundario)">
-              {{ cartao.nome }} · {{ transacoesVinculadas().length }}
-              {{ transacoesVinculadas().length === 1 ? 'registro' : 'registros' }}
-            </p>
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2">
+            <h2
+              id="cartao-atividade"
+              class="text-lg font-semibold text-(--texto)"
+            >
+              Atividade do cartão
+            </h2>
+            <span
+              class="inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-(--borda-superficie) bg-(--superficie-elevada) px-2 text-xs font-semibold text-(--texto) tabular-nums"
+            >
+              {{ transacoesVinculadas().length }}
+              <span class="sr-only">
+                {{ transacoesVinculadas().length === 1 ? 'registro' : 'registros' }}
+              </span>
+            </span>
           </div>
           <app-botao-filtros
             [quantidade]="quantidadeFiltros()"
             (abrir)="abrirFiltros()"
           />
         </div>
-        <p class="text-sm text-(--texto-secundario)">
+        <p class="m-0 text-[0.8125rem] text-(--texto-secundario)">
           Movimentações registradas no C#ASH. Não é uma fatura bancária.
         </p>
         @if (filtrosAbertos()) {
@@ -393,7 +398,9 @@
         @if (recentes().length) {
           <ul class="divide-y divide-(--borda-superficie)">
             @for (t of recentes(); track t.id) {
-              <li class="atividade-item">
+              <li
+                class="atividade-item flex items-center justify-between gap-3 rounded-xl px-2 py-3 hover:bg-(--superficie-elevada)"
+              >
                 <div class="flex min-w-0 items-center gap-3">
                   <app-icone-categoria
                     [categoria]="t.categoria"
@@ -419,7 +426,7 @@
           <a
             routerLink="/transacoes"
             [queryParams]="parametrosHistorico()"
-            class="atividade-link"
+            class="atividade-link inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-2.5 text-sm font-semibold text-(--foco) no-underline hover:bg-(--superficie-elevada)"
             >Ver todas as transações
             <svg
               width="15"
@@ -452,19 +459,19 @@
         }
       </section>
     </div>
-    <app-painel titulo="Limites da carteira">
-      <div class="cash-carteira-resumo grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <app-indicador-resumo
-          rotulo="Cartões ativos"
-          [valor]="quantidadeAtivos()"
-        />
-        <app-indicador-resumo
-          rotulo="Limites dos cartões ativos"
-          dica="Não representa crédito disponível ou saldo da fatura."
-          ><app-valor-privado [texto]="limiteTotal() | currency: 'BRL'"
-        /></app-indicador-resumo>
-      </div>
-    </app-painel>
+    @if (cartoes().length > 1) {
+      <app-painel titulo="Limites da carteira">
+        <div class="cash-carteira-resumo grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <app-indicador-resumo
+            rotulo="Cartões ativos"
+            [valor]="quantidadeAtivos()"
+          />
+          <app-indicador-resumo rotulo="Limites dos cartões ativos"
+            ><app-valor-privado [texto]="limiteTotal() | currency: 'BRL'"
+          /></app-indicador-resumo>
+        </div>
+      </app-painel>
+    }
   } @else {
     <app-estado-vazio
       class="cash-panel"

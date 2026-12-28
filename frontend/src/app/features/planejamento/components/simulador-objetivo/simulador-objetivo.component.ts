@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DialogoAdaptativoComponent } from '../../../../design-system/components/dialogo-adaptativo/dialogo-adaptativo.component';
 import { InputMoedaComponent } from '../../../../shared/components/input-moeda/input-moeda.component';
 import { valorMonetarioValido } from '../../../../shared/utils/validacao-financeira.util';
 import type { ConfigUsuario } from '../../../../shared/models/config-usuario.model';
@@ -39,7 +38,6 @@ function desenharProjecao(projecao: ProjecaoObjetivo | null, largura: number): s
     DecimalPipe,
     ReactiveFormsModule,
     InputMoedaComponent,
-    DialogoAdaptativoComponent,
   ],
   templateUrl: './simulador-objetivo.component.html',
   styleUrl: './simulador-objetivo.component.css',
@@ -50,9 +48,9 @@ export class SimuladorObjetivoComponent implements OnInit {
   readonly podeAplicar = input(false);
   readonly aplicarPercentual = output<number>();
   readonly modo = signal<'percentual' | 'prazo'>('percentual');
+  readonly visao = signal<'simular' | 'base'>('simular');
   private readonly percentualSimulado = signal<number | null>(null);
   readonly prazo = signal<number | null>(12);
-  readonly personalizacaoAberta = signal(false);
   readonly percentualInvalido = signal(false);
   readonly rendaSimulada = new FormControl<number | null>(null);
   readonly alvoSimulado = new FormControl<number | null>(null);
@@ -172,14 +170,24 @@ export class SimuladorObjetivoComponent implements OnInit {
     this.restaurar();
   }
 
-  restaurar(): void {
+  concluirPersonalizacao(acionador?: HTMLElement): void {
+    this.visao.set('simular');
+    acionador?.focus();
+  }
+
+  restaurarBase(): void {
     const salvo = this.configuracao();
     this.rendaSimulada.setValue(salvo.rendaMensal);
     this.alvoSimulado.setValue(salvo.objetivoFinanceiro);
     this.saldoSimulado.setValue(salvo.dinheiroGuardadoAtual);
+  }
+
+  restaurar(): void {
+    this.restaurarBase();
     this.percentualSimulado.set(null);
     this.percentualInvalido.set(false);
     this.prazo.set(12);
     this.modo.set('percentual');
+    this.visao.set('simular');
   }
 }
