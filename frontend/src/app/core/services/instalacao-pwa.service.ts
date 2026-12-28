@@ -68,7 +68,10 @@ export class InstalacaoPwaService {
     () => !this._instalado() && (this._disponivel() || this.ehIos()),
   );
   readonly exibirBannerMobile = computed(
-    () => !this._instalado() && !this._bannerDispensado() && (this._disponivel() || this.ehIos()),
+    () =>
+      !this._instalado() &&
+      !this._bannerDispensado() &&
+      (this.ehIos() || (this._plataforma() === 'android' && this._disponivel())),
   );
 
   constructor() {
