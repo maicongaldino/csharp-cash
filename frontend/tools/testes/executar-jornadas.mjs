@@ -45,7 +45,7 @@ export async function executarJornadas({
   const navegar = (rotulo) =>
     avaliar(
       primeiro,
-      `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`,
+      `Array.from(document.querySelectorAll('nav a')).find(a => (a.getAttribute('aria-label') ?? a.getAttribute('title')) === ${JSON.stringify(rotulo)}).click()`,
     );
 
   await esperar(primeiro, pronto, 'Planejamento não abriu');
@@ -103,7 +103,7 @@ export async function executarJornadas({
     await esperar(primeiro, 'innerWidth === ' + largura, 'Viewport não aplicado');
     const medidas = await avaliar(
       primeiro,
-      "(() => ({ largura: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, links: [...document.querySelectorAll('nav a')].map(a => ({ altura: a.getBoundingClientRect().height, esquerda: a.getBoundingClientRect().left, direita: a.getBoundingClientRect().right })), ativo: document.querySelector('nav a[aria-current=page]')?.getAttribute('aria-label') }))()",
+      "(() => ({ largura: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, links: [...document.querySelectorAll('nav a')].map(a => ({ altura: a.getBoundingClientRect().height, esquerda: a.getBoundingClientRect().left, direita: a.getBoundingClientRect().right })), ativo: document.querySelector('nav a[aria-current=page]')?.getAttribute('aria-label') ?? document.querySelector('nav a[aria-current=page]')?.getAttribute('title') }))()",
     );
     assert.ok(
       await avaliar(primeiro, verificarCabecalho),
@@ -552,7 +552,7 @@ export async function executarJornadas({
   await abrirCentral();
   await esperar(
     primeiro,
-    conquista + "?.textContent.includes('Nova · Situação ativa')",
+    conquista + "?.textContent.includes('Nova')",
     'Conquista não apareceu na central',
   );
   assert.equal(
@@ -566,7 +566,7 @@ export async function executarJornadas({
   await avaliar(primeiro, conquista + ".querySelectorAll('button')[1].click()");
   await esperar(
     primeiro,
-    conquista + "?.textContent.includes('Lida · Situação ativa')",
+    conquista + "?.textContent.includes('Lida')",
     'Leitura não foi registrada na sessão',
   );
   await fecharCentral();
@@ -825,7 +825,7 @@ export async function executarJornadas({
       );
       const medida = await avaliar(
         primeiro,
-        "(() => ({ viewport: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, ativo: document.querySelector('nav a[aria-current=page]')?.getAttribute('aria-label'), titulo: document.querySelector('main h1')?.textContent.trim(), logo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().width, alturaLogo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().height }))()",
+        "(() => ({ viewport: document.documentElement.clientWidth, documento: document.documentElement.scrollWidth, ativo: document.querySelector('nav a[aria-current=page]')?.getAttribute('aria-label') ?? document.querySelector('nav a[aria-current=page]')?.getAttribute('title'), titulo: document.querySelector('main h1')?.textContent.trim(), logo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().width, alturaLogo: document.querySelector('app-header svg.cash-marca')?.getBoundingClientRect().height }))()",
       );
       assert.equal(medida.ativo, rotulo, 'Rota ativa incorreta');
       assert.ok(medida.titulo, 'Título principal ausente: ' + rotulo);

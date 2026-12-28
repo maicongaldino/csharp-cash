@@ -54,39 +54,23 @@
   >
     <div class="cash-rodape-conteudo">
       <div class="cash-rodape-grupo">
-        <span
-          class="cash-rodape-item"
-          title="Conta autenticada sem persistência financeira local no navegador"
-        >
-          Conta conectada
-        </span>
         <a
-          class="cash-rodape-item cash-rodape-acao"
+          class="cash-rodape-item cash-rodape-acao cash-rodape-conexao"
           routerLink="/configuracoes"
           fragment="conta"
+          [attr.data-conexao]="online() ? 'online' : 'offline'"
           [attr.data-atencao]="situacaoSincronizacao().atencao"
           title="Consultar estado da sessão e da sincronização"
-        >
-          <span data-sincronizacao>{{ situacaoSincronizacao().texto }}</span>
-        </a>
-      </div>
-      <div class="cash-rodape-grupo cash-rodape-grupo-final">
-        <span
-          class="cash-rodape-item cash-rodape-conexao"
-          [attr.data-conexao]="online() ? 'online' : 'offline'"
-          title="Estado da conexão informado pelo navegador"
           role="status"
         >
           <span
             class="cash-rodape-ponto"
             aria-hidden="true"
           ></span>
-          {{ online() ? 'Online' : 'Modo offline' }}
-        </span>
-        <span
-          class="cash-rodape-separador"
-          aria-hidden="true"
-        ></span>
+          <span data-sincronizacao>{{ situacaoSincronizacao().texto }}</span>
+        </a>
+      </div>
+      <div class="cash-rodape-grupo cash-rodape-grupo-final">
         <button
           type="button"
           class="cash-rodape-item cash-rodape-acao"
@@ -168,6 +152,7 @@
       class="cash-rodape-popover"
     >
       <h2 id="cash-rodape-atalhos-titulo">Atalhos de teclado</h2>
+      <p class="cash-rodape-comando"><span>Novo gasto rápido</span><kbd>Shift + N</kbd></p>
       <p class="cash-rodape-comando"><span>Buscar páginas</span><kbd>Ctrl / ⌘ + K</kbd></p>
       <p class="cash-rodape-comando"><span>Navegar na busca</span><kbd>↑ ↓</kbd></p>
       <p class="cash-rodape-comando"><span>Abrir resultado</span><kbd>Enter</kbd></p>
@@ -220,7 +205,6 @@
       } @else if (exibirMetadadosTecnicos) {
         <p>Build local</p>
       }
-      <p>Conta conectada ao servidor. Nenhum banco financeiro local é gravado neste navegador.</p>
       <a
         routerLink="/configuracoes"
         fragment="sobre"
@@ -240,7 +224,6 @@
     <div class="cash-dialogo-estrutura">
       <header class="cash-dialogo-cabecalho cash-busca-cabecalho">
         <h2
-          #tituloCentral
           id="cash-central-titulo"
           tabindex="-1"
         >
@@ -274,115 +257,84 @@
         >
           <button
             type="button"
-            [attr.aria-pressed]="!mostrarHistorico() && !apenasNaoLidos()"
-            (click)="mostrarHistorico.set(false); apenasNaoLidos.set(false)"
+            [attr.aria-pressed]="!apenasNaoLidos()"
+            (click)="apenasNaoLidos.set(false)"
           >
             Todas
           </button>
           <button
             type="button"
-            [attr.aria-pressed]="!mostrarHistorico() && apenasNaoLidos()"
-            (click)="mostrarHistorico.set(false); apenasNaoLidos.set(true)"
+            [attr.aria-pressed]="apenasNaoLidos()"
+            (click)="apenasNaoLidos.set(true)"
           >
             Não lidas ({{ totalNaoLidos() }})
           </button>
+        </div>
+        <div class="cash-central-barra">
           <button
             type="button"
-            [attr.aria-pressed]="mostrarHistorico()"
-            (click)="mostrarHistorico.set(true)"
+            class="cash-central-texto"
+            [disabled]="!totalNaoLidos()"
+            (click)="marcarTodosLidos()"
           >
-            Histórico
+            Marcar todas como lidas
           </button>
         </div>
-        @if (!mostrarHistorico()) {
-          <div class="cash-central-barra">
-            <span>Marcar como lida não resolve a situação.</span>
-            <button
-              type="button"
-              class="cash-central-texto"
-              [disabled]="!totalNaoLidos()"
-              (click)="marcarTodosLidos()"
-            >
-              Marcar todas como lidas
-            </button>
-          </div>
-        }
       </div>
       <div class="cash-dialogo-corpo cash-central-lista">
-        @if (mostrarHistorico()) {
-          <p class="cash-central-descricao">Situações que não estão mais ativas.</p>
-          @for (registro of central.historico(); track registro.chave) {
-            <article
-              class="cash-central-item"
-              data-notificacao-historico
-            >
-              <p class="cash-central-estado">Encerrada</p>
-              <h3>
-                {{
-                  registro.categoria === 'fixos'
-                    ? 'Contas recorrentes'
-                    : registro.categoria === 'planejamento'
-                      ? 'Objetivos'
-                      : 'Comparação de gastos'
-                }}
-              </h3>
-              <p>Esta situação não está mais ativa na central.</p>
-            </article>
-          } @empty {
-            <div
-              class="cash-central-vazio"
-              role="status"
-            >
-              <h3>Nenhuma situação encerrada</h3>
-              <p>O histórico aparecerá aqui quando uma situação deixar de estar ativa.</p>
+        @for (insight of notificacoes(); track insight.id) {
+          <article
+            class="cash-central-item"
+            [attr.data-tipo]="insight.tipo"
+            [attr.data-lida]="lidos().has(insight.id) ? 'true' : null"
+          >
+            <div>
+              <p class="cash-central-estado">
+                @if (!lidos().has(insight.id)) {
+                  <span
+                    class="cash-central-ponto"
+                    aria-hidden="true"
+                  ></span>
+                  Nova
+                } @else {
+                  Lida
+                }
+              </p>
+              <h3>{{ insight.titulo }}</h3>
+              <p><app-valor-privado [texto]="insight.descricao" /></p>
             </div>
-          }
-        } @else {
-          @for (insight of notificacoes(); track insight.id) {
-            <article
-              class="cash-central-item"
-              [attr.data-tipo]="insight.tipo"
-            >
-              <div>
-                <p class="cash-central-estado">
-                  {{ lidos().has(insight.id) ? 'Lida · Situação ativa' : 'Nova · Situação ativa' }}
-                </p>
-                <h3>{{ insight.titulo }}</h3>
-                <p><app-valor-privado [texto]="insight.descricao" /></p>
-              </div>
-              <div class="cash-central-acoes">
+            <div class="cash-central-acoes">
+              <button
+                type="button"
+                class="cash-acao-secundaria"
+                (click)="abrirInsight(insight, centralDialogo)"
+              >
+                {{ insight.acao }}
+              </button>
+              @if (!lidos().has(insight.id)) {
                 <button
                   type="button"
-                  class="cash-acao-secundaria"
-                  (click)="abrirInsight(insight, centralDialogo)"
+                  (click)="marcarLido(insight.id)"
                 >
-                  {{ insight.acao }}
+                  Marcar como lida
                 </button>
-                @if (!lidos().has(insight.id)) {
-                  <button
-                    type="button"
-                    (click)="marcarLido(insight.id); tituloCentral.focus()"
-                  >
-                    Marcar como lida
-                  </button>
-                }
-              </div>
-            </article>
-          } @empty {
-            <div
-              class="cash-central-vazio"
-              role="status"
-            >
-              <h3>{{ apenasNaoLidos() ? 'Tudo lido por aqui' : 'Nenhum aviso no momento' }}</h3>
-              <p>
-                {{
-                  apenasNaoLidos()
-                    ? 'Você não tem notificações não lidas.'
-                    : 'Novas informações aparecem conforme seus registros mudam.'
-                }}
-              </p>
+              }
             </div>
-          }
+          </article>
+        } @empty {
+          <div
+            class="cash-central-vazio"
+            role="status"
+          >
+            <h3>{{ apenasNaoLidos() ? 'Tudo lido por aqui' : 'Nenhum aviso no momento' }}</h3>
+            <p>
+              {{
+                apenasNaoLidos()
+                  ? 'Você não tem notificações não lidas.'
+                  : 'Novas informações aparecem conforme seus registros mudam.'
+              }}
+            </p>
+          </div>
         }
       </div>
       <footer class="cash-central-rodape">
@@ -475,26 +427,28 @@
       </div>
     }
   </div>
-  <button
-    type="button"
-    class="cash-fab-lancamento"
-    aria-label="Lançar gasto rápido"
-    title="Lançar gasto rápido (Shift+N)"
-    (click)="abrirLancamentoRapido()"
-  >
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.2"
-      stroke-linecap="round"
-      aria-hidden="true"
+  @if (exibirFab()) {
+    <button
+      type="button"
+      class="cash-fab-lancamento"
+      aria-label="Lançar gasto rápido"
+      title="Lançar gasto rápido (Shift+N)"
+      (click)="abrirLancamentoRapido()"
     >
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  </button>
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+  }
   @if (lancamentoRapido.aberto()) {
     <app-dialogo-adaptativo
       titulo="Novo gasto rápido"

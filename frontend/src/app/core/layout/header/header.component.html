@@ -52,8 +52,6 @@
           routerLinkActive="ativo"
           (isActiveChange)="posicionarIndicador()"
           ariaCurrentWhenActive="page"
-          [attr.aria-label]="tab.label"
-          [attr.aria-labelledby]="tab.curto === tab.label ? null : 'nome-nav-' + tab.id"
           [attr.title]="tab.label"
         >
           <svg
@@ -169,13 +167,6 @@
             aria-hidden="true"
             >{{ tab.curto }}</span
           >
-          @if (tab.curto !== tab.label) {
-            <span
-              class="sr-only"
-              [id]="'nome-nav-' + tab.id"
-              >{{ tab.label }} · {{ tab.curto }}</span
-            >
-          }
         </a>
       }
     </nav>
@@ -247,23 +238,31 @@
         [attr.aria-expanded]="perfilAberto()"
         aria-controls="cash-perfil"
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <circle
-            cx="12"
-            cy="8"
-            r="3.5"
-          />
-          <path d="M5 20a7 7 0 0 1 14 0" />
-        </svg>
+        @if (iniciaisUsuario(); as iniciais) {
+          <span
+            class="cash-perfil-avatar"
+            [attr.data-iniciais]="iniciais"
+            aria-hidden="true"
+          ></span>
+        } @else {
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle
+              cx="12"
+              cy="8"
+              r="3.5"
+            />
+            <path d="M5 20a7 7 0 0 1 14 0" />
+          </svg>
+        }
       </button>
     </div>
   </div>
@@ -351,9 +350,27 @@
       <h2 id="cash-perfil-titulo">
         {{ sessao.nome() ? 'Olá, ' + sessao.nome() : 'Conta conectada' }}
       </h2>
+      <button
+        type="button"
+        class="cash-dialogo-fechar"
+        aria-label="Fechar menu da conta"
+        (click)="perfil.hidePopover()"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
     </div>
     <div class="cash-perfil-conteudo">
-      <p>Seus dados ficam na nuvem e só permanecem na memória deste navegador durante a sessão.</p>
       <button
         type="button"
         #botaoTema
@@ -383,15 +400,7 @@
         [disabled]="sessao.ocupado()"
         (click)="solicitarSaida(false)"
       >
-        Sair deste dispositivo
-      </button>
-      <button
-        type="button"
-        class="cash-acao-secundaria"
-        [disabled]="sessao.ocupado()"
-        (click)="solicitarSaida(true)"
-      >
-        Sair de todos os dispositivos
+        Sair
       </button>
       <div class="cash-perfil-rodape">
         <p class="cash-perfil-versao">

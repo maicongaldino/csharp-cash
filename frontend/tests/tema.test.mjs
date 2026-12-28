@@ -78,19 +78,24 @@ const tokensClaro = new Map(
 );
 
 test('Tema_QuandoClaro_DevePreservarPaletaEContrasteAA', () => {
-  assert.equal(tokensClaro.get('fundo-aplicacao'), '#f6f6f7');
-  assert.equal(tokensClaro.get('fundo-navegacao'), '#fafafb');
-  assert.equal(tokensClaro.get('superficie'), '#ffffff');
-  assert.equal(tokensClaro.get('borda-superficie'), '#e2e2e6');
-  assert.equal(tokensClaro.get('borda-controle'), '#85858f');
-  assert.equal(tokensClaro.get('acao-primaria'), '#7045c4');
-  assert.equal(tokensClaro.get('texto-acao-primaria'), '#ffffff');
-  assert.equal(tokensClaro.get('fundo-selecao'), '#eee8f7');
-  assert.equal(tokensClaro.get('foco'), '#7045c4');
-  assert.equal(tokensClaro.get('cor-rosa'), '#b34e85');
-  assert.equal(tokensClaro.get('texto'), '#222226');
-  assert.equal(tokensClaro.get('texto-secundario'), '#65656e');
-  assert.equal(tokensClaro.get('superficie-elevada'), '#f0f0f2');
+  assert.equal(tokensClaro.get('fundo-aplicacao'), '#e3e4ec');
+  assert.equal(tokensClaro.get('fundo-navegacao'), '#dcdee8');
+  assert.equal(tokensClaro.get('superficie'), '#eff0f5');
+  assert.equal(tokensClaro.get('borda-superficie'), '#c8cad6');
+  assert.equal(tokensClaro.get('borda-controle'), '#646575');
+  assert.equal(tokensClaro.get('acao-primaria'), '#5b32b3');
+  assert.equal(tokensClaro.get('texto-acao-primaria'), '#f8f7fc');
+  assert.equal(tokensClaro.get('fundo-selecao'), '#dfd7f2');
+  assert.equal(tokensClaro.get('foco'), '#5b32b3');
+  assert.equal(tokensClaro.get('cor-rosa'), '#9c326b');
+  assert.equal(tokensClaro.get('cor-turquesa'), '#0a6c66');
+  assert.equal(tokensClaro.get('texto'), '#1a1a22');
+  assert.equal(tokensClaro.get('texto-secundario'), '#4d4e5c');
+  assert.equal(tokensClaro.get('cor-sucesso'), '#145c3e');
+  assert.equal(tokensClaro.get('cor-erro'), '#9c183c');
+  assert.equal(tokensClaro.get('cor-atencao'), '#734900');
+  assert.equal(tokensClaro.get('texto-acao-secundaria'), '#0b5d56');
+  assert.equal(tokensClaro.get('superficie-elevada'), '#e5e6ef');
   const verificar = (a, b, minimo) => {
     const valores = [luminancia(tokensClaro.get(a)), luminancia(tokensClaro.get(b))].sort(
       (x, y) => y - x,

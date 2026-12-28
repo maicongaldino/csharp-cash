@@ -56,6 +56,13 @@ export class HeaderComponent {
   readonly consulta = signal('');
   readonly selecionado = signal(0);
   readonly destinos = computed(() => buscarDestinos(this.consulta()));
+  readonly iniciaisUsuario = computed(() => {
+    const nome = this.sessao.nome()?.trim();
+    if (!nome) return '';
+    const partes = nome.split(/\s+/).filter(Boolean);
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+  });
   readonly tema = inject(TemaService);
 
   constructor() {
@@ -179,7 +186,6 @@ export class HeaderComponent {
 
   alterarTema(): void {
     this.tema.alterar(this.tema.tema() === 'escuro' ? 'claro' : 'escuro');
-    this.perfil().nativeElement.hidePopover();
   }
 
   abrirNotificacoes(): void {

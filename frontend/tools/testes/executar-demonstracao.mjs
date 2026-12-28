@@ -51,7 +51,7 @@ export async function executarDemonstracao({
   for (const tema of ['escuro', 'claro']) {
     await avaliar(
       primeiro,
-      `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) { document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click(); }`,
+      `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) { document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click(); document.querySelector('#cash-perfil')?.hidePopover(); }`,
     );
     await esperar(
       primeiro,
@@ -61,12 +61,12 @@ export async function executarDemonstracao({
     const coresTema =
       tema === 'claro'
         ? {
-            fundo: 'rgb(246, 246, 247)',
-            cabecalho: 'rgb(250, 250, 251)',
-            superficie: '#ffffff',
-            acao: '#7045c4',
-            selecao: '#eee8f7',
-            chrome: '#f6f6f7',
+            fundo: 'rgb(227, 228, 236)',
+            cabecalho: 'rgb(220, 222, 232)',
+            superficie: '#eff0f5',
+            acao: '#5b32b3',
+            selecao: '#dfd7f2',
+            chrome: '#e3e4ec',
           }
         : {
             fundo: 'rgb(18, 18, 20)',
@@ -118,8 +118,8 @@ export async function executarDemonstracao({
           `(() => {
           const paineis = [...document.querySelectorAll('#aparencia > app-painel.cash-panel')];
           const referencia = getComputedStyle(document.querySelector('#conta app-painel.cash-panel'));
-          if (paineis.length !== 2) return false;
-          const [tema, movimento] = paineis.map(painel => painel.getBoundingClientRect());
+          if (paineis.length !== 3) return false;
+          const caixas = paineis.map(painel => painel.getBoundingClientRect());
           return paineis.every(painel => {
             const estilo = getComputedStyle(painel);
             const caixa = painel.getBoundingClientRect();
@@ -130,7 +130,7 @@ export async function executarDemonstracao({
               caixa.width > 0 && painel.scrollWidth <= painel.clientWidth + 1 &&
               caixa.right <= document.documentElement.clientWidth + 1 &&
               [...painel.querySelectorAll('label')].every(rotulo => rotulo.getBoundingClientRect().height >= 44);
-          }) && Math.abs(tema.width - movimento.width) <= 1 && movimento.top >= tema.bottom + 16;
+          }) && caixas.every((c, i) => i === 0 || (Math.abs(c.width - caixas[0].width) <= 1 && c.top >= caixas[i - 1].bottom + 16));
         })()`,
         ),
         'Painéis de Aparência divergentes: ' + tema + '/' + largura,
@@ -2446,7 +2446,7 @@ export async function executarDemonstracao({
   for (const tema of ['escuro', 'claro']) {
     await avaliar(
       primeiro,
-      `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) { document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click(); }`,
+      `if (document.documentElement.dataset.tema !== ${JSON.stringify(tema)}) { document.querySelector('.cash-perfil-abrir').click(); document.querySelector('.cash-tema-alternar').click(); document.querySelector('#cash-perfil')?.hidePopover(); }`,
     );
     await esperar(
       primeiro,
