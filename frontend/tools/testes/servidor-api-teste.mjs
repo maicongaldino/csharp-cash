@@ -81,6 +81,7 @@ function criarContaInicial(usuario) {
   return {
     usuario,
     nome: null,
+    fotoUrl: null,
     geracao: randomUUID(),
     revisao: 1,
     planejamento: null,
@@ -265,6 +266,7 @@ export async function iniciarServidorTesteAutenticado({
         JSON.stringify({
           usuario: sessao.usuario,
           nome: conta?.nome ?? null,
+          fotoUrl: conta?.fotoUrl ?? null,
           antiforgery: sessao.csrf,
         }),
       );
@@ -278,14 +280,21 @@ export async function iniciarServidorTesteAutenticado({
 
     if (metodo === 'PUT' && path === '/api/sessao/perfil') {
       const corpo = JSON.parse((await lerCorpo(req)) || '{}');
-      const limpo = typeof corpo.nome === 'string' ? corpo.nome.trim().replace(/\s+/g, ' ') : '';
-      if (limpo && (limpo.length < 2 || limpo.length > 60)) {
-        res.writeHead(400).end();
-        return;
+      if (corpo.nome !== undefined) {
+        const limpo = typeof corpo.nome === 'string' ? corpo.nome.trim().replace(/\s+/g, ' ') : '';
+        if (limpo && (limpo.length < 2 || limpo.length > 60)) {
+          res.writeHead(400).end();
+          return;
+        }
+        conta.nome = limpo || null;
       }
-      conta.nome = limpo || null;
+      if (corpo.removerFoto === true) {
+        conta.fotoUrl = null;
+      } else if (typeof corpo.fotoUrl === 'string' && corpo.fotoUrl.trim()) {
+        conta.fotoUrl = corpo.fotoUrl.trim();
+      }
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ nome: conta.nome }));
+      res.end(JSON.stringify({ nome: conta.nome, fotoUrl: conta.fotoUrl }));
       return;
     }
 

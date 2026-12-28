@@ -195,9 +195,10 @@ public sealed class OAuthPerfilETurnstileTests
     [Fact]
     public async Task FluxoOAuthGoogle_DeveValidarPkceStateAntiOpenRedirectEPreservarEdicaoManualDeNomeAsync()
     {
+        const string fotoGoogle = "https://lh3.googleusercontent.com/a/ACg8ocKfoto-ana=s96-c";
         using var contexto = new ContextoHttpDeTeste();
         var sessaoWeb = new SessaoWebStub(contexto.CookieOpaco);
-        using var supabaseStub = new OAuthSupabaseStub(() => GerarJwtComNome(contexto, "Ana Google"));
+        using var supabaseStub = new OAuthSupabaseStub(() => GerarJwtComNome(contexto, "Ana Google", fotoGoogle));
 
         await using var host = contexto.CriarHost(configurar: builder =>
         {
@@ -279,11 +280,12 @@ public sealed class OAuthPerfilETurnstileTests
             callback.Headers.GetValues("Set-Cookie"),
             v => v.StartsWith($"{PoliticaDeEntrada.CookieSessao}=", StringComparison.Ordinal));
 
-        // Verifica nome inicial em /api/sessao/ usando o cookie HttpOnly emitido no callback
+        // Verifica nome e foto iniciais em /api/sessao/ usando o cookie HttpOnly emitido no callback
         var sessaoInicialResp = await cliente.GetAsync("/api/sessao/");
         Assert.Equal(HttpStatusCode.OK, sessaoInicialResp.StatusCode);
         var sessaoInicial = await sessaoInicialResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Ana Google", sessaoInicial.GetProperty("nome").GetString());
+        Assert.Equal(fotoGoogle, sessaoInicial.GetProperty("fotoUrl").GetString());
         var antiforgery = sessaoInicial.GetProperty("antiforgery").GetString()!;
 
         // Edição manual sem CSRF -> 403
@@ -301,14 +303,25 @@ public sealed class OAuthPerfilETurnstileTests
                 nome = "A"
             })).StatusCode);
 
-        // Edição manual válida -> 200 e persiste "Aninha"
+        // Edição manual válida -> 200, persiste "Aninha" e preserva foto atual
         var edicao = await cliente.PutAsJsonAsync("/api/sessao/perfil", new {
             nome = "  Aninha  "
         });
         Assert.Equal(HttpStatusCode.OK, edicao.StatusCode);
-        Assert.Equal("Aninha", (await edicao.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("nome").GetString());
+        var edicaoJson = await edicao.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Aninha", edicaoJson.GetProperty("nome").GetString());
+        Assert.Equal(fotoGoogle, edicaoJson.GetProperty("fotoUrl").GetString());
 
-        // Novo login Google NÃO sobrescreve a edição manual "Aninha"
+        // Remoção manual da foto -> 200, limpa fotoUrl e preserva o nome "Aninha"
+        var remocaoFoto = await cliente.PutAsJsonAsync("/api/sessao/perfil", new {
+            removerFoto = true
+        });
+        Assert.Equal(HttpStatusCode.OK, remocaoFoto.StatusCode);
+        var remocaoFotoJson = await remocaoFoto.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Aninha", remocaoFotoJson.GetProperty("nome").GetString());
+        Assert.Equal(JsonValueKind.Null, remocaoFotoJson.GetProperty("fotoUrl").ValueKind);
+
+        // Novo login Google NÃO sobrescreve a edição manual "Aninha" nem reimporta a foto removida
         using var clienteNovo = host.CreateClient(new WebApplicationFactoryClientOptions {
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
@@ -328,6 +341,101 @@ public sealed class OAuthPerfilETurnstileTests
 
         var sessaoPosGoogle = await (await cliente.GetAsync("/api/sessao/")).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Aninha", sessaoPosGoogle.GetProperty("nome").GetString());
+        Assert.Equal(JsonValueKind.Null, sessaoPosGoogle.GetProperty("fotoUrl").ValueKind);
+    }
+
+    [Fact]
+    public async Task UploadFotoPersonalizada_DeveSalvarValidarPreservarNomeENaoSerSobrescritaPorLoginGoogleAsync()
+    {
+        const string fotoGoogle = "https://lh3.googleusercontent.com/a/ACg8ocKfoto-google=s96-c";
+        var fotoPersonalizada = "data:image/webp;base64," + Convert.ToBase64String([
+            (byte)'R', (byte)'I', (byte)'F', (byte)'F',
+            0x24, 0x00, 0x00, 0x00,
+            (byte)'W', (byte)'E', (byte)'B', (byte)'P',
+            (byte)'V', (byte)'P', (byte)'8', (byte)' '
+        ]);
+
+        using var contexto = new ContextoHttpDeTeste();
+        var sessaoWeb = new SessaoWebStub(contexto.CookieOpaco);
+        using var supabaseStub = new OAuthSupabaseStub(() => GerarJwtComNome(contexto, "Bruno Conta", fotoGoogle));
+
+        await using var host = contexto.CriarHost(configurar: builder =>
+        {
+            builder.UseSetting("Auth:OrigemWeb", OrigemWeb);
+            builder.UseSetting("Auth:GoogleHabilitado", "true");
+            builder.ConfigureServices(servicos =>
+            {
+                servicos.AddSingleton<ISessaoWebService>(sessaoWeb);
+                servicos.AddHttpClient(nameof(SupabaseAuthProvider))
+                    .ConfigurePrimaryHttpMessageHandler(() => supabaseStub);
+            });
+        });
+
+        using var cliente = host.CreateClient(new WebApplicationFactoryClientOptions {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+        cliente.DefaultRequestHeaders.Add(PoliticaDeEntrada.CabecalhoProxy, contexto.ProvaProxy);
+
+        // Login com e-mail e senha (sem foto inicial)
+        await AtualizarCsrfAsync(cliente);
+        var loginResp = await cliente.PostAsJsonAsync("/auth/entrar", new {
+            email = "bruno@example.invalid",
+            senha = "senha-correta-longa"
+        });
+        Assert.Equal(HttpStatusCode.NoContent, loginResp.StatusCode);
+
+        var sessaoInicial = await (await cliente.GetAsync("/api/sessao/")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Bruno Conta", sessaoInicial.GetProperty("nome").GetString());
+        Assert.Equal(JsonValueKind.Null, sessaoInicial.GetProperty("fotoUrl").ValueKind);
+        var antiforgery = sessaoInicial.GetProperty("antiforgery").GetString()!;
+        cliente.DefaultRequestHeaders.Remove("X-XSRF-TOKEN");
+        cliente.DefaultRequestHeaders.Add("X-XSRF-TOKEN", antiforgery);
+
+        // Payload inválido (magic bytes falsos / SVG) -> 400 foto_invalida
+        var payloadInvalido = "data:image/webp;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes("nao-webp"));
+        var respostaInvalida = await cliente.PutAsJsonAsync("/api/sessao/perfil", new {
+            fotoUrl = payloadInvalido
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, respostaInvalida.StatusCode);
+        var erroInvalido = await respostaInvalida.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("foto_invalida", erroInvalido.GetProperty("codigo").GetString());
+
+        // Upload de foto válida sem enviar nome -> 200, salva foto e preserva "Bruno Conta"
+        var uploadResp = await cliente.PutAsJsonAsync("/api/sessao/perfil", new {
+            fotoUrl = fotoPersonalizada
+        });
+        Assert.Equal(HttpStatusCode.OK, uploadResp.StatusCode);
+        var uploadJson = await uploadResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Bruno Conta", uploadJson.GetProperty("nome").GetString());
+        Assert.Equal(fotoPersonalizada, uploadJson.GetProperty("fotoUrl").GetString());
+
+        // GET /api/sessao/ retorna a foto personalizada
+        var sessaoComFoto = await (await cliente.GetAsync("/api/sessao/")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Bruno Conta", sessaoComFoto.GetProperty("nome").GetString());
+        Assert.Equal(fotoPersonalizada, sessaoComFoto.GetProperty("fotoUrl").GetString());
+
+        // Login Google futuro NÃO sobrescreve a foto enviada manualmente
+        using var clienteGoogle = host.CreateClient(new WebApplicationFactoryClientOptions {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
+        clienteGoogle.DefaultRequestHeaders.Add(PoliticaDeEntrada.CabecalhoProxy, contexto.ProvaProxy);
+        var inicioGoogle = await clienteGoogle.GetAsync("/auth/google");
+        var redirectTo = new Uri(HttpUtility.ParseQueryString(inicioGoogle.Headers.Location!.Query)["redirect_to"]!);
+        var state = HttpUtility.ParseQueryString(redirectTo.Query)["fluxo"]!;
+        var cookieOAuth = inicioGoogle.Headers
+            .GetValues("Set-Cookie")
+            .Single(v => v.StartsWith($"{PoliticaDeEntrada.CookieOAuth}=", StringComparison.Ordinal));
+        using var reqCallback = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/auth/google/callback?code=codigo-google&fluxo={Uri.EscapeDataString(state)}");
+        reqCallback.Headers.Add("Cookie", cookieOAuth.Split(';')[0]);
+        Assert.Equal(HttpStatusCode.Redirect, (await clienteGoogle.SendAsync(reqCallback)).StatusCode);
+
+        var sessaoPosGoogle = await (await cliente.GetAsync("/api/sessao/")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Bruno Conta", sessaoPosGoogle.GetProperty("nome").GetString());
+        Assert.Equal(fotoPersonalizada, sessaoPosGoogle.GetProperty("fotoUrl").GetString());
     }
 
     [Fact]
@@ -691,9 +799,18 @@ public sealed class OAuthPerfilETurnstileTests
         Assert.False(await validadorAcao.ValidarAsync("token", "203.0.113.1", "login", CancellationToken.None));
     }
 
-    private static string GerarJwtComNome(ContextoHttpDeTeste contexto, string nome)
+    private static string GerarJwtComNome(ContextoHttpDeTeste contexto, string nome, string? fotoUrl = null)
     {
         var emissao = DateTime.UtcNow;
+        var metadados = fotoUrl is null
+            ? JsonSerializer.Serialize(new {
+                full_name = nome
+            })
+            : JsonSerializer.Serialize(new {
+                full_name = nome,
+                avatar_url = fotoUrl
+            });
+
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor {
             Issuer = ContextoHttpDeTeste.EmissorPadrao,
             Audience = "authenticated",
@@ -704,7 +821,7 @@ public sealed class OAuthPerfilETurnstileTests
             Claims = new Dictionary<string, object> {
                 ["sub"] = contexto.Pessoa.Usuario.ToString(),
                 ["session_id"] = contexto.Pessoa.Sessao.ToString(),
-                ["user_metadata"] = JsonSerializer.Serialize(new { full_name = nome })
+                ["user_metadata"] = metadados
             }
         });
     }

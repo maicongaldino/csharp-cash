@@ -160,16 +160,28 @@ internal sealed class ContextoHttpDeTeste : IDisposable
 
     private sealed class PerfilRepositoryStub : IPerfilRepository
     {
-        private readonly Dictionary<Guid, (string Nome, bool Manual)> _perfis = [];
+        private readonly Dictionary<Guid, (string Nome, bool NomeManual, string? FotoUrl, bool FotoManual)> _perfis = [];
 
         public Task<string?> ConsultarNomeAsync(Guid usuario, CancellationToken cancellationToken) =>
             Task.FromResult(_perfis.TryGetValue(usuario, out var perfil) && !string.IsNullOrWhiteSpace(perfil.Nome)
                 ? perfil.Nome
                 : null);
 
+        public Task<PerfilConta> ConsultarPerfilAsync(Guid usuario, CancellationToken cancellationToken)
+        {
+            if (!_perfis.TryGetValue(usuario, out var perfil))
+            {
+                return Task.FromResult(new PerfilConta(null, null));
+            }
+
+            var nome = string.IsNullOrWhiteSpace(perfil.Nome) ? null : perfil.Nome;
+            return Task.FromResult(new PerfilConta(nome, perfil.FotoUrl));
+        }
+
         public Task SincronizarNomeInicialAsync(Guid usuario, string nome, CancellationToken cancellationToken)
         {
-            if (_perfis.TryGetValue(usuario, out var atual) && (atual.Manual || !string.IsNullOrWhiteSpace(atual.Nome)))
+            var existe = _perfis.TryGetValue(usuario, out var atual);
+            if (existe && (atual.NomeManual || !string.IsNullOrWhiteSpace(atual.Nome)))
             {
                 return Task.CompletedTask;
             }
@@ -177,7 +189,7 @@ internal sealed class ContextoHttpDeTeste : IDisposable
             var sugestao = PoliticaNomeUsuario.ExtrairSugestao(nome);
             if (sugestao is not null)
             {
-                _perfis[usuario] = (sugestao, false);
+                _perfis[usuario] = (sugestao, false, existe ? atual.FotoUrl : null, existe && atual.FotoManual);
             }
 
             return Task.CompletedTask;
@@ -190,7 +202,42 @@ internal sealed class ContextoHttpDeTeste : IDisposable
                 throw new ArgumentException("Nome inválido.", nameof(nome));
             }
 
-            _perfis[usuario] = (normalizado ?? string.Empty, true);
+            var existe = _perfis.TryGetValue(usuario, out var atual);
+            _perfis[usuario] = (normalizado ?? string.Empty, true, existe ? atual.FotoUrl : null, existe && atual.FotoManual);
+            return Task.CompletedTask;
+        }
+
+        public Task SincronizarFotoInicialAsync(Guid usuario, string fotoUrl, CancellationToken cancellationToken)
+        {
+            var existe = _perfis.TryGetValue(usuario, out var atual);
+            if (existe && atual.FotoManual)
+            {
+                return Task.CompletedTask;
+            }
+
+            var normalizada = PoliticaFotoUsuario.Normalizar(fotoUrl);
+            if (normalizada is not null)
+            {
+                _perfis[usuario] = (existe ? atual.Nome : string.Empty, existe && atual.NomeManual, normalizada, false);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SalvarFotoAsync(Guid usuario, string fotoUrl, CancellationToken cancellationToken)
+        {
+            var normalizada = PoliticaFotoUsuario.Normalizar(fotoUrl)
+                ?? throw new ArgumentException("Foto inválida.", nameof(fotoUrl));
+
+            var existe = _perfis.TryGetValue(usuario, out var atual);
+            _perfis[usuario] = (existe ? atual.Nome : string.Empty, existe && atual.NomeManual, normalizada, true);
+            return Task.CompletedTask;
+        }
+
+        public Task RemoverFotoAsync(Guid usuario, CancellationToken cancellationToken)
+        {
+            var existe = _perfis.TryGetValue(usuario, out var atual);
+            _perfis[usuario] = (existe ? atual.Nome : string.Empty, existe && atual.NomeManual, null, true);
             return Task.CompletedTask;
         }
     }
