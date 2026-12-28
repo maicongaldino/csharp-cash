@@ -109,6 +109,7 @@ public sealed class ExclusaoContaTests(BancoDeTestesFixture banco)
             "financeiro.recibos",
             "financeiro.outbox",
             "financeiro.revisoes",
+            "privado.perfis",
             "privado.sessoes",
             "privado.revogacoes"
         };
@@ -220,6 +221,8 @@ public sealed class ExclusaoContaTests(BancoDeTestesFixture banco)
     {
         await banco.InserirSessaoCompletaAsync(identidade);
         var sessoes = new SessaoRepository(banco.App);
+        var perfis = new PerfilRepository(banco.App);
+        await perfis.SalvarNomeAsync(identidade.Usuario, "Titular Teste", CancellationToken.None);
         await sessoes.RevogarAsync(identidade, todas: true, CancellationToken.None);
         // Reinsere sessão ativa após criar barreira em privado.revogacoes para ambos existirem no banco
         await using (var cmd = banco.Admin.CreateCommand("UPDATE privado.sessoes SET revogada = false WHERE id = $1"))

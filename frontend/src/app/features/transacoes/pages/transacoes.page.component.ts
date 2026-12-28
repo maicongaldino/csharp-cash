@@ -382,6 +382,32 @@ export class TransacoesPageComponent {
     somarValores(this.transacoesFiltradas().map((t) => t.valor)),
   );
 
+  readonly resumoSelecionado = computed(() => {
+    const lista = this.transacoesFiltradas();
+    let temReceita = false;
+    let temDespesa = false;
+    for (const t of lista) {
+      if (t.tipo === 'receita') temReceita = true;
+      else temDespesa = true;
+      if (temReceita && temDespesa) break;
+    }
+    if (temReceita && temDespesa) {
+      const saldo = somarValores(lista.map((t) => (t.tipo === 'despesa' ? -t.valor : t.valor)));
+      return {
+        misto: true,
+        valor: Math.abs(saldo),
+        sinal: saldo < 0 ? '-' : '+',
+        positivo: saldo >= 0,
+      };
+    }
+    return {
+      misto: false,
+      valor: this.totalSelecionado(),
+      sinal: '',
+      positivo: temReceita,
+    };
+  });
+
   readonly dimensoes: readonly { chave: DimensaoTransacoes; titulo: string }[] = [
     { chave: 'categoria', titulo: 'Por categoria' },
     { chave: 'pagamento', titulo: 'Por forma de pagamento' },

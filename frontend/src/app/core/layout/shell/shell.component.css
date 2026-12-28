@@ -56,7 +56,7 @@
 @media (min-width: 768px) {
   .cash-avisos {
     bottom: 124px;
-    right: 24px;
+    right: max(24px, calc((100vw - var(--largura-conteudo)) / 2 + 24px));
   }
 }
 
@@ -94,7 +94,7 @@
 
 @media (min-width: 768px) {
   .cash-fab-lancamento {
-    right: 24px;
+    right: max(24px, calc((100vw - var(--largura-conteudo)) / 2 + 24px));
     bottom: 58px;
   }
 }

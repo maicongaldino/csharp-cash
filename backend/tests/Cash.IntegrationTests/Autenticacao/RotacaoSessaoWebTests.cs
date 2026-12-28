@@ -43,6 +43,12 @@ public sealed class RotacaoSessaoWebTests(BancoDeTestesFixture banco, ITestOutpu
         public Task<Credencial?> EntrarAsync(string email, string senha, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<Credencial?> EntrarComCodigoPkceAsync(string codigoAutorizacao, string verificadorPkce, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<Credencial?> EntrarComIdTokenGoogleAsync(string idToken, string nonce, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public async Task<Credencial?> RenovarAsync(string tokenRenovacao, CancellationToken cancellationToken)
         {
             Assert.Equal("sintetico", tokenRenovacao);

@@ -16,7 +16,7 @@ export function senhaValida(senha: string) {
 }
 
 type Pedido =
-  | { rota: 'registrar'; email: string; senha: string }
+  | { rota: 'registrar'; email: string; senha: string; nome?: string }
   | { rota: 'reenviar-confirmacao' | 'recuperar-senha'; email: string }
   | { rota: 'confirmar-email'; email: string; codigo: string }
   | { rota: 'redefinir-senha'; email: string; codigo: string; senha: string };

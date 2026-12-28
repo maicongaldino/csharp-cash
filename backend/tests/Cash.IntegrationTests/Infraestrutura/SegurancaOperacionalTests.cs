@@ -34,6 +34,12 @@ public sealed class SegurancaOperacionalTests(BancoDeTestesFixture banco)
         public Task<Credencial?> EntrarAsync(string email, string senha, CancellationToken cancellationToken) =>
             Task.FromResult<Credencial?>(new Credencial(identidade, refreshToken));
 
+        public Task<Credencial?> EntrarComCodigoPkceAsync(string codigoAutorizacao, string verificadorPkce, CancellationToken cancellationToken) =>
+            Task.FromResult<Credencial?>(new Credencial(identidade, refreshToken));
+
+        public Task<Credencial?> EntrarComIdTokenGoogleAsync(string idToken, string nonce, CancellationToken cancellationToken) =>
+            Task.FromResult<Credencial?>(new Credencial(identidade, refreshToken));
+
         public Task<Credencial?> RenovarAsync(string tokenRenovacao, CancellationToken cancellationToken) =>
             Task.FromResult<Credencial?>(new Credencial(identidade, refreshToken));
     }

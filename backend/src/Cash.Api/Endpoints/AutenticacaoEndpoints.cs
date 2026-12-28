@@ -17,10 +17,28 @@ public static class AutenticacaoEndpoints
     {
         var grupo = app.MapGroup("/auth").WithTags("Cash.Api");
 
+        grupo.MapGet("/config", ConsultarConfiguracaoPublica).AllowAnonymous();
         grupo.MapGet("/csrf", EmitirTokenAntiforgery).AllowAnonymous();
         grupo.MapPost("/entrar", EntrarAsync).AllowAnonymous();
+        OAuthGoogleEndpoints.Mapear(grupo);
         ContaEndpoints.Mapear(grupo);
         grupo.MapPost("/renovar", RenovarAsync).RequireAuthorization();
+    }
+
+    private static IResult ConsultarConfiguracaoPublica(
+        HttpContext contexto,
+        IConfiguration configuracao,
+        ITurnstileValidator turnstile)
+    {
+        if (!PoliticaDeEntrada.ProxyValido(contexto.Request, configuracao))
+        {
+            return Results.Unauthorized();
+        }
+
+        return Results.Ok(new {
+            googleHabilitado = OAuthGoogleEndpoints.GoogleHabilitado(configuracao),
+            turnstileSiteKey = turnstile.ChavePublica
+        });
     }
 
     private static IResult EmitirTokenAntiforgery(
@@ -43,6 +61,9 @@ public static class AutenticacaoEndpoints
         IAntiforgery antiforgery,
         IIdentidadeProvider identidadeProvider,
         ISessaoWebService sessaoWebService,
+        IPerfilRepository perfilRepository,
+        ControleTentativasLogin controleTentativas,
+        ITurnstileValidator turnstile,
         Login login,
         CancellationToken cancellationToken)
     {
@@ -56,10 +77,52 @@ public static class AutenticacaoEndpoints
             return Results.BadRequest();
         }
 
+        var emailNormalizado = login.Email.Trim().ToUpperInvariant();
+        var ipCliente = PoliticaDeEntrada.ObterIpClienteConfiavel(contexto.Request, configuracao);
+
+        if (turnstile.Habilitado && controleTentativas.ExigeCaptcha(emailNormalizado, ipCliente))
+        {
+            if (string.IsNullOrWhiteSpace(login.CaptchaToken))
+            {
+                return Results.BadRequest(new {
+                    codigo = "captcha_obrigatorio",
+                    captchaObrigatorio = true
+                });
+            }
+
+            var captchaValido = await turnstile.ValidarAsync(
+                login.CaptchaToken,
+                ipCliente,
+                "login",
+                cancellationToken);
+            if (!captchaValido)
+            {
+                return Results.BadRequest(new {
+                    codigo = "captcha_invalido",
+                    captchaObrigatorio = true
+                });
+            }
+        }
+
         var credencial = await identidadeProvider.EntrarAsync(login.Email, login.Senha, cancellationToken);
         if (credencial is null)
         {
-            return Results.Unauthorized();
+            var captchaObrigatorio = turnstile.Habilitado
+                && controleTentativas.RegistrarFalha(emailNormalizado, ipCliente);
+            return Results.Json(
+                new {
+                    codigo = "credenciais_invalidas",
+                    captchaObrigatorio
+                },
+                statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        if (!string.IsNullOrWhiteSpace(credencial.NomeSugerido))
+        {
+            await perfilRepository.SincronizarNomeInicialAsync(
+                credencial.Identidade.Usuario,
+                credencial.NomeSugerido,
+                cancellationToken);
         }
 
         var referencia = await sessaoWebService.AbrirAsync(credencial, cancellationToken);
@@ -68,6 +131,7 @@ public static class AutenticacaoEndpoints
             return Results.Unauthorized();
         }
 
+        controleTentativas.LimparSucesso(emailNormalizado);
         DefinirCookieDeSessao(contexto.Response.Cookies, referencia);
         return Results.NoContent();
     }
@@ -98,7 +162,7 @@ public static class AutenticacaoEndpoints
         && !contexto.Request.Headers.ContainsKey("Authorization")
         && contexto.User.Identity?.IsAuthenticated != true;
 
-    private static void DefinirCookieDeSessao(IResponseCookies cookies, string referencia) =>
+    internal static void DefinirCookieDeSessao(IResponseCookies cookies, string referencia) =>
         cookies.Append(
             PoliticaDeEntrada.CookieSessao,
             referencia,

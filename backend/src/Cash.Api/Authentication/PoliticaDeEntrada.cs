@@ -22,8 +22,24 @@ public static class PoliticaDeEntrada
     /// <summary>Nome do cookie HttpOnly de sessão Web protegido pelo prefixo <c>__Host-</c>.</summary>
     public const string CookieSessao = "__Host-cash-session";
 
+    /// <summary>Nome do cookie HttpOnly temporário usado para proteger o fluxo OAuth PKCE/state.</summary>
+    public const string CookieOAuth = "__Host-cash-oauth";
+
     /// <summary>Nome do cabeçalho que transporta a prova de confiança do proxy de mesma origem.</summary>
     public const string CabecalhoProxy = "X-Cash-Proxy";
+
+    /// <summary>Nome do cabeçalho preenchido exclusivamente pelo proxy confiável com o IP de origem do cliente.</summary>
+    public const string CabecalhoIpCliente = "X-Cash-Client-Ip";
+
+    private static readonly string[] RotasRetornoPermitidas =
+    [
+        "/dashboard",
+        "/fixos",
+        "/transacoes",
+        "/carteira",
+        "/planejamento",
+        "/configuracoes"
+    ];
 
     private const int TamanhoMinimoProvaProxy = 32;
     private static readonly TimeSpan ToleranciaEmissao = TimeSpan.FromMinutes(2);
@@ -86,4 +102,53 @@ public static class PoliticaDeEntrada
         request.Query.ContainsKey("access_token")
         || request.Headers.Authorization.Count > 1
         || (request.Headers.ContainsKey("Authorization") && Esquema(request) == EsquemaWeb);
+
+    /// <summary>
+    /// Obtém o IP do cliente encaminhado pelo proxy confiável, descartando qualquer valor fora de requisições com prova válida.
+    /// </summary>
+    public static string? ObterIpClienteConfiavel(HttpRequest request, IConfiguration configuracao)
+    {
+        if (!ProxyValido(request, configuracao))
+        {
+            return null;
+        }
+
+        var ip = request.Headers[CabecalhoIpCliente].ToString().Trim();
+        if (string.IsNullOrEmpty(ip) || ip.Length > 64 || ip.Any(char.IsControl))
+        {
+            return null;
+        }
+
+        return ip;
+    }
+
+    /// <summary>
+    /// Valida que o caminho de retorno pós-login pertence a uma rota interna segura da aplicação, prevenindo open redirect.
+    /// </summary>
+    public static string ValidarRetornoInterno(string? retorno)
+    {
+        if (string.IsNullOrWhiteSpace(retorno))
+        {
+            return "/dashboard";
+        }
+
+        var caminho = retorno.Trim();
+        if (caminho.Length > 128
+            || !caminho.StartsWith('/')
+            || caminho.StartsWith("//", StringComparison.Ordinal)
+            || caminho.Contains('\\', StringComparison.Ordinal)
+            || caminho.Contains("..", StringComparison.Ordinal)
+            || caminho.Contains('?', StringComparison.Ordinal)
+            || caminho.Contains('#', StringComparison.Ordinal)
+            || caminho.Any(char.IsControl))
+        {
+            return "/dashboard";
+        }
+
+        return RotasRetornoPermitidas.Any(prefixo =>
+            string.Equals(caminho, prefixo, StringComparison.OrdinalIgnoreCase)
+            || caminho.StartsWith(prefixo + "/", StringComparison.OrdinalIgnoreCase))
+            ? caminho
+            : "/dashboard";
+    }
 }

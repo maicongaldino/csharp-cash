@@ -42,6 +42,12 @@ public sealed class EnsaioRecuperacaoTests(BancoDeTestesFixture banco, ITestOutp
         public Task<Credencial?> EntrarAsync(string email, string senha, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<Credencial?> EntrarComCodigoPkceAsync(string codigoAutorizacao, string verificadorPkce, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<Credencial?> EntrarComIdTokenGoogleAsync(string idToken, string nonce, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<Credencial?> RenovarAsync(string tokenRenovacao, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Sessão restaurada não pode chegar ao provedor de renovação.");
     }
@@ -96,7 +102,7 @@ public sealed class EnsaioRecuperacaoTests(BancoDeTestesFixture banco, ITestOutp
         Assert.DoesNotContain(segredoRefresh, pacoteJson);
         Assert.DoesNotContain(descricaoSensivel, pacoteJson);
         Assert.Equal("chave-ensaio-v1", pacote.Manifesto.ChaveId);
-        Assert.Equal("20261224000100_ExclusaoConta", pacote.Manifesto.UltimaMigration);
+        Assert.Equal("20261228000100_FotoPerfilUsuario", pacote.Manifesto.UltimaMigration);
         Assert.True(pacote.Manifesto.ContagensPorTabela["financeiro.transacoes"] >= 1);
 
         // Chave indisponível ou incorreta impede a abertura do pacote.

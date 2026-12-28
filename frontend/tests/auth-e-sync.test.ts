@@ -1,4 +1,8 @@
 import { senhaValida } from '../src/app/features/autenticacao/pages/conta.js';
+import {
+  nomeUsuarioValido,
+  normalizarNomeUsuario,
+} from '../src/app/shared/utils/nome-usuario.util.js';
 import '@angular/compiler';
 import { Injector, NgZone, runInInjectionContext } from '@angular/core';
 import { test } from 'node:test';
@@ -494,4 +498,100 @@ test('AdaptadorSessaoWebService_ExclusaoConta_DeveEnviarCsrfTratarErrosELimparSe
     (erro: unknown) => erro instanceof ErroAutenticacao && erro.codigo === 'codigo_invalido',
   );
   await adaptador.confirmarExclusaoConta('12345678');
+});
+
+test('nomeUsuario_DeveNormalizarEValidarLimitesOpcionalmente', () => {
+  assert.equal(normalizarNomeUsuario('  Ana   Maria  '), 'Ana Maria');
+  assert.equal(nomeUsuarioValido(''), true);
+  assert.equal(nomeUsuarioValido('A'), false);
+  assert.equal(nomeUsuarioValido('Ana'), true);
+  assert.equal(nomeUsuarioValido('a'.repeat(60)), true);
+  assert.equal(nomeUsuarioValido('a'.repeat(61)), false);
+});
+
+test('AdaptadorSessaoWebService_CaptchaAdaptativoEPerfil_DeveSinalizarDesafioESalvarNome', async () => {
+  const fetchMock: FetchHttpFn = async (url, init) => {
+    if (url === '/auth/config') {
+      return new Response(
+        JSON.stringify({ googleHabilitado: true, turnstileSiteKey: '0x4AAAAAAA-teste' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    if (url === '/auth/csrf') {
+      return new Response(null, { status: 204 });
+    }
+    if (url === '/auth/entrar') {
+      const corpo = JSON.parse(String(init?.body ?? '{}')) as {
+        senha?: string;
+        captchaToken?: string;
+      };
+      if (corpo.senha === 'errada') {
+        return new Response(
+          JSON.stringify({ codigo: 'credenciais_invalidas', captchaObrigatorio: true }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (!corpo.captchaToken) {
+        return new Response(
+          JSON.stringify({ codigo: 'captcha_obrigatorio', captchaObrigatorio: true }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(null, { status: 204 });
+    }
+    if (url === '/api/sessao/') {
+      return new Response(JSON.stringify({ usuario: 'u-1', nome: 'Ana', antiforgery: 'csrf-1' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (url === '/api/sessao/perfil') {
+      const corpo = JSON.parse(String(init?.body ?? '{}')) as { nome?: string | null };
+      if (corpo.nome === 'A') {
+        return new Response(null, { status: 400 });
+      }
+      return new Response(JSON.stringify({ nome: corpo.nome ?? null }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return new Response(null, { status: 404 });
+  };
+
+  const injetor = Injector.create({
+    providers: [
+      { provide: FETCH_HTTP, useValue: fetchMock },
+      ClienteHttpWebService,
+      AdaptadorSessaoWebService,
+    ],
+  });
+
+  const adaptador = injetor.get(AdaptadorSessaoWebService);
+  const config = await adaptador.consultarConfiguracao();
+  assert.deepEqual(config, { googleHabilitado: true, turnstileSiteKey: '0x4AAAAAAA-teste' });
+
+  await assert.rejects(
+    () => adaptador.entrar('ana@example.invalid', 'errada'),
+    (erro: unknown) =>
+      erro instanceof ErroAutenticacao &&
+      erro.codigo === 'credenciais_invalidas' &&
+      erro.captchaObrigatorio === true,
+  );
+
+  await assert.rejects(
+    () => adaptador.entrar('ana@example.invalid', 'correta'),
+    (erro: unknown) =>
+      erro instanceof ErroAutenticacao &&
+      erro.codigo === 'captcha_obrigatorio' &&
+      erro.captchaObrigatorio === true,
+  );
+
+  const sessao = await adaptador.entrar('ana@example.invalid', 'correta', 'token-ok');
+  assert.deepEqual(sessao, { usuario: 'u-1', nome: 'Ana' });
+
+  assert.equal(await adaptador.atualizarNome('Aninha'), 'Aninha');
+  await assert.rejects(
+    () => adaptador.atualizarNome('A'),
+    (erro: unknown) => erro instanceof ErroAutenticacao && erro.codigo === 'validacao',
+  );
 });

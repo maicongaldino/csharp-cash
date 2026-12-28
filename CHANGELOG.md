@@ -1,5 +1,40 @@
 # Changelog
 
+## v2.3.0 — 2026-12-28
+
+### Outras alterações
+
+- 📝 Atualizar README com Google OAuth direto, foto de perfil, Turnstile, Simuladores e Obsidian Mist (#150)
+- ✨ Foto de perfil (importação Google + upload 128×128 WebP para qualquer conta) (#149)
+- 🔐 Implementar OAuth Google direto no domínio próprio com id\_token do Supabase (#148)
+
+## v2.2.0 — 2026-12-28
+
+### Novidades
+
+- adicionar Política de Privacidade, Termos de Serviço e avisos LGPD (CASH-0123) (#126)
+
+### Documentação
+
+- guia operacional de rotação de credenciais de banco (#133)
+
+### Outras alterações
+
+- 🔥 Remover bloco redundante Limites da carteira e componente indicador-resumo sem uso (#145)
+- 💄 Lote 4: Autenticação (/entrar) e Simuladores (acabamento Obsidian Violet, mobile e ordem de media queries) (#144)
+- 💄 Lote 3: Fixos, Carteira e Planejamento (2 colunas desktop, cortes de duplicação e Simulador sem modal aninhado) (#143)
+- 💄 Lote 2: Dashboard e Transações (organização, cortes de redundância e 2 colunas desktop) (#142)
+- 💄 Lote 1: Tema claro Obsidian Mist, Configurações, Perfil, Notificações e Shell (#141)
+- 💄 Redesign Obsidian Violet e mobile-first (Fixos, Transações, Carteira e Planejamento) (#140)
+- 💄 Redesenhar Dashboard com identidade Obsidian Violet, resumo rápido e mobile-first (#139)
+- 🐛 Adicionar atualização ativa do PWA e evitar cache obsoleto no preview (#138)
+- 💄 Polimento Obsidian Violet, modo claro e mobile-first (Dashboard, Fixos, Transações, Carteira e Planejamento) (#137)
+- 💄 Renova tela de Configurações no padrão Obsidian Violet mobile-first (#136)
+- 💄 Moderniza tela de carregamento Obsidian Violet e registra homologação (CASH-0126, CASH-0127) (#135)
+- ✨ Login com Google (OAuth/PKCE), nome/apelido e Turnstile adaptativo (CASH-0126, CASH-0127) (#134)
+- 👷 Automatiza aplicação de migrations idempotentes na CD de homologação e produção (#128)
+- ✨ Exclusão definitiva de conta com confirmação por e-mail (CASH-0124) (#127)
+
 ## v2.1.0 — 2026-12-24
 
 ### Novidades

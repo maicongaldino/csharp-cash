@@ -1,0 +1,246 @@
+.cash-splash {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  overflow: hidden;
+  background: var(--fundo-aplicacao);
+  color: var(--texto);
+}
+
+.cash-splash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(
+      circle at 50% 42%,
+      color-mix(in srgb, var(--acao-primaria) 18%, transparent) 0%,
+      transparent 58%
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--borda-superficie) 38%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--borda-superficie) 38%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    100% 100%,
+    40px 40px,
+    40px 40px;
+  mask-image: radial-gradient(circle at 50% 46%, #000 18%, transparent 78%);
+  pointer-events: none;
+}
+
+.cash-splash-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 23rem;
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 2.25rem 1.75rem;
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 24%, var(--borda-superficie));
+  background: color-mix(in srgb, var(--superficie) 88%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 24px 60px -20px rgba(0, 0, 0, 0.55),
+    0 0 0 1px color-mix(in srgb, var(--acao-primaria) 10%, transparent) inset;
+  text-align: center;
+}
+
+.cash-splash-emblema {
+  position: relative;
+  width: 5.5rem;
+  height: 5.5rem;
+  display: grid;
+  place-items: center;
+}
+
+.cash-splash-orbita {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--acao-primaria) 22%, transparent);
+  border-top-color: var(--acao-primaria);
+  animation: cash-girar 2.1s cubic-bezier(0.55, 0.25, 0.45, 0.75) infinite;
+}
+
+.cash-splash-orbita-interna {
+  inset: 0.45rem;
+  border-color: color-mix(in srgb, var(--acao-primaria) 14%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--acao-primaria) 75%, var(--texto));
+  animation-duration: 3.2s;
+  animation-direction: reverse;
+}
+
+.cash-splash-emblema[data-erro='true'] .cash-splash-orbita {
+  animation: none;
+  border-color: color-mix(in srgb, var(--cor-erro) 45%, transparent);
+}
+
+.cash-splash-marca {
+  position: relative;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.9rem;
+  display: grid;
+  place-items: center;
+  background: var(--acao-primaria);
+  color: var(--texto-acao-primaria);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--acao-primaria) 45%, transparent);
+  animation: cash-pulso-marca 2.4s ease-in-out infinite;
+}
+
+.cash-splash-emblema[data-erro='true'] .cash-splash-marca {
+  animation: none;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--cor-erro) 35%, transparent);
+}
+
+.cash-splash-texto {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.cash-splash-titulo {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--texto);
+}
+
+.cash-splash-acento {
+  color: var(--acao-primaria);
+}
+
+.cash-splash-status {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--texto-secundario);
+}
+
+.cash-splash-trilha {
+  position: relative;
+  width: 100%;
+  height: 0.25rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--borda-superficie) 80%, transparent);
+}
+
+.cash-splash-barra {
+  position: absolute;
+  inset-block: 0;
+  width: 42%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--acao-primaria),
+    color-mix(in srgb, var(--acao-primaria) 65%, #ffffff),
+    transparent
+  );
+  animation: cash-varredura 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.cash-splash-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--texto-secundario);
+  opacity: 0.85;
+}
+
+.cash-splash-erro {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--texto);
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--cor-erro);
+  background: color-mix(in srgb, var(--cor-erro) 10%, transparent);
+}
+
+.cash-splash-acao {
+  min-height: 2.75rem;
+  padding: 0.65rem 1.35rem;
+  border-radius: var(--raio-controle, 0.75rem);
+  background: var(--acao-primaria);
+  color: var(--texto-acao-primaria);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.16s ease;
+}
+
+.cash-splash-acao:hover {
+  opacity: 0.92;
+}
+
+.cash-splash-acao:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+@keyframes cash-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cash-pulso-marca {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes cash-varredura {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+:host-context([data-movimento='reduzido']) .cash-splash-orbita,
+:host-context([data-movimento='reduzido']) .cash-splash-marca,
+:host-context([data-movimento='reduzido']) .cash-splash-barra {
+  animation: none;
+}
+
+:host-context([data-movimento='reduzido']) .cash-splash-barra {
+  width: 60%;
+  left: 20%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cash-splash-orbita,
+  .cash-splash-marca,
+  .cash-splash-barra {
+    animation: none;
+  }
+
+  .cash-splash-barra {
+    width: 60%;
+    left: 20%;
+  }
+}

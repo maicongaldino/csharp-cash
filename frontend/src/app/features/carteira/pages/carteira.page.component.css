@@ -1,0 +1,214 @@
+.cash-carteira {
+  padding-block-end: clamp(2rem, 5vw, 2.75rem);
+}
+
+.cash-carteira-vitrine {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  min-width: 0;
+  overflow: hidden;
+  padding: clamp(16px, 2.8vw, 24px);
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 34%, var(--borda-superficie));
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      115% 140% at 100% 0%,
+      color-mix(in srgb, var(--acao-primaria) 14%, transparent),
+      transparent 58%
+    ),
+    var(--superficie);
+  box-shadow:
+    0 14px 34px -22px color-mix(in srgb, var(--acao-primaria) 52%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--acao-primaria) 26%, transparent);
+}
+
+.cash-carteira-carrossel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'palco';
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  inline-size: min(100%, 36rem);
+  min-width: 0;
+}
+
+.cash-carteira-carrossel:has(.cash-carteira-seta) {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-areas: 'palco palco palco' 'anterior posicao proximo';
+}
+
+.cash-carteira-palco {
+  grid-area: palco;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 4px;
+  touch-action: pan-y;
+  perspective: 900px;
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  isolation: isolate;
+}
+
+.cash-carteira-anterior {
+  grid-area: anterior;
+}
+.cash-carteira-proximo {
+  grid-area: proximo;
+}
+.cash-carteira-posicao {
+  grid-area: posicao;
+}
+
+.cash-cartao-premium {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  max-width: 440px;
+  min-height: 212px;
+  padding: clamp(16px, 2.5vw, 24px);
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--cor-cartao) 52%, #fff3);
+  color: #f8f8fb;
+  background:
+    radial-gradient(
+      90% 110% at 100% 0%,
+      color-mix(in srgb, var(--cor-cartao) 42%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      80% 90% at 0% 100%,
+      color-mix(in srgb, var(--acao-primaria) 26%, transparent),
+      transparent 65%
+    ),
+    linear-gradient(135deg, #252230, #181620 55%, #111017);
+  box-shadow:
+    0 18px 36px -18px #000b,
+    inset 0 1px 0 #fff2;
+  overflow-wrap: anywhere;
+}
+
+.cash-cartao-entrando {
+  animation: cash-cartao-chegar 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cash-cartao-saindo {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline: 4px;
+  margin-inline: auto;
+  width: calc(100% - 8px);
+  pointer-events: none;
+  animation: cash-cartao-sair 200ms ease-in both;
+}
+
+@keyframes cash-cartao-chegar {
+  from {
+    transform: translateX(calc(var(--direcao-cartao, 1) * 44px))
+      rotateY(calc(var(--direcao-cartao, 1) * -7deg)) scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes cash-cartao-sair {
+  to {
+    transform: translateX(calc(var(--direcao-cartao, 1) * -44px)) scale(0.96);
+    opacity: 0;
+  }
+}
+
+.cash-carteira-seta,
+.cash-carteira-selecao button {
+  background: var(--superficie-elevada);
+  color: var(--texto);
+}
+
+.cash-carteira-seta {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 30%, var(--borda-superficie));
+}
+
+.cash-carteira-seta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cash-carteira-seta:hover:not(:disabled) {
+  border-color: var(--acao-primaria);
+  background: color-mix(in srgb, var(--acao-primaria) 12%, var(--superficie-elevada));
+}
+
+.cash-carteira-selecao button {
+  max-width: 100%;
+  border-color: var(--borda-superficie);
+  border-radius: 999px;
+  padding-inline: 14px;
+  font-weight: 500;
+}
+
+.cash-carteira-selecao button:hover {
+  border-color: color-mix(in srgb, var(--acao-primaria) 48%, var(--borda-superficie));
+}
+
+.cash-carteira-selecao button[aria-pressed='true'] {
+  border-color: var(--acao-primaria);
+  background: color-mix(in srgb, var(--acao-primaria) 14%, var(--superficie-elevada));
+  box-shadow: 0 4px 14px -8px color-mix(in srgb, var(--acao-primaria) 55%, transparent);
+  font-weight: 600;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .cash-carteira-carrossel:has(.cash-carteira-seta) {
+    grid-template-columns: 44px minmax(0, 28rem) 44px;
+    grid-template-areas: 'anterior palco proximo' '. posicao .';
+    gap: 8px 14px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cash-carteira-vitrine {
+    position: sticky;
+    top: 16px;
+    padding: 20px;
+  }
+}
+
+@media (max-width: 479px) {
+  .cash-carteira-vitrine {
+    padding: 14px;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 399px) {
+  .cash-cartao-premium {
+    min-height: 192px;
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cash-carteira-seta,
+  .cash-carteira-selecao button,
+  .atividade-item,
+  .atividade-link {
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease;
+  }
+}

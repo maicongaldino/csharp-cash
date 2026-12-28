@@ -10,6 +10,7 @@ import {
   EventEmitter,
   ChangeDetectionStrategy,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -53,12 +54,25 @@ export class HeaderComponent {
   readonly exibirMetadadosTecnicos = EXIBIR_METADADOS_TECNICOS;
   readonly buscaAberta = signal(false);
   readonly perfilAberto = signal(false);
+  readonly fotoFalhou = signal(false);
   readonly consulta = signal('');
   readonly selecionado = signal(0);
   readonly destinos = computed(() => buscarDestinos(this.consulta()));
+  readonly fotoPerfilVisivel = computed(() => (!this.fotoFalhou() ? this.sessao.fotoUrl() : null));
+  readonly iniciaisUsuario = computed(() => {
+    const nome = this.sessao.nome()?.trim();
+    if (!nome) return '';
+    const partes = nome.split(/\s+/).filter(Boolean);
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+  });
   readonly tema = inject(TemaService);
 
   constructor() {
+    effect(() => {
+      this.sessao.fotoUrl();
+      this.fotoFalhou.set(false);
+    });
     const destruir = inject(DestroyRef);
     afterNextRender(() => {
       const nav = this.navegacao().nativeElement;
@@ -179,7 +193,6 @@ export class HeaderComponent {
 
   alterarTema(): void {
     this.tema.alterar(this.tema.tema() === 'escuro' ? 'claro' : 'escuro');
-    this.perfil().nativeElement.hidePopover();
   }
 
   abrirNotificacoes(): void {

@@ -80,6 +80,8 @@ function lerQuadrosClienteWs(buffer) {
 function criarContaInicial(usuario) {
   return {
     usuario,
+    nome: null,
+    fotoUrl: null,
     geracao: randomUUID(),
     revisao: 1,
     planejamento: null,
@@ -190,6 +192,12 @@ export async function iniciarServidorTesteAutenticado({
     const path = url.pathname;
     const metodo = req.method;
 
+    if (metodo === 'GET' && path === '/auth/config') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ googleHabilitado: true, turnstileSiteKey: null }));
+      return;
+    }
+
     if (metodo === 'GET' && path === '/auth/csrf') {
       const token = randomBytes(16).toString('hex');
       csrfPreLogin.add(token);
@@ -254,12 +262,39 @@ export async function iniciarServidorTesteAutenticado({
 
     if (metodo === 'GET' && (path === '/api/sessao/' || path === '/api/sessao')) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ usuario: sessao.usuario, antiforgery: sessao.csrf }));
+      res.end(
+        JSON.stringify({
+          usuario: sessao.usuario,
+          nome: conta?.nome ?? null,
+          fotoUrl: conta?.fotoUrl ?? null,
+          antiforgery: sessao.csrf,
+        }),
+      );
       return;
     }
 
     if (metodo !== 'GET' && req.headers['x-xsrf-token'] !== sessao.csrf) {
       res.writeHead(403).end();
+      return;
+    }
+
+    if (metodo === 'PUT' && path === '/api/sessao/perfil') {
+      const corpo = JSON.parse((await lerCorpo(req)) || '{}');
+      if (corpo.nome !== undefined) {
+        const limpo = typeof corpo.nome === 'string' ? corpo.nome.trim().replace(/\s+/g, ' ') : '';
+        if (limpo && (limpo.length < 2 || limpo.length > 60)) {
+          res.writeHead(400).end();
+          return;
+        }
+        conta.nome = limpo || null;
+      }
+      if (corpo.removerFoto === true) {
+        conta.fotoUrl = null;
+      } else if (typeof corpo.fotoUrl === 'string' && corpo.fotoUrl.trim()) {
+        conta.fotoUrl = corpo.fotoUrl.trim();
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ nome: conta.nome, fotoUrl: conta.fotoUrl }));
       return;
     }
 
@@ -593,11 +628,21 @@ export async function iniciarServidorTesteAutenticado({
             estado.manifestoAtualizado
               ? estado.manifestoAtualizado
               : await readFile(destino);
+          const nomeArquivo = destino.slice(raiz.length + 1).replaceAll('\\', '/');
+          const semCache =
+            nomeArquivo === 'index.html' ||
+            nomeArquivo === 'ngsw.json' ||
+            nomeArquivo === 'ngsw-worker.js' ||
+            nomeArquivo === 'manifest.webmanifest' ||
+            nomeArquivo === 'metadados-build.json';
           return new Response(bytes, {
             status: 200,
             headers: {
               ...HEADERS_SEGURANCA,
               'Content-Type': TIPOS_MIME[extname(destino)] ?? 'application/octet-stream',
+              'Cache-Control': semCache
+                ? 'no-cache, no-store, must-revalidate'
+                : 'public, max-age=31536000, immutable',
             },
           });
         } catch {

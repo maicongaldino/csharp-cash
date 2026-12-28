@@ -206,13 +206,37 @@ try {
       `location.pathname==='${rota}' && document.activeElement.tagName==='H1'`,
       'Foco ausente',
     );
-    for (const type of ['keyDown', 'keyUp']) {
-      await nav1('Input.dispatchKeyEvent', {
-        type,
-        key: 'Tab',
-        code: 'Tab',
-        windowsVirtualKeyCode: 9,
-      });
+    const pressionarTab = async () => {
+      for (const type of ['keyDown', 'keyUp']) {
+        await nav1('Input.dispatchKeyEvent', {
+          type,
+          key: 'Tab',
+          code: 'Tab',
+          windowsVirtualKeyCode: 9,
+        });
+      }
+    };
+    if (cadastro) {
+      await esperar(
+        nav1,
+        "!!document.querySelector('[data-entrar-google]')",
+        'Botão Google não renderizou antes da navegação por Tab',
+      );
+    }
+    await pressionarTab();
+    if (cadastro) {
+      await esperar(
+        nav1,
+        "document.activeElement.hasAttribute('data-entrar-google')",
+        'Tab não chegou ao botão Google',
+      );
+      await pressionarTab();
+      await esperar(
+        nav1,
+        "document.activeElement.id==='acesso-nome'",
+        'Tab não chegou ao campo nome',
+      );
+      await pressionarTab();
     }
     await esperar(nav1, "document.activeElement.id==='acesso-email'", 'Tab não chegou ao e-mail');
     await preencherInput(nav1, '#acesso-email', 'nova@cash.invalid');
@@ -528,13 +552,25 @@ try {
   );
   assert.equal(legadoIntacto, true, 'Resíduo legado foi alterado ou apagado');
 
-  // 11. Fluxo de exclusão definitiva de conta (Conta B) com código no e-mail e auditoria Axe.
+  // 11. Fluxo de perfil (nome/apelido) e exclusão definitiva de conta (Conta B) com código no e-mail e auditoria Axe.
   await avaliar(nav1, 'document.querySelector(\'nav a[href="/configuracoes"]\').click()');
   await esperar(
     nav1,
     "location.pathname === '/configuracoes'",
     'Configurações da Conta B não abriu',
   );
+  await preencherInput(nav1, '#perfil-nome', 'Maria Teste');
+  await avaliar(
+    nav1,
+    `Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.includes('Salvar nome')).click()`,
+  );
+  await esperar(
+    nav1,
+    "document.querySelector('.cash-perfil-abrir')?.getAttribute('aria-label') === 'Conta de Maria Teste'",
+    'Nome do perfil não atualizou no cabeçalho',
+  );
+  await aguardar(250);
+  await auditoria.auditar(nav1, 'configuracoes-perfil');
   await avaliar(
     nav1,
     `Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.includes('Excluir minha conta')).click()`,

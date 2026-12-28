@@ -8,8 +8,10 @@ import {
   ChangeDetectionStrategy,
   HostListener,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { HeaderComponent } from '../header/header.component';
 import {
   DATA_BUILD_APLICACAO,
@@ -54,6 +56,15 @@ import { validarTextoObrigatorio } from '../../../shared/validators/texto-obriga
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {
+  private readonly router = inject(Router);
+  private readonly urlAtual = toSignal(
+    this.router.events.pipe(
+      filter((evento): evento is NavigationEnd => evento instanceof NavigationEnd),
+      map((evento) => evento.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  readonly exibirFab = computed(() => !this.urlAtual().startsWith('/configuracoes'));
   readonly privacidade = inject(PrivacidadeService);
   readonly sessao = inject(SessaoService);
   readonly sincronizacao = inject(SincronizacaoService);
@@ -200,7 +211,6 @@ export class ShellComponent {
   readonly central = inject(NotificacoesService);
   readonly insights = this.central.ativos;
   readonly lidos = this.central.lidos;
-  readonly mostrarHistorico = signal(false);
   readonly apenasNaoLidos = signal(false);
   readonly naoLidos = computed(() => this.insights().filter((i) => !this.lidos().has(i.id)));
   readonly totalNaoLidos = computed(() => this.naoLidos().length);
@@ -224,7 +234,6 @@ export class ShellComponent {
   abrirNotificacoes(dialogo: HTMLDialogElement): void {
     if (dialogo.open) return;
     this.apenasNaoLidos.set(false);
-    this.mostrarHistorico.set(false);
     this.retornoFoco =
       document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     dialogo.showModal();
@@ -240,7 +249,6 @@ export class ShellComponent {
     }
   }
 
-  private readonly router = inject(Router);
   private retornoFoco?: HTMLElement;
 
   restaurarFocoNotificacoes(): void {
@@ -251,7 +259,7 @@ export class ShellComponent {
   readonly tabs = [
     { id: 'dashboard', label: 'Dashboard', curto: 'Início' },
     { id: 'fixos', label: 'Fixos', curto: 'Fixos' },
-    { id: 'transacoes', label: 'Transações', curto: 'Mov.' },
+    { id: 'transacoes', label: 'Transações', curto: 'Extrato' },
     { id: 'carteira', label: 'Carteira', curto: 'Cartões' },
     { id: 'planejamento', label: 'Planejamento', curto: 'Metas' },
     { id: 'configuracoes', label: 'Configurações', curto: 'Ajustes' },

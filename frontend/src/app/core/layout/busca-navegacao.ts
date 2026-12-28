@@ -8,21 +8,21 @@ export interface DestinoBusca {
 const DESTINOS_BUSCA: readonly DestinoBusca[] = [
   {
     rota: 'dashboard',
-    titulo: 'Visão geral',
+    titulo: 'Dashboard',
     descricao: 'Resumo financeiro e gráficos',
-    termos: 'dashboard início saldo',
+    termos: 'visao geral início saldo',
   },
   {
     rota: 'transacoes',
     titulo: 'Transações',
     descricao: 'Consultar e registrar movimentações',
-    termos: 'despesa gasto receita lançamento compra',
+    termos: 'despesa gasto receita lançamento compra extrato',
   },
   {
     rota: 'fixos',
-    titulo: 'Gastos fixos',
+    titulo: 'Fixos',
     descricao: 'Contas recorrentes e pagamentos',
-    termos: 'conta vencimento mensalidade boleto',
+    termos: 'gastos fixos conta vencimento mensalidade boleto',
   },
   {
     rota: 'carteira',
