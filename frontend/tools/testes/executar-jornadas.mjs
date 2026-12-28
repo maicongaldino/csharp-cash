@@ -86,8 +86,12 @@ export async function executarJornadas({
   assert.equal(manifestoPwa.escopo, base);
   assert.ok(
     manifestoPwa.icones.length >= 2 &&
+      manifestoPwa.icones.some((i) => i.tipo === 'image/png') &&
       manifestoPwa.icones.every(
-        (i) => i.status === 200 && i.tipo === 'image/svg+xml' && i.tamanho > 0,
+        (i) =>
+          i.status === 200 &&
+          (i.tipo === 'image/png' || i.tipo === 'image/svg+xml') &&
+          i.tamanho > 0,
       ),
     'Ícones PWA inválidos',
   );
