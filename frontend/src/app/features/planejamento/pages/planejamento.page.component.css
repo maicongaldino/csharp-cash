@@ -51,8 +51,7 @@
   background: var(--cor-sucesso);
 }
 
-.cash-objetivo-acumulado,
-.cash-objetivo-restante {
+.cash-objetivo-acumulado {
   margin-block-start: 12px;
 }
 
@@ -100,7 +99,7 @@
 
 .cash-objetivo-indicadores {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 10px;
   margin-block-start: 14px;
   padding-block-start: 14px;
@@ -114,9 +113,15 @@
   overflow-wrap: anywhere;
 }
 
-.cash-objetivo-simulacao,
-.cash-conquista {
-  border: 1px solid color-mix(in srgb, var(--acao-primaria) 28%, var(--borda-superficie));
+.cash-objetivo-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-block-start: 14px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--borda-superficie);
 }
 
 .cash-objetivo-simular-btn {
@@ -125,6 +130,7 @@
 
 .cash-conquista {
   padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 28%, var(--borda-superficie));
   border-radius: 14px;
   background: var(--superficie-elevada);
 }
@@ -192,12 +198,12 @@
     padding: 14px;
   }
 
-  .cash-objetivo-acumulado,
-  .cash-objetivo-restante {
+  .cash-objetivo-acumulado {
     margin-block-start: 8px;
   }
 
   .cash-objetivo-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-block-start: 10px;
     padding-block-start: 10px;
@@ -207,8 +213,13 @@
     padding: 8px 10px;
   }
 
-  .cash-objetivo-simulacao {
-    padding: 12px;
+  .cash-objetivo-metrica:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .cash-objetivo-rodape {
+    margin-block-start: 10px;
+    padding-block-start: 10px;
   }
 
   .cash-objetivo-simular-btn {
@@ -220,5 +231,10 @@
 @media (max-width: 379px) {
   .cash-objetivo-indicadores {
     grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .cash-objetivo-metrica:last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }

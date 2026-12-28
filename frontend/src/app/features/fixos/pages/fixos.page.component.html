@@ -31,7 +31,7 @@
       class="cash-fixos-progresso-topo flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
     >
       <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2">
-        <p class="cash-fixos-competencia-pill">
+        <p class="cash-fixos-competencia-pill cash-periodo-aplicado">
           <span
             class="cash-fixos-ponto size-1.5 shrink-0 rounded-full bg-(--acao-primaria)"
             aria-hidden="true"
@@ -48,12 +48,6 @@
           }
         </p>
       </div>
-      @if (resumoMensal().total > 0) {
-        <p class="cash-fixos-progresso-totais tabular-nums">
-          {{ resumoMensal().pendentes }}
-          {{ resumoMensal().pendentes === 1 ? 'pendente' : 'pendentes' }}
-        </p>
-      }
     </div>
     <div
       class="cash-fixos-barra-trilho h-2 overflow-hidden rounded-full border border-(--borda-superficie) bg-(--fundo-aplicacao)"
@@ -103,8 +97,8 @@
         <p class="cash-formulario-intro">
           {{
             editandoId()
-              ? 'Atualize as condições a partir do mês escolhido. Os meses anteriores e os pagamentos já registrados permanecem intactos.'
-              : 'Cadastre despesas que se repetem. O pagamento só entra no histórico quando você o registra.'
+              ? 'Atualize as condições a partir do mês escolhido sem alterar meses anteriores.'
+              : 'Despesas recorrentes entram no histórico apenas quando você registra o pagamento.'
           }}
         </p>
         <form
@@ -157,7 +151,6 @@
           <h3 class="cash-formulario-grupo">Recorrência e pagamento</h3>
           <app-campo-formulario
             rotulo="Dia de vencimento"
-            dica="Dia do mês, de 1 a 31."
             [nomeControle]="'diaVencimento'"
             [obrigatorio]="true"
             [idInput]="'diaFix'"
@@ -178,9 +171,9 @@
             [dica]="
               editandoId()
                 ? 'A partir de ' +
-                  competenciaMinimaEdicao() +
-                  '. As condições anteriores serão preservadas.'
-                : 'Primeiro mês em que a despesa estará prevista.'
+                  formatarCompetencia(competenciaMinimaEdicao()) +
+                  '. Versões anteriores são preservadas.'
+                : ''
             "
             [nomeControle]="'vigenteDesde'"
             [idInput]="'inicio-fixo-campo'"
@@ -196,7 +189,7 @@
           <app-campo-formulario
             rotulo="Última competência (opcional)"
             idInput="fim-fixo-campo"
-            dica="Sem término ou até o mês escolhido, inclusive. Depois do último vencimento a recorrência é encerrada."
+            dica="Encerra a recorrência após o mês escolhido."
             [nomeControle]="'vigenteAte'"
             [obrigatorio]="false"
           >
@@ -255,23 +248,17 @@
       >
         <p class="cash-formulario-intro cash-campo-largo">
           {{ pagamento.fixo.descricao }} ·
-          <app-valor-privado [texto]="pagamento.fixo.valor | currency: 'BRL'" /> · Competência
-          {{ pagamento.competencia }}
+          <app-valor-privado [texto]="pagamento.fixo.valor | currency: 'BRL'" /> ·
+          {{ formatarCompetencia(pagamento.competencia)
+          }}<span class="sr-only"> ({{ pagamento.competencia }})</span>
         </p>
         <div class="cash-campo-largo">
           <label for="data-pagamento-fixo-campo">Data efetiva do pagamento</label>
           <app-input-data
             [id]="'data-pagamento-fixo'"
             rotulo="Data efetiva do pagamento"
-            descricao="data-pagamento-fixo-dica"
             [formControl]="dataPagamento"
           />
-          <p
-            id="data-pagamento-fixo-dica"
-            class="text-xs text-(--texto-secundario)"
-          >
-            Informe o dia em que pagou, mesmo que seja de outro mês.
-          </p>
         </div>
         <div class="cash-campo-largo">
           <p class="text-sm">Forma de pagamento utilizada</p>
@@ -280,9 +267,6 @@
             [formControl]="metodoPagamento"
             [obrigatorio]="true"
           />
-          <p class="text-xs text-(--texto-secundario)">
-            Se a forma prevista não estiver disponível, escolha outra apenas para este pagamento.
-          </p>
         </div>
         <div class="cash-formulario-acoes cash-dialogo-acoes">
           <app-botao
@@ -304,42 +288,41 @@
   }
   <div class="cash-listagem-fixos">
     <div class="min-w-0 space-y-4">
-      <div class="cash-cabecalho-listagem">
-        <div>
-          <h2 class="font-semibold">Contas recorrentes ({{ lista().length }})</h2>
-          <p class="cash-periodo-aplicado">{{ periodoFormatado() }}</p>
+      <div class="cash-cabecalho-listagem cash-fixos-toolbar">
+        <h2 class="font-semibold">Contas recorrentes ({{ lista().length }})</h2>
+        <div class="cash-fixos-toolbar-acoes">
+          <div
+            class="cash-fixos-pills"
+            role="group"
+            aria-label="Filtrar gastos fixos por situação"
+          >
+            <button
+              type="button"
+              [attr.aria-pressed]="filtro().situacao === ''"
+              (click)="definirSituacaoRapida('')"
+            >
+              Todas
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="filtro().situacao === 'pendente'"
+              (click)="definirSituacaoRapida('pendente')"
+            >
+              Pendentes
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="filtro().situacao === 'pago'"
+              (click)="definirSituacaoRapida('pago')"
+            >
+              Pagas
+            </button>
+          </div>
+          <app-botao-filtros
+            [quantidade]="quantidadeFiltros()"
+            (abrir)="abrirFiltros()"
+          />
         </div>
-        <app-botao-filtros
-          [quantidade]="quantidadeFiltros()"
-          (abrir)="abrirFiltros()"
-        />
-      </div>
-      <div
-        class="cash-fixos-pills"
-        role="group"
-        aria-label="Filtrar gastos fixos por situação"
-      >
-        <button
-          type="button"
-          [attr.aria-pressed]="filtro().situacao === ''"
-          (click)="definirSituacaoRapida('')"
-        >
-          Todas
-        </button>
-        <button
-          type="button"
-          [attr.aria-pressed]="filtro().situacao === 'pendente'"
-          (click)="definirSituacaoRapida('pendente')"
-        >
-          Pendentes
-        </button>
-        <button
-          type="button"
-          [attr.aria-pressed]="filtro().situacao === 'pago'"
-          (click)="definirSituacaoRapida('pago')"
-        >
-          Pagas
-        </button>
       </div>
       @if (filtrosAbertos()) {
         <app-dialogo-adaptativo
@@ -431,11 +414,14 @@
         >
           <div class="flex w-full min-w-0 items-start gap-3">
             <app-icone-categoria [categoria]="fixo.categoria" />
-            <div class="grid min-w-0 flex-1 gap-1.5">
+            <div class="grid min-w-0 flex-1 gap-1">
               <p
                 class="wrap-break-word text-base font-semibold leading-snug tracking-tight text-(--texto)"
               >
                 {{ fixo.descricao }}
+              </p>
+              <p class="text-xs text-(--texto-secundario)">
+                {{ getRotuloCategoria(fixo.categoria) }} · {{ getNomeMetodo(fixo.metodoPagamento) }}
               </p>
               <div class="cash-fixo-badges flex flex-wrap items-center gap-1.5">
                 <span
@@ -447,11 +433,9 @@
                   {{
                     fixo.vigenteNoMes && !fixo.pagoEsteMes && fixo.vencimento === hoje()
                       ? 'Vence hoje'
-                      : 'Vence dia ' + fixo.diaVencimento
+                      : 'Dia ' + fixo.diaVencimento
                   }}
                 </span>
-                <span class="cash-fixo-badge">{{ getRotuloCategoria(fixo.categoria) }}</span>
-                <span class="cash-fixo-badge">{{ getNomeMetodo(fixo.metodoPagamento) }}</span>
                 @if (fixo.versaoAnterior) {
                   <span class="cash-fixo-estado">Condições anteriores</span>
                 }
@@ -459,18 +443,18 @@
                   <span class="cash-fixo-estado">Encerrado</span>
                 }
                 @if (fixo.vigenteNoMes && !fixo.pagoEsteMes && fixo.vencimento < hoje()) {
-                  <span class="cash-fixo-vencido">Pagamento pendente após vencimento</span>
+                  <span class="cash-fixo-vencido">Em atraso</span>
                 }
               </div>
-              @if (fixo.vigenteDesde || fixo.vigenteAte) {
+              @if (fixo.versaoAnterior || fixo.encerrado || fixo.vigenteAte) {
                 <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-(--texto-secundario)">
                   @if (fixo.vigenteDesde) {
-                    <p>Condições desde: {{ fixo.vigenteDesde }}</p>
+                    <p>Desde {{ formatarCompetencia(fixo.vigenteDesde) }}</p>
                   }
                   @if (fixo.vigenteAte) {
                     <p>
-                      {{ fixo.versaoAnterior ? 'Condições até:' : 'Última competência:' }}
-                      {{ fixo.vigenteAte }}
+                      {{ fixo.versaoAnterior ? 'Até' : 'Última competência:' }}
+                      {{ formatarCompetencia(fixo.vigenteAte) }}
                     </p>
                   }
                 </div>
@@ -478,7 +462,7 @@
             </div>
           </div>
           <div
-            class="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 border-t border-(--borda-superficie) pt-3 sm:w-auto sm:flex-none sm:justify-end sm:border-t-0 sm:pt-0"
+            class="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 border-t border-(--borda-superficie) pt-2.5 sm:w-auto sm:flex-none sm:justify-end sm:border-t-0 sm:pt-0"
           >
             <span class="text-lg font-bold tracking-tight text-(--texto) tabular-nums sm:text-xl"
               ><app-valor-privado [texto]="fixo.valor | currency: 'BRL'"

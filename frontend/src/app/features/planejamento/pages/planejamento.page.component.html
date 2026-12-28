@@ -13,7 +13,7 @@
       [disabled]="simulacaoAberta()"
       (click)="acionadorEdicao.focus(); edicaoAberta.set(true)"
     >
-      {{ edicaoAberta() ? 'Fechar edição' : 'Editar metas' }}
+      Editar metas
     </button>
   </app-cabecalho-pagina>
   @if (edicaoAberta()) {
@@ -72,12 +72,10 @@
             class="mb-1.5 block text-sm font-semibold text-(--texto)"
             >Renda mensal</label
           >
-          <div class="relative group">
-            <app-input-moeda
-              [id]="'rendaMensal'"
-              formControlName="rendaMensal"
-            ></app-input-moeda>
-          </div>
+          <app-input-moeda
+            [id]="'rendaMensal'"
+            formControlName="rendaMensal"
+          ></app-input-moeda>
         </div>
         <div>
           <label
@@ -140,12 +138,10 @@
             class="mb-1.5 block text-sm font-semibold text-(--texto)"
             >Total já guardado</label
           >
-          <div class="relative group">
-            <app-input-moeda
-              [id]="'dinheiroGuardadoAtual'"
-              formControlName="dinheiroGuardadoAtual"
-            ></app-input-moeda>
-          </div>
+          <app-input-moeda
+            [id]="'dinheiroGuardadoAtual'"
+            formControlName="dinheiroGuardadoAtual"
+          ></app-input-moeda>
         </div>
         <div>
           <label
@@ -153,12 +149,10 @@
             class="mb-1.5 block text-sm font-semibold text-(--texto)"
             >Objetivo financeiro</label
           >
-          <div class="relative group">
-            <app-input-moeda
-              [id]="'objetivoFinanceiro'"
-              formControlName="objetivoFinanceiro"
-            ></app-input-moeda>
-          </div>
+          <app-input-moeda
+            [id]="'objetivoFinanceiro'"
+            formControlName="objetivoFinanceiro"
+          ></app-input-moeda>
         </div>
       </form>
     </app-dialogo-adaptativo>
@@ -181,12 +175,21 @@
             <p
               class="cash-objetivo-pill inline-flex items-center gap-1.5 rounded-full bg-(--superficie-elevada) px-2.5 py-1 text-xs font-semibold tabular-nums"
               [class.cash-objetivo-pill-concluido]="valorRestante() === 0"
+              [attr.aria-label]="
+                valorRestante() === 0
+                  ? 'Objetivo concluído'
+                  : (progresso() | number: '1.0-1') + '% do objetivo alcançado'
+              "
             >
               <span
                 class="cash-objetivo-ponto"
                 aria-hidden="true"
               ></span>
-              {{ progresso() | number: '1.0-1' }}% do objetivo alcançado
+              @if (valorRestante() === 0) {
+                Concluído
+              } @else {
+                {{ progresso() | number: '1.0-1' }}%
+              }
             </p>
           }
         </div>
@@ -211,15 +214,6 @@
             <p class="cash-objetivo-concluido mt-3 rounded-xl px-3 py-2.5 text-sm font-semibold">
               Objetivo alcançado! O valor registrado atingiu a meta.
             </p>
-          } @else {
-            <p
-              class="cash-objetivo-restante flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl border border-(--borda-superficie) bg-(--superficie-elevada) px-3 py-2 text-xs text-(--texto-secundario)"
-            >
-              <span>Falta para conquistar</span>
-              <strong class="text-base font-semibold text-(--texto) tabular-nums"
-                ><app-valor-privado [texto]="valorRestante() | currency: 'BRL'"
-              /></strong>
-            </p>
           }
         } @else {
           <p class="mt-2 text-sm text-(--texto-secundario)">
@@ -231,6 +225,17 @@
           role="group"
           aria-label="Resumo do planejamento"
         >
+          @if (config.config().objetivoFinanceiro > 0 && valorRestante() > 0) {
+            <div
+              class="cash-objetivo-metrica grid min-w-0 content-start gap-0.5 rounded-xl border border-(--borda-superficie) bg-(--superficie-elevada) px-3 py-2.5"
+            >
+              <p class="text-xs font-medium text-(--texto-secundario)">Falta conquistar</p>
+              <p class="cash-objetivo-indicador wrap-break-word tabular-nums">
+                <app-valor-privado [texto]="valorRestante() | currency: 'BRL'" />
+              </p>
+              <p class="text-xs text-(--texto-secundario)">Para completar a meta</p>
+            </div>
+          }
           <div
             class="cash-objetivo-metrica grid min-w-0 content-start gap-0.5 rounded-xl border border-(--borda-superficie) bg-(--superficie-elevada) px-3 py-2.5"
           >
@@ -249,7 +254,7 @@
             <div
               class="cash-objetivo-metrica grid min-w-0 content-start gap-0.5 rounded-xl border border-(--borda-superficie) bg-(--superficie-elevada) px-3 py-2.5"
             >
-              <p class="text-xs font-medium text-(--texto-secundario)">Previsão do plano atual</p>
+              <p class="text-xs font-medium text-(--texto-secundario)">Previsão</p>
               <p class="cash-objetivo-indicador tabular-nums">
                 {{ projecao().meses }} {{ projecao().meses === 1 ? 'mês' : 'meses' }}
               </p>
@@ -257,24 +262,16 @@
             </div>
           }
         </div>
-        @if (projecao().estado === 'projetavel') {
-          <p class="mt-2.5 text-xs text-(--texto-secundario)">
-            Aportes constantes, sem rendimentos ou retiradas.
+        <div class="cash-objetivo-rodape">
+          <p class="min-w-0 flex-1 text-xs text-(--texto-secundario)">
+            @if (projecao().estado === 'projetavel') {
+              Aportes constantes, sem rendimentos ou retiradas.
+            } @else if (projecao().estado === 'sem-aporte') {
+              Defina quanto deseja guardar por mês para estimar o prazo do objetivo.
+            } @else {
+              Teste cenários sem alterar seus dados salvos.
+            }
           </p>
-        } @else if (projecao().estado === 'sem-aporte') {
-          <p class="mt-2.5 text-xs text-(--texto-secundario)">
-            Defina quanto deseja guardar por mês para estimar o prazo do objetivo.
-          </p>
-        }
-        <div
-          class="cash-objetivo-simulacao mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-(--superficie-elevada) px-4 py-3.5"
-        >
-          <div class="min-w-0 flex-1 basis-56">
-            <h3 class="mb-0.5 text-sm font-semibold">Explore sua próxima conquista</h3>
-            <p class="text-sm text-(--texto-secundario)">
-              Descubra quanto guardar e em quanto tempo pode alcançar seu objetivo.
-            </p>
-          </div>
           <button
             #acionadorSimulacao
             id="abrir-simulador"
@@ -351,13 +348,6 @@
         >
           Salvando a meta de economia...
         </p>
-      } @else if (simulacaoSolicitada() && estadoGravacao() === 'salvo') {
-        <p
-          class="mt-3 text-sm text-(--cor-sucesso)"
-          role="status"
-        >
-          Seu planejamento foi atualizado.
-        </p>
       } @else if (estadoGravacao() === 'erro') {
         <button
           type="button"
@@ -375,14 +365,6 @@
       class="text-sm text-(--texto-secundario)"
     >
       Salvando alterações...
-    </p>
-  }
-  @if (!edicaoAberta() && estadoGravacao() === 'salvo') {
-    <p
-      role="status"
-      class="text-sm text-(--cor-sucesso)"
-    >
-      Seu planejamento foi atualizado.
     </p>
   }
   @if (!edicaoAberta() && estadoGravacao() === 'erro') {

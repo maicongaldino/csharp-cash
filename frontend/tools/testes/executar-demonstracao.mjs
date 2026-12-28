@@ -1683,9 +1683,9 @@ export async function executarDemonstracao({
   assert.ok(
     await avaliar(
       primeiro,
-      "(() => { const palco = document.querySelector('.cash-carteira-palco').getBoundingClientRect(); const cartao = document.querySelector('.cash-cartao-premium').getBoundingClientRect(); const atividade = document.querySelector('.cash-carteira-atividade').getBoundingClientRect(); return Math.abs((palco.left + palco.right) - (cartao.left + cartao.right)) <= 2 && atividade.top >= palco.bottom; })()",
+      "(() => { const palco = document.querySelector('.cash-carteira-palco').getBoundingClientRect(); const cartao = document.querySelector('.cash-cartao-premium').getBoundingClientRect(); const atividade = document.querySelector('.cash-carteira-atividade').getBoundingClientRect(); return Math.abs((palco.left + palco.right) - (cartao.left + cartao.right)) <= 2 && atividade.left >= palco.right; })()",
     ),
-    'Cartão deve estar centralizado e atividade abaixo',
+    'Cartão deve estar centralizado na vitrine e atividade ao lado no desktop',
   );
   await avaliar(
     primeiro,
