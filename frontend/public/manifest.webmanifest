@@ -6,8 +6,8 @@
   "background_color": "#121214",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "scope": "/",
-  "start_url": "/dashboard",
+  "scope": "./",
+  "start_url": "./",
   "icons": [
     {
       "src": "icons/csharp-cash-logo-192.png",
