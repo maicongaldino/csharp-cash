@@ -80,6 +80,7 @@ function lerQuadrosClienteWs(buffer) {
 function criarContaInicial(usuario) {
   return {
     usuario,
+    nome: null,
     geracao: randomUUID(),
     revisao: 1,
     planejamento: null,
@@ -190,6 +191,12 @@ export async function iniciarServidorTesteAutenticado({
     const path = url.pathname;
     const metodo = req.method;
 
+    if (metodo === 'GET' && path === '/auth/config') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ googleHabilitado: true, turnstileSiteKey: null }));
+      return;
+    }
+
     if (metodo === 'GET' && path === '/auth/csrf') {
       const token = randomBytes(16).toString('hex');
       csrfPreLogin.add(token);
@@ -254,12 +261,31 @@ export async function iniciarServidorTesteAutenticado({
 
     if (metodo === 'GET' && (path === '/api/sessao/' || path === '/api/sessao')) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ usuario: sessao.usuario, antiforgery: sessao.csrf }));
+      res.end(
+        JSON.stringify({
+          usuario: sessao.usuario,
+          nome: conta?.nome ?? null,
+          antiforgery: sessao.csrf,
+        }),
+      );
       return;
     }
 
     if (metodo !== 'GET' && req.headers['x-xsrf-token'] !== sessao.csrf) {
       res.writeHead(403).end();
+      return;
+    }
+
+    if (metodo === 'PUT' && path === '/api/sessao/perfil') {
+      const corpo = JSON.parse((await lerCorpo(req)) || '{}');
+      const limpo = typeof corpo.nome === 'string' ? corpo.nome.trim().replace(/\s+/g, ' ') : '';
+      if (limpo && (limpo.length < 2 || limpo.length > 60)) {
+        res.writeHead(400).end();
+        return;
+      }
+      conta.nome = limpo || null;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ nome: conta.nome }));
       return;
     }
 
@@ -277,6 +303,31 @@ export async function iniciarServidorTesteAutenticado({
       } else {
         sessoes.delete(sessao.id);
       }
+      res.writeHead(204, {
+        'Set-Cookie': `${COOKIE_SESSAO_TESTE}=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
+      });
+      res.end();
+      return;
+    }
+
+    if (metodo === 'POST' && path === '/api/sessao/excluir-conta/solicitar') {
+      res.writeHead(202).end();
+      return;
+    }
+
+    if (metodo === 'POST' && path === '/api/sessao/excluir-conta/confirmar') {
+      const corpo = JSON.parse((await lerCorpo(req)) || '{}');
+      if (corpo.codigo !== '12345678') {
+        res.writeHead(400).end();
+        return;
+      }
+      for (const [k, s] of sessoes) {
+        if (s.usuario === sessao.usuario) sessoes.delete(k);
+      }
+      for (const [email, c] of contas) {
+        if (c.usuario === sessao.usuario) contas.delete(email);
+      }
+      contasPorId.delete(sessao.usuario);
       res.writeHead(204, {
         'Set-Cookie': `${COOKIE_SESSAO_TESTE}=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
       });
@@ -568,11 +619,21 @@ export async function iniciarServidorTesteAutenticado({
             estado.manifestoAtualizado
               ? estado.manifestoAtualizado
               : await readFile(destino);
+          const nomeArquivo = destino.slice(raiz.length + 1).replaceAll('\\', '/');
+          const semCache =
+            nomeArquivo === 'index.html' ||
+            nomeArquivo === 'ngsw.json' ||
+            nomeArquivo === 'ngsw-worker.js' ||
+            nomeArquivo === 'manifest.webmanifest' ||
+            nomeArquivo === 'metadados-build.json';
           return new Response(bytes, {
             status: 200,
             headers: {
               ...HEADERS_SEGURANCA,
               'Content-Type': TIPOS_MIME[extname(destino)] ?? 'application/octet-stream',
+              'Cache-Control': semCache
+                ? 'no-cache, no-store, must-revalidate'
+                : 'public, max-age=31536000, immutable',
             },
           });
         } catch {

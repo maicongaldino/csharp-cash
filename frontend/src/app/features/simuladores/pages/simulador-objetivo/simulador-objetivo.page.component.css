@@ -234,13 +234,12 @@
 }
 
 .sim-rendimento {
-  justify-items: center;
-  text-align: center;
-  text-wrap: balance;
+  justify-items: start;
+  text-align: left;
 }
 
 .sim-rendimento .sim-pills {
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .sim-rendimento .sim-input-sufixo {

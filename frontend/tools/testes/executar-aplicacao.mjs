@@ -132,7 +132,7 @@ try {
     await esperar(primeiro, "!!document.querySelector('nav a')", 'Menu indisponível');
     await avaliar(
       primeiro,
-      `Array.from(document.querySelectorAll('nav a')).find(a => a.getAttribute('aria-label') === ${JSON.stringify(rotulo)}).click()`,
+      `Array.from(document.querySelectorAll('nav a')).find(a => (a.getAttribute('aria-label') ?? a.getAttribute('title')) === ${JSON.stringify(rotulo)}).click()`,
     );
   };
 

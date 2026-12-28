@@ -235,6 +235,20 @@ jobs:
           if [[ "$atual" == "$GITHUB_SHA" ]] && grep -qx 'permitido=true' "$GITHUB_OUTPUT"; then
             echo 'publicar=true' >> "$GITHUB_OUTPUT"
           fi
+      - name: Aplicar migrations idempotentes do banco (homologação)
+        if: steps.final.outputs.publicar == 'true'
+        shell: bash
+        env:
+          CASH_MIGRATOR_DB: ${{ secrets.CASH_MIGRATOR_DB }}
+        run: |
+          if [[ -z "$CASH_MIGRATOR_DB" ]]; then
+            echo '::notice::Secret CASH_MIGRATOR_DB não configurado no Environment homologacao; migrations ignoradas nesta execução.'
+            exit 0
+          fi
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          psql "$CASH_MIGRATOR_DB" -v ON_ERROR_STOP=1 -f backend/migrations/cash-idempotente.sql
+          ultima="$(psql "$CASH_MIGRATOR_DB" -v ON_ERROR_STOP=1 -tAq -c 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1')"
+          echo "- Migration ativa (homologação): \`$ultima\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar arquivos estáticos em workers.dev
         if: steps.final.outputs.publicar == 'true'
         shell: bash

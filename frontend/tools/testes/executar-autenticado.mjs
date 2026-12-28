@@ -206,13 +206,37 @@ try {
       `location.pathname==='${rota}' && document.activeElement.tagName==='H1'`,
       'Foco ausente',
     );
-    for (const type of ['keyDown', 'keyUp']) {
-      await nav1('Input.dispatchKeyEvent', {
-        type,
-        key: 'Tab',
-        code: 'Tab',
-        windowsVirtualKeyCode: 9,
-      });
+    const pressionarTab = async () => {
+      for (const type of ['keyDown', 'keyUp']) {
+        await nav1('Input.dispatchKeyEvent', {
+          type,
+          key: 'Tab',
+          code: 'Tab',
+          windowsVirtualKeyCode: 9,
+        });
+      }
+    };
+    if (cadastro) {
+      await esperar(
+        nav1,
+        "!!document.querySelector('[data-entrar-google]')",
+        'Botão Google não renderizou antes da navegação por Tab',
+      );
+    }
+    await pressionarTab();
+    if (cadastro) {
+      await esperar(
+        nav1,
+        "document.activeElement.hasAttribute('data-entrar-google')",
+        'Tab não chegou ao botão Google',
+      );
+      await pressionarTab();
+      await esperar(
+        nav1,
+        "document.activeElement.id==='acesso-nome'",
+        'Tab não chegou ao campo nome',
+      );
+      await pressionarTab();
     }
     await esperar(nav1, "document.activeElement.id==='acesso-email'", 'Tab não chegou ao e-mail');
     await preencherInput(nav1, '#acesso-email', 'nova@cash.invalid');
@@ -527,6 +551,74 @@ try {
     })()`,
   );
   assert.equal(legadoIntacto, true, 'Resíduo legado foi alterado ou apagado');
+
+  // 11. Fluxo de perfil (nome/apelido) e exclusão definitiva de conta (Conta B) com código no e-mail e auditoria Axe.
+  await avaliar(nav1, 'document.querySelector(\'nav a[href="/configuracoes"]\').click()');
+  await esperar(
+    nav1,
+    "location.pathname === '/configuracoes'",
+    'Configurações da Conta B não abriu',
+  );
+  await preencherInput(nav1, '#perfil-nome', 'Maria Teste');
+  await avaliar(
+    nav1,
+    `Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.includes('Salvar nome')).click()`,
+  );
+  await esperar(
+    nav1,
+    "document.querySelector('.cash-perfil-abrir')?.getAttribute('aria-label') === 'Conta de Maria Teste'",
+    'Nome do perfil não atualizou no cabeçalho',
+  );
+  await aguardar(250);
+  await auditoria.auditar(nav1, 'configuracoes-perfil');
+  await avaliar(
+    nav1,
+    `Array.from(document.querySelectorAll('app-configuracoes-page button')).find(b => b.textContent.includes('Excluir minha conta')).click()`,
+  );
+  await esperar(
+    nav1,
+    "!!document.querySelector('dialog[open]') && document.querySelector('dialog[open]').textContent.includes('irreversível')",
+    'Diálogo de exclusão de conta não abriu',
+  );
+  await aguardar(350);
+  await auditoria.auditar(nav1, 'excluir-conta-etapa-aviso');
+  await avaliar(
+    nav1,
+    `Array.from(document.querySelectorAll('dialog[open] button')).find(b => b.textContent.includes('Enviar código por e-mail')).click()`,
+  );
+  await esperar(
+    nav1,
+    "!!document.querySelector('#excluir-conta-codigo')",
+    'Campo de código de exclusão não apareceu',
+  );
+  await aguardar(350);
+  await auditoria.auditar(nav1, 'excluir-conta-etapa-codigo');
+
+  // Código errado deve exibir erro sem encerrar a sessão.
+  await preencherInput(nav1, '#excluir-conta-codigo', '000000');
+  await avaliar(
+    nav1,
+    `Array.from(document.querySelectorAll('dialog[open] button')).find(b => b.textContent.includes('Excluir conta definitivamente')).click()`,
+  );
+  await esperar(
+    nav1,
+    '!!document.querySelector(\'dialog[open] [role="alert"]\')',
+    'Erro de código inválido não foi exibido',
+  );
+
+  // Código válido conclui exclusão e redireciona para /entrar?contaExcluida=1.
+  await preencherInput(nav1, '#excluir-conta-codigo', '12345678');
+  await avaliar(
+    nav1,
+    `Array.from(document.querySelectorAll('dialog[open] button')).find(b => b.textContent.includes('Excluir conta definitivamente')).click()`,
+  );
+  await esperar(
+    nav1,
+    "location.pathname === '/entrar' && location.search.includes('contaExcluida=1') && !!document.querySelector('[data-conta-excluida]')",
+    'Redirecionamento pós-exclusão para /entrar?contaExcluida=1 falhou',
+  );
+  await aguardar(350);
+  await auditoria.auditar(nav1, 'entrar-conta-excluida');
 
   auditoria.finalizar();
   console.log('Ensaio E2E autenticado concluído com sucesso.');

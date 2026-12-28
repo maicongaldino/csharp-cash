@@ -16,6 +16,7 @@ export class ErroHttpApi extends Error {
     readonly status: number,
     readonly tipo: TipoErroHttp,
     mensagem: string,
+    readonly detalhes: Readonly<Record<string, unknown>> | null = null,
   ) {
     super(mensagem);
     this.name = 'ErroHttpApi';
@@ -203,16 +204,19 @@ export class ClienteHttpWebService {
       return { status: resposta.status, dados, etag };
     }
 
-    const problema = (await resposta.json().catch(() => null)) as {
-      title?: string;
-      detail?: string;
-    } | null;
+    const problema = (await resposta.json().catch(() => null)) as
+      | ({
+          title?: string;
+          detail?: string;
+        } & Record<string, unknown>)
+      | null;
 
     if (resposta.status === 401) {
       throw new ErroHttpApi(
         401,
         'nao_autenticado',
         'Sua sessão não é válida ou expirou. Entre novamente para continuar.',
+        problema,
       );
     }
     if (resposta.status === 403) {
@@ -220,6 +224,7 @@ export class ClienteHttpWebService {
         403,
         'proibido',
         'Não foi possível validar a segurança da solicitação. Tente novamente.',
+        problema,
       );
     }
     if (resposta.status === 409) {
@@ -227,6 +232,7 @@ export class ClienteHttpWebService {
         409,
         'conflito',
         problema?.detail ?? 'Esta operação entrou em conflito com os dados atuais.',
+        problema,
       );
     }
     if (resposta.status === 412) {
@@ -234,6 +240,7 @@ export class ClienteHttpWebService {
         412,
         'versao_divergente',
         'Este registro foi alterado em outro dispositivo. Os dados foram atualizados.',
+        problema,
       );
     }
     if (resposta.status === 422 || resposta.status === 400) {
@@ -241,6 +248,7 @@ export class ClienteHttpWebService {
         resposta.status,
         'validacao',
         problema?.detail ?? problema?.title ?? 'Revise os dados informados e tente novamente.',
+        problema,
       );
     }
     if (resposta.status >= 500) {

@@ -316,8 +316,8 @@ body:has(.cash-dialogo[open]) {
 }
 .cash-configuracoes-abas {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  width: min(100%, 46rem);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(100%, 40rem);
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--borda-superficie);

@@ -148,3 +148,7 @@
 - [CASH-0120 — Simulador público: Objetivo financeiro e reserva de emergência](CASH-0120.md) — presets em 1 toque, gráfico de evolução e insight de aceleração.
 - [CASH-0121 — Simulador público: À vista com desconto vs. Parcelado](CASH-0121.md) — comparação lado a lado, ponto de equilíbrio (%) e abas resumo/mês a mês.
 - [CASH-0122 — Simulador público: Raio-X do orçamento e comprometimento da renda](CASH-0122.md) — barra segmentada, faixa de saúde e orçamento livre semanal.
+- [CASH-0123 — Conformidade LGPD, Política de Privacidade e Termos de Serviço](CASH-0123.md) — páginas públicas `/privacidade` e `/termos`, aviso LGPD no cadastro e links legais no rodapé e em Sobre.
+- [CASH-0124 — Exclusão definitiva de conta com confirmação por código no e-mail](CASH-0124.md) — fluxo em 2 etapas em Configurações → Conta, OTP por e-mail e remoção completa no PostgreSQL e Supabase Auth.
+- [CASH-0126 — Login com Google (OAuth 2.0 / PKCE) e Nome ou Apelido do Usuário](CASH-0126.md) — autenticação Google via BFF com cookies `HttpOnly`, perfil com nome/apelido editável em Configurações → Conta e saudação discreta.
+- [CASH-0127 — CAPTCHA Adaptativo ao Errar a Senha com Cloudflare Turnstile](CASH-0127.md) — proteção adaptativa no login com validação server-side `siteverify`, carregamento sob demanda e CSP ajustada.

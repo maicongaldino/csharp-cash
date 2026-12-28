@@ -30,7 +30,7 @@ import { somarValores } from '../../../../shared/utils/monetario.util';
               <span>{{ progresso() | number: '1.0-1' }}%</span>
             </div>
             <progress
-              class="h-3 w-full accent-purple-500"
+              class="h-3 w-full accent-(--acao-primaria)"
               [value]="progresso()"
               max="100"
               aria-label="Progresso do objetivo de economia"

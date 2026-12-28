@@ -2,16 +2,61 @@
   <app-cabecalho-pagina titulo="Configurações"></app-cabecalho-pagina>
 
   <nav
-    class="cash-configuracoes-abas"
+    class="cash-configuracoes-abas cash-cfg-abas"
     aria-label="Seções de configurações"
   >
     @for (secao of secoes; track secao.id) {
       <a
+        class="cash-cfg-aba"
         routerLink="/configuracoes"
         [fragment]="secao.id"
         [attr.aria-current]="secaoAtiva() === secao.id ? 'location' : null"
-        >{{ secao.nome }}</a
       >
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          @switch (secao.id) {
+            @case ('conta') {
+              <circle
+                cx="12"
+                cy="8"
+                r="4"
+              />
+              <path d="M5 20a7 7 0 0 1 14 0" />
+            }
+            @case ('aparencia') {
+              <circle
+                cx="12"
+                cy="12"
+                r="4"
+              />
+              <path
+                d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-15.66 5.66-1.41 1.41m14.14-14.14-1.41 1.41"
+              />
+            }
+            @case ('notificacoes') {
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+            }
+            @case ('sobre') {
+              <circle
+                cx="12"
+                cy="12"
+                r="9"
+              />
+              <path d="M12 11v6m0-10h.01" />
+            }
+          }
+        </svg>
+        <span>{{ secao.nome }}</span>
+      </a>
     }
   </nav>
   <section
@@ -20,38 +65,136 @@
     [hidden]="secaoAtiva() !== 'conta'"
     aria-label="Conta e sessão"
   >
+    <app-painel titulo="Seu perfil">
+      <div class="cash-cfg-perfil-topo">
+        <div class="cash-cfg-identidade">
+          <span
+            class="cash-cfg-avatar"
+            aria-hidden="true"
+            >{{ iniciaisPerfil() }}</span
+          >
+          <div class="cash-cfg-identidade-texto">
+            <strong>{{ sessao.nome() || 'Conta conectada' }}</strong>
+          </div>
+        </div>
+        <span
+          role="status"
+          class="cash-cfg-sync-pill"
+          [attr.data-estado]="
+            sincronizacao.estado() === 'conectado'
+              ? 'conectado'
+              : sincronizacao.estado() === 'offline'
+                ? 'offline'
+                : 'reconectando'
+          "
+        >
+          <span
+            class="cash-cfg-sync-ponto"
+            aria-hidden="true"
+          ></span>
+          <span>{{ estadoSincronizacaoTexto() }}</span>
+        </span>
+      </div>
+
+      <form
+        class="space-y-4"
+        (submit)="salvarPerfil($event)"
+        novalidate
+      >
+        <div class="space-y-1.5">
+          <div class="cash-cfg-rotulo-linha">
+            <label
+              for="perfil-nome"
+              class="block text-sm font-medium text-(--texto)"
+            >
+              Nome ou apelido
+            </label>
+            <span
+              class="cash-cfg-contador"
+              aria-hidden="true"
+              >{{ nomePerfil().length }}/60</span
+            >
+          </div>
+          <input
+            id="perfil-nome"
+            type="text"
+            maxlength="60"
+            autocomplete="nickname"
+            placeholder="Como prefere ser chamado?"
+            class="cash-input w-full"
+            [value]="nomePerfil()"
+            [disabled]="perfilSalvando() || sessao.ocupado()"
+            [attr.aria-invalid]="!!erroPerfil()"
+            aria-describedby="perfil-nome-dica"
+            (input)="atualizarNomePerfil($event)"
+          />
+          <p
+            id="perfil-nome-dica"
+            class="text-xs text-(--texto-secundario)"
+          >
+            Opcional · Entre 2 e 60 caracteres, ou deixe em branco para não exibir nome.
+          </p>
+          @if (erroPerfil()) {
+            <p
+              role="alert"
+              class="text-sm font-medium text-(--cor-erro)"
+            >
+              {{ erroPerfil() }}
+            </p>
+          }
+        </div>
+
+        <div class="cash-cfg-acoes">
+          <app-botao
+            tipoHtml="submit"
+            [carregando]="perfilSalvando()"
+            [desabilitado]="perfilSalvando() || sessao.ocupado() || !perfilAlterado()"
+          >
+            Salvar nome
+          </app-botao>
+        </div>
+      </form>
+    </app-painel>
+
     <app-painel titulo="Sessão autenticada">
       <p class="text-sm text-(--texto-secundario)">
-        Seus dados financeiros ficam sincronizados com o servidor e permanecem apenas em memória
-        neste navegador. Arquivos legados (.cashbackup ou .db) não são lidos nem importados.
+        Encerre sua sessão neste navegador ou desconecte todos os dispositivos em que sua conta
+        estiver ativa.
       </p>
-      <p
-        role="status"
-        class="text-sm text-(--texto-secundario)"
-      >
-        Sincronização em tempo real:
-        <strong>{{
-          sincronizacao.estado() === 'conectado'
-            ? 'ativa'
-            : sincronizacao.estado() === 'offline'
-              ? 'sem conexão'
-              : 'reconectando'
-        }}</strong>
-      </p>
-      <div class="flex flex-wrap gap-3">
+      <div class="cash-cfg-acoes">
         <app-botao
           tipo="secundario"
           [desabilitado]="sessao.ocupado()"
-          (aoClicar)="sairDestDispositivo()"
+          (aoClicar)="sairDesteDispositivo()"
         >
           Sair deste dispositivo
         </app-botao>
         <app-botao
-          tipo="perigo"
+          tipo="secundario"
           [desabilitado]="sessao.ocupado()"
           (aoClicar)="confirmarSaidaGlobal()"
         >
           Sair de todos os dispositivos
+        </app-botao>
+      </div>
+    </app-painel>
+
+    <app-painel
+      class="cash-cfg-perigo"
+      titulo="Excluir conta permanentemente"
+    >
+      <p class="text-sm text-(--texto-secundario)">
+        Ao excluir sua conta, todos os seus lançamentos, gastos fixos, cartões, metas e credenciais
+        de acesso são removidos definitivamente. Para sua segurança, enviaremos um código de
+        confirmação para o e-mail cadastrado antes de concluir a exclusão.
+      </p>
+      <div class="cash-cfg-acoes">
+        <app-botao
+          tipo="perigo"
+          [desabilitado]="sessao.ocupado()"
+          (aoClicar)="abrirExclusaoConta()"
+        >
+          Excluir minha conta
         </app-botao>
       </div>
     </app-painel>
@@ -70,31 +213,78 @@
         Escolha a aparência que prefere usar neste dispositivo.
       </p>
       <fieldset
-        class="cash-tema-preferencia"
+        class="cash-cfg-temas"
         aria-describedby="tema-dica"
       >
         <legend class="sr-only">Tema da aplicação</legend>
-        <label>
+        <label class="cash-cfg-tema-card">
           <input
+            class="sr-only"
             type="radio"
             name="tema-aplicacao"
             id="tema-escuro"
             [checked]="tema.tema() === 'escuro'"
             (change)="tema.alterar('escuro')"
           />
-          Escuro
+          <span
+            class="cash-cfg-tema-preview"
+            data-preview="escuro"
+            aria-hidden="true"
+          >
+            <span></span>
+            <span></span>
+          </span>
+          <span class="cash-cfg-tema-rodape">
+            <span>Escuro</span>
+            <span class="text-xs text-(--texto-secundario)">Obsidian Violet</span>
+          </span>
         </label>
-        <label>
+        <label class="cash-cfg-tema-card">
           <input
+            class="sr-only"
             type="radio"
             name="tema-aplicacao"
             id="tema-claro"
             [checked]="tema.tema() === 'claro'"
             (change)="tema.alterar('claro')"
           />
-          Claro
+          <span
+            class="cash-cfg-tema-preview"
+            data-preview="claro"
+            aria-hidden="true"
+          >
+            <span></span>
+            <span></span>
+          </span>
+          <span class="cash-cfg-tema-rodape">
+            <span>Claro</span>
+            <span class="text-xs text-(--texto-secundario)">Alto contraste</span>
+          </span>
         </label>
       </fieldset>
+    </app-painel>
+    <app-painel titulo="Privacidade visual">
+      <div class="cash-cfg-lista-opcoes">
+        <label class="cash-cfg-opcao">
+          <span class="cash-cfg-opcao-info">
+            <strong>Ocultar valores financeiros</strong>
+            <span
+              >Substitui saldos e valores monetários por máscaras nas telas deste dispositivo.</span
+            >
+          </span>
+          <input
+            id="ocultar-valores"
+            class="sr-only"
+            type="checkbox"
+            [checked]="privacidade.valoresOcultos()"
+            (change)="privacidade.alternar()"
+          />
+          <span
+            class="cash-cfg-switch"
+            aria-hidden="true"
+          ></span>
+        </label>
+      </div>
     </app-painel>
     <app-painel titulo="Animações da interface">
       <p
@@ -104,11 +294,15 @@
         Escolha como o C#ASH apresenta movimentos e transições neste dispositivo.
       </p>
       <fieldset
-        class="cash-tema-preferencia"
+        class="cash-cfg-lista-opcoes"
         aria-describedby="movimento-dica"
       >
         <legend class="sr-only">Animações da interface</legend>
-        <label>
+        <label class="cash-cfg-opcao">
+          <span class="cash-cfg-opcao-info">
+            <strong>Seguir o sistema (recomendado)</strong>
+            <span>Respeita a preferência de acessibilidade do dispositivo.</span>
+          </span>
           <input
             type="radio"
             name="movimento-aplicacao"
@@ -116,12 +310,14 @@
             [checked]="movimento.preferencia() === 'sistema'"
             (change)="movimento.alterar('sistema')"
           />
-          <span class="cash-movimento-opcao">
-            <strong>Seguir o sistema (recomendado)</strong>
-            <span>Respeita a preferência de acessibilidade do dispositivo.</span>
-          </span>
         </label>
-        <label>
+        <label class="cash-cfg-opcao">
+          <span class="cash-cfg-opcao-info">
+            <strong>Completas</strong>
+            <span
+              >Ativa as animações do C#ASH mesmo que o sistema solicite movimento reduzido.</span
+            >
+          </span>
           <input
             type="radio"
             name="movimento-aplicacao"
@@ -129,14 +325,14 @@
             [checked]="movimento.preferencia() === 'completas'"
             (change)="movimento.alterar('completas')"
           />
-          <span class="cash-movimento-opcao">
-            <strong>Completas</strong>
+        </label>
+        <label class="cash-cfg-opcao">
+          <span class="cash-cfg-opcao-info">
+            <strong>Reduzidas</strong>
             <span
-              >Ativa as animações do C#ASH mesmo que o sistema solicite movimento reduzido.</span
+              >Evita deslocamentos e transições não essenciais, mantendo o feedback das ações.</span
             >
           </span>
-        </label>
-        <label>
           <input
             type="radio"
             name="movimento-aplicacao"
@@ -144,20 +340,16 @@
             [checked]="movimento.preferencia() === 'reduzidas'"
             (change)="movimento.alterar('reduzidas')"
           />
-          <span class="cash-movimento-opcao">
-            <strong>Reduzidas</strong>
-            <span
-              >Evita deslocamentos e transições não essenciais, mantendo o feedback das ações.</span
-            >
-          </span>
         </label>
       </fieldset>
-      <p
-        role="status"
-        class="cash-movimento-atual"
-      >
-        Em uso: {{ movimento.reduzido() ? 'movimento reduzido' : 'animações completas' }}.
-      </p>
+      @if (movimento.preferencia() === 'sistema') {
+        <p
+          role="status"
+          class="cash-movimento-atual"
+        >
+          Em uso: {{ movimento.reduzido() ? 'movimento reduzido' : 'animações completas' }}.
+        </p>
+      }
     </app-painel>
   </section>
 
@@ -172,25 +364,29 @@
         id="notificacoes-dica"
         class="text-sm text-(--texto-secundario)"
       >
-        Escolha os avisos que deseja receber na central. Seus dados financeiros e os indicadores do
-        Dashboard não são alterados.
+        Define quais avisos aparecem na central deste dispositivo.
       </p>
       <fieldset
-        class="cash-tema-preferencia"
+        class="cash-cfg-lista-opcoes"
         aria-describedby="notificacoes-dica"
       >
         <legend class="sr-only">Categorias de notificações</legend>
         @for (categoria of categoriasNotificacao; track categoria.id) {
-          <label>
+          <label class="cash-cfg-opcao">
+            <span class="cash-cfg-opcao-info">
+              <strong>{{ categoria.nome }}</strong>
+              <span>{{ categoria.descricao }}</span>
+            </span>
             <input
+              class="sr-only"
               type="checkbox"
               [checked]="!notificacoes.preferencias().includes(categoria.id)"
               (change)="notificacoes.alternarCategoria(categoria.id)"
             />
-            <span class="cash-movimento-opcao">
-              <strong>{{ categoria.nome }}</strong>
-              <span>{{ categoria.descricao }}</span>
-            </span>
+            <span
+              class="cash-cfg-switch"
+              aria-hidden="true"
+            ></span>
           </label>
         }
       </fieldset>
@@ -203,11 +399,20 @@
     [hidden]="secaoAtiva() !== 'sobre'"
     aria-label="Sobre o C#ASH"
   >
-    <div class="cash-panel space-y-2">
-      <h2 class="text-lg font-semibold">Sobre o C#ASH</h2>
-      <p class="text-sm text-(--texto-secundario)">
-        Versão <strong data-versao>v{{ versao }}</strong>
-      </p>
+    <app-painel titulo="Sobre o C#ASH">
+      <div class="cash-cfg-sobre-cabecalho">
+        <span
+          class="cash-cfg-avatar"
+          aria-hidden="true"
+          >C#</span
+        >
+        <div class="cash-cfg-identidade-texto">
+          <strong>C#ASH</strong>
+          <span class="cash-cfg-versao-pill">
+            Versão&nbsp;<strong data-versao>v{{ versao }}</strong>
+          </span>
+        </div>
+      </div>
       @if (exibirMetadadosTecnicos && build.commit; as commit) {
         <dl class="cash-build-detalhes text-sm">
           <div>
@@ -235,36 +440,198 @@
       <p class="text-sm text-(--texto-secundario)">
         Conta conectada ao servidor. Nenhum banco financeiro local é armazenado neste navegador.
       </p>
-      <p class="text-sm text-(--texto-secundario)">Licença a definir.</p>
-    </div>
-    <section
-      class="cash-panel space-y-3"
-      id="instalar-aplicativo"
-    >
-      <h2 class="text-lg font-semibold text-white">Instalar o C#ASH</h2>
-      @if (instalacao.instalado()) {
-        <p class="text-sm text-emerald-300">Aplicação instalada ou aberta em modo aplicativo.</p>
-      } @else if (instalacao.disponivel() || instalacao.ocupado()) {
-        <app-botao
-          [carregando]="instalacao.ocupado()"
-          (aoClicar)="instalacao.instalar()"
+      <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        <a
+          class="underline underline-offset-4 font-semibold text-(--texto)"
+          routerLink="/privacidade"
+          >Política de Privacidade</a
         >
-          Instalar aplicativo
-        </app-botao>
+        <a
+          class="underline underline-offset-4 font-semibold text-(--texto)"
+          routerLink="/termos"
+          >Termos de Serviço</a
+        >
+      </div>
+      <p class="text-sm text-(--texto-secundario)">
+        Contato e privacidade:
+        <a
+          href="mailto:contato@csharpcash.com.br"
+          class="underline underline-offset-4 font-semibold text-(--foco)"
+          >contato&#64;csharpcash.com.br</a
+        >
+      </p>
+    </app-painel>
+    <app-painel
+      id="instalar-aplicativo"
+      titulo="Instalar o C#ASH"
+    >
+      @if (instalacao.instalado()) {
+        <p class="cash-cfg-sucesso">Aplicação instalada ou aberta em modo aplicativo.</p>
+      } @else if (instalacao.disponivel() || instalacao.ocupado()) {
+        <div class="cash-cfg-acoes">
+          <app-botao
+            [carregando]="instalacao.ocupado()"
+            (aoClicar)="instalacao.instalar()"
+          >
+            Instalar aplicativo
+          </app-botao>
+        </div>
       } @else {
-        <p class="text-sm text-slate-300">
-          Se a instalação estiver disponível, use a opção de instalar aplicativo ou adicionar à tela
-          inicial no menu do navegador. No Safari do iPhone, procure essa opção no menu
-          Compartilhar.
+        <p class="text-sm text-(--texto-secundario)">
+          Quando suportado pelo navegador, use a opção de instalar aplicativo ou adicionar à tela
+          inicial no menu do navegador ou no botão de compartilhamento.
         </p>
       }
-      <p
-        role="status"
-        class="text-sm text-slate-300"
-      >
-        {{ instalacao.mensagem() }}
-      </p>
-    </section>
+      @if (instalacao.mensagem()) {
+        <p
+          role="status"
+          class="text-sm text-(--texto-secundario)"
+        >
+          {{ instalacao.mensagem() }}
+        </p>
+      }
+    </app-painel>
   </section>
   <app-dialogo-confirmacao />
+
+  @if (exclusaoAberta()) {
+    <app-dialogo-adaptativo
+      titulo="Excluir conta permanentemente"
+      variante="confirmacao"
+      [ocupado]="exclusaoEnviando()"
+      (fechar)="fecharExclusaoConta()"
+    >
+      @if (etapaExclusao() === 'aviso') {
+        <div class="space-y-4">
+          <p
+            id="descricao-confirmacao"
+            class="text-sm text-(--texto-secundario)"
+          >
+            Esta ação é <strong>irreversível</strong>. Todos os seus lançamentos, contas fixas,
+            cartões, metas e sua conta de acesso serão apagados permanentemente e não poderão ser
+            recuperados.
+          </p>
+          <p class="text-sm text-(--texto-secundario)">
+            Para continuar, enviaremos um código de confirmação para o e-mail da sua conta.
+          </p>
+
+          @if (erroExclusao()) {
+            <p
+              role="alert"
+              class="text-sm font-medium text-(--cor-erro)"
+            >
+              {{ erroExclusao() }}
+            </p>
+          }
+
+          <div class="cash-dialogo-acoes">
+            <app-botao
+              tipo="secundario"
+              data-foco-inicial
+              [desabilitado]="exclusaoEnviando()"
+              (aoClicar)="fecharExclusaoConta()"
+            >
+              Cancelar
+            </app-botao>
+            <app-botao
+              tipo="perigo"
+              [carregando]="exclusaoEnviando()"
+              [desabilitado]="exclusaoEnviando()"
+              (aoClicar)="solicitarCodigoExclusao()"
+            >
+              Enviar código por e-mail
+            </app-botao>
+          </div>
+        </div>
+      } @else {
+        <form
+          class="space-y-4"
+          (submit)="confirmarExclusaoConta($event)"
+          novalidate
+        >
+          <p
+            id="descricao-confirmacao"
+            class="text-sm text-(--texto-secundario)"
+          >
+            Enviamos um código de verificação para o e-mail da sua conta. Digite-o abaixo para
+            excluir sua conta definitivamente. Confira também a pasta de spam.
+          </p>
+
+          @if (avisoExclusao()) {
+            <p
+              role="status"
+              class="text-sm text-(--texto-secundario)"
+            >
+              {{ avisoExclusao() }}
+            </p>
+          }
+
+          @if (erroExclusao()) {
+            <p
+              role="alert"
+              class="text-sm font-medium text-(--cor-erro)"
+            >
+              {{ erroExclusao() }}
+            </p>
+          }
+
+          <div class="space-y-1.5">
+            <label
+              for="excluir-conta-codigo"
+              class="block text-sm font-medium text-(--texto)"
+            >
+              Código de verificação
+            </label>
+            <input
+              id="excluir-conta-codigo"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="10"
+              class="cash-input w-full tracking-[0.2em] text-center font-semibold"
+              [value]="codigoExclusao()"
+              [disabled]="exclusaoEnviando()"
+              [attr.aria-invalid]="!!erroExclusao()"
+              aria-describedby="descricao-confirmacao"
+              (input)="atualizarCodigoExclusao($event)"
+              required
+            />
+          </div>
+
+          <div>
+            <button
+              type="button"
+              class="text-sm underline underline-offset-4 text-(--texto-secundario) hover:text-(--texto) disabled:opacity-60"
+              [disabled]="segundosReenvio() > 0 || exclusaoEnviando()"
+              (click)="solicitarCodigoExclusao(true)"
+            >
+              {{
+                segundosReenvio() > 0
+                  ? 'Reenviar código em ' + segundosReenvio() + ' s'
+                  : 'Reenviar código'
+              }}
+            </button>
+          </div>
+
+          <div class="cash-dialogo-acoes">
+            <app-botao
+              tipo="secundario"
+              [desabilitado]="exclusaoEnviando()"
+              (aoClicar)="fecharExclusaoConta()"
+            >
+              Cancelar
+            </app-botao>
+            <app-botao
+              tipo="perigo"
+              tipoHtml="submit"
+              [carregando]="exclusaoEnviando()"
+              [desabilitado]="exclusaoEnviando()"
+            >
+              Excluir conta definitivamente
+            </app-botao>
+          </div>
+        </form>
+      }
+    </app-dialogo-adaptativo>
+  }
 </section>

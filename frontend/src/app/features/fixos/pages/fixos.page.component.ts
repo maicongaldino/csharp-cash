@@ -101,17 +101,20 @@ export class FixosPageComponent {
     const pendentes = fixos.filter((fixo) => !fixo.pagoEsteMes);
     const total = fixos.length;
     const percentual = total > 0 ? Math.round((pagos.length / total) * 100) : 0;
+    const valorPago = pagos.length ? somarValores(pagos.map((f) => f.valor)) : 0;
     const valorPendente = pendentes.length ? somarValores(pendentes.map((f) => f.valor)) : 0;
     return {
       total,
       pagos: pagos.length,
       pendentes: pendentes.length,
       percentual,
+      valorPago,
       valorPendente,
     };
   });
 
   readonly getRotuloCategoria = getRotuloCategoria;
+  readonly formatarCompetencia = formatarCompetencia;
 
   definirSituacaoRapida(situacao: '' | 'pendente' | 'pago'): void {
     this.filtro.update((atual) => ({ ...atual, situacao }));

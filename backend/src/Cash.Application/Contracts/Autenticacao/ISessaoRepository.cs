@@ -28,4 +28,11 @@ public interface ISessaoRepository
     /// <param name="todas">Quando <see langword="true"/>, revoga todas as sessões da conta.</param>
     /// <param name="cancellationToken">Token de cancelamento da requisição.</param>
     Task RevogarAsync(Identidade identidade, bool todas, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Remove definitivamente todos os dados financeiros e registros de sessão do usuário no banco da aplicação.
+    /// </summary>
+    /// <param name="usuario">Identificador do titular da conta a ser excluída.</param>
+    /// <param name="cancellationToken">Token de cancelamento da operação.</param>
+    Task ExcluirDadosUsuarioAsync(Guid usuario, CancellationToken cancellationToken);
 }

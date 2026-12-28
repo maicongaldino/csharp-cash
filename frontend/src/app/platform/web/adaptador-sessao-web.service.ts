@@ -2,10 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import {
   ErroAutenticacao,
   type AdaptadorSessao,
+  type ConfiguracaoAutenticacao,
   type DadosSessao,
 } from '../../core/auth/sessao.model';
 import { ClienteHttpWebService, ErroHttpApi } from '../../core/http/cliente-http';
-import type { SessaoRespostaDto } from '../../core/http/contratos-api';
+import type {
+  ConfiguracaoAuthDto,
+  PerfilRespostaDto,
+  SessaoRespostaDto,
+} from '../../core/http/contratos-api';
 
 @Injectable({ providedIn: 'root' })
 export class AdaptadorSessaoWebService implements AdaptadorSessao {
@@ -16,7 +21,10 @@ export class AdaptadorSessaoWebService implements AdaptadorSessao {
       const resposta = await this.http.requisitar<SessaoRespostaDto>('/api/sessao/');
       if (!resposta.dados?.usuario) return null;
       this.http.definirAntiforgery(resposta.dados.antiforgery);
-      return { usuario: resposta.dados.usuario };
+      return {
+        usuario: resposta.dados.usuario,
+        nome: resposta.dados.nome ?? null,
+      };
     } catch (erro) {
       if (erro instanceof ErroHttpApi && erro.tipo === 'nao_autenticado') {
         this.http.limparAntiforgery();
@@ -26,12 +34,25 @@ export class AdaptadorSessaoWebService implements AdaptadorSessao {
     }
   }
 
-  async entrar(email: string, senha: string): Promise<DadosSessao> {
+  async consultarConfiguracao(): Promise<ConfiguracaoAutenticacao> {
+    try {
+      const resposta = await this.http.requisitar<ConfiguracaoAuthDto>('/auth/config');
+      return {
+        googleHabilitado: Boolean(resposta.dados?.googleHabilitado),
+        turnstileSiteKey: resposta.dados?.turnstileSiteKey ?? null,
+      };
+    } catch {
+      return { googleHabilitado: false, turnstileSiteKey: null };
+    }
+  }
+
+  async entrar(email: string, senha: string, captchaToken?: string | null): Promise<DadosSessao> {
     try {
       await this.http.obterAntiforgeryPreLogin();
+      const corpo = captchaToken ? { email, senha, captchaToken } : { email, senha };
       await this.http.requisitar('/auth/entrar', {
         metodo: 'POST',
-        corpo: { email, senha },
+        corpo,
         exigeAntiforgery: true,
         preLogin: true,
       });
@@ -47,10 +68,51 @@ export class AdaptadorSessaoWebService implements AdaptadorSessao {
       return sessao;
     } catch (erro) {
       if (erro instanceof ErroAutenticacao) throw erro;
-      if (erro instanceof ErroHttpApi && erro.tipo === 'nao_autenticado') {
-        throw new ErroAutenticacao('credenciais_invalidas', 'E-mail ou senha inválidos.');
+      if (erro instanceof ErroHttpApi) {
+        const captchaObrigatorio = erro.detalhes?.['captchaObrigatorio'] === true;
+        const codigo = erro.detalhes?.['codigo'];
+        if (erro.status === 400 && codigo === 'captcha_obrigatorio') {
+          throw new ErroAutenticacao(
+            'captcha_obrigatorio',
+            'Confirme a verificação de segurança para continuar.',
+            true,
+          );
+        }
+        if (erro.status === 400 && codigo === 'captcha_invalido') {
+          throw new ErroAutenticacao(
+            'captcha_invalido',
+            'Não foi possível confirmar a verificação de segurança. Tente novamente.',
+            true,
+          );
+        }
+        if (erro.tipo === 'nao_autenticado') {
+          throw new ErroAutenticacao(
+            'credenciais_invalidas',
+            'E-mail ou senha inválidos.',
+            captchaObrigatorio,
+          );
+        }
       }
       throw this.traduzirErro(erro, 'Não foi possível entrar na sua conta agora.');
+    }
+  }
+
+  async atualizarNome(nome: string | null): Promise<string | null> {
+    try {
+      const resposta = await this.http.requisitar<PerfilRespostaDto>('/api/sessao/perfil', {
+        metodo: 'PUT',
+        corpo: { nome },
+        exigeAntiforgery: true,
+      });
+      return resposta.dados?.nome ?? null;
+    } catch (erro) {
+      if (erro instanceof ErroHttpApi && erro.status === 400) {
+        throw new ErroAutenticacao(
+          'validacao',
+          'Informe um nome ou apelido entre 2 e 60 caracteres, ou deixe em branco.',
+        );
+      }
+      throw this.traduzirErro(erro, 'Não foi possível salvar seu nome agora.');
     }
   }
 
@@ -84,6 +146,48 @@ export class AdaptadorSessaoWebService implements AdaptadorSessao {
       throw this.traduzirErro(erro, 'Não foi possível encerrar sua sessão no servidor.');
     } finally {
       this.http.limparAntiforgery();
+    }
+  }
+
+  async solicitarExclusaoConta(): Promise<void> {
+    try {
+      await this.http.requisitar('/api/sessao/excluir-conta/solicitar', {
+        metodo: 'POST',
+        exigeAntiforgery: true,
+      });
+    } catch (erro) {
+      if (erro instanceof ErroHttpApi && erro.status === 429) {
+        throw new ErroAutenticacao(
+          'limite_excedido',
+          'Aguarde um minuto antes de solicitar outro código.',
+        );
+      }
+      throw this.traduzirErro(erro, 'Não foi possível enviar o código de confirmação agora.');
+    }
+  }
+
+  async confirmarExclusaoConta(codigo: string): Promise<void> {
+    try {
+      await this.http.requisitar('/api/sessao/excluir-conta/confirmar', {
+        metodo: 'POST',
+        corpo: { codigo },
+        exigeAntiforgery: true,
+      });
+      this.http.limparAntiforgery();
+    } catch (erro) {
+      if (erro instanceof ErroHttpApi && erro.status === 400) {
+        throw new ErroAutenticacao(
+          'codigo_invalido',
+          'Código inválido ou expirado. Confira o código recebido ou solicite um novo.',
+        );
+      }
+      if (erro instanceof ErroHttpApi && erro.status === 429) {
+        throw new ErroAutenticacao(
+          'limite_excedido',
+          'Muitas tentativas. Aguarde dez minutos e tente novamente.',
+        );
+      }
+      throw this.traduzirErro(erro, 'Não foi possível concluir a exclusão da conta agora.');
     }
   }
 

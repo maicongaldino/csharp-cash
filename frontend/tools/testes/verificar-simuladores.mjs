@@ -15,6 +15,25 @@ export async function verificarSimuladores(comando, origem) {
       "location.pathname === '/simuladores' && !!document.querySelector('h1')",
       'Raiz deslogada não redirecionou para /simuladores',
     );
+    for (const legal of [
+      { rota: '/privacidade', titulo: 'Política de Privacidade' },
+      { rota: '/termos', titulo: 'Termos de Serviço' },
+    ]) {
+      await comando('Page.navigate', { url: origem + legal.rota });
+      await esperar(
+        comando,
+        `location.pathname === ${JSON.stringify(legal.rota)} && document.querySelector('h1')?.textContent?.includes(${JSON.stringify(legal.titulo)})`,
+        'Documento legal indisponível: ' + legal.rota,
+      );
+      assert.equal(
+        await avaliar(
+          comando,
+          'document.documentElement.scrollWidth <= document.documentElement.clientWidth',
+        ),
+        true,
+        'Overflow horizontal em ' + legal.rota,
+      );
+    }
     for (const rota of ['objetivo', 'avista-ou-parcelado', 'orcamento']) {
       const url = origem + '/simuladores/' + rota;
       const pronto =

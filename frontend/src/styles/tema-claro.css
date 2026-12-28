@@ -1,24 +1,24 @@
-/* Obsidian Violet — tema claro com contraste próprio, não inversão. */
+/* Obsidian Mist — tema claro com contraste próprio, não inversão. */
 :root[data-tema='claro'] {
   color-scheme: light;
-  --fundo-aplicacao: #f6f6f7;
-  --fundo-navegacao: #fafafb;
-  --superficie: #ffffff;
-  --superficie-elevada: #f0f0f2;
-  --borda-superficie: #e2e2e6;
-  --borda-controle: #85858f;
-  --acao-primaria: #7045c4;
-  --texto-acao-primaria: #ffffff;
-  --fundo-selecao: #eee8f7;
-  --foco: #7045c4;
-  --cor-rosa: #b34e85;
-  --cor-turquesa: #087f78;
-  --texto: #222226;
-  --texto-secundario: #65656e;
-  --cor-sucesso: #166747;
-  --cor-erro: #a51d42;
-  --cor-atencao: #805300;
-  --texto-acao-secundaria: #0f655b;
+  --fundo-aplicacao: #e3e4ec;
+  --fundo-navegacao: #dcdee8;
+  --superficie: #eff0f5;
+  --superficie-elevada: #e5e6ef;
+  --borda-superficie: #c8cad6;
+  --borda-controle: #646575;
+  --acao-primaria: #5b32b3;
+  --texto-acao-primaria: #f8f7fc;
+  --fundo-selecao: #dfd7f2;
+  --foco: #5b32b3;
+  --cor-rosa: #9c326b;
+  --cor-turquesa: #0a6c66;
+  --texto: #1a1a22;
+  --texto-secundario: #4d4e5c;
+  --cor-sucesso: #145c3e;
+  --cor-erro: #9c183c;
+  --cor-atencao: #734900;
+  --texto-acao-secundaria: #0b5d56;
 }
 /* Utilitários legados: manter os acentos e neutros alinhados ao tema escuro. */
 :root:not([data-tema='claro']) :is(.text-purple-200, .text-purple-300, .text-purple-400) {

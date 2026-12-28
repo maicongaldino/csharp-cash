@@ -19,6 +19,16 @@ export const APP_ROUTES: Routes = [
       import('./features/simuladores/simuladores.routes').then((m) => m.SIMULADORES_ROUTES),
   },
   {
+    path: 'privacidade',
+    loadChildren: () =>
+      import('./features/simuladores/simuladores.routes').then((m) => m.LEGAL_PRIVACIDADE_ROUTES),
+  },
+  {
+    path: 'termos',
+    loadChildren: () =>
+      import('./features/simuladores/simuladores.routes').then((m) => m.LEGAL_TERMOS_ROUTES),
+  },
+  {
     path: 'entrar',
     canActivate: [apenasVisitanteGuard],
     loadChildren: () =>

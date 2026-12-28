@@ -21,10 +21,17 @@ internal static class AutenticacaoConfiguration
         builder.Services.AddSingleton<ICredencialProtector, DataProtectionCredencialProtector>();
 
         builder.Services.AddSingleton<LimiteCodigo>();
+        builder.Services.AddSingleton<ControleTentativasLogin>();
         builder.Services.AddTransient<IIdentidadeProvider>(sp => sp.GetRequiredService<SupabaseAuthProvider>());
         builder.Services.AddTransient<IContaProvider>(sp => sp.GetRequiredService<SupabaseAuthProvider>());
         builder.Services
             .AddHttpClient<SupabaseAuthProvider>(http => http.Timeout = TimeoutProvedorIdentidade)
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler {
+                AllowAutoRedirect = false,
+                UseCookies = false
+            });
+        builder.Services
+            .AddHttpClient<ITurnstileValidator, CloudflareTurnstileValidator>(http => http.Timeout = TimeSpan.FromSeconds(5))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler {
                 AllowAutoRedirect = false,
                 UseCookies = false

@@ -33,6 +33,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { InsightsService } from '../../../core/services/insights.service';
 import { AvisosService } from '../../../core/services/avisos.service';
+import { SessaoService } from '../../../core/auth/sessao.service';
 import { PrivacidadeService } from '../../../shared/privacidade/privacidade.service';
 import { NovoGastoModalComponent } from '../components/novo-gasto-modal/novo-gasto-modal.component';
 import { NovoGastoPayload } from '../models/novo-gasto-payload.model';
@@ -107,10 +108,12 @@ import { TopCategoriasApexComponent } from '../components/top-categorias-apex/to
     TopCategoriasApexComponent,
   ],
   templateUrl: './dashboard.page.component.html',
+  styleUrl: './dashboard.page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPageComponent {
   private readonly confirmacao = viewChild.required(DialogoConfirmacaoComponent);
+  readonly sessao = inject(SessaoService);
   readonly privacidade = inject(PrivacidadeService);
   readonly config = inject(ConfigService);
   readonly insights = inject(InsightsService).insights;
@@ -388,12 +391,6 @@ export class DashboardPageComponent {
 
   readonly mesFormatado = computed(() => formatarCompetencia(this.filtroMes()));
 
-  readonly tituloFluxoDiario = computed(() =>
-    this.filtroTodoPeriodo()
-      ? 'Evolução Mensal (Total Gasto)'
-      : `Fluxo Diário (${this.mesFormatado()})`,
-  );
-
   readonly totalFixos = computed(() => this.fixos.totalNoMes(this.filtroMes()));
 
   readonly transacoesFiltradas = computed(() => {
@@ -475,12 +472,6 @@ export class DashboardPageComponent {
       filtrarTransacoes(this.transacoes.transacoes(), { ...this.filtroAnalise(), mes: null }),
       this.filtroTodoPeriodo() ? obterAnoMesLocal() : this.filtroMes(),
     ),
-  );
-
-  readonly diferencaRenda = computed(() =>
-    this.filtroTodoPeriodo() || this.temRecorte()
-      ? null
-      : somarValores([this.config.config().rendaMensal, -this.totalGastosDisplay()]),
   );
 
   readonly periodoTransacoes = computed(() =>

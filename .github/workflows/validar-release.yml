@@ -212,6 +212,19 @@ jobs:
         run: |
           node tools/publicacao/integridade-candidato.mjs verificar frontend/dist/csharp-cash frontend/dist/SHA256SUMS.txt
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
+      - name: Aplicar migrations idempotentes do banco (produção)
+        shell: bash
+        env:
+          CASH_MIGRATOR_DB: ${{ secrets.CASH_MIGRATOR_DB }}
+        run: |
+          if [[ -z "$CASH_MIGRATOR_DB" ]]; then
+            echo '::notice::Secret CASH_MIGRATOR_DB não configurado no Environment producao; migrations ignoradas nesta execução.'
+            exit 0
+          fi
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          psql "$CASH_MIGRATOR_DB" -v ON_ERROR_STOP=1 -f backend/migrations/cash-idempotente.sql
+          ultima="$(psql "$CASH_MIGRATOR_DB" -v ON_ERROR_STOP=1 -tAq -c 'SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY "MigrationId" DESC LIMIT 1')"
+          echo "- Migration ativa (produção): \`$ultima\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar exclusivamente o candidato homologado
         if: steps.existente.outputs.igual != 'true'
         working-directory: frontend/tools/publicacao/wrangler
