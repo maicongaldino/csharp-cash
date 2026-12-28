@@ -33,9 +33,7 @@ body {
   top: 0;
   z-index: 30;
   padding-top: env(safe-area-inset-top, 0px);
-  background: color-mix(in srgb, var(--fundo-navegacao) 86%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--fundo-navegacao);
   border-bottom: 1px solid var(--borda-superficie);
 }
 .cash-header-conteudo {
@@ -496,9 +494,6 @@ body {
   }
   .cash-header {
     padding-top: 0;
-    background: var(--fundo-navegacao);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
   .cash-header-conteudo {
     display: grid;
