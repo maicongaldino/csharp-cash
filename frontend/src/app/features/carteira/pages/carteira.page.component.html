@@ -459,19 +459,6 @@
         }
       </section>
     </div>
-    @if (cartoes().length > 1) {
-      <app-painel titulo="Limites da carteira">
-        <div class="cash-carteira-resumo grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <app-indicador-resumo
-            rotulo="Cartões ativos"
-            [valor]="quantidadeAtivos()"
-          />
-          <app-indicador-resumo rotulo="Limites dos cartões ativos"
-            ><app-valor-privado [texto]="limiteTotal() | currency: 'BRL'"
-          /></app-indicador-resumo>
-        </div>
-      </app-painel>
-    }
   } @else {
     <app-estado-vazio
       class="cash-panel"
