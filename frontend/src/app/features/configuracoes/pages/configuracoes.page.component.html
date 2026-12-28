@@ -524,9 +524,25 @@
         </div>
       } @else {
         <p class="text-sm text-(--texto-secundario)">
-          Quando suportado pelo navegador, use a opção de instalar aplicativo ou adicionar à tela
-          inicial no menu do navegador ou no botão de compartilhamento.
+          @if (instalacao.plataforma() === 'ios-safari') {
+            No iPhone e iPad, adicione o C#ASH à tela inicial pelo botão Compartilhar do Safari para
+            usar em tela cheia como aplicativo.
+          } @else if (instalacao.plataforma() === 'ios-outro') {
+            No iPhone e iPad, abra o C#ASH no navegador Safari e use Compartilhar → Adicionar à Tela
+            de Início.
+          } @else {
+            Instale o C#ASH pelo menu do navegador para abrir em tela cheia e receber atualizações
+            automáticas.
+          }
         </p>
+        <div class="cash-cfg-acoes">
+          <app-botao
+            tipo="secundario"
+            (aoClicar)="instalacao.abrirGuia()"
+          >
+            {{ instalacao.ehIos() ? 'Ver passo a passo no iPhone' : 'Como instalar' }}
+          </app-botao>
+        </div>
       }
       @if (instalacao.mensagem()) {
         <p

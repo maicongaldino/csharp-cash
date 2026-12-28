@@ -1,0 +1,68 @@
+.cash-pwa-guia {
+  display: grid;
+  gap: 16px;
+}
+
+.cash-pwa-guia-intro {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--texto-secundario);
+}
+
+.cash-pwa-passos {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.cash-pwa-passos li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  border-radius: var(--raio-controle);
+  background: var(--superficie-elevada);
+  border: 1px solid var(--borda-superficie);
+}
+
+.cash-pwa-passo-num {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--acao-primaria) 18%, var(--superficie));
+  border: 1px solid color-mix(in srgb, var(--acao-primaria) 42%, transparent);
+  color: var(--foco);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.cash-pwa-passos strong {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--texto);
+  margin-bottom: 2px;
+}
+
+.cash-pwa-passos p {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--texto-secundario);
+}
+
+.cash-pwa-icone-inline {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-inline: 2px;
+  color: var(--foco);
+}
+
+.cash-pwa-guia-acoes {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
