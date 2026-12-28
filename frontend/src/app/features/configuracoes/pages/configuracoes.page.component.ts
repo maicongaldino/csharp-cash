@@ -21,6 +21,7 @@ import { MovimentoService } from '../../../core/services/movimento.service';
 import { NotificacoesService } from '../../../core/services/notificacoes.service';
 import { TemaService } from '../../../core/services/tema.service';
 import { SincronizacaoService } from '../../../core/sync/sincronizacao.service';
+import { PrivacidadeService } from '../../../shared/privacidade/privacidade.service';
 import {
   DATA_BUILD_APLICACAO,
   EXIBIR_METADADOS_TECNICOS,
@@ -64,11 +65,24 @@ export class ConfiguracoesPageComponent {
   readonly confirmacao = viewChild(DialogoConfirmacaoComponent);
   readonly tema = inject(TemaService);
   readonly movimento = inject(MovimentoService);
+  readonly privacidade = inject(PrivacidadeService);
   readonly notificacoes = inject(NotificacoesService);
   readonly categoriasNotificacao = [
-    { id: 'fixos', nome: 'Contas recorrentes', descricao: 'Vencimentos e pagamentos.' },
-    { id: 'planejamento', nome: 'Objetivos', descricao: 'Progresso e conquistas das metas.' },
-    { id: 'transacoes', nome: 'Comparação de gastos', descricao: 'Variações nas despesas.' },
+    {
+      id: 'fixos',
+      nome: 'Contas recorrentes',
+      descricao: 'Avisa quando contas fixas vencem nos próximos dias ou estão em atraso.',
+    },
+    {
+      id: 'planejamento',
+      nome: 'Objetivos',
+      descricao: 'Avisa sobre marcos de progresso e conclusão das suas metas.',
+    },
+    {
+      id: 'transacoes',
+      nome: 'Comparação de gastos',
+      descricao: 'Avisa quando há variações relevantes nas despesas em relação ao mês anterior.',
+    },
   ] as const;
   readonly instalacao = inject(InstalacaoPwaService);
   readonly secoes = [
@@ -87,6 +101,10 @@ export class ConfiguracoesPageComponent {
   readonly nomePerfil = signal('');
   readonly perfilSalvando = signal(false);
   readonly erroPerfil = signal('');
+  readonly perfilAlterado = computed(
+    () =>
+      normalizarNomeUsuario(this.nomePerfil()) !== normalizarNomeUsuario(this.sessao.nome() ?? ''),
+  );
   readonly iniciaisPerfil = computed(() => {
     const nome = (this.sessao.nome() ?? '').trim();
     if (!nome) return 'C#';
@@ -130,7 +148,7 @@ export class ConfiguracoesPageComponent {
 
   async salvarPerfil(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.perfilSalvando() || this.sessao.ocupado()) return;
+    if (this.perfilSalvando() || this.sessao.ocupado() || !this.perfilAlterado()) return;
 
     const bruto = this.nomePerfil();
     if (!nomeUsuarioValido(bruto)) {
@@ -157,7 +175,7 @@ export class ConfiguracoesPageComponent {
     }
   }
 
-  async sairDestDispositivo(): Promise<void> {
+  async sairDesteDispositivo(): Promise<void> {
     if (this.sessao.ocupado()) return;
     try {
       await this.sessao.sair(false);

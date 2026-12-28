@@ -43,9 +43,6 @@ export class NotificacoesService {
           .map((i) => i.id),
       ),
   );
-  readonly historico = computed(() =>
-    this.registros().filter((r) => !r.ativa && !this.desativadas().includes(r.categoria)),
-  );
   private revisao = 0;
 
   constructor() {
