@@ -3,9 +3,9 @@
     class="cash-acesso-caixa"
     aria-label="Acesso à conta"
   >
-    <header class="cash-acesso-cabecalho">
-      <div class="cash-acesso-topo">
-        <div class="cash-acesso-marca">
+    <header class="grid gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 text-lg tracking-wider">
           <svg
             class="shrink-0"
             viewBox="0 0 36 36"
@@ -86,14 +86,14 @@
         </button>
       </div>
 
-      <div class="cash-acesso-titulos">
+      <div class="grid gap-1.5">
         <h1
           tabindex="-1"
           id="titulo-acesso"
         >
           {{ titulo() }}
         </h1>
-        <p class="cash-acesso-subtitulo">{{ subtitulo() }}</p>
+        <p class="text-[0.9375rem] leading-snug text-(--texto-secundario)">{{ subtitulo() }}</p>
       </div>
     </header>
 
@@ -121,11 +121,10 @@
     <div class="cash-panel cash-acesso-cartao">
       @if (etapa() === 'fim') {
         <div
-          class="cash-acesso-sucesso"
+          class="sucesso"
           role="status"
         >
           <svg
-            class="cash-acesso-sucesso-icone"
             width="22"
             height="22"
             viewBox="0 0 24 24"
@@ -154,12 +153,11 @@
       } @else {
         @if (login && contaExcluida()) {
           <div
-            class="cash-acesso-sucesso"
+            class="sucesso"
             role="status"
             data-conta-excluida
           >
             <svg
-              class="cash-acesso-sucesso-icone"
               width="22"
               height="22"
               viewBox="0 0 24 24"
@@ -182,17 +180,13 @@
         }
         @if (codigo()) {
           <p class="cash-acesso-aviso-codigo">
-            {{
-              cadastro
-                ? 'Se o cadastro estiver pendente, você receberá um código por e-mail.'
-                : 'Se houver uma conta com esse e-mail, você receberá um código para redefinir sua senha.'
-            }}
-            Confira também a pasta de spam e nunca compartilhe o código.
+            Se houver solicitação ativa para este e-mail, o código chegará em instantes. Confira o
+            spam e não o compartilhe.
           </p>
           @if (aviso()) {
             <p
               role="status"
-              class="cash-acesso-status"
+              class="text-sm font-medium text-(--cor-sucesso)"
             >
               {{ aviso() }}
             </p>
@@ -201,7 +195,7 @@
         @if (!online()) {
           <p
             role="alert"
-            class="cash-acesso-alerta"
+            class="alerta"
           >
             Você está sem conexão com a internet. Conecte-se para continuar.
           </p>
@@ -210,7 +204,7 @@
         @if (mensagemErro()) {
           <p
             role="alert"
-            class="cash-acesso-alerta"
+            class="alerta"
             data-erro-acesso
           >
             {{ mensagemErro() }}
@@ -253,7 +247,7 @@
           </button>
 
           <div
-            class="cash-acesso-divisor"
+            class="divisor"
             aria-hidden="true"
           >
             <span>ou</span>
@@ -379,14 +373,15 @@
 
             <section
               id="requisitos"
-              class="cash-acesso-requisitos"
               aria-label="Requisitos da senha"
               aria-live="polite"
             >
-              <div class="cash-acesso-requisitos-topo">
-                <span class="cash-acesso-requisitos-titulo">Segurança da senha</span>
+              <div
+                class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[0.8125rem]"
+              >
+                <span class="font-semibold">Segurança da senha</span>
                 <span
-                  class="cash-acesso-requisitos-contador"
+                  class="req-cont"
                   [class.ok]="requisitos().comprimento && !senhaExcedeLimite()"
                   [class.erro]="senhaExcedeLimite()"
                 >
@@ -401,20 +396,20 @@
               </div>
 
               <div
-                class="cash-acesso-barra"
+                class="req-barra"
                 aria-hidden="true"
               >
                 <div
-                  class="cash-acesso-barra-preenchimento"
+                  class="req-fill"
                   [class.ok]="requisitos().comprimento && !senhaExcedeLimite()"
                   [class.erro]="senhaExcedeLimite()"
                   [style.width.%]="progressoSenha()"
                 ></div>
               </div>
 
-              <ul class="cash-acesso-requisitos-lista">
+              <ul class="grid gap-1.5">
                 <li
-                  class="cash-acesso-requisito-item"
+                  class="req-item"
                   [class.ok]="requisitos().comprimento"
                 >
                   <svg
@@ -447,7 +442,7 @@
                 </li>
 
                 <li
-                  class="cash-acesso-requisito-item"
+                  class="req-item"
                   [class.ok]="senhasCoincidem()"
                   [class.erro]="senhasDivergem()"
                 >
@@ -491,7 +486,7 @@
                 </li>
 
                 @if (senhaExcedeLimite()) {
-                  <li class="cash-acesso-requisito-item erro">
+                  <li class="req-item erro">
                     <svg
                       width="16"
                       height="16"
@@ -559,7 +554,7 @@
           </app-botao>
         </form>
         @if (codigo()) {
-          <div class="cash-acesso-acoes-auxiliares">
+          <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
             <button
               class="cash-acesso-link"
               type="button"
@@ -595,6 +590,9 @@
           >
         }
       </div>
+    </div>
+
+    <div class="grid justify-items-center gap-1.5 text-center">
       <div class="cash-acesso-simuladores">
         <span>Quer experimentar antes?</span>
         <a
@@ -603,22 +601,24 @@
           >Use os simuladores gratuitos</a
         >
       </div>
-      <nav
-        class="cash-acesso-legal"
-        aria-label="Documentos legais"
-      >
-        <a
-          class="cash-acesso-link-inline"
-          routerLink="/privacidade"
-          >Privacidade</a
+      @if (!(cadastro && etapa() === 'inicio')) {
+        <nav
+          class="cash-acesso-legal"
+          aria-label="Documentos legais"
         >
-        <span aria-hidden="true">·</span>
-        <a
-          class="cash-acesso-link-inline"
-          routerLink="/termos"
-          >Termos de serviço</a
-        >
-      </nav>
+          <a
+            class="cash-acesso-link-inline"
+            routerLink="/privacidade"
+            >Privacidade</a
+          >
+          <span aria-hidden="true">·</span>
+          <a
+            class="cash-acesso-link-inline"
+            routerLink="/termos"
+            >Termos de serviço</a
+          >
+        </nav>
+      }
     </div>
   </section>
 </main>
