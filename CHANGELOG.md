@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.3.0 — 2026-12-28
+
+### Outras alterações
+
+- 📝 Atualizar README com Google OAuth direto, foto de perfil, Turnstile, Simuladores e Obsidian Mist (#150)
+- ✨ Foto de perfil (importação Google + upload 128×128 WebP para qualquer conta) (#149)
+- 🔐 Implementar OAuth Google direto no domínio próprio com id\_token do Supabase (#148)
+
 ## v2.2.0 — 2026-12-28
 
 ### Novidades
