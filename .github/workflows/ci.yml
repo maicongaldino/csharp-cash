@@ -132,16 +132,10 @@ jobs:
         working-directory: frontend/tools/publicacao/wrangler
         run: WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config producao.jsonc --dry-run --outdir "$RUNNER_TEMP/cash-wrangler-producao"
 
-      - name: Testar aplicação compilada no Chrome
-        if: ${{ success() && steps.build.outcome == 'success' }}
-        run: npm --prefix frontend run test:app
-      - name: Testar Web autenticada, proxy e tempo real no Chrome
-        if: ${{ success() && steps.build.outcome == 'success' }}
-        run: npm --prefix frontend run test:auth
       - name: Instalar navegadores Playwright (Chromium e WebKit)
         if: ${{ success() && steps.build.outcome == 'success' }}
         run: npm --prefix frontend exec -- playwright install --with-deps chromium webkit
-      - name: Testar fluxos críticos e PWA com Playwright (Desktop, Android e Safari iOS)
+      - name: Testar jornadas, autenticação, simuladores e PWA com Playwright (Desktop, Android e Safari iOS)
         id: playwright
         if: ${{ success() && steps.build.outcome == 'success' }}
         run: npm --prefix frontend run test:e2e
