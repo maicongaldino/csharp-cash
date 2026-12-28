@@ -37,6 +37,17 @@ public sealed partial class SupabaseAuthProvider(
         }, cancellationToken);
 
     /// <inheritdoc/>
+    public Task<Credencial?> EntrarComIdTokenGoogleAsync(
+        string idToken,
+        string nonce,
+        CancellationToken cancellationToken) =>
+        SolicitarTokenAsync("id_token", new {
+            provider = "google",
+            id_token = idToken,
+            nonce
+        }, cancellationToken);
+
+    /// <inheritdoc/>
     public Task<Credencial?> RenovarAsync(string tokenRenovacao, CancellationToken cancellationToken) =>
         SolicitarTokenAsync("refresh_token", new {
             refresh_token = tokenRenovacao
