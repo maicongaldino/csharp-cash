@@ -25,18 +25,14 @@ As decisões aceitas orientam a arquitetura de destino. A [versão publicada](..
 | B | Fundação .NET em quatro projetos e caracterização | [CASH-0098](../tarefas/CASH-0098.md), [CASH-0099](../tarefas/CASH-0099.md) | A | 11–20 |
 | C | Casos de uso, Minimal APIs e tempo real | [CASH-0100](../tarefas/CASH-0100.md), [CASH-0101](../tarefas/CASH-0101.md) | B | 10–17 |
 | D | Recuperação, transição Web e homologação | [CASH-0102](../tarefas/CASH-0102.md), [CASH-0103](../tarefas/CASH-0103.md), [CASH-0104](../tarefas/CASH-0104.md) | C | 15–26 |
-| E | Capacitor e mobile online | [CASH-0105](../tarefas/CASH-0105.md), [CASH-0106](../tarefas/CASH-0106.md) | A para a prova, D para integrar | 10–18 |
-| F | Consulta e inclusão offline | [CASH-0107](../tarefas/CASH-0107.md), [CASH-0108](../tarefas/CASH-0108.md) | E | 11–18 |
-| G | Conflitos e versões instaladas | [CASH-0109](../tarefas/CASH-0109.md) | F | 7–12 |
-| H | Qualificação e prontidão de distribuição | [CASH-0110](../tarefas/CASH-0110.md), [CASH-0111](../tarefas/CASH-0111.md) | G | 10–18 |
+| E–H | *(Encerrados em 2026-12-28)* Mobile nativo substituído por **PWA com experiência mobile nativa** | — | — | — |
 
 **Estimativa revisada de 79–138 dias úteis** de um desenvolvedor dedicado, sem filas de aprovação, hardware ou avaliação das lojas. A estimativa anterior (74–128) já incluía autenticação base. A estratégia híbrida acrescenta como hipótese 5–10 dias líquidos, distribuídos em B (+2–4: sessão e proteção), C (+0–1: dois mecanismos no hub), D (+2–3: proxy e antiforgery) e E (+1–2: integração mobile e testes cruzados); não somar novamente o esforço integral de autenticação. A separação dos projetos e seus testes já estava incluída em B. O escopo e a estimativa de A permanecem iguais. Reestimar após A e a prova nativa. Não planejar data de publicação por essa faixa.
 
 - **A é exclusivo.** Uma branch, uma PR e um CI consolidado para CASH-0094 a 0097. Nenhum scaffold .NET, plugin, autenticação, proxy dinâmico, refatoração financeira, migração de banco, redesign ou troca de versão. Resolver alterações de caminhos em workflows dentro das permissões aplicáveis. Manter gates administrativos.
 - **B e C** entregam a [arquitetura do backend](../decisoes/ADR-0006.md) na mesma sequência de PRs prevista. B estabelece a solução, os testes arquiteturais e a composição. C implementa as operações por funcionalidade e o despacho assíncrono no mesmo host. Ambos aceitam banco local descartável, identidade e dados sintéticos. A autenticação híbrida está aprovada; B deve qualificar sessão, rotação, chaves e revogação conforme ADR-0010 antes de C. Resolver fuso, escopo de receitas e isolamento no respectivo lote. Não bloquear A com essas escolhas.
 - **D** ensaia recuperação e integra Web e API. Um ensaio local pode avançar com dados fictícios. Uma limitação de hospedagem ou RPO não comprovado deve permanecer registrada. Dados reais e produção dependem de objetivos aceitos e restauração demonstrada.
-- **E** admite antecipar a prova CASH-0105 depois de A sem criar dependência para o backend. Se executada cedo, manter evidências na tarefa e agrupar a entrega no lote mobile. Não deixar uma branch de integração aberta durante outros lotes.
-- **F a H** condicionam o uso offline à proteção por conta, ao tratamento da fila e à compatibilidade. Nenhuma operação de loja integra a autorização deste plano.
+- **E–H (Encerrados):** em 2026-12-28 o proprietário decidiu encerrar a trilha de aplicativos nativos de loja (Capacitor / Google Play / App Store) e adotar o **PWA** como experiência mobile oficial (entregue na `v2.4.0`).
 
 ## Critérios comuns de execução
 
@@ -56,8 +52,7 @@ As decisões aceitas orientam a arquitetura de destino. A [versão publicada](..
 | Conexão PostgreSQL reutilizada após troca de usuário | Nenhum dado ou aviso de outra conta | CASH-0098 e CASH-0101 |
 | Refresh concorrente, logout e reinício durante a rotação | Não reativar sessão revogada, manter sessão recuperável ou exigir reautenticação segura | CASH-0098 |
 | Cookie direto no Northflank, header de proxy falsificado, CSRF e WebSocket de origem indevida | Rejeição; Bearer mobile válido permanece funcional, sem cache ou tokens nos logs | CASH-0101, CASH-0103 e CASH-0104 |
-| Servidor restaurado após confirmação e fila local limpa | Troca de geração, preservação de evidências, perda medida e reconciliação | CASH-0102 e CASH-0107 |
-| Cliente antigo offline, atualização interrompida e resposta perdida | Intenção local preservada, reenvio idempotente e rota de atualização | CASH-0108 a CASH-0110 |
+| Servidor restaurado após confirmação | Troca de geração, preservação de evidências e reconciliação | CASH-0102 |
 
 ## Entrega, custo e decisões futuras
 

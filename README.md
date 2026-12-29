@@ -10,7 +10,7 @@
 
 ## Funcionalidades e como usar
 
-Entre com **Google (OAuth 2.0 / PKCE)** ou crie uma conta com e-mail e senha (com cadastro, recuperação de senha e exclusão definitiva de conta protegidos por código OTP por e-mail). Em navegadores compatíveis, o C#ASH pode ser instalado como **PWA** com detecção ativa de novas versões (**Atualizar agora**). **É preciso estar online para consultar dados atualizados e salvar alterações.**
+Entre com **Google (OAuth 2.0 / PKCE)** ou crie uma conta com e-mail e senha (com cadastro, recuperação de senha e exclusão definitiva de conta protegidos por código OTP por e-mail). No celular (iPhone via Safari e Android via Chrome) ou desktop, o C#ASH pode ser instalado como **PWA com experiência mobile nativa** — ícones PNG oficiais, atalhos na tela inicial (`Novo gasto rápido`, `Extrato` e `Carteira`), barra inferior estilo app bancário (5 abas + rolagem ao topo), guia assistido de instalação e detecção ativa de novas versões (**Atualizar agora**). **É preciso estar online para consultar dados atualizados e salvar alterações.**
 
 | Área              | O que você pode fazer                                                                                                                                                                                                                                                                  |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,7 +85,7 @@ flowchart LR
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | **Node.js e npm**       | Node.js **24.22.2** e npm **11.19.1** (referência da CI; suporte a `--strict-allow-scripts` e `allowScripts`)          |
 | **.NET SDK**            | **.NET 10** (`10.0.401`, conforme [`backend/global.json`](backend/global.json))                                        |
-| **Navegador (E2E/Axe)** | Chrome, Chromium ou Edge instalado (opcionalmente indicado via variável `CHROME_BIN`)                                  |
+| **Navegador (E2E/Axe)** | **Playwright** (Chromium + WebKit para Desktop, Android e Safari iOS) instalado via `npx playwright install`           |
 | **Docker (opcional)**   | Necessário para executar `Cash.IntegrationTests` com PostgreSQL 18 Alpine descartável e validar a imagem Docker da API |
 
 ### Frontend
@@ -99,7 +99,7 @@ npm --prefix frontend ci --strict-peer-deps --strict-allow-scripts
 npm --prefix frontend start
 ```
 
-Abra [http://localhost:4300/](http://localhost:4300/). O comando `start` sobe apenas a interface Angular. Para validar qualidade, build de produção e jornadas completas (incluindo autenticação, SignalR entre dois navegadores isolados, PWA e acessibilidade com Axe) usando a API simulada e dados fictícios do repositório:
+Abra [http://localhost:4300/](http://localhost:4300/). O comando `start` sobe apenas a interface Angular. Para validar qualidade, build de produção e jornadas E2E completas com **Playwright** (Desktop Chrome, Mobile Android e Mobile Safari/WebKit, incluindo autenticação, SignalR entre contextos isolados, simuladores, PWA e acessibilidade WCAG 2.2 AA com `@axe-core/playwright`):
 
 ```sh
 npm --prefix frontend run typecheck
@@ -107,8 +107,7 @@ npm --prefix frontend run format:check
 npm --prefix frontend run lint
 npm --prefix frontend run test:unit
 npm --prefix frontend run build -- --configuration production
-npm --prefix frontend run test:app
-npm --prefix frontend run test:auth
+npm --prefix frontend run test:e2e
 npm --prefix frontend run demo:capturas -- --sem-capturas --axe
 ```
 
@@ -145,7 +144,7 @@ A lista completa de gates executados pela CI está documentada em [testes locais
 
 Em toda pull request para `develop`, `master` ou `release/v*`, o GitHub Actions executa o pipeline de validação completa:
 
-- **Frontend e infraestrutura (`validar-build`):** validação de versão, auditoria de dependências, Project Brain, regras de Git, cobertura unitária, contratos financeiros, tipagem TypeScript, Prettier, ESLint, inventário de código, build de produção, política de cache Cloudflare, validação da PWA com manifesto SHA-256, testes E2E (`test:app` e `test:auth`) e auditoria de acessibilidade Axe.
+- **Frontend e infraestrutura (`validar-build`):** validação de versão, auditoria de dependências, Project Brain, regras de Git, cobertura unitária, contratos financeiros, tipagem TypeScript, Prettier, ESLint, inventário de código, build de produção, política de cache Cloudflare, validação da PWA com manifesto SHA-256, testes E2E com **Playwright** (Desktop Chrome, Mobile Android e Mobile Safari WebKit) e auditoria de acessibilidade Axe.
 - **Backend (`validar-backend`):** `dotnet format --verify-no-changes`, build `Release` com warnings como erro, `Cash.UnitTests`, `Cash.ArchitectureTests`, `Cash.IntegrationTests` em PostgreSQL 18 real e verificação do container Docker (UID não-root e ausência de assemblies de teste).
 
 ### Fluxo de publicação
