@@ -14,13 +14,7 @@
 - D · [CASH-0102 — Ensaiar proteção e recuperação de dados novos](CASH-0102.md)
 - D · [CASH-0103 — Web autenticada, tempo real e retirada do legado](CASH-0103.md)
 - D · [CASH-0104 — Homologação integrada e promoção reversível](CASH-0104.md)
-- E · [CASH-0105 — Qualificar Capacitor e SQLite nativo](CASH-0105.md)
-- E · [CASH-0106 — Composição mobile e acesso online](CASH-0106.md)
-- F · [CASH-0107 — Consulta offline por conta e recuperação de réplica](CASH-0107.md)
-- F · [CASH-0108 — Inclusões offline e reenvio idempotente](CASH-0108.md)
-- G · [CASH-0109 — Edição, exclusão e conflitos entre versões](CASH-0109.md)
-- H · [CASH-0110 — Qualificação integrada e ciclo de suporte](CASH-0110.md)
-- H · [CASH-0111 — Preparação de distribuição e operação assistida](CASH-0111.md)
+- *(Lotes E–H de aplicativo mobile nativo em loja foram arquivados em 2026-12-28; a experiência mobile oficial segue via PWA.)*
 
 ## Histórico
 
