@@ -17,6 +17,7 @@ import {
 import { Router, RouterModule } from '@angular/router';
 import { buscarDestinos, type DestinoBusca } from '../busca-navegacao';
 import { TemaService } from '../../services/tema.service';
+import { InstalacaoPwaService } from '../../services/instalacao-pwa.service';
 import { PrivacidadeService } from '../../../shared/privacidade/privacidade.service';
 import { SessaoService } from '../../auth/sessao.service';
 import {
@@ -35,10 +36,12 @@ import {
 export class HeaderComponent {
   readonly privacidade = inject(PrivacidadeService);
   readonly sessao = inject(SessaoService);
+  readonly instalacao = inject(InstalacaoPwaService);
   @Input() tabs: { id: string; label: string; curto: string }[] = [];
   @Input() totalNaoLidos = 0;
   @Output() notificar = new EventEmitter<void>();
   @Output() sairSessao = new EventEmitter<boolean>();
+  @Output() tocarAbaAtiva = new EventEmitter<void>();
   readonly botaoNotificacoes = viewChild<ElementRef<HTMLButtonElement>>('botaoNotificacoes');
   private readonly router = inject(Router);
   private readonly busca = viewChild.required<ElementRef<HTMLElement>>('busca');
@@ -199,6 +202,18 @@ export class HeaderComponent {
     this.fecharPopover(this.busca().nativeElement);
     this.fecharPopover(this.perfil().nativeElement);
     this.notificar.emit();
+  }
+
+  aoClicarAba(id: string): void {
+    const caminhoAtual = this.router.url.split(/[?#]/, 1)[0];
+    if (caminhoAtual === '/' + id) {
+      this.tocarAbaAtiva.emit();
+    }
+  }
+
+  solicitarInstalacaoPwa(): void {
+    this.fecharPopover(this.perfil().nativeElement);
+    void this.instalacao.solicitarInstalacao();
   }
 
   solicitarSaida(todas: boolean): void {

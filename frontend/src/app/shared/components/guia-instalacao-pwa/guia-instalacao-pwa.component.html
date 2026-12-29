@@ -1,0 +1,130 @@
+@if (aberto) {
+  <app-dialogo-adaptativo
+    titulo="Instalar o C#ASH no celular"
+    (fechar)="fechar.emit()"
+  >
+    <div class="cash-pwa-guia">
+      @if (plataforma === 'ios-safari') {
+        <p class="cash-pwa-guia-intro">
+          Adicione o C#ASH à tela inicial do seu iPhone ou iPad para abrir em tela cheia, com ícone
+          próprio e experiência de aplicativo.
+        </p>
+        <ol class="cash-pwa-passos">
+          <li>
+            <span
+              class="cash-pwa-passo-num"
+              aria-hidden="true"
+              >1</span
+            >
+            <div>
+              <strong>Toque em Compartilhar</strong>
+              <p>
+                Toque no ícone
+                <svg
+                  class="cash-pwa-icone-inline"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3v12m0-12-4 4m4-4 4 4" />
+                  <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+                </svg>
+                na barra inferior do Safari.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span
+              class="cash-pwa-passo-num"
+              aria-hidden="true"
+              >2</span
+            >
+            <div>
+              <strong>Toque em “Adicionar à Tela de Início”</strong>
+              <p>
+                Role a lista de opções para baixo e confirme tocando em <strong>Adicionar</strong>.
+              </p>
+            </div>
+          </li>
+        </ol>
+      } @else if (plataforma === 'ios-outro') {
+        <p class="cash-pwa-guia-intro">
+          No iPhone e no iPad, a instalação como aplicativo só está disponível pelo navegador
+          <strong>Safari</strong>.
+        </p>
+        <ol class="cash-pwa-passos">
+          <li>
+            <span
+              class="cash-pwa-passo-num"
+              aria-hidden="true"
+              >1</span
+            >
+            <div>
+              <strong>Abra este endereço no Safari</strong>
+              <p>Acesse <strong>csharpcash.com.br</strong> diretamente no navegador Safari.</p>
+            </div>
+          </li>
+          <li>
+            <span
+              class="cash-pwa-passo-num"
+              aria-hidden="true"
+              >2</span
+            >
+            <div>
+              <strong>Compartilhar → Adicionar à Tela de Início</strong>
+              <p>
+                Toque no ícone de compartilhamento na barra inferior do Safari e confirme em
+                <strong>Adicionar</strong>.
+              </p>
+            </div>
+          </li>
+        </ol>
+      } @else {
+        <p class="cash-pwa-guia-intro">
+          Instale o C#ASH diretamente pelo navegador para abrir em tela cheia e receber atualizações
+          automáticas.
+        </p>
+        <ol class="cash-pwa-passos">
+          <li>
+            <span
+              class="cash-pwa-passo-num"
+              aria-hidden="true"
+              >1</span
+            >
+            <div>
+              <strong>Abra o menu do navegador</strong>
+              <p>Toque no ícone de menu (⋮) no canto superior do navegador.</p>
+            </div>
+          </li>
+          <li>
+            <span
+              class="cash-pwa-passo-num"
+              aria-hidden="true"
+              >2</span
+            >
+            <div>
+              <strong>Escolha “Instalar aplicativo”</strong>
+              <p>Confirme a instalação para criar o atalho do C#ASH no seu dispositivo.</p>
+            </div>
+          </li>
+        </ol>
+      }
+
+      <div class="cash-pwa-guia-acoes">
+        <button
+          type="button"
+          class="cash-acao-principal"
+          (click)="fechar.emit()"
+        >
+          Entendi
+        </button>
+      </div>
+    </div>
+  </app-dialogo-adaptativo>
+}

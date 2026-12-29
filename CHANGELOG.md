@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.4.0 — 2026-12-28
+
+### Novidades
+
+- experiência mobile nativa, ícones PNG iOS/Android e instalação assistida (#153)
+
+### Segurança e confiabilidade
+
+- migra jornadas, autenticação/SignalR e simuladores para Playwright e substitui etapas CDP no CI (#155)
+- adiciona Playwright (Fase 1) com Desktop Chrome, Android e Safari iOS (WebKit) (#154)
+
+### Manutenção e qualidade
+
+- bump wrangler in /frontend/tools/publicacao/wrangler (#129)
+- bump postcss from 8.5.34 to 8.5.35 in /frontend (#131)
+- bump angular-eslint (#130)
+
 ## v2.3.0 — 2026-12-28
 
 ### Outras alterações

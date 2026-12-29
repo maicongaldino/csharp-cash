@@ -114,12 +114,16 @@ function selecionarCondicaoNaCompetencia(condicoes, fixoId, competencia) {
 export async function iniciarServidorTesteAutenticado({
   pastaDist,
   pastaAnterior = null,
+  porta = 0,
+  cookieHttpLocal = false,
   contasIniciais = [
     ['conta-a@cash.invalid', '11111111-1111-4111-8111-111111111111'],
     ['conta-b@cash.invalid', '22222222-2222-4222-8222-222222222222'],
   ],
 } = {}) {
   const segredoProxy = randomBytes(32).toString('hex');
+  const nomeCookieSessao = cookieHttpLocal ? 'cash-session-local' : COOKIE_SESSAO_TESTE;
+  const flagSecure = cookieHttpLocal ? '' : ' Secure;';
   const contas = new Map(contasIniciais.map(([email, id]) => [email, criarContaInicial(id)]));
   const contasPorId = new Map([...contas.values()].map((c) => [c.usuario, c]));
   const sessoes = new Map();
@@ -170,7 +174,7 @@ export async function iniciarServidorTesteAutenticado({
 
   function resolverSessao(req) {
     const cookies = lerCookies(req.headers.cookie);
-    const id = cookies.get(COOKIE_SESSAO_TESTE);
+    const id = cookies.get(nomeCookieSessao);
     if (!id) return null;
     return sessoes.get(id) ?? null;
   }
@@ -202,7 +206,7 @@ export async function iniciarServidorTesteAutenticado({
       const token = randomBytes(16).toString('hex');
       csrfPreLogin.add(token);
       res.writeHead(204, {
-        'Set-Cookie': `XSRF-TOKEN=${token}; Secure; SameSite=Strict; Path=/`,
+        'Set-Cookie': `XSRF-TOKEN=${token};${flagSecure} SameSite=Strict; Path=/`,
       });
       res.end();
       return;
@@ -247,7 +251,7 @@ export async function iniciarServidorTesteAutenticado({
       const csrfPos = randomBytes(16).toString('hex');
       sessoes.set(ref, { id: ref, usuario: conta.usuario, csrf: csrfPos });
       res.writeHead(204, {
-        'Set-Cookie': `${COOKIE_SESSAO_TESTE}=${ref}; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`,
+        'Set-Cookie': `${nomeCookieSessao}=${ref};${flagSecure} HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`,
       });
       res.end();
       return;
@@ -313,7 +317,7 @@ export async function iniciarServidorTesteAutenticado({
         sessoes.delete(sessao.id);
       }
       res.writeHead(204, {
-        'Set-Cookie': `${COOKIE_SESSAO_TESTE}=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
+        'Set-Cookie': `${nomeCookieSessao}=;${flagSecure} HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
       });
       res.end();
       return;
@@ -338,7 +342,7 @@ export async function iniciarServidorTesteAutenticado({
       }
       contasPorId.delete(sessao.usuario);
       res.writeHead(204, {
-        'Set-Cookie': `${COOKIE_SESSAO_TESTE}=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
+        'Set-Cookie': `${nomeCookieSessao}=;${flagSecure} HttpOnly; SameSite=Lax; Path=/; Max-Age=0`,
       });
       res.end();
       return;
@@ -699,7 +703,7 @@ export async function iniciarServidorTesteAutenticado({
 
   await new Promise((resolver, rejeitar) => {
     fachada.once('error', rejeitar);
-    fachada.listen(0, '127.0.0.1', resolver);
+    fachada.listen(porta, '127.0.0.1', resolver);
   });
 
   const origem = `http://127.0.0.1:${fachada.address().port}`;

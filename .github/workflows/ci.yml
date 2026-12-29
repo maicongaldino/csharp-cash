@@ -132,12 +132,25 @@ jobs:
         working-directory: frontend/tools/publicacao/wrangler
         run: WRANGLER_SEND_METRICS=false ./node_modules/.bin/wrangler deploy --config producao.jsonc --dry-run --outdir "$RUNNER_TEMP/cash-wrangler-producao"
 
-      - name: Testar aplicação compilada no Chrome
+      - name: Instalar navegadores Playwright (Chromium e WebKit)
         if: ${{ success() && steps.build.outcome == 'success' }}
-        run: npm --prefix frontend run test:app
-      - name: Testar Web autenticada, proxy e tempo real no Chrome
+        run: npm --prefix frontend exec -- playwright install --with-deps chromium webkit
+      - name: Testar jornadas, autenticação, simuladores e PWA com Playwright (Desktop, Android e Safari iOS)
+        id: playwright
         if: ${{ success() && steps.build.outcome == 'success' }}
-        run: npm --prefix frontend run test:auth
+        run: npm --prefix frontend run test:e2e
+      - name: Arquivar relatório Playwright em caso de falha
+        if: ${{ failure() && steps.playwright.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cash-playwright-${{ github.sha }}
+          path: |
+            frontend/.test-build/playwright-report/
+            frontend/.test-build/playwright-results/
+          include-hidden-files: true
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
       - name: Validar interface com dados fictícios
         id: demonstracao
         env:

@@ -225,6 +225,13 @@ h1 {
   font-weight: 600;
 }
 
+.cash-acesso-legal .cash-acesso-link-inline {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding-inline: 2px;
+}
+
 .cash-acesso-link {
   min-height: 2.75rem;
   display: inline-flex;

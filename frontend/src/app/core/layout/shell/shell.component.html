@@ -14,6 +14,7 @@
     [totalNaoLidos]="totalNaoLidos()"
     (notificar)="abrirNotificacoes(centralDialogo)"
     (sairSessao)="tratarSaida($event)"
+    (tocarAbaAtiva)="rolarParaTopo(rolagem)"
   ></app-header>
   <div
     #rolagem
@@ -44,6 +45,53 @@
         >
           Valores financeiros ocultos.
         </p>
+      }
+      @if (instalacao.exibirBannerMobile()) {
+        <aside
+          class="cash-banner-pwa"
+          role="region"
+          aria-label="Instalar aplicativo C#ASH"
+        >
+          <div class="cash-banner-pwa-texto">
+            <strong>Usar o C#ASH como app</strong>
+            <span>
+              {{
+                instalacao.ehIos()
+                  ? 'Adicione à tela inicial para abrir em tela cheia.'
+                  : 'Instale com 1 toque para acesso rápido em tela cheia.'
+              }}
+            </span>
+          </div>
+          <div class="cash-banner-pwa-acoes">
+            <button
+              type="button"
+              class="cash-banner-pwa-instalar"
+              [disabled]="instalacao.ocupado()"
+              (click)="instalacao.solicitarInstalacao()"
+            >
+              {{ instalacao.ehIos() ? 'Como instalar' : 'Instalar' }}
+            </button>
+            <button
+              type="button"
+              class="cash-banner-pwa-fechar"
+              aria-label="Dispensar aviso de instalação"
+              (click)="instalacao.dispensarBanner()"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+        </aside>
       }
       <router-outlet (activate)="rolagem.scrollTop = 0"></router-outlet>
     </main>
@@ -479,5 +527,10 @@
       />
     </app-dialogo-adaptativo>
   }
+  <app-guia-instalacao-pwa
+    [aberto]="instalacao.guiaAberto()"
+    [plataforma]="instalacao.plataforma()"
+    (fechar)="instalacao.fecharGuia()"
+  />
   <app-dialogo-confirmacao />
 </div>
